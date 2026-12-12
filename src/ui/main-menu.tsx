@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { useStore } from "zustand";
 import { defaultSettings } from "../app/settings";
 import type { createSettingsService, MenuSettings } from "../app/settings";
@@ -44,7 +44,13 @@ function Modal({ title, close, children, saving = false }: {
     >
       <div className="panel-heading">
         <h2 id="panel-title">{title}</h2>
-        <button className="close-panel" type="button" aria-label="Close" onClick={close} disabled={saving}>×</button>
+        <button
+          className="close-panel"
+          type="button"
+          aria-label="Close"
+          onClick={() => dialog.current?.close()}
+          disabled={saving}
+        >×</button>
       </div>
       {children}
     </dialog>
@@ -58,12 +64,14 @@ function SettingsPanel({ service, close }: { service: SettingsService; close: ()
   const [error, setError] = useState(false);
   const draft = edited ?? settings;
 
-  async function apply() {
+  async function apply(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const dialog = event.currentTarget.closest("dialog");
     setPending(true);
     setError(false);
     try {
       await service.save(draft);
-      close();
+      dialog?.close();
     } catch {
       setError(true);
     } finally {
@@ -73,7 +81,7 @@ function SettingsPanel({ service, close }: { service: SettingsService; close: ()
 
   return (
     <Modal title="Settings" close={close} saving={pending}>
-      <form onSubmit={(event) => { event.preventDefault(); void apply(); }}>
+      <form onSubmit={(event) => { void apply(event); }}>
         <fieldset disabled={storage === "loading" || pending}>
           <legend className="sr-only">Menu accessibility</legend>
           <label className="setting-row">
@@ -125,18 +133,12 @@ function CreditsPanel({ close }: { close: () => void }) {
 export function MainMenu({ settingsService }: { settingsService: SettingsService }) {
   const settings = useStore(settingsService.store, (state) => state.settings);
   const [panel, setPanel] = useState<PanelName>();
-  const settingsButton = useRef<HTMLButtonElement>(null);
-  const creditsButton = useRef<HTMLButtonElement>(null);
-
   useEffect(() => {
     if (performance.getEntriesByName("bb:app-ready").length === 0) recordStartupTiming();
   }, []);
 
   function closePanel() {
     setPanel(undefined);
-    const button = panel === "settings" ? settingsButton : creditsButton;
-    // The native modal makes its opener inert until the dialog has closed.
-    requestAnimationFrame(() => button.current?.focus());
   }
 
   return (
@@ -159,10 +161,10 @@ export function MainMenu({ settingsService }: { settingsService: SettingsService
           <nav className="menu-navigation" aria-label="Main menu">
             <Unavailable name="New Game" reason="Gameplay in development" />
             <Unavailable name="Continue Game" reason="Saves unavailable" />
-            <button type="button" className="menu-row" ref={settingsButton} onClick={() => setPanel("settings")}>
+            <button type="button" className="menu-row" onClick={() => setPanel("settings")}>
               Settings <Arrow />
             </button>
-            <button type="button" className="menu-row" ref={creditsButton} onClick={() => setPanel("credits")}>
+            <button type="button" className="menu-row" onClick={() => setPanel("credits")}>
               Credits <Arrow />
             </button>
           </nav>

@@ -305,6 +305,12 @@ button.menu-row:hover, button.menu-row:focus-visible {
   button.menu-row { transition: none; }
 }
 
+@media (min-width: 52.01rem) and (max-height: 48rem) {
+  .menu-column { gap: 1.15rem; padding-block: 1.45rem; }
+  .game-title { margin-bottom: 1.25rem; }
+  .studio-menu { margin-top: 1rem; }
+}
+
 @media (max-width: 52rem) {
   .main-menu { grid-template-columns: minmax(0, 1fr); }
   .menu-column { padding-inline: clamp(1.1rem, 5vw, 2.6rem); border-right: 0; }
