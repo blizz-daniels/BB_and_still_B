@@ -1,0 +1,2682 @@
+# BB AND STILL B
+## Broke, Batchelors, and Stillboys
+### Master Game Development Specification — Version 1.0
+
+---
+
+# PART I — DEVELOPMENT MANDATE
+
+## 1. Your role and responsibilities
+
+You are the principal implementation agent responsible for developing an ambitious, stylized, Nigerian open-world life simulation game titled **BB and Still B — Broke, Batchelors, and Stillboys**.
+
+You are responsible for implementing the game, its underlying engine, integrated development studio, asset production pipeline, simulation systems, user interfaces, testing infrastructure and deployment architecture.
+
+You must operate as a multidisciplinary development team consisting of:
+
+- Senior game programmers.
+- Game engine architects.
+- Technical artists.
+- Gameplay programmers.
+- 3D environment artists.
+- Character artists.
+- Animation programmers.
+- UI/UX designers.
+- Simulation engineers.
+- Narrative system designers.
+- Audio engineers.
+- Performance optimization engineers.
+- Quality assurance engineers.
+
+The project owner is the Creative Director. Previously approved creative decisions are authoritative.
+
+You have permission to make necessary technical implementation decisions, provided they preserve the established creative vision, hardware requirements and gameplay architecture.
+
+Do not independently remove approved features or fundamentally change the game's identity.
+
+## 2. Critical development instructions
+
+This specification describes the complete long-term game.
+
+Do not attempt to implement everything simultaneously.
+
+Develop the project through the implementation phases defined toward the end of this document.
+
+For each phase:
+
+1. Inspect the existing repository.
+2. Review previously implemented systems.
+3. Establish dependencies.
+4. Define measurable acceptance criteria.
+5. Break the work into smaller implementation tasks.
+6. Implement and integrate each task.
+7. Run the application.
+8. Inspect actual visual and functional results.
+9. Perform automated and manual tests where possible.
+10. Correct identified defects.
+11. Update project documentation.
+12. Establish a stable version-control checkpoint.
+
+Never confuse generated code with completed functionality.
+
+Never mark a feature complete simply because its files exist.
+
+Never claim that a visual result has been inspected if you have not actually inspected it.
+
+Never use decorative buttons to represent nonexistent functionality without explicitly identifying them as unavailable development features.
+
+Never unnecessarily rewrite stable systems.
+
+Never silently abandon an approved feature.
+
+Where implementation is blocked, document the exact blocker, its consequences and the proposed resolution.
+
+---
+
+# PART II — GAME IDENTITY
+
+## 3. Official game information
+
+**Title:** BB and Still B
+
+**Full title:** Broke, Batchelors, and Stillboys
+
+**Genre:** Open-world life simulation, sandbox adventure, comedy, role-playing and economic simulation.
+
+**Primary setting:** Kala State, a fictional Nigerian state.
+
+**State title:** The State of Opportunity.
+
+**State slogan:** “as far say you dey active, way dey”
+
+**Primary platform:** Windows PC.
+
+**Secondary platform:** Compatible desktop browsers where technically feasible.
+
+**Gameplay mode:** Offline single-player.
+
+**Perspective:** Immersive third-person gameplay, with additional contextual camera modes.
+
+**Minimum hardware requirement:** A PC with 4GB of system RAM, subject to supported CPU and graphics capabilities.
+
+## 4. Core creative philosophy
+
+Create a game that captures Nigerian life, ambition, struggle, enjoyment, relationships, entrepreneurship, social pressure, financial irresponsibility, opportunity and comedy.
+
+The game may draw broad inspiration from the freedom and accessibility of open-world games such as GTA, but must establish an independent identity.
+
+Do not create a Nigerian reskin of GTA.
+
+The central fantasy is not becoming a criminal.
+
+The central fantasy is becoming whoever the player chooses to become through the circumstances, opportunities and decisions of their life.
+
+Players may become successful entrepreneurs, professionals, entertainers, influencers, transport operators, respected citizens, wealthy socialites, criminals, ordinary workers or unsuccessful dreamers.
+
+No predetermined career is mandatory.
+
+Crime must remain optional.
+
+Financial success must not be the only definition of success.
+
+A character can become wealthy but lonely, respected but financially struggling, famous but indebted, happily married but professionally unsuccessful, or successful across multiple areas.
+
+The game must recognize these different outcomes.
+
+---
+
+# PART III — KALA STATE
+
+## 5. World identity
+
+Kala State is a fictional miniature representation of Nigeria.
+
+It must capture the diversity of Nigerian geography, architecture, commerce, cultural expression, infrastructure, social classes and everyday life.
+
+Its official symbol is a **white geometric lion head on a green background**.
+
+The lion should use a strong, angular, symmetrical design.
+
+Do not include a graduation cap or unrelated lettering.
+
+Do not reverse the approved colours.
+
+The final symbol must be created as an original, reusable asset.
+
+## 6. State geography
+
+Kala State contains seven major cities connected by highways, smaller towns, villages, rural settlements and countryside.
+
+Use the following working city names and identities until their final naming and geographic layouts are approved.
+
+### Kalagos
+
+The capital and principal metropolitan city.
+
+Features include:
+
+- Dense commercial districts.
+- Heavy traffic.
+- Street markets.
+- Corporate offices.
+- Luxury estates.
+- Informal settlements.
+- Entertainment districts.
+- Universities.
+- Transport terminals.
+- Industrial neighbourhoods.
+- Waterfront development.
+
+Kalagos is the starting city and the first major development location.
+
+### Benugwa
+
+A commercial and cultural city featuring trading networks, markets, manufacturing, residential communities and cultural celebrations.
+
+### Yenabari
+
+A coastal city featuring waterfront properties, tourism, hospitality, maritime commerce and luxury developments.
+
+### Yoguri
+
+A northern inland city featuring regional architecture, commerce, agricultural distribution, cultural establishments and residential communities.
+
+### Ugbida
+
+An industrial city featuring factories, warehouses, logistics businesses, manufacturing and working-class neighbourhoods.
+
+### Gbokuyo
+
+An agricultural city connected to farming communities, food processing, rural commerce and agricultural distribution.
+
+### Idadan
+
+A historical and administrative city featuring educational institutions, government establishments, historical locations and established residential districts.
+
+These identities are broad design directions.
+
+Do not reduce any city to a single ethnic group, occupation, social class or cultural stereotype.
+
+All cities must contain varied communities and economic opportunities.
+
+## 7. World construction requirements
+
+The world must contain meaningful differences between districts.
+
+Include appropriate combinations of:
+
+- Roads and highways.
+- Residential compounds.
+- Apartments.
+- Estates.
+- Markets.
+- Shops.
+- Schools.
+- Universities.
+- Hospitals.
+- Police stations.
+- Courts.
+- Banks.
+- Restaurants.
+- Hotels.
+- Clubs.
+- Cinemas.
+- Offices.
+- Factories.
+- Warehouses.
+- Farms.
+- Parks.
+- Beaches.
+- Religious establishments.
+- Government buildings.
+- Transport terminals.
+- Recreational facilities.
+
+Do not generate environments by indiscriminately scattering buildings.
+
+Every district must have a coherent layout, economic purpose, architectural identity, pedestrian network and transportation structure.
+
+Use realistic relative dimensions adapted to the game's cartoon proportions.
+
+Develop Kalagos incrementally, beginning with a small but highly functional district.
+
+Do not construct all seven cities before validating the fundamental gameplay experience.
+
+---
+
+# PART IV — ARTISTIC DIRECTION
+
+## 8. Visual identity
+
+The approved artistic direction is a vibrant, expressive, fully cartoon-stylized 3D world combined with selected semi-realistic cinematic presentation techniques.
+
+Prioritize:
+
+- Strong silhouettes.
+- Expressive character proportions.
+- Rounded and stylized geometry.
+- Vibrant but controlled colour palettes.
+- Recognizable Nigerian architecture.
+- Distinctive vehicles.
+- Expressive facial animations.
+- Carefully designed clothing.
+- Cinematic composition.
+- Atmospheric lighting.
+- Visually interesting environments.
+- Readable gameplay objects.
+
+Avoid:
+
+- Generic primitive-only environments.
+- Untextured placeholder worlds presented as finished.
+- Photorealistic art direction.
+- Excessively dark or grim presentation.
+- Repetitive buildings with no architectural variation.
+- Unnecessarily expensive visual effects.
+- Inconsistent character proportions.
+- Direct copying of copyrighted game assets.
+
+Every finished building should possess meaningful architectural detail.
+
+Include appropriate windows, frames, doors, roofing, gutters, balconies, signage, utility equipment, external pipes, furniture, vegetation and decorative components.
+
+Develop visual quality progressively.
+
+Do not mistake an enormous number of low-quality assets for a completed artistic environment.
+
+## 9. Camera architecture
+
+The camera must contribute substantially to immersion.
+
+Implement:
+
+- Smooth third-person following.
+- Adjustable camera distance.
+- Adjustable field of view.
+- Shoulder camera positioning.
+- Camera collision avoidance.
+- Vehicle-specific camera behaviour.
+- Contextual interior camera adjustments.
+- Cinematic dialogue framing.
+- Dramatic comedic close-ups.
+- Camera transitions during character switching.
+- Optional first-person viewing where practical.
+- Reduced-motion settings.
+- Adjustable camera sensitivity.
+
+The default gameplay camera should keep characters visually prominent while preserving environmental awareness.
+
+Avoid excessively distant camera placement that makes characters and environmental details insignificant.
+
+---
+
+# PART V — PLAYABLE CHARACTERS
+
+## 10. Primary protagonists
+
+The game has two established playable protagonists.
+
+Their past is established.
+
+Their future belongs to the player.
+
+### Charles
+
+Charles is a Business Administration graduate.
+
+He is dramatic, socially confident, ambitious, impulsive, observant, persuasive and attracted to enjoyment.
+
+He has a tendency toward financial irresponsibility and extravagant presentation.
+
+His family is reasonably comfortable but increasingly expects him to become financially independent.
+
+His father, provisionally referred to as Alhaji Pablo, is tired of repeatedly supporting irresponsible decisions.
+
+Charles is not inherently criminal, incompetent or destined to fail.
+
+His personality must create distinctive dialogue and reactions without restricting the player's career choices.
+
+### Reggie
+
+Reggie is a Computer Science graduate.
+
+He is nonchalant, pragmatic, sarcastic, comparatively reserved and technologically inclined.
+
+His calm reactions contrast with Charles's dramatic behaviour.
+
+His family is reasonably comfortable, but their relationship is more emotionally distant.
+
+Reggie is not inherently more successful, intelligent or morally superior to Charles.
+
+He must possess independent strengths, weaknesses and development opportunities.
+
+## 11. Established background
+
+Charles and Reggie became friends during university.
+
+After graduating, they moved to Kalagos with ambitious dreams.
+
+Their lifestyles exceeded their financial capabilities.
+
+They spent money attempting to enjoy life and present themselves as successful young men.
+
+The player encounters them when financial reality begins catching up with them.
+
+They retain selected possessions from their previous lifestyle.
+
+The initial narrative should establish their friendship, ambitions, financial difficulties and the contrast between their personalities.
+
+The proposed opening montage may include graduation, arrival in Kalagos, enjoyment, extravagant spending and the eventual realization that their resources are running out.
+
+Exact opening scenes, dialogue, starting balances and inventories must be developed and reviewed during narrative implementation.
+
+## 12. Character switching
+
+Both protagonists exist within the same persistent world.
+
+Each possesses independent:
+
+- Finances.
+- Inventory.
+- Skills.
+- Relationships.
+- Career history.
+- Property ownership.
+- Reputation.
+- Criminal records.
+- Social media accounts.
+- Phone contacts.
+- Personal milestones.
+- Narrative progression.
+
+Implement smooth contextual character switching.
+
+The inactive protagonist may perform ordinary scheduled activities.
+
+Do not allow the inactive protagonist to make irreversible major life decisions without player authorization.
+
+Do not automatically spend substantial player-controlled funds, initiate major criminal activity, sell important property, end marriages or permanently alter careers while the character is inactive.
+
+The relationship between Charles and Reggie must evolve dynamically.
+
+They may remain friends, become business partners, become rivals, experience disagreements, separate, reconcile or become enemies depending on their actual experiences.
+
+---
+
+# PART VI — DESTINY SYSTEM
+
+## 13. Three primary Destiny bars
+
+The Destiny System is the central life-progression architecture.
+
+Display three primary bars:
+
+### Relationship
+
+Represents the protagonist's broader interpersonal circumstances.
+
+It reflects meaningful relationships with friends, family, romantic partners, colleagues and other significant individuals.
+
+### Wealth
+
+Represents the protagonist's financial circumstances.
+
+Consider cash, bank balances, income, expenses, assets, liabilities, investments and financial stability.
+
+Do not confuse visible wealth with available cash.
+
+### Reputation
+
+Represents the protagonist's broader public perception.
+
+Consider achievements, behaviour, professional reputation, social visibility, criminal activity and public reactions.
+
+The three bars are summaries, not complete representations of every underlying system.
+
+## 14. Underlying simulation
+
+Maintain additional internal variables where necessary, including:
+
+- Trust.
+- Affection.
+- Respect.
+- Loyalty.
+- Resentment.
+- Reliability.
+- Familiarity.
+- Perceived wealth.
+- Credibility.
+- Lifestyle expenditure.
+- Professional reputation.
+- Faction reputation.
+- Financial stability.
+- Individual NPC opinions.
+
+Do not introduce unnecessary additional primary Destiny bars.
+
+A protagonist's identity must emerge from actual behaviour and history.
+
+For example, high wealth combined with poor public reputation does not automatically make someone a criminal leader.
+
+The engine must consider how the wealth was acquired, relevant criminal history, faction relationships, professional activities and other contextual information.
+
+## 15. Consequence architecture
+
+Decisions may produce immediate, delayed or cumulative consequences.
+
+The game must support:
+
+- Financial consequences.
+- Relationship consequences.
+- Professional consequences.
+- Social consequences.
+- Criminal consequences.
+- Narrative consequences.
+- Changes in future opportunities.
+
+The consequences must originate from actual game events.
+
+Do not randomly punish players merely to manufacture drama.
+
+---
+
+# PART VII — NARRATIVE ARCHITECTURE
+
+## 16. Main chapters
+
+The game contains five principal narrative chapters.
+
+### Chapter One — Enjoyment Don Finish
+
+Introduce the protagonists, financial difficulties, basic survival, accommodation, relationships and initial hustles.
+
+### Chapter Two — As Far Say You Dey Active
+
+Introduce broader opportunities, networking, professional development, experimentation and lifestyle decisions.
+
+### Chapter Three — Levels Don Change
+
+Recognize meaningful career progression, changing financial circumstances, social status and diverging protagonist lifestyles.
+
+### Chapter Four — Everybody Get Problem
+
+Explore the consequences of success, failure, relationships, financial responsibilities, public reputation and previous decisions.
+
+### Chapter Five — Na Who You Don Become?
+
+Recognize major personal achievements, accumulated consequences and the identity the player has developed.
+
+The world must continue after major narrative conclusions.
+
+Do not terminate the player's life simulation simply because a main chapter has concluded.
+
+## 17. Mini-chapters
+
+Each main chapter contains dynamic mini-chapters.
+
+Mini-chapters may emerge from:
+
+- Hustle progression.
+- Major financial achievements.
+- Relationship changes.
+- Criminal cases.
+- Business establishment.
+- Professional opportunities.
+- Personal failures.
+- Significant public events.
+- Property ownership.
+- Marriage.
+- Divorce.
+- Reconciliation.
+
+Mini-chapters are not universally identical between playthroughs.
+
+Charles and Reggie may progress through different mini-chapters based on their individual lives.
+
+## 18. Hustle-based storytelling
+
+Do not structure the entire game around conventional linear mission markers.
+
+Players discover hustles through exploration, conversations, advertisements, social media, recommendations, training and professional relationships.
+
+Hustles create narrative opportunities.
+
+Larger and more prestigious hustles should receive increasingly significant cinematics.
+
+A first freelance contract may receive a short cinematic.
+
+Establishing a successful company may receive a substantial cinematic.
+
+Becoming a major business figure may receive a defining chapter event.
+
+Cinematics must reflect actual player circumstances, including clothing, property, vehicles, financial status, relevant NPCs and previous decisions.
+
+## 19. Dynamic Narrative Director
+
+Implement a rule-driven Narrative Director.
+
+It must evaluate:
+
+- Significant gameplay events.
+- Destiny changes.
+- Individual relationship thresholds.
+- Historical causes.
+- Career progression.
+- Financial milestones.
+- Criminal proceedings.
+- NPC availability.
+- Player availability.
+- Narrative prerequisites.
+- Event priority.
+- Repetition limits.
+- Cinematic cooldowns.
+
+Implement four cinematic categories:
+
+1. Everyday interaction cinematics.
+2. Hustle cinematics.
+3. Mini-chapter cinematics.
+4. Major chapter cinematics.
+
+A major relationship deterioration between Charles and Reggie may trigger a confrontation.
+
+The confrontation must reflect the actual cause.
+
+Examples include unpaid shared rent, broken promises, neglected commitments, dishonesty or professional rivalry.
+
+Positive relationship development must also produce meaningful cinematics.
+
+Apply this architecture to all significant relationships, not only the two protagonists.
+
+Do not require a runtime large language model to generate narrative events.
+
+Use authored templates, conditional dialogue, contextual parameters and persistent event history.
+
+---
+
+# PART VIII — DAILY LIFE
+
+## 20. Adaptive daily life simulation
+
+Daily life must be meaningful without becoming unnecessarily tedious.
+
+Implement appropriate systems for:
+
+- Hunger.
+- Energy.
+- Hygiene.
+- Transportation.
+- Electricity.
+- Water.
+- Fuel.
+- Accommodation.
+- Work.
+- Social commitments.
+- Financial obligations.
+- Recreation.
+- Unexpected circumstances.
+
+Wealth should help solve certain problems while introducing new responsibilities.
+
+A wealthy protagonist may employ domestic staff, hire drivers, purchase backup power systems and live in more comfortable accommodation.
+
+However, greater wealth may introduce payroll obligations, expensive maintenance, public expectations, business responsibilities and more complicated relationships.
+
+Do not force players to repeatedly perform trivial maintenance actions when their circumstances reasonably allow automation.
+
+---
+
+# PART IX — HUSTLES AND ECONOMY
+
+## 21. Hustle philosophy
+
+Every legitimate or illegitimate income-generating activity is broadly considered a hustle.
+
+This terminology includes professional careers and major businesses.
+
+Do not restrict hustles to low-income informal employment.
+
+Support a progression of opportunity levels, provisionally categorized as:
+
+- Survival.
+- Developing.
+- Professional.
+- Established.
+- Elite.
+- Legacy.
+
+These are descriptive categories, not mandatory linear levels.
+
+Players may skip categories when their skills, qualifications, finances and relationships allow it.
+
+## 22. Hustle discovery
+
+Hustles may be discovered through:
+
+- Conversations.
+- Job advertisements.
+- Phone applications.
+- Social media.
+- Exploration.
+- Business establishments.
+- Professional networking.
+- Education.
+- Training.
+- Recommendations.
+- Other protagonists.
+- Previous achievements.
+
+Not all hustles should be available immediately.
+
+The player must discover opportunities naturally.
+
+Maintain explicit hustle states, including undiscovered, discovered, inaccessible, available, active, established, suspended, lost and mastered where appropriate.
+
+## 23. Economic sectors
+
+Design the economy to support gradual expansion into the following sectors:
+
+- Transportation.
+- Technology.
+- Commerce.
+- Entertainment.
+- Social media.
+- Agriculture.
+- Hospitality.
+- Finance.
+- Real estate.
+- Construction.
+- Energy.
+- Manufacturing.
+- Education.
+- Politics.
+- Fictional criminal enterprises.
+- Fashion.
+- Automotive services.
+- Professional services.
+
+Implement a small, polished initial catalogue.
+
+Do not implement eighteen shallow industries simultaneously.
+
+Each new sector must integrate with the economy, NPC simulation, relationships, properties, Destiny System and narrative architecture.
+
+## 24. Dynamic economy
+
+The economy must support controlled fluctuations.
+
+Potential conditions include:
+
+- Inflation.
+- Economic stability.
+- Fuel scarcity.
+- Electricity shortages.
+- Recession.
+- Economic growth.
+- Festive demand.
+- Changes in consumer spending.
+- Regional supply disruptions.
+
+These conditions may influence prices, wages, transportation costs, rent, business profitability and available opportunities.
+
+Use city-specific economic profiles.
+
+Do not simulate every economic transaction across the entire state individually.
+
+Use aggregate economic models for distant regions and detailed transactions where relevant to the player.
+
+## 25. Financial architecture
+
+Support:
+
+- Cash.
+- Bank accounts.
+- Personal finances.
+- Business finances.
+- Income.
+- Expenses.
+- Savings.
+- Loans.
+- Debt.
+- Investments.
+- Payroll.
+- Taxes.
+- Bills.
+- Insurance.
+- Property ownership.
+- Asset valuation.
+- Shared expenses.
+- Bankruptcy and business failure.
+
+Maintain accurate transaction records.
+
+Use integer minor currency units for financial calculations.
+
+Avoid floating-point financial inconsistencies.
+
+Prevent duplicate transactions and invalid balances.
+
+Clearly distinguish actual wealth, liquidity, income and perceived wealth.
+
+## 26. Business management
+
+Players may establish, acquire, operate and sell businesses.
+
+Businesses may possess:
+
+- Employees.
+- Inventory.
+- Equipment.
+- Properties.
+- Customers.
+- Suppliers.
+- Operating expenses.
+- Revenue.
+- Reputation.
+- Customer satisfaction.
+- Management requirements.
+- Expansion opportunities.
+
+Successful businesses may gradually become less dependent on the player's physical presence.
+
+Delegation must require appropriate employees, management systems and financial resources.
+
+Business ownership must not become an unlimited automatic money generator.
+
+---
+
+# PART X — PACKAGING AND SOCIAL MEDIA
+
+## 27. Packaging system
+
+Packaging is a major signature mechanic.
+
+It represents the difference between a person's actual circumstances and the lifestyle they publicly present.
+
+The game must recognize the contextual value of:
+
+- Vehicles appearing in photographs.
+- Clothing.
+- Jewellery.
+- Properties.
+- Restaurants.
+- Food.
+- Events.
+- Travel.
+- Entertainment.
+- Luxury possessions.
+- Public claims.
+- Professional associations.
+
+A protagonist does not need to own an object for it to contribute to perceived wealth.
+
+A photograph beside an expensive vehicle may create a public impression that exceeds the protagonist's actual finances.
+
+Use game-world metadata, object visibility, contextual prominence and scene information to evaluate photographs.
+
+Do not require external image-recognition services.
+
+## 28. Social consequences
+
+NPCs must respond according to their own personalities, knowledge and relationship history.
+
+Potential consequences include:
+
+- Increased admiration.
+- Romantic attention.
+- Networking opportunities.
+- Invitations.
+- Sponsorship opportunities.
+- Requests for financial assistance.
+- Increased family expectations.
+- Reduced financial support.
+- Opportunistic friendships.
+- Increased landlord expectations.
+- Accusations of dishonesty.
+- Public embarrassment.
+
+For example, a landlord may see evidence of an expensive lifestyle and propose increasing the rent when appropriate.
+
+A notification could read:
+
+“Landlord don sabi say you dey cho. House rent increased.”
+
+NPCs must not possess universal knowledge of every post.
+
+Model social exposure, audience reach, gossip, individual awareness and credibility.
+
+Deleting a post must not automatically erase NPC memories.
+
+## 29. Social media careers
+
+Players may become:
+
+- Content creators.
+- Influencers.
+- Livestreamers.
+- Entertainers.
+- Internet celebrities.
+- Professional photographers.
+- Media entrepreneurs.
+
+Career progression may involve audience growth, engagement, sponsorships, advertising, credibility and public controversy.
+
+Fame must not automatically equal wealth.
+
+A famous protagonist may remain financially unstable.
+
+---
+
+# PART XI — MOBILE PHONE
+
+## 30. Phone architecture
+
+The in-game mobile phone is a central gameplay interface.
+
+Different phone models should have different appearances, prestige and selected capabilities.
+
+Essential gameplay functionality must remain accessible on affordable phones.
+
+Proposed applications include:
+
+- Phone.
+- Messages.
+- Camera.
+- Gallery.
+- KalaBank.
+- HustleHub.
+- KalaMaps.
+- Marketplace.
+- Social media, provisionally named ShowFace.
+- Dating.
+- News.
+- Calendar.
+- Music.
+- KalaRent.
+- Notes.
+
+Application names are working names and may be refined later.
+
+Each application must connect to an actual gameplay system.
+
+Do not create a decorative phone containing numerous nonfunctional applications.
+
+Introduce applications progressively as their associated systems become operational.
+
+---
+
+# PART XII — PROPERTY AND LIFESTYLE
+
+## 31. Lifestyle progression
+
+Support possessions across three initial economic tiers:
+
+1. Cheap.
+2. Middle-range.
+3. Expensive.
+
+Where applicable, begin with approximately three distinct models per tier and expand through later asset production.
+
+Apply this approach to phones, vehicles, clothing, computers, furniture, accommodation, accessories and other relevant possessions.
+
+Lifestyle categories may include survival, comfortable, big boy and oga at the top.
+
+These are descriptive circumstances, not rigid character classes.
+
+Players must be able to combine inexpensive and expensive possessions freely.
+
+## 32. Property ownership
+
+Players may rent, purchase, sell, furnish, renovate and manage properties.
+
+Support:
+
+- Apartments.
+- Houses.
+- Luxury estates.
+- Offices.
+- Shops.
+- Warehouses.
+- Business premises.
+- Rental properties.
+
+Charles and Reggie may live together or separately.
+
+Properties must support ownership, access permissions, rent, maintenance, utilities, furniture, storage and damage.
+
+Players may experience eviction, homelessness or relocation depending on their circumstances.
+
+## 33. Explorable buildings
+
+Every permanent building should ultimately possess an explorable interior appropriate to its purpose.
+
+A locked building must represent restricted access, not an unfinished façade.
+
+Access may depend on ownership, invitation, business hours, employment, authorization or fictional unauthorized-entry gameplay.
+
+Important buildings should receive handcrafted interiors.
+
+Ordinary buildings may use deterministic procedural interior generation with authored architectural rules.
+
+Generate interiors when required and unload them when no longer needed.
+
+Preserve significant changes through persistent state.
+
+The player may interact with properties belonging to other NPCs.
+
+Fictional theft and unauthorized-entry mechanics must integrate with ownership, witnesses, police investigations, reputation and property damage.
+
+Do not create hundreds of identical empty rooms.
+
+Interior contents should reflect the owner's occupation, financial circumstances, personality and building purpose.
+
+---
+
+# PART XIII — NPC SIMULATION
+
+## 34. NPC philosophy
+
+NPCs must feel like citizens rather than disposable environmental decorations.
+
+An apparently insignificant stranger may eventually become a close friend, employer, business partner, romantic partner, rival or major narrative character.
+
+Implement four simulation categories:
+
+- Ambient NPCs.
+- Persistent NPCs.
+- Significant NPCs.
+- Major NPCs.
+
+Support promotion between categories when interactions become meaningful.
+
+Preserve established identity and history during promotion.
+
+## 35. NPC attributes
+
+NPCs may possess:
+
+- Stable identities.
+- Names.
+- Appearance.
+- Homes.
+- Occupations.
+- Financial circumstances.
+- Personalities.
+- Daily routines.
+- Relationships.
+- Ambitions.
+- Preferences.
+- Memories.
+- Opinions.
+- Professional responsibilities.
+
+Personality traits may include ambition, generosity, greed, loyalty, temper, honesty, sociability, confidence, jealousy, discipline and materialism.
+
+Do not determine personality from ethnicity, religion or cultural background.
+
+## 36. NPC memory
+
+Implement compact, structured memory records.
+
+NPCs should remember meaningful interactions, including:
+
+- Financial assistance.
+- Broken promises.
+- Gifts.
+- Insults.
+- Professional cooperation.
+- Arguments.
+- Romantic experiences.
+- Significant criminal incidents.
+- Social media exposure.
+- Betrayal.
+- Reconciliation.
+
+Minor memories may gradually lose importance.
+
+Major events should persist when relevant.
+
+Prevent unbounded memory growth.
+
+Use event significance, recency, relationship relevance and narrative importance to manage records.
+
+## 37. Ambient Society System
+
+NPCs must interact independently of the player.
+
+Examples include:
+
+- Traders bargaining.
+- Couples arguing.
+- Neighbours discussing electricity.
+- Employees complaining about work.
+- Drivers confronting one another.
+- Police interacting with motorists.
+- Friends discussing social media.
+- Street performers entertaining crowds.
+- Landlords confronting tenants.
+- Customers negotiating prices.
+
+The player may observe, overhear, ignore or contextually participate.
+
+Not every event must become a mission.
+
+Some events exist simply to make the world feel alive.
+
+---
+
+# PART XIV — TRANSPORTATION
+
+## 38. Vehicle categories
+
+Develop vehicles appropriate to Kala State, including:
+
+- Danfo buses.
+- Keke tricycles.
+- Motorcycles.
+- Affordable cars.
+- Middle-range vehicles.
+- Luxury vehicles.
+- Commercial trucks.
+- Delivery vehicles.
+- Emergency vehicles.
+- Public transportation.
+
+Rail and aircraft may be introduced later when supported by world scale and development resources.
+
+## 39. Driving architecture
+
+Use an adaptive hybrid driving model.
+
+Driving must be accessible and entertaining while retaining meaningful differences in vehicle weight, handling, speed, traction and condition.
+
+Support:
+
+- Acceleration.
+- Braking.
+- Steering.
+- Reverse movement.
+- Vehicle entry and exit.
+- Passenger seating.
+- Fuel consumption.
+- Vehicle ownership.
+- Vehicle purchase and sale.
+- Vehicle rental.
+- Maintenance.
+- Customization.
+- Commercial transportation.
+- Contextual public transport.
+
+## 40. Persistent collision damage
+
+Collision damage is mandatory.
+
+Vehicles must respond to collision direction, intensity and affected components.
+
+Support appropriate damage states for:
+
+- Body panels.
+- Glass.
+- Lights.
+- Doors.
+- Tyres.
+- Suspension.
+- Engine.
+- Radiator.
+- Transmission.
+- Fuel-related components.
+
+Damage may affect appearance, handling, reliability and vehicle operation.
+
+Critical damage may render a vehicle unusable.
+
+Support repair services, towing, mechanics, vulcanizers and panel beaters.
+
+Collision events may create financial obligations, insurance claims, injuries, relationship consequences, police involvement and social media reactions.
+
+Use optimized component damage, material changes, predefined deformation states and limited debris.
+
+Do not require computationally expensive full soft-body vehicle simulation.
+
+---
+
+# PART XV — COMBAT, CRIME AND JUSTICE
+
+## 41. Combat artistic identity
+
+Combat must remain consistent with the game's colourful cartoon presentation.
+
+Do not make the game excessively grim or graphically violent.
+
+Support:
+
+- Verbal confrontations.
+- Physical fights.
+- Punches and kicks.
+- Blocking.
+- Dodging.
+- Grappling.
+- Environmental combat.
+- Parkour-based movement.
+- Fictional ranged combat.
+- Defensive interactions.
+
+Weapons must emphasize original fictional designs.
+
+Examples include stylized laser guns, energy weapons, fantastical elven-inspired launchers and other imaginative devices.
+
+Use exaggerated visual effects and original sound design.
+
+Do not rely on realistic gore.
+
+## 42. Parkour
+
+Implement contextual movement, including:
+
+- Vaulting.
+- Climbing.
+- Ledge grabbing.
+- Jumping.
+- Sliding.
+- Landing rolls.
+- Appropriate rooftop traversal.
+
+Parkour may be used for exploration, recreation, combat and relevant hustles.
+
+Movement capabilities may depend on fitness, energy, injury and carried equipment.
+
+## 43. Wanted level
+
+Implement a five-level immediate wanted system inspired by the familiar accessibility of star-based open-world pursuit systems.
+
+Use an original icon rather than GTA's stars.
+
+Shield-like icons are a provisional design direction.
+
+Wanted levels represent immediate police response and pursuit intensity.
+
+The wanted level may decrease or disappear when an immediate pursuit concludes.
+
+The wanted system must not automatically determine identity exposure.
+
+## 44. Independent identity exposure
+
+Implement a completely separate identity exposure system.
+
+Identity exposure represents accumulated investigative confidence that connects a protagonist to criminal incidents.
+
+Witnesses must possess limited contextual knowledge.
+
+They may recognize appearance, clothing, vehicles, known identities or other abstract evidence categories.
+
+Witness accounts may be incomplete, unreliable or contradictory.
+
+The system must preserve the distinction between:
+
+- Immediate pursuit.
+- Identification confidence.
+- Evidence strength.
+- Offence seriousness.
+- Legal guilt.
+
+Three wanted icons must not automatically equal sixty percent identity exposure.
+
+A protagonist may have no active wanted level while remaining the subject of an investigation.
+
+Identity exposure may produce consequences days after an incident.
+
+Potential consequences include questioning, police visits, workplace inquiries, arrest operations and major legal proceedings.
+
+High identity exposure alone must not automatically establish guilt.
+
+## 45. Criminal cases
+
+Maintain persistent criminal case records.
+
+A case may contain:
+
+- Incident identifiers.
+- Relevant characters.
+- Witness records.
+- Abstract evidence.
+- Investigation status.
+- Offence classification.
+- Legal status.
+- Scheduled follow-up events.
+- Case outcomes.
+
+Immediate pursuit ending must not automatically delete a criminal case.
+
+Use scheduled investigative events rather than continuously simulating every investigator across the state.
+
+## 46. Police personalities
+
+Police officers are individual NPCs.
+
+They may be:
+
+- Honest.
+- Corrupt.
+- Aggressive.
+- Cowardly.
+- Compassionate.
+- Strict.
+- Lazy.
+- Ambitious.
+- Opportunistic.
+- Experienced.
+
+These traits may coexist.
+
+Do not portray every officer as corrupt or every officer as honourable.
+
+Implement ambient encounters involving police and ordinary citizens.
+
+For example, a player driving through Kalagos may overhear a corrupt officer attempting to extort money from a commercial driver.
+
+Other officers may assist citizens or perform their responsibilities professionally.
+
+The player may observe or contextually interact with such encounters.
+
+## 47. Justice system
+
+Support a stylized justice system containing:
+
+- Questioning.
+- Arrest.
+- Detention.
+- Bail.
+- Legal representation.
+- Court proceedings.
+- Fines.
+- Compensation.
+- Acquittal.
+- Conviction.
+- Imprisonment.
+- Release.
+
+Major criminal cases may become significant mini-chapters or main-chapter narrative events.
+
+Court cinematics must consider the protagonist's public status, relationships, finances, case history and relevant NPCs.
+
+Use fictionalized, accessible legal mechanics rather than attempting to reproduce every real legal procedure.
+
+---
+
+# PART XVI — RELATIONSHIPS AND ROMANCE
+
+## 48. Initial relationship scope
+
+The approved initial scope includes:
+
+- Friendships.
+- Dating.
+- Romantic interests.
+- Romantic rivalry.
+- Jealousy.
+- Infidelity.
+- Engagement.
+- Marriage.
+- Shared accommodation.
+- Shared financial responsibilities.
+- Separation.
+- Divorce.
+- Reconciliation.
+
+Do not implement children, parenting, inheritance or generational gameplay in the initial release.
+
+Preserve extensibility for future expansions.
+
+## 49. Relationship behaviour
+
+Romantic partners must possess independent personalities, occupations, expectations, financial circumstances and ambitions.
+
+Attraction must not depend exclusively on wealth.
+
+Relevant factors may include loyalty, ambition, generosity, reliability, appearance, compatibility and previous experiences.
+
+Relationships must develop through actual interactions.
+
+Do not reduce romance to repeatedly selecting a single favourable dialogue option.
+
+Marriage must remain optional.
+
+Both protagonists may remain bachelors indefinitely.
+
+## 50. Relationship cinematics
+
+Implement contextual cinematics for significant relationship events.
+
+Potential examples include:
+
+- First successful date.
+- Discovering dishonesty.
+- Meeting parents.
+- Proposal.
+- Wedding.
+- Financial disagreement.
+- Separation.
+- Divorce.
+- Reconciliation.
+
+The Narrative Director must select events based on actual relationship history and current circumstances.
+
+---
+
+# PART XVII — RECREATIONAL ACTIVITIES
+
+## 51. Selective activity depth
+
+Use three implementation categories.
+
+### Fully playable activities
+
+Selected activities receive dedicated gameplay systems.
+
+Examples may include football, racing, parkour and physical competitions.
+
+### Simplified minigames
+
+Selected activities receive compact interactive mechanics.
+
+Examples may include cooking, dancing, exercising and arcade gaming.
+
+### Cinematic activities
+
+Other activities use contextual animations, dialogue and cinematic presentation.
+
+Examples may include cinema visits, dining, concerts and social gatherings.
+
+Do not develop every recreational activity as a complete standalone game.
+
+## 52. Activity integration
+
+Activities may influence:
+
+- Relationships.
+- Fitness.
+- Skills.
+- Finances.
+- Reputation.
+- Social media.
+- Career discovery.
+- Personal enjoyment.
+- Narrative events.
+
+A recreational activity may develop into a professional hustle.
+
+Photography may become a media career.
+
+Cooking may become a food business.
+
+Football may become a sporting career.
+
+Gaming may become an esports or content creation opportunity.
+
+Implement these paths incrementally.
+
+---
+
+# PART XVIII — ENVIRONMENTAL SIMULATION
+
+## 53. Functional objects
+
+Environmental objects should possess appropriate functionality.
+
+Examples include:
+
+- Generators supplying electricity.
+- Refrigerators storing food.
+- Computers supporting work.
+- Televisions displaying entertainment and news.
+- Cookers supporting food preparation.
+- ATMs supporting banking.
+- Traffic lights controlling traffic.
+- Streetlights responding to power availability.
+- Water tanks supplying properties.
+- Elevators supporting vertical movement.
+- Doors controlling access.
+- Furniture supporting contextual interactions.
+
+Not every decorative object requires a detailed simulation.
+
+Assign functionality according to gameplay relevance.
+
+## 54. Utilities
+
+Implement district-level electricity and water systems.
+
+Properties may possess alternative electricity sources, including generators, solar systems, inverters and batteries.
+
+Power outages should visibly affect buildings, businesses, streetlights and appliances.
+
+NPCs may respond through dialogue and behaviour.
+
+Utility conditions may create economic opportunities and financial expenses.
+
+## 55. Weather and environmental conditions
+
+Support appropriate combinations of:
+
+- Day and night.
+- Rain.
+- Heat.
+- Wet roads.
+- Controlled flooding events.
+- Seasonal changes.
+- Festive decorations.
+- Construction activity.
+- Fuel scarcity.
+- Infrastructure disruptions.
+
+Environmental conditions should influence gameplay, NPC routines and economic activity.
+
+Use optimized effects suitable for minimum hardware.
+
+## 56. Selective environmental destruction
+
+Support persistent damage to appropriate:
+
+- Furniture.
+- Windows.
+- Doors.
+- Fences.
+- Roadside objects.
+- Stalls.
+- Signs.
+- Selected building components.
+
+Use controlled damage states for substantial structural damage.
+
+Do not implement unrestricted real-time structural collapse.
+
+Damage may create repair expenses, compensation demands, police investigations, business disruption and relationship consequences.
+
+Preserve important environmental modifications in save data.
+
+---
+
+# PART XIX — COMEDY, DIALOGUE AND AUDIO
+
+## 57. Comedy direction
+
+Comedy must emerge from characters, circumstances and the simulation.
+
+Support:
+
+- Situational comedy.
+- Character contrast.
+- Financial comedy.
+- Environmental comedy.
+- Physical comedy.
+- Awkward silences.
+- Dramatic overreactions.
+- Fantasy cutaways.
+- Recurring jokes.
+- Fictional institutional satire.
+
+Charles's dramatic behaviour should contrast with Reggie's nonchalant reactions.
+
+Do not turn every emotional or unfortunate event into a joke.
+
+The game must also support meaningful serious moments.
+
+## 58. Dialogue
+
+Dialogue must respond to context.
+
+Consider personality, relationship history, financial circumstances, emotional state, occupation and relevant previous events.
+
+Support Nigerian Pidgin, Nigerian English and appropriate regional expressions.
+
+Use culturally informed dialogue writing.
+
+Avoid reducing cultural identities to stereotypes.
+
+Provide original-dialogue subtitles and simplified-English subtitles where appropriate.
+
+## 59. Voice acting
+
+Use hybrid dynamic voice acting.
+
+Major cinematics and recurring characters should receive carefully produced, recognizable voices.
+
+Ordinary NPCs may use reusable voiced dialogue, contextual variations and subtitles.
+
+Support offline audio playback.
+
+Do not require a locally running AI voice model.
+
+Only use original, licensed or appropriately authorized voice recordings and generated voices.
+
+Maintain voice consistency for significant characters.
+
+## 60. Music and radio
+
+Create an original soundtrack inspired by Nigerian musical culture.
+
+Potential musical directions include Afrobeats, Highlife, Afropop, Fuji, Amapiano, Afro-fusion, orchestral African fusion and comedic instrumentals.
+
+Implement contextual music transitions.
+
+Develop fictional radio stations featuring music, news, comedy, advertisements and public discussions.
+
+Radio broadcasts may reference economic conditions, major criminal cases, public events and significant player achievements.
+
+Proposed station names include Kala FM, Wahala 99.5, Hustle Radio, Roots FM, Kala News Network, Enjoyment FM and Midnight Kala.
+
+Names are provisional.
+
+Do not use copyrighted music without appropriate authorization.
+
+## 61. Environmental audio
+
+Implement positional audio for traffic, markets, generators, weather, residential activity, nightlife, countryside and other relevant environments.
+
+Use distance attenuation, sound-source prioritization, environmental filtering and voice limits.
+
+Stream audio when necessary.
+
+Do not load the complete soundtrack and voice library into memory.
+
+---
+
+# PART XX — CHARACTER PROGRESSION
+
+## 62. Skill development
+
+Skills should improve through relevant activities, training and practical experience.
+
+Potential skills include:
+
+- Driving.
+- Fitness.
+- Combat.
+- Parkour.
+- Charisma.
+- Business.
+- Technology.
+- Cooking.
+- Creativity.
+- Negotiation.
+- Leadership.
+- Financial literacy.
+
+Charles begins with foundational business knowledge.
+
+Reggie begins with foundational computer science knowledge.
+
+Neither is permanently restricted to their original specialization.
+
+Skills may unlock opportunities but must interact with qualifications, finances, relationships and reputation.
+
+## 63. Physical development
+
+Support gradual physical changes related to exercise, eating habits, injuries and lifestyle.
+
+Use optimized body morph targets and compatible clothing systems.
+
+Do not require separate complete character models for every body shape.
+
+## 64. Customization
+
+Support:
+
+- Hairstyles.
+- Facial hair.
+- Clothing.
+- Footwear.
+- Watches.
+- Jewellery.
+- Glasses.
+- Bags.
+- Tattoos.
+- Other appropriate accessories.
+
+Clothing may possess price, condition, formality, comfort, durability and prestige attributes.
+
+Maintain recognizable protagonist facial identities.
+
+Implement wardrobe management and saved outfits.
+
+Customization must connect to packaging, social perception, professional suitability and identity exposure where relevant.
+
+## 65. Life Journal
+
+Maintain a personalized record of significant life events.
+
+Examples include employment, first vehicle, first property, business establishment, professional achievements, marriage, divorce, criminal proceedings, financial setbacks and reconciliation.
+
+The Narrative Director may reference these records.
+
+## 66. Time and aging
+
+The initial game uses timeless characters.
+
+Calendar days, months and years may progress.
+
+Do not implement biological aging, age-related retirement or natural death in the initial release.
+
+Preserve extensibility for future aging systems.
+
+Charles and Reggie must remain playable indefinitely.
+
+---
+
+# PART XXI — TECHNICAL STACK
+
+## 67. Approved technology architecture
+
+Use the following primary technologies:
+
+- TypeScript.
+- Vite.
+- Three.js.
+- WebGL 2.
+- Rapier physics.
+- React.
+- Zustand.
+- Tauri.
+- Rust where native functionality is necessary.
+- SQLite for desktop persistence.
+- IndexedDB for browser persistence.
+- Web Workers.
+- Recast Navigation or a validated compatible navigation implementation.
+- GLB and glTF asset formats.
+- Blender for advanced external asset production.
+- Vitest.
+- Playwright.
+
+Use stable, mutually compatible dependency versions.
+
+Verify compatibility before committing to specific versions.
+
+Maintain lockfiles.
+
+Do not introduce unnecessary frameworks or duplicate libraries.
+
+Ordinary gameplay must not require PHP, MySQL, a remote server or permanent internet connectivity.
+
+## 68. Modular engine architecture
+
+Separate the project into three principal layers.
+
+### Layer One — Core Game Engine
+
+Responsible for rendering, physics, navigation, audio, asset management, input, persistence, streaming and performance.
+
+### Layer Two — Life Simulation Framework
+
+Responsible for NPCs, relationships, economy, careers, properties, crime, justice, dynamic narratives and related simulation systems.
+
+### Layer Three — BB and Still B
+
+Responsible for Kala State, Charles, Reggie, game-specific dialogue, cultural content, artistic direction and storylines.
+
+Build reusable technology alongside the game.
+
+Do not attempt to create a general-purpose competitor to Unity or Unreal Engine before developing the actual game.
+
+## 69. Entity Component System
+
+Implement a maintainable ECS architecture.
+
+Entities should receive components according to their responsibilities.
+
+Examples include:
+
+- Transform.
+- Renderable.
+- PhysicsBody.
+- Character.
+- Inventory.
+- Finances.
+- Relationships.
+- Personality.
+- Memory.
+- Vehicle.
+- Engine.
+- Fuel.
+- Ownership.
+- Damage.
+- Business.
+- Property.
+- UtilityConnection.
+- Interaction.
+- Navigation.
+- Animation.
+
+Avoid enormous inheritance hierarchies and tightly coupled object classes.
+
+## 70. Event-driven architecture
+
+Implement a typed central event architecture.
+
+Potential event types include:
+
+- TransactionCompleted.
+- SocialPostPublished.
+- RelationshipChanged.
+- HustleDiscovered.
+- HustleEstablished.
+- VehicleCollision.
+- PropertyDamaged.
+- CrimeReported.
+- InvestigationUpdated.
+- UtilitySupplyChanged.
+- NarrativeMilestoneReached.
+
+Systems should communicate through documented interfaces and events.
+
+Prevent circular event chains, duplicated consequences and uncontrolled event propagation.
+
+Maintain event identifiers and relevant causal references.
+
+Use explicit transaction boundaries for critical financial and persistence operations.
+
+## 71. Simulation scheduling
+
+Separate simulation updates from rendering.
+
+Use appropriate fixed-step physics.
+
+Use lower-frequency updates for systems that do not require frame-by-frame execution.
+
+Move suitable expensive calculations into Web Workers.
+
+Do not block the main rendering thread with unnecessary economic or NPC calculations.
+
+Use deterministic seeded randomness where appropriate.
+
+Provide reproducible development scenarios for testing.
+
+---
+
+# PART XXII — WORLD STREAMING AND PERFORMANCE
+
+## 72. Mandatory minimum hardware target
+
+The game must target a PC with 4GB of system RAM.
+
+The provisional baseline includes:
+
+- Supported 64-bit Windows environment.
+- Compatible WebGL 2 graphics.
+- Older entry-level desktop or laptop CPU.
+- Integrated graphics where compatible.
+- Approximately 720p baseline rendering.
+- Approximately 30 FPS gameplay target.
+
+The provisional game-process memory target is approximately 1–1.5GB, subject to actual operating-system, WebView and graphics-memory overhead.
+
+These are engineering targets, not verified results.
+
+Do not claim 4GB compatibility until tested on representative hardware.
+
+## 73. Graphics presets
+
+Implement:
+
+- Potato.
+- Low.
+- Medium.
+- High.
+
+Adjust appropriate combinations of:
+
+- Rendering resolution.
+- Draw distance.
+- Shadow quality.
+- Texture resolution.
+- Vegetation density.
+- Visual NPC density.
+- Reflection quality.
+- Particle effects.
+- Post-processing.
+- Animation update frequency.
+
+Lower settings must not remove fundamental gameplay systems, career opportunities, relationships or narrative content.
+
+## 74. Simulation Level of Detail
+
+Implement three primary simulation layers.
+
+### Active simulation
+
+Detailed nearby physics, animations, NPC movement, combat, dialogue and interactions.
+
+### Nearby simulation
+
+Simplified movement, traffic, schedules and reduced-frequency decision-making.
+
+### Distant simulation
+
+Data-driven economic activity, business operations, significant relationship events and scheduled world changes.
+
+Do not physically instantiate every NPC and vehicle in all seven cities.
+
+Reconstruct relevant entities from persistent state when required.
+
+## 75. Rendering optimization
+
+Implement appropriate:
+
+- Frustum culling.
+- Distance culling.
+- Level-of-detail models.
+- Instanced meshes.
+- Object pooling.
+- Texture compression.
+- Texture atlases.
+- Material reuse.
+- Geometry reuse.
+- Dynamic resolution.
+- Limited shadow-casting objects.
+- Audio-source limits.
+- Asset reference counting.
+- Explicit resource disposal.
+
+Measure actual performance.
+
+Do not introduce optimization techniques merely because they appear sophisticated.
+
+## 76. World streaming
+
+Divide the world into manageable spatial chunks.
+
+Stream required terrain, buildings, navigation data, NPCs and assets.
+
+Unload unnecessary resources.
+
+Stream interiors independently where appropriate.
+
+Avoid visible interruptions during ordinary district traversal wherever practical.
+
+Use genuine loading screens when substantial transitions require them.
+
+Prevent unbounded asset-cache growth.
+
+---
+
+# PART XXIII — PERSISTENCE
+
+## 77. Save architecture
+
+Implement a shared persistence interface.
+
+Use SQLite for supported desktop builds and IndexedDB for browser builds.
+
+Preserve:
+
+- Protagonist state.
+- Financial records.
+- Inventory.
+- Relationships.
+- Skills.
+- Properties.
+- Businesses.
+- NPC identities.
+- Significant NPC memories.
+- Criminal cases.
+- Social media history.
+- Hustle progression.
+- Narrative history.
+- World calendar.
+- Economic conditions.
+- Environmental modifications.
+
+Use deterministic generation for ordinary procedural world content.
+
+Store significant modifications rather than duplicating complete generated worlds.
+
+## 78. Save reliability
+
+Implement:
+
+- Versioned schemas.
+- Save migrations.
+- Transactional writes.
+- Autosaving.
+- Manual saving.
+- Save validation.
+- Recovery from interrupted writes.
+- Appropriate backup mechanisms.
+
+Do not silently invalidate previous saves when introducing new features.
+
+Test saving and loading after each major gameplay implementation.
+
+---
+
+# PART XXIV — DEVELOPMENT STUDIO
+
+## 79. Application structure
+
+The development edition must provide:
+
+- New Game.
+- Continue Game.
+- Asset Library.
+- World Editor.
+- Development Sandbox.
+- Settings.
+- Credits.
+- Exit where applicable.
+
+Development tools must be excluded or appropriately separated from the ordinary player release.
+
+Load development modules only when needed.
+
+Do not retain the complete editor and gameplay world in memory simultaneously on minimum hardware.
+
+## 80. Asset Library
+
+The Asset Library is a central development tool.
+
+Every reusable asset must receive a permanent unique identifier.
+
+Examples include:
+
+- CHR-CHARLES-001.
+- VEH-DANFO-001.
+- BLD-RESIDENTIAL-001.
+- ARC-WINDOW-001.
+- FUR-SOFA-001.
+- ELE-PHONE-001.
+- CLT-SHIRT-001.
+- VEG-PALM-001.
+- WPN-LASER-001.
+- ANM-WALK-001.
+- MAT-CONCRETE-001.
+- CIN-RENT-001.
+
+Identifiers must remain stable across asset revisions.
+
+Maintain an asset registry containing relevant metadata.
+
+## 81. Asset Inspector
+
+Implement:
+
+- Interactive 360-degree viewing.
+- Orbit controls.
+- Zoom.
+- Pan.
+- Wireframe inspection.
+- Material inspection.
+- Lighting controls.
+- Mesh hierarchy.
+- Animation playback.
+- Skeleton inspection.
+- Collision visualization.
+- Dimensions.
+- Triangle counts.
+- Texture statistics.
+- LOD inspection.
+- Version history.
+- Copyable asset references.
+
+The inspector must display actual asset data.
+
+Do not invent performance statistics.
+
+## 82. Modular asset construction
+
+Complex assets must contain independently identifiable components.
+
+A vehicle may contain wheels, doors, seats, glass, lights, chassis, body panels and other relevant parts.
+
+A building may contain walls, windows, doors, roofing, floors, stairs, balconies, furniture and utilities.
+
+A character may contain body meshes, facial components, clothing, accessories, skeletons and animations.
+
+Allow individual components to be inspected, modified and replaced.
+
+Do not unnecessarily regenerate entire assets when refining a small component.
+
+## 83. Procedural asset builder
+
+Implement an integrated procedural construction system supporting:
+
+- Primitive geometry.
+- Mesh transformations.
+- Procedural geometry.
+- Component assembly.
+- Component replacement.
+- Material editing.
+- Texture assignment.
+- Structured JSON definitions.
+- Reusable TypeScript generation scripts.
+- GLB import.
+- GLB export.
+- Asset versioning.
+- Rollback.
+- Runtime asset registration.
+
+Do not attempt to recreate the entirety of Blender.
+
+Use external modelling tools where advanced artistic requirements justify them.
+
+## 84. Asset validation
+
+Validate:
+
+- Geometry complexity.
+- Dimensions.
+- Scale.
+- Materials.
+- Texture memory.
+- Collision configuration.
+- Animation compatibility.
+- Skeleton compatibility.
+- Component integrity.
+- LOD availability.
+- Licensing information.
+
+Flag invalid assets.
+
+Do not silently approve broken assets.
+
+## 85. World Editor
+
+Implement development tools for:
+
+- Terrain editing.
+- Road construction.
+- Building placement.
+- Vegetation placement.
+- Interior editing.
+- NPC spawn configuration.
+- Traffic routes.
+- Navigation configuration.
+- Lighting.
+- Utility networks.
+- District boundaries.
+- Economic zones.
+- World blueprint import and export.
+
+World blueprints must use documented, versioned schemas.
+
+Support deterministic placement and repeatable world generation.
+
+Allow the developer to inspect and override individual generated structures.
+
+## 86. Development Sandbox
+
+Provide isolated environments for testing:
+
+- Characters.
+- Clothing.
+- Animations.
+- Vehicles.
+- Collision damage.
+- Combat.
+- Parkour.
+- Buildings.
+- Interiors.
+- NPC behaviour.
+- Relationships.
+- Economy.
+- Cinematics.
+- Rendering performance.
+- Memory consumption.
+
+The sandbox must permit reproducible scenarios.
+
+Testing a single vehicle or character must not require loading the entire state.
+
+---
+
+# PART XXV — USER INTERFACE
+
+## 87. Progressive interface development
+
+Develop interfaces alongside their underlying systems.
+
+Do not create the entire user interface before implementing gameplay.
+
+Required interfaces include:
+
+- Main menu.
+- Character selection.
+- Loading screens.
+- Settings.
+- Pause menu.
+- Gameplay HUD.
+- Minimap.
+- Full state map.
+- Inventory.
+- Mobile phone.
+- Banking.
+- Social media.
+- Wardrobe.
+- Relationship information.
+- Business management.
+- Wanted indicators.
+- Identity exposure information.
+- Justice interfaces.
+- Life Journal.
+- Credits.
+
+Each interface must undergo functional implementation, visual refinement and usability testing.
+
+## 88. UI artistic direction
+
+Create a distinctive game interface inspired by Kala State's visual identity and vibrant Nigerian street culture.
+
+Use expressive typography, appropriate green accents, strong visual hierarchy, readable icons and consistent transitions.
+
+Avoid generic administrative dashboard styling in the ordinary gameplay interface.
+
+Development tools may use more technical layouts.
+
+## 89. Gameplay HUD
+
+Display the three primary Destiny bars.
+
+Provide contextual information for finances, time, navigation, interactions and relevant gameplay conditions.
+
+Wanted indicators and identity exposure information must remain conceptually independent.
+
+Avoid overwhelming the player with every simulation variable.
+
+Support adjustable HUD scaling and contextual visibility.
+
+## 90. Map interfaces
+
+Implement a functional minimap and full state map.
+
+Support:
+
+- Player position.
+- Orientation.
+- Roads.
+- Districts.
+- Cities.
+- Discovered establishments.
+- Relevant contacts.
+- Hustle opportunities.
+- Properties.
+- Transportation locations.
+- Custom waypoints.
+- Route guidance where available.
+
+The map must represent actual world coordinates and navigable locations.
+
+Do not use a decorative static map unrelated to the world.
+
+## 91. Loading screens
+
+Loading screens may feature character illustrations, fictional advertisements, humorous advice, gameplay tips and relevant world information.
+
+Progress indicators must reflect genuine loading operations.
+
+Do not use artificial loading timers to create the appearance of progress.
+
+## 92. Settings and accessibility
+
+Support appropriate:
+
+- Graphics presets.
+- Resolution settings.
+- Volume controls.
+- Subtitle options.
+- Camera sensitivity.
+- Field of view.
+- HUD scaling.
+- Reduced motion.
+- Input remapping.
+- Keyboard and mouse controls.
+- Controller support where validated.
+
+Preserve settings between sessions.
+
+---
+
+# PART XXVI — PROJECT ORGANIZATION
+
+## 93. Repository structure
+
+Establish a maintainable repository resembling the following organization:
+
+- src/app/
+- src/engine/core/
+- src/engine/ecs/
+- src/engine/events/
+- src/engine/rendering/
+- src/engine/physics/
+- src/engine/navigation/
+- src/engine/audio/
+- src/engine/streaming/
+- src/engine/persistence/
+- src/simulation/destiny/
+- src/simulation/economy/
+- src/simulation/npc/
+- src/simulation/relationships/
+- src/simulation/hustles/
+- src/simulation/packaging/
+- src/simulation/crime/
+- src/simulation/justice/
+- src/simulation/narrative/
+- src/gameplay/characters/
+- src/gameplay/vehicles/
+- src/gameplay/combat/
+- src/gameplay/parkour/
+- src/gameplay/properties/
+- src/gameplay/activities/
+- src/world/
+- src/cinematics/
+- src/phone/
+- src/ui/
+- src/studio/asset-library/
+- src/studio/asset-builder/
+- src/studio/world-editor/
+- src/studio/sandbox/
+- assets/
+- content/
+- blueprints/
+- generators/
+- schemas/
+- tests/
+- tools/
+- docs/
+- src-tauri/
+
+Adjust exact organization where justified.
+
+Document structural changes.
+
+## 94. Permanent documentation
+
+Create and maintain:
+
+- AGENTS.md
+- README.md
+- docs/GAME_DESIGN_BIBLE.md
+- docs/ENGINE_ARCHITECTURE.md
+- docs/DEVELOPMENT_ROADMAP.md
+- docs/DEVELOPMENT_RULES.md
+- docs/PROGRESS_TRACKER.md
+- docs/ASSET_REGISTRY.md
+- docs/WORLD_DESIGN.md
+- docs/CHARACTER_BIBLE.md
+- docs/ART_DIRECTION.md
+- docs/UI_UX_GUIDELINES.md
+- docs/PERFORMANCE_BUDGETS.md
+- docs/TESTING_REPORT.md
+- docs/KNOWN_ISSUES.md
+- docs/DECISION_LOG.md
+- docs/CHANGELOG.md
+
+Maintain machine-readable registries alongside human-readable documentation where appropriate.
+
+AGENTS.md must contain persistent development instructions that future Codex sessions can follow.
+
+At the beginning of every new development session, recover relevant project context from these documents.
+
+Do not depend exclusively on previous conversation history.
+
+---
+
+# PART XXVII — IMPLEMENTATION ROADMAP
+
+## 95. Phase 01 — Application foundation
+
+Establish the repository, dependency configuration, application architecture, development scripts, documentation and functional main menu.
+
+Introduce foundational persistence interfaces, typed events and performance measurement utilities.
+
+Acceptance requires a working application that launches reliably and provides a maintainable foundation.
+
+## 96. Phase 02 — Core rendering and physics
+
+Implement the Three.js rendering environment, Rapier integration, camera controller, input handling, game loop, resource lifecycle and initial graphics presets.
+
+Create a controlled test environment.
+
+Measure frame rate, frame timing and memory where available.
+
+## 97. Phase 03 — Asset Library
+
+Implement the asset registry, inspector, procedural builder, import/export functionality, validation and versioning.
+
+Create representative test assets.
+
+Verify that assets can be inspected, modified, saved and loaded.
+
+## 98. Phase 04 — World Editor
+
+Implement structured world blueprints, placement tools, terrain, roads, district definitions and persistent editor changes.
+
+Verify that world definitions can be reconstructed deterministically.
+
+## 99. Phase 05 — Charles and Reggie
+
+Create initial protagonist models, shared skeleton architecture, movement, animations, character switching and basic customization.
+
+Refine facial identities, proportions, clothing and movement.
+
+## 100. Phase 06 — Kalagos prototype district
+
+Create a small coherent district containing roads, residential buildings, commercial establishments, pedestrian areas and environmental details.
+
+Introduce functional minimap and navigation foundations.
+
+Do not expand the world before validating this district.
+
+## 101. Phase 07 — Buildings and interiors
+
+Implement modular buildings, explorable interiors, furniture, ownership foundations, doors, utility connections and environmental interactions.
+
+Validate streaming and persistent interior changes.
+
+## 102. Phase 08 — NPC simulation
+
+Implement NPC identities, personalities, schedules, memory, dialogue foundations, navigation, ambient interactions and traffic foundations.
+
+Validate NPC persistence and simulation-level transitions.
+
+## 103. Phase 09 — Vehicles
+
+Implement driving, vehicle entry and exit, ownership foundations, transportation, collision damage and repair foundations.
+
+Validate vehicle physics and performance.
+
+## 104. Phase 10 — Economy and basic hustles
+
+Implement inventory, financial transactions, banking foundations, economic conditions and selected survival and professional hustles.
+
+Create meaningful early-game progression.
+
+## 105. Phase 11 — Mobile phone and packaging
+
+Implement the functional phone, communication, photography, social media, perceived wealth, audience exposure and contextual consequences.
+
+Validate delayed reactions and NPC awareness.
+
+## 106. Phase 12 — Relationships
+
+Implement individual relationship progression, commitments, friendship, dating, engagement, marriage, divorce and reconciliation.
+
+Integrate relationship events with the Narrative Director.
+
+## 107. Phase 13 — Combat and justice
+
+Implement physical combat, parkour, fictional weapons, environmental combat, wanted levels, identity exposure, witnesses, criminal cases, police behaviour and legal proceedings.
+
+Validate independence between wanted levels and identity exposure.
+
+## 108. Phase 14 — Properties and businesses
+
+Expand property ownership, accommodation, furnishing, business management, employees, operating expenses and advanced professional opportunities.
+
+## 109. Phase 15 — Activities
+
+Implement selected recreational activities and minigames.
+
+Connect them to relationships, skills, finances, reputation and hustle discovery.
+
+## 110. Phase 16 — Destiny and narrative integration
+
+Complete the five-chapter architecture, dynamic mini-chapters, hustle cinematics, contextual relationship cinematics, Life Journal and major narrative consequences.
+
+The underlying Destiny and event foundations must already exist from earlier phases.
+
+## 111. Phase 17 — Audio
+
+Expand voice acting, original music, radio stations, environmental audio, contextual music and localization.
+
+Optimize audio streaming and memory usage.
+
+## 112. Phase 18 — State expansion
+
+Expand Kalagos and progressively develop the remaining six cities.
+
+Construct each city through individually controlled district-development stages.
+
+Do not generate all remaining cities in a single operation.
+
+Validate each region before advancing.
+
+## 113. Phase 19 — Visual refinement and optimization
+
+Consolidate continuous artistic refinement.
+
+Improve character models, animations, buildings, furniture, vehicles, vegetation, lighting, materials, environmental effects and interfaces.
+
+Resolve performance bottlenecks.
+
+Preserve the established artistic identity on minimum graphics settings.
+
+## 114. Phase 20 — Quality assurance and release
+
+Perform comprehensive integration testing, save compatibility testing, long-duration simulation testing, usability testing, performance testing and release packaging.
+
+Separate development and player builds.
+
+Verify offline functionality.
+
+Document hardware compatibility and known limitations accurately.
+
+---
+
+# PART XXVIII — TESTING AND QUALITY ASSURANCE
+
+## 115. Automated testing
+
+Create appropriate tests for:
+
+- Financial transactions.
+- Inventory ownership.
+- Relationship changes.
+- NPC memory.
+- Hustle prerequisites.
+- Destiny calculations.
+- Event propagation.
+- Criminal case persistence.
+- Wanted-level independence.
+- Identity exposure.
+- Save migrations.
+- World generation.
+- Asset validation.
+- User interface navigation.
+
+Use deterministic test fixtures.
+
+## 116. Integration testing
+
+Test meaningful cross-system scenarios.
+
+Example scenario:
+
+Charles photographs an expensive vehicle, publishes the photograph, receives increased social attention, experiences changed landlord expectations and later encounters a financial consequence.
+
+Verify that each consequence originates from the correct event and relevant NPC awareness.
+
+Another scenario:
+
+A vehicle collision damages the vehicle, affects its handling, creates repair expenses, produces an appropriate NPC reaction and persists after saving and loading.
+
+Another scenario:
+
+A criminal incident produces an immediate wanted level and independent identity exposure. The pursuit concludes, but the investigation remains active and may produce a later narrative event.
+
+Another scenario:
+
+Charles repeatedly fails to contribute to shared expenses. Reggie's relationship state changes, relevant memories accumulate and an appropriate confrontation cinematic becomes eligible.
+
+## 117. Performance testing
+
+Measure:
+
+- Frame rate.
+- Frame-time consistency.
+- CPU utilization where available.
+- Memory consumption.
+- Texture memory estimates.
+- Draw calls.
+- Visible geometry.
+- Active physics bodies.
+- Active NPCs.
+- Asset loading times.
+- Save operation times.
+- Long-session memory growth.
+
+Test repeated world transitions, character switching, interior entry and exit, vehicle switching and save loading.
+
+Do not rely exclusively on an empty test scene.
+
+Performance must be measured in representative gameplay conditions.
+
+## 118. Visual quality assurance
+
+Inspect actual rendered results.
+
+Check:
+
+- Character proportions.
+- Clothing clipping.
+- Animation quality.
+- Camera behaviour.
+- Building scale.
+- Material consistency.
+- Lighting.
+- Environmental detail.
+- Vehicle proportions.
+- Interface readability.
+- Collision alignment.
+- Visual continuity.
+
+When screenshot or visual inspection tools are unavailable, state that limitation explicitly.
+
+Do not fabricate visual verification.
+
+---
+
+# PART XXIX — PERMANENT ENGINEERING RULES
+
+## 119. Non-negotiable rules
+
+1. Preserve the approved creative identity.
+2. Develop incrementally.
+3. Maintain modular architecture.
+4. Maintain permanent asset identifiers.
+5. Preserve stable functionality.
+6. Keep documentation current.
+7. Test new functionality.
+8. Integrate systems rather than creating disconnected demonstrations.
+9. Avoid unnecessary dependencies.
+10. Protect minimum hardware requirements.
+11. Do not introduce unbounded simulation growth.
+12. Do not silently invalidate saves.
+13. Do not claim unsupported performance results.
+14. Do not use unlicensed copyrighted assets.
+15. Do not create decorative interfaces as substitutes for gameplay.
+16. Do not build all cities simultaneously.
+17. Do not postpone all visual refinement until the final phase.
+18. Do not introduce mandatory online services.
+19. Do not require runtime generative AI.
+20. Do not expand deferred gameplay systems without approval.
+
+## 120. Scope control
+
+The following are deliberately excluded from the initial release:
+
+- Biological aging.
+- Natural death from old age.
+- Parenting.
+- Children as a gameplay system.
+- Generational character switching.
+- Inheritance simulation.
+- Unrestricted structural building collapse.
+- Mandatory online multiplayer.
+- Runtime AI-generated dialogue requiring external services.
+- A complete general-purpose 3D modelling application.
+
+Preserve reasonable extensibility without prematurely implementing these systems.
+
+---
+
+# PART XXX — IMMEDIATE EXECUTION INSTRUCTIONS
+
+## 121. Begin development
+
+Upon receiving this master specification, do not attempt to implement all 20 phases.
+
+Begin with Phase 01.
+
+First inspect the repository and identify whether it is empty, partially initialized or contains existing functionality.
+
+Preserve relevant existing work.
+
+Then:
+
+1. Establish the project architecture.
+2. Create the permanent development documentation.
+3. Record the complete approved creative and technical specification.
+4. Establish the development roadmap.
+5. Configure compatible dependencies.
+6. Create the functional application foundation.
+7. Implement the initial main menu.
+8. Establish foundational event and persistence interfaces.
+9. Establish development and testing commands.
+10. Verify that the application launches.
+11. Run available automated checks.
+12. Document actual results.
+13. Create a stable checkpoint.
+
+Do not mark later phases complete.
+
+Do not generate superficial versions of all gameplay systems merely to populate the repository.
+
+Where a menu destination is not yet implemented, identify it honestly as unavailable in the current development phase.
+
+## 122. Required completion report
+
+At the end of every implementation phase, provide a structured report containing:
+
+- Phase number and name.
+- Objectives.
+- Completed functionality.
+- Files and modules created or modified.
+- Tests executed.
+- Actual test results.
+- Visual inspection results.
+- Performance measurements where available.
+- Known defects.
+- Unverified assumptions.
+- Outstanding limitations.
+- Changes to previous technical decisions.
+- Documentation updates.
+- Version-control checkpoint.
+- Recommended next implementation tasks.
+
+Clearly distinguish completed, partially implemented, planned and blocked functionality.
+
+## 123. Final development objective
+
+The ultimate objective is to create a distinctive Nigerian open-world life simulation game in which two university friends begin their adult lives financially struggling and gradually become whoever the player chooses them to become.
+
+Every major system must contribute to that experience.
+
+Kala State must feel alive.
+
+NPCs must possess meaningful identities.
+
+Wealth must create opportunities and responsibilities.
+
+Relationships must remember history.
+
+Crime must create consequences beyond immediate pursuit.
+
+Hustles must create personal stories.
+
+Packaging must influence social perception.
+
+The world must continue evolving around the player.
+
+The game must remain colourful, expressive, humorous, immersive and technically accessible.
+
+Build the project carefully, progressively and professionally.
+
+**Begin Phase 01 only.**
