@@ -11,7 +11,7 @@ type ListenerMap<T extends object> = {
 };
 
 export class EventBus<T extends object> {
-  private readonly listeners: ListenerMap<T> = {};
+  private readonly listeners = Object.create(null) as ListenerMap<T>;
   private publishing = false;
 
   constructor(

@@ -1,0 +1,85 @@
+import { expect, test } from "@playwright/test";
+
+test("launches locally with artwork and opens credits from the keyboard", async ({ page }, info) => {
+  const errors: string[] = [];
+  const remoteRequests: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("request", (request) => {
+    if (!request.url().startsWith("http://127.0.0.1:")) remoteRequests.push(request.url());
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "BB and Still B" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Development tools" })).toBeVisible();
+  for (const name of ["New Game", "Continue Game", "World Editor", "Asset Library", "Development Sandbox"]) {
+    await expect(page.getByText(name, { exact: true }).locator("..")).toHaveAttribute("aria-disabled", "true");
+  }
+  expect(await page.getByRole("img", { name: /Charles tells a story/ }).evaluate(
+    (image: HTMLImageElement) => image.complete && image.naturalWidth > 0,
+  )).toBe(true);
+  expect(await page.evaluate(() => performance.getEntriesByName("bb:app-ready")[0]?.duration)).toBeGreaterThan(0);
+  await page.screenshot({ path: info.outputPath("main-menu.png"), fullPage: true });
+
+  const credits = page.getByRole("button", { name: "Credits" });
+  await credits.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Credits" })).toContainText("Kalagos menu concept art");
+  await page.keyboard.press("Escape");
+  await expect(credits).toBeFocused();
+  expect(errors).toEqual([]);
+  expect(remoteRequests).toEqual([]);
+});
+
+test("restores settings on reload and applies both preferences", async ({ page }, info) => {
+  await page.goto("/");
+  const settings = page.getByRole("button", { name: "Settings" });
+  await settings.click();
+  const main = page.getByRole("main");
+  const textSize = page.getByLabel("Menu text size");
+  const reduceMotion = page.getByLabel("Reduce menu motion");
+  await textSize.selectOption("large");
+  await reduceMotion.check();
+  await page.getByRole("button", { name: "Apply settings" }).click();
+  await expect(settings).toBeFocused();
+  await expect(main).toHaveAttribute("data-text-size", "large");
+  await expect(main).toHaveAttribute("data-reduced-motion", "true");
+
+  await page.reload();
+  await expect(main).toHaveAttribute("data-text-size", "large");
+  await expect(main).toHaveAttribute("data-reduced-motion", "true");
+  await settings.click();
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+  await expect(dialog).toHaveCSS("animation-name", "none");
+  await expect(textSize).toHaveValue("large");
+  await expect(reduceMotion).toBeChecked();
+  await page.screenshot({ path: info.outputPath("settings.png") });
+  await page.getByRole("button", { name: "Restore defaults" }).click();
+  await page.getByRole("button", { name: "Apply settings" }).click();
+  await expect(main).toHaveAttribute("data-text-size", "standard");
+  await expect(main).toHaveAttribute("data-reduced-motion", "false");
+});
+
+test("opens with defaults and reports a settings write failure when storage is blocked", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "indexedDB", {
+      get: () => { throw new DOMException("Storage denied", "SecurityError"); },
+    });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByRole("status")).toContainText("using defaults");
+  await page.getByLabel("Menu text size").selectOption("large");
+  await page.getByRole("button", { name: "Apply settings" }).click();
+  await expect(page.getByRole("alert")).toContainText("Couldn’t save settings");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("main")).toHaveAttribute("data-text-size", "standard");
+});
+
+test("fits a narrow viewport and the player build omits studio destinations", async ({ page }, info) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("http://127.0.0.1:4174");
+  await expect(page.getByRole("heading", { name: "BB and Still B" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Development tools" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await page.screenshot({ path: info.outputPath("player-narrow.png"), fullPage: true });
+});

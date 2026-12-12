@@ -23,17 +23,28 @@ function Unavailable({ name, reason }: { name: string; reason: string }) {
   );
 }
 
-function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+function Modal({ title, close, children, saving = false }: {
+  title: string;
+  close: () => void;
+  children: ReactNode;
+  saving?: boolean;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
 
   return (
-    <dialog className="panel" ref={dialog} onClose={close} aria-labelledby="panel-title">
+    <dialog
+      className="panel"
+      ref={dialog}
+      aria-labelledby="panel-title"
+      onClose={close}
+      onCancel={(event) => { if (saving) event.preventDefault(); }}
+    >
       <div className="panel-heading">
         <h2 id="panel-title">{title}</h2>
-        <button className="close-panel" type="button" aria-label="Close" onClick={close}>×</button>
+        <button className="close-panel" type="button" aria-label="Close" onClick={close} disabled={saving}>×</button>
       </div>
       {children}
     </dialog>
@@ -61,7 +72,7 @@ function SettingsPanel({ service, close }: { service: SettingsService; close: ()
   }
 
   return (
-    <Modal title="Settings" close={close}>
+    <Modal title="Settings" close={close} saving={pending}>
       <form onSubmit={(event) => { event.preventDefault(); void apply(); }}>
         <fieldset disabled={storage === "loading" || pending}>
           <legend className="sr-only">Menu accessibility</legend>
@@ -160,7 +171,7 @@ export function MainMenu({ settingsService }: { settingsService: SettingsService
               <h2 id="studio-label">Development tools</h2>
               <Unavailable name="Asset Library" reason="Phase 03" />
               <Unavailable name="World Editor" reason="Phase 04" />
-              <Unavailable name="Development Sandbox" reason="Phase 02 onward" />
+              <Unavailable name="Development Sandbox" reason="In development" />
             </section>
           )}
         </div>
