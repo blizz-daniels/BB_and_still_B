@@ -1,10 +1,13 @@
 import { createStore } from "zustand/vanilla";
 import { EventBus } from "../engine/events/event-bus";
 import type { DocumentStore, VersionedDocument } from "../engine/persistence/document-store";
+import { defaultGraphicsPreset, isGraphicsPresetName } from "../engine/rendering/graphics-presets";
+import type { GraphicsPresetName } from "../engine/rendering/graphics-presets";
 
 export interface MenuSettings {
   readonly textSize: "standard" | "large";
   readonly reduceMotion: boolean;
+  readonly graphicsPreset: GraphicsPresetName;
 }
 
 type SettingsRead = "ready" | "invalid" | "unavailable";
@@ -14,21 +17,23 @@ interface SettingsState {
   readonly storage: "loading" | SettingsRead;
 }
 
-export const defaultSettings: MenuSettings = { textSize: "standard", reduceMotion: false };
+export const defaultSettings: MenuSettings = {
+  textSize: "standard", reduceMotion: false, graphicsPreset: defaultGraphicsPreset,
+};
 const key = "menu-settings";
-const version = 1;
+const version = 2;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
 export function decodeSettings(value: unknown): MenuSettings | undefined {
-  if (!isRecord(value) || value.version !== version || !isRecord(value.data)) return undefined;
-  const { textSize, reduceMotion } = value.data;
-  if ((textSize === "standard" || textSize === "large") && typeof reduceMotion === "boolean") {
-    return { textSize, reduceMotion };
-  }
-  return undefined;
+  if (!isRecord(value) || !isRecord(value.data)) return undefined;
+  const { textSize, reduceMotion, graphicsPreset } = value.data;
+  if ((textSize !== "standard" && textSize !== "large") || typeof reduceMotion !== "boolean") return undefined;
+  if (value.version === 1) return { textSize, reduceMotion, graphicsPreset: defaultGraphicsPreset };
+  if (value.version !== version || !isGraphicsPresetName(graphicsPreset)) return undefined;
+  return { textSize, reduceMotion, graphicsPreset };
 }
 
 export function createSettingsService(storage: DocumentStore) {

@@ -16,5 +16,20 @@ Settings commit a versioned document to IndexedDB before publication of the sett
 
 The document and gameplay save interfaces allow storage adapters to vary by host. Phase 01 implements browser document storage for menu settings. Save slots, migrations, and the desktop SQLite adapter require later integration. Tauri is the approved Windows host.
 
-Rendering and physics begin in Phase 02. The first graphics work will use Three.js, WebGL 2, and Rapier with simulation updates separated from rendering.
+## Phase 02 · Rendering and physics
+
+| Path | Responsibility |
+| --- | --- |
+| `src/engine/core/fixed-step.ts` | 60 Hz accumulator with render interpolation and a five-step catch-up limit per frame |
+| `src/engine/physics/` | Rapier initialization, physics world, kinematic capsule and queries against fixed colliders |
+| `src/engine/input/` | Focus-scoped keyboard, pointer and wheel input |
+| `src/engine/rendering/` | Camera damping and collision queries, preset definitions, and mesh resource disposal |
+| `src/studio/sandbox/` | Authored yard fixtures, runtime composition, and performance and control panels |
+| `src/app/app.tsx` | Lazy development-only sandbox route |
+
+The sandbox binds world transforms to render objects using previous and current snapshots. The renderer interpolates those transforms and updates the third-person camera. When a tab becomes hidden, the loop discards elapsed time so the simulation does not try to catch up later. The physics world and context belong to the active visit. Exiting the route stops the loop, removes listeners and observers, and releases the Rapier world, scene resources, and WebGL context.
+
+The same dimensions and rotations define each solid surface and its collider. Static cuboids with shared materials and shadow behavior render as instances. The sandbox ships only in the development preview, and Rapier's compatibility build loads its bundled WASM locally on entry. [Three.js renderer documentation](https://threejs.org/docs/pages/WebGLRenderer) · [Rapier JavaScript setup](https://rapier.rs/docs/user_guides/javascript/getting_started_js/)
+
+Settings documents written by Phase 02 are version 2. Phase 01 documents still load with their original accessibility values and the default graphics preset. Menu settings and the sandbox graphics preset use the same committed document. Camera tuning is scoped to each sandbox visit.
 

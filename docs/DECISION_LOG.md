@@ -7,3 +7,10 @@
 - Ship development and player previews from one application entry point, using Vite modes. Studio menu entries appear only in the development edition. Modal menu settings and credits are the first interactive destinations.
 - Keep key art in `src/assets/` for local bundling and register its provenance separately. Use the original lion emblem as an independent reusable vector.
 
+## Phase 02
+
+- Use Three.js 0.181.0 and Rapier 0.19.3 for the WebGL 2 test yard. Rapier's compatibility package bundles WASM without a separate runtime request or bundler plugin.
+- Open a dedicated development route from the Phase 01 menu. The route loads Three.js, Rapier, and fixture assets on entry and is excluded from the player build.
+- Use a kinematic capsule as the movement fixture. Yard solids and experimental crate loads give the controller, camera and renderer repeatable collision and performance checks.
+- Default graphics to Low. Persist the preset with a versioned upgrade of the menu settings document. Keep diagnostic camera settings local to the visit.
+

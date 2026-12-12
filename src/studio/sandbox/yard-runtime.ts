@@ -1,0 +1,238 @@
+import { ACESFilmicToneMapping, Fog, MathUtils, Object3D, PCFShadowMap, Quaternion, Vector3, WebGLRenderer } from "three";
+import type { RigidBody } from "@dimforge/rapier3d-compat";
+import { FixedStep } from "../../engine/core/fixed-step";
+import { TimingWindow } from "../../engine/core/performance";
+import { SceneInput } from "../../engine/input/scene-input";
+import { FollowCamera } from "../../engine/rendering/follow-camera";
+import { graphicsPresets } from "../../engine/rendering/graphics-presets";
+import type { GraphicsPresetName } from "../../engine/rendering/graphics-presets";
+import { createTestYard } from "./test-yard";
+
+export interface YardOptions {
+  preset: GraphicsPresetName;
+  fieldOfView: number;
+  sensitivity: number;
+  shoulder: "Left" | "Right";
+  reducedMotion: boolean;
+}
+
+export interface YardSample {
+  fps: number;
+  averageMs: number;
+  worstMs: number;
+  draws: number;
+  triangles: number;
+  bodies: number;
+  width: number;
+  height: number;
+  geometries: number;
+  textures: number;
+  heapMiB?: number;
+  probe: { x: number; y: number; z: number };
+  loadHeight: number;
+  cameraObstructed: boolean;
+}
+
+function bindPose(body: RigidBody, view: Object3D) {
+  const position = new Vector3();
+  const rotation = new Quaternion();
+  const previousPosition = new Vector3();
+  const previousRotation = new Quaternion();
+
+  function read() {
+    const translation = body.translation();
+    const orientation = body.rotation();
+    position.set(translation.x, translation.y, translation.z);
+    rotation.set(orientation.x, orientation.y, orientation.z, orientation.w);
+  }
+
+  function advance() {
+    previousPosition.copy(position);
+    previousRotation.copy(rotation);
+    read();
+  }
+
+  function snap() {
+    read();
+    advance();
+  }
+
+  snap();
+  return {
+    advance, snap,
+    draw(alpha: number) {
+      view.position.lerpVectors(previousPosition, position, alpha);
+      view.quaternion.slerpQuaternions(previousRotation, rotation, alpha);
+    },
+  };
+}
+
+export function createYardRuntime(
+  canvas: HTMLCanvasElement,
+  initial: YardOptions,
+  onSample: (sample: YardSample) => void,
+  onContextLoss: () => void,
+) {
+  const context = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "default" });
+  if (!context) throw new Error("WebGL 2 is unavailable. Enable browser graphics acceleration or try a compatible desktop browser.");
+  const renderer = new WebGLRenderer({ canvas, context });
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.type = PCFShadowMap;
+
+  let yard: ReturnType<typeof createTestYard>;
+  try {
+    yard = createTestYard();
+  } catch (error) {
+    renderer.dispose();
+    renderer.forceContextLoss();
+    throw error;
+  }
+
+  const input = new SceneInput(canvas);
+  const camera = new FollowCamera();
+  const simulation = new FixedStep();
+  const listeners = new AbortController();
+  const step = (seconds: number) => {
+    const motion = input.movement();
+    const speed = (motion.sprint ? 6.75 : 4.1) / Math.max(1, Math.hypot(motion.forward, motion.strafe));
+    const sin = Math.sin(camera.yaw);
+    const cos = Math.cos(camera.yaw);
+    const x = (cos * motion.strafe - sin * motion.forward) * speed;
+    const z = (-sin * motion.strafe - cos * motion.forward) * speed;
+    if (x || z) heading = Math.atan2(-x, -z);
+    yard.physics.step(seconds, { x, z, jump: motion.jump });
+    for (const pose of poses) pose.advance();
+  };
+  const bindProbe = new Object3D();
+  const probePose = bindPose(yard.physics.probe, bindProbe);
+  const cratePoses = yard.crates.map(({ body, view }) => bindPose(body, view));
+  const poses = [probePose, ...cratePoses];
+  const obstruct = yard.physics.firstFixedHit.bind(yard.physics);
+  let options = initial;
+  let heading = 0;
+  let lastFrame: number | undefined;
+  let lastSample = -Infinity;
+  let timings = new TimingWindow();
+  let disposed = false;
+
+  function resize() {
+    const width = Math.max(1, canvas.clientWidth);
+    const height = Math.max(1, canvas.clientHeight);
+    const preset = graphicsPresets[options.preset];
+    const scale = Math.min(preset.scale, preset.maxHeight / height);
+    renderer.setDrawingBufferSize(width, height, scale);
+    camera.view.aspect = width / height;
+    camera.view.updateProjectionMatrix();
+  }
+
+  function configure(next: YardOptions) {
+    if (next.preset !== options.preset) {
+      timings = new TimingWindow();
+      lastFrame = undefined;
+      lastSample = -Infinity;
+    }
+    options = next;
+    const preset = graphicsPresets[next.preset];
+    camera.view.fov = next.fieldOfView;
+    camera.view.far = preset.viewDistance;
+    if (yard.scene.fog instanceof Fog) yard.scene.fog.far = preset.viewDistance;
+    yard.extraFoliage.visible = preset.foliage;
+    renderer.shadowMap.enabled = preset.shadowSize !== 0;
+    if (preset.shadowSize !== 0 && yard.sun.shadow.mapSize.x !== preset.shadowSize) {
+      yard.sun.shadow.map?.dispose();
+      yard.sun.shadow.map = null;
+      yard.sun.shadow.mapSize.setScalar(preset.shadowSize);
+    } else if (preset.shadowSize === 0 && yard.sun.shadow.map) {
+      yard.sun.shadow.map.dispose();
+      yard.sun.shadow.map = null;
+    }
+    resize();
+  }
+
+  function render(now: number) {
+    if (document.hidden) return;
+    const elapsed = lastFrame === undefined ? 0 : Math.max(0, now - lastFrame);
+    lastFrame = now;
+    if (elapsed > 0) timings.add(elapsed);
+    const seconds = Math.min(elapsed / 1000, 0.1);
+    camera.orbit(input.orbit(seconds), options.sensitivity);
+    const alpha = simulation.advance(elapsed / 1000, step);
+    for (const pose of poses) pose.draw(alpha);
+    yard.probe.position.copy(bindProbe.position);
+    const current = yard.probe.rotation.y;
+    const turn = MathUtils.euclideanModulo(heading - current + Math.PI, 2 * Math.PI) - Math.PI;
+    yard.probe.rotation.y = options.reducedMotion ? heading : current + turn * (1 - Math.exp(-15 * seconds));
+    yard.marker.position.set(yard.probe.position.x, 0.016, yard.probe.position.z);
+    yard.marker.visible = !renderer.shadowMap.enabled && yard.probe.position.y < 1.05;
+    const cameraObstructed = camera.place(
+      yard.probe.position, seconds, options.shoulder === "Right" ? 0.65 : -0.65, options.reducedMotion, obstruct,
+    );
+    renderer.render(yard.scene, camera.view);
+
+    if (now - lastSample < 500) return;
+    const timing = timings.summarize();
+    if (!timing) return;
+    lastSample = now;
+    const { render, memory } = renderer.info;
+    const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize;
+    onSample({
+      fps: 1000 / timing.averageMs,
+      averageMs: timing.averageMs,
+      worstMs: timing.worstMs,
+      draws: render.calls,
+      triangles: render.triangles,
+      bodies: yard.physics.world.bodies.len(),
+      width: canvas.width,
+      height: canvas.height,
+      geometries: memory.geometries,
+      textures: memory.textures,
+      heapMiB: heap === undefined ? undefined : heap / 1024 ** 2,
+      probe: { x: yard.probe.position.x, y: yard.probe.position.y, z: yard.probe.position.z },
+      loadHeight: Math.max(...yard.crates.map(({ view }) => view.position.y)),
+      cameraObstructed,
+    });
+  }
+
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(canvas);
+  document.addEventListener("visibilitychange", () => {
+    lastFrame = undefined;
+    simulation.reset();
+    timings = new TimingWindow();
+  }, { signal: listeners.signal });
+  canvas.addEventListener("webglcontextlost", () => {
+    renderer.setAnimationLoop(null);
+    onContextLoss();
+  }, { signal: listeners.signal });
+
+  configure(initial);
+  renderer.setAnimationLoop(render);
+  return {
+    configure,
+    dropLoad() {
+      yard.resetCrates(true);
+      for (const pose of cratePoses) pose.snap();
+    },
+    reset() {
+      yard.physics.moveProbe(yard.spawn);
+      yard.resetCrates(false);
+      for (const pose of poses) pose.snap();
+      heading = 0;
+      yard.probe.rotation.y = 0;
+      camera.reset();
+      simulation.reset();
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      renderer.setAnimationLoop(null);
+      listeners.abort();
+      resizeObserver.disconnect();
+      input.dispose();
+      yard.dispose();
+      renderer.dispose();
+      if (!context.isContextLost()) renderer.forceContextLoss();
+    },
+  };
+}

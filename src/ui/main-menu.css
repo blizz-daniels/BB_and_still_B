@@ -159,6 +159,20 @@ button.menu-row:hover, button.menu-row:focus-visible {
   font-weight: 580;
 }
 
+.studio-link {
+  color: var(--paper);
+  text-decoration: none;
+}
+
+.studio-link:is(:hover, :focus-visible) {
+  color: var(--lime);
+  background-color: #26392a;
+  outline-color: var(--lime);
+}
+
+.route-loading { padding: 2rem; }
+.route-loading a { color: var(--lime); }
+
 .build-info { margin: 0; }
 
 .menu-scene {

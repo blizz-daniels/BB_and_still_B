@@ -2,7 +2,7 @@
 
 **Broke, Batchelors, and Stillboys** is an offline third-person life simulation following Charles and Reggie as they build lives in Kala State, a fictional Nigerian state.
 
-The Phase 01 browser preview opens the main menu. Settings and Credits are active. Gameplay, playable saves, and studio tools are marked unavailable.
+The browser preview opens the main menu with Settings, Credits, and the Phase 02 Development Sandbox. The sandbox is a 3D physics test yard in Kalagos. Gameplay, playable saves, the Asset Library, and the World Editor are marked unavailable.
 
 ## Run locally
 
@@ -14,6 +14,8 @@ npm.cmd run dev
 ```
 
 Open [the local game menu](http://127.0.0.1:5173/). The preview uses locally bundled assets and keeps its settings in this browser profile and origin.
+
+Choose **Development Sandbox** in the menu or [open the yard directly](http://127.0.0.1:5173/#sandbox). Click the scene or Tab to focus it. Use **WASD** to move, **Shift** to sprint, **Space** to jump, **mouse drag** or **arrow keys** to orbit, and **wheel** or **+ / −** to zoom. Use the sidebar to drop and reset the crates, change camera settings, or switch graphics presets.
 
 | Command | Purpose |
 | --- | --- |

@@ -1,5 +1,12 @@
 # Changelog
 
+## Phase 02
+
+- Added the Kala Works Development Sandbox with Three.js, WebGL 2 and Rapier.
+- Added fixed-step simulation, probe movement, jumping and collisions, resettable dynamic crates, and a third-person follow camera.
+- Added four graphics presets, dashboard timing and render counters, and resource cleanup on return to the menu.
+- Added version 2 settings with compatible reads of Phase 01 accessibility preferences.
+
 ## 0.1.0 · Phase 01
 
 - Introduced the main menu and distinct development and player previews.

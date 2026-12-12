@@ -101,7 +101,9 @@ function SettingsPanel({ service, close }: { service: SettingsService; close: ()
             }} />
           </label>
           <div className="panel-actions">
-            <button className="secondary" type="button" onClick={() => setEdited(defaultSettings)}>
+            <button className="secondary" type="button" onClick={() => setEdited({
+              ...draft, textSize: defaultSettings.textSize, reduceMotion: defaultSettings.reduceMotion,
+            })}>
               Restore defaults
             </button>
             <button className="primary" type="submit">Apply settings</button>
@@ -173,13 +175,13 @@ export function MainMenu({ settingsService }: { settingsService: SettingsService
               <h2 id="studio-label">Development tools</h2>
               <Unavailable name="Asset Library" reason="Phase 03" />
               <Unavailable name="World Editor" reason="Phase 04" />
-              <Unavailable name="Development Sandbox" reason="In development" />
+              <a className="menu-row studio-link" href="#sandbox">Development Sandbox <Arrow /></a>
             </section>
           )}
         </div>
 
         <footer className="build-info">
-          {import.meta.env.MODE === "player" ? "Foundation preview" : "Development build · Phase 01"}
+          {import.meta.env.MODE === "player" ? "Development preview" : "Development build · Phase 02"}
         </footer>
       </section>
       <figure className="menu-scene">

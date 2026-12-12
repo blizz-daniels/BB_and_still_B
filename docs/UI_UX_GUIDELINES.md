@@ -6,3 +6,5 @@ The Phase 01 menu uses semantic navigation, visibly unavailable destinations, an
 
 Add controller support, input remapping, gameplay camera settings, and HUD controls as there are underlying systems to exercise.
 
+The Development Sandbox keeps the scene, camera controls, and performance readings visible together. Keyboard input applies only while the scene has focus. Tab leaves the viewport normally. The graphics preset persists between visits, and camera controls take effect in the current yard session. The saved reduced-motion preference and system preference apply to the sandbox camera.
+

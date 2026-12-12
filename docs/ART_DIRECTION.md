@@ -4,3 +4,5 @@ Use vibrant, expressive cartoon-stylized 3D forms, readable silhouettes, and sel
 
 The menu uses a poster-like cream and lime wordmark, a forest-green menu rail, and original golden-hour artwork. The slim light border keeps interface text distinct from the busy city image. Phase 01 establishes a presentation direction for the menu. Character modelling, in-game materials, and environmental production follow their respective phases.
 
+The Phase 02 Kala Works test yard uses a workshop frontage, corrugated shutters, painted masonry, striped shade and colored yard markings. The ramp, raised platform, static barriers, and movable crates are styled fixtures for checking collision alignment and camera behavior. The cream-and-ochre capsule is a movement probe.
+

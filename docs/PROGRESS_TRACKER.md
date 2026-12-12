@@ -12,5 +12,16 @@ Phase criteria from the [master specification §§95 and 121](../MASTER_DEV_PROM
 - Establish typed events, versioned persistence interfaces, and bounded performance sampling.
 - Verify normal launch and navigation in a real browser. Run automated checks, record visual findings, and commit a version-control checkpoint.
 
-See the [Phase 01 report](TESTING_REPORT.md) for verification and [known issues](KNOWN_ISSUES.md) for outstanding limits. Phases 02–20 remain planned.
+See the [Phase 01 report](TESTING_REPORT.md) for verification.
+
+## Phase 02 · Core rendering and physics
+
+**Complete for the development sandbox.** The browser loads the controlled Kala Works scene from the main menu.
+
+- Three.js renders with WebGL 2 and synchronizes the movable fixtures with a fixed 60 Hz Rapier world.
+- Keyboard movement, jumping, mouse and keyboard orbit, zoom, adjustable field of view, shoulder position, and fixed-geometry camera collision are integrated.
+- The four presets change framebuffer size, draw distance, shadows, and decorative foliage as applicable. The saved preset survives a reload.
+- The sandbox can be reset and revisited. The player build continues to open the menu without the sandbox bundle.
+
+See the [Phase 02 report](TESTING_REPORT.md#phase-02--core-rendering-and-physics) and [known issues](KNOWN_ISSUES.md). Phase 03 is the Asset Library. Phases 03–20 remain planned.
 

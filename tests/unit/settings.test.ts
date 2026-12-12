@@ -1,17 +1,20 @@
 import { expect, it, vi } from "vitest";
 import { createSettingsService, decodeSettings, defaultSettings } from "../../src/app/settings";
 
-const largeText = { textSize: "large", reduceMotion: true } as const;
+const oldSettings = { textSize: "large", reduceMotion: true } as const;
+const largeText = { ...oldSettings, graphicsPreset: "Low" } as const;
 
 it("validates document versions and fields", () => {
-  expect(decodeSettings({ version: 1, data: largeText })).toEqual(largeText);
-  expect(decodeSettings({ version: 2, data: largeText })).toBeUndefined();
+  expect(decodeSettings({ version: 1, data: oldSettings })).toEqual(largeText);
+  expect(decodeSettings({ version: 2, data: { ...largeText, graphicsPreset: "High" } }))
+    .toEqual({ ...largeText, graphicsPreset: "High" });
+  expect(decodeSettings({ version: 2, data: { ...largeText, graphicsPreset: "Ultra" } })).toBeUndefined();
   expect(decodeSettings({ version: 1, data: { ...largeText, reduceMotion: "false" } })).toBeUndefined();
 });
 
 it("reads persisted preferences and leaves invalid documents intact until an explicit save", async () => {
   const write = vi.fn().mockResolvedValue(undefined);
-  const valid = createSettingsService({ read: async () => ({ version: 1, data: largeText }), write });
+  const valid = createSettingsService({ read: async () => ({ version: 1, data: oldSettings }), write });
   const invalid = createSettingsService({ read: async () => ({ version: 9 }), write });
   await Promise.all([valid.hydration, invalid.hydration]);
   expect(valid.store.getState()).toEqual({ settings: largeText, storage: "ready" });
@@ -27,7 +30,7 @@ it("keeps the previous setting on a failed commit and allows the next queued sav
   expect(service.store.getState().settings).toEqual(defaultSettings);
   await service.save(largeText);
   expect(service.store.getState().settings).toEqual(largeText);
-  expect(write).toHaveBeenLastCalledWith("menu-settings", { version: 1, data: largeText });
+  expect(write).toHaveBeenLastCalledWith("menu-settings", { version: 2, data: largeText });
 });
 
 it("persists overlapping requests in call order", async () => {
@@ -41,7 +44,7 @@ it("persists overlapping requests in call order", async () => {
   expect(write).toHaveBeenCalledTimes(1);
   release();
   await Promise.all([first, second]);
-  expect(write).toHaveBeenNthCalledWith(2, "menu-settings", { version: 1, data: defaultSettings });
+  expect(write).toHaveBeenNthCalledWith(2, "menu-settings", { version: 2, data: defaultSettings });
   expect(service.store.getState().settings).toEqual(defaultSettings);
 });
 
