@@ -36,6 +36,32 @@ export class IndexedDbDocumentStore implements DocumentStore {
     }
   }
 
+  /** Serializes a synchronous read-modify-write with other writers to the document. */
+  async update<T>(key: string, change: (value: unknown) => T): Promise<T> {
+    const database = await this.open();
+    try {
+      return await new Promise<T>((resolve, reject) => {
+        const transaction = database.transaction(storeName, "readwrite");
+        const store = transaction.objectStore(storeName);
+        const request = store.get(key);
+        let result: T;
+        transaction.oncomplete = () => resolve(result);
+        transaction.onabort = () => reject(transaction.error ?? new Error("Document update aborted"));
+        request.onsuccess = () => {
+          try {
+            result = change(request.result);
+            store.put(result, key);
+          } catch (error) {
+            reject(error);
+            transaction.abort();
+          }
+        };
+      });
+    } finally {
+      database.close();
+    }
+  }
+
   private open(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
       const indexedDb = this.getIndexedDb();
@@ -52,7 +78,7 @@ export class IndexedDbDocumentStore implements DocumentStore {
       request.onerror = () => reject(request.error);
       request.onblocked = () => {
         blocked = true;
-        reject(new Error("Close other game tabs to open the settings database"));
+        reject(new Error("Close other game tabs to open the local database"));
       };
       request.onsuccess = () => {
         const database = request.result;

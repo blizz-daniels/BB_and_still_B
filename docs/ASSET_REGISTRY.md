@@ -1,11 +1,31 @@
 # Asset registry
 
-Permanent IDs used by Phase 01 are recorded in [assets.json](assets.json). Subsequent asset data may add components and LOD information under these IDs.
+Permanent IDs for the bundled menu images are recorded in [assets.json](assets.json). The Asset Library shows these images with their source information.
 
 | ID | Asset | Purpose and provenance |
 | --- | --- | --- |
 | `ui.kala-state-lion` | [Kala State lion](../src/assets/kala-state-lion.svg) | Original angular white lion on green. Vector master for reuse. |
 | `ui.kalagos-menu` | [Kalagos key art](../src/assets/kalagos-menu.webp) | Original Phase 01 menu concept illustration generated for this project with the built-in OpenAI ImageGen tool. 1536 × 1024 WebP. |
+
+## Phase 03 procedural registry
+
+The authored starter registry lives in [starter-assets.ts](../src/studio/asset-library/starter-assets.ts).
+
+| Permanent ID | Asset | Representative features |
+| --- | --- | --- |
+| `BLD-KALAGOS-STALL-001` | Kalagos Market Stall | Modular counter, awning, patterned surfaces, reduced LOD and box colliders |
+| `PROP-KALA-CRATE-001` | Kala Works Crate | Wood material, removable trim, box collider |
+| `PROP-KALA-BARRIER-001` | Kala Works Swing Barrier | Cylindrical hinge and a pivoted swing animation |
+
+The browser registry stores user-saved assets and append-only revision histories in IndexedDB. Local revisions of a bundled starter retain the starter ID. Restoring an older revision appends a new revision with a restore reference. A stale draft cannot overwrite a save from another tab.
+
+## File formats
+
+BB blueprints use `.bbasset.json` for procedural interchange. Their top-level fields are `format` with value `bb-asset`, `version` with value `1`, the permanent `id`, and `data`. The data records the asset name, category, source, license, and a `content` object with `kind: "procedural"` and `components`. Each component has a unique ID, shape, XYZ dimensions and position in meters, XYZ rotation in degrees, a PBR base material and texture pattern, collision and LOD flags, and an optional pivoted swing. [Runtime blueprint validator](../src/studio/asset-library/asset-definition.ts)
+
+Importing a blueprint with an existing ID stages a draft revision for that asset. New GLB imports receive their own IDs. Replace a GLB inside an existing entry to preserve its ID and history. GLB can carry names, meshes, materials, embedded textures, and compatible animation and skeleton data. Editable procedural components and the editable LOD rules travel in the BB blueprint.
+
+The offline GLB importer accepts a single glTF 2.0 scene with embedded binary data and PNG or JPEG textures. Limits include 16 MiB per file, 120,000 triangles, 120 m maximum model dimension, 2,048 pixels per texture side, and an estimated 64 MiB combined decoded texture budget. Dense accessors are required. Compressed geometry and texture extensions and external resources are outside the current import path.
 
 ## Kalagos key art generation prompt
 

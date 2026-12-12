@@ -8,3 +8,5 @@ Add controller support, input remapping, gameplay camera settings, and HUD contr
 
 The Development Sandbox keeps the scene, camera controls, and performance readings visible together. Keyboard input applies only while the scene has focus. Tab leaves the viewport normally. The graphics preset persists between visits, and camera controls take effect in the current yard session. The saved reduced-motion preference and system preference apply to the sandbox camera.
 
+The Asset Library keeps search and selection beside the model viewport and editing controls. Edits are staged as drafts, while saved versions remain available from Version history. Validation messages name the failing fields, and a historical version opens for inspection before an explicit restore.
+

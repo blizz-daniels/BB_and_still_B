@@ -33,3 +33,11 @@ The same dimensions and rotations define each solid surface and its collider. St
 
 Settings documents written by Phase 02 are version 2. Phase 01 documents still load with their original accessibility values and the default graphics preset. Menu settings and the sandbox graphics preset use the same committed document. Camera tuning is scoped to each sandbox visit.
 
+## Phase 03 · Asset Library
+
+The development route loads the registry, inspector and builder from `src/studio/asset-library/`. The GLB exporter and loader are loaded on demand as separate chunks. The player build omits the route.
+
+The mutable asset registry uses the shared IndexedDB document backend. An atomic read-modify-write checks the draft's base revision, appends a new revision, and returns the committed registry. The bundled starter data supplies the initial revisions. Local records use the same IDs to carry later revisions, and GLB payloads are immutable browser blobs.
+
+The procedural generator builds the asset directly from validated data. The inspector derives dimensions, triangle counts, material assignments and texture-size estimates from model data. The inspector renders on demand while idle, updates for orbit damping and animation, and releases per-model resources when selection changes. The same generator creates full-detail geometry for GLB export. [Three.js GLB loader](https://threejs.org/docs/pages/GLTFLoader.html) · [Three.js GLB exporter](https://threejs.org/docs/pages/GLTFExporter.html)
+

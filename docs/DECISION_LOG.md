@@ -14,3 +14,10 @@
 - Use a kinematic capsule as the movement fixture. Yard solids and experimental crate loads give the controller, camera and renderer repeatable collision and performance checks.
 - Default graphics to Low. Persist the preset with a versioned upgrade of the menu settings document. Keep diagnostic camera settings local to the visit.
 
+## Phase 03
+
+- Use an append-only browser registry with permanent asset IDs and atomic revision checks. A rollback creates a new revision.
+- Serialize editable procedural parts as a versioned BB blueprint. Use GLB for interchange of authored 3D models and compatible skinned animation. Imported geometry is edited externally and replaced through the registry.
+- Start with procedural texture patterns, full and reduced previews, and declared box colliders. The inspector reports measured geometry and estimated uncompressed texture sizes.
+- Load the Asset Library separately from gameplay and the test yard. Use targeted Vite development pre-bundling for the Three.js add-ons so an initial import or export can reuse the same Three.js module. [Vite dependency optimization](https://vite.dev/config/dep-optimization-options)
+

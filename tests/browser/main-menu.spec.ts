@@ -11,7 +11,7 @@ test("launches locally with artwork and opens credits from the keyboard", async 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "BB and Still B" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Development tools" })).toBeVisible();
-  for (const name of ["New Game", "Continue Game", "World Editor", "Asset Library"]) {
+  for (const name of ["New Game", "Continue Game", "World Editor"]) {
     await expect(page.getByText(name, { exact: true }).locator("..")).toHaveAttribute("aria-disabled", "true");
   }
   await expect.poll(() => page.getByRole("img", { name: /Charles tells a story/ }).evaluate(
@@ -81,7 +81,7 @@ test("fits the development menu in a 720p viewport", async ({ page }, info) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Credits" })).toBeInViewport();
-  await expect(page.getByText("Development build · Phase 02")).toBeInViewport();
+  await expect(page.getByText("Development build · Phase 03")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(720);
   await page.screenshot({ path: info.outputPath("main-menu-720p.png") });
 });
@@ -90,12 +90,13 @@ test("fits a narrow viewport and the player build omits studio destinations", as
   await page.setViewportSize({ width: 360, height: 800 });
   const sandboxRequests: string[] = [];
   page.on("request", (request) => {
-    if (/sandbox|rapier|three/i.test(new URL(request.url()).pathname)) sandboxRequests.push(request.url());
+    if (/asset-library|sandbox|rapier|three/i.test(new URL(request.url()).pathname)) sandboxRequests.push(request.url());
   });
-  await page.goto("http://127.0.0.1:4174/#sandbox");
+  await page.goto("http://127.0.0.1:4174/#assets");
   await expect(page.getByRole("heading", { name: "BB and Still B" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Development tools" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Development Sandbox" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Asset Library" })).toHaveCount(0);
   expect(sandboxRequests).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   await page.screenshot({ path: info.outputPath("player-narrow.png"), fullPage: true });

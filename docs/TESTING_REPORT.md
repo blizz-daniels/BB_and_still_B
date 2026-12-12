@@ -82,3 +82,37 @@ Three.js 0.181.0 and Rapier 0.19.3 were added from the approved stack. The lazy 
 ### Checkpoint and next phase
 
 The Git tag `phase-02-core-rendering-physics` identifies the verified foundation. Phase 03 will add the Asset Library registry, inspector, procedural builder, validation, and import and export with representative test assets. [Development roadmap](DEVELOPMENT_ROADMAP.md)
+
+## Phase 03 · Asset Library
+
+The objective was a development tool that can inspect, modify, validate, save, reload, and exchange representative assets. [Master specification §§79–84 and 97](../MASTER_DEV_PROMPT.txt)
+
+| Area | Result |
+| --- | --- |
+| Registry | Added stable IDs, append-only revisions, transactional writes, and restore as a new revision. The browser catalog includes the Kala State lion and menu concept art. |
+| Builder | Added named procedural components with shape replacement, transforms, material and texture settings, box colliders, detail rules and an optional pivoted swing. |
+| Inspector | Added pan, orbit, zoom, wireframe, lighting, reduced LOD, model dimensions, geometry and texture statistics, mesh hierarchy, collision overlays, and compatible animation and skeleton inspection. |
+| Interchange | Added version 1 BB blueprint files and embedded GLB import and export. The importer checks resource references and sizes before GLB decoding. Saving checks the full model before committing a revision. |
+| Files | Added `src/studio/asset-library/`, an atomic IndexedDB update method, shared 3D resource disposal, studio routing, and representative automated fixtures. Updated the registry, architecture, roadmap progress and run instructions. |
+
+### Checks and visual inspection
+
+On Windows with Node.js 24.14.0 and Chrome 159.0.8154.58, type checking and all **22 unit tests** passed. Both preview builds succeeded and all **12 Playwright tests** passed with one worker.
+
+Browser checks covered creating and replacing a component, saving and reloading revisions, restoring an earlier version under the same ID, real WebGL 2, reduced LOD, the barrier clip, textured GLB and blueprint round trips, a two-bone GLB with an animation clip, and rejection of an external resource. The main-menu and test-yard tests passed, and the player build continued to omit the studio chunks. Unit fixtures also checked a model that exceeded the assembled dimension limit even though its individual parts passed their limits.
+
+Inspected the rendered stall and properties at 1440 × 900. At a 1280 × 720 viewport, the reduced model and collision overlay rendered with wireframe enabled and no horizontal scrolling. A separate run verified orbit, pan and zoom. Editing the same asset in two browser tabs rejected the stale write and preserved the committed revision on reload.
+
+### Inspector measurements
+
+The Kalagos stall reports 1,040 triangles and two 32 × 32 textures at full detail, and 120 triangles at reduced detail. The exported GLB was 57,452 bytes and re-imported at 1,040 triangles. The library-specific JavaScript chunk was 60.69 kB minified, plus shared Three.js. The GLB import and export chunks are loaded on demand.
+
+On the local Intel UHD Graphics host, three fresh browser contexts reached the stall statistics in 1.12–1.39 s from navigation, including browser automation. A single GLB export took 157 ms and re-import to the inspector took 193 ms. A revision save in the two-tab check took 1.21 s from the automation click through the status update. These are observed timings for one fixture and machine.
+
+### Scope and decisions
+
+The browser development edition keeps its asset history in IndexedDB and loads the library, GLB importer, and GLB exporter on demand. Imported GLB geometry, clips, and skeletons can be inspected. Geometry and rig editing use an external editor and a replacement file. Colliders and reduced LOD are authored in procedural blueprints. The World Editor, native desktop persistence and the 4 GB gameplay target remain pending. [Asset formats](ASSET_REGISTRY.md) · [Known issues](KNOWN_ISSUES.md)
+
+### Checkpoint and next phase
+
+The Git tag `phase-03-asset-library` identifies the verified library. Phase 04 begins the World Editor with versioned blueprints, deterministic placement, terrain, roads and district metadata, and persistent editor changes. [Development roadmap](DEVELOPMENT_ROADMAP.md)

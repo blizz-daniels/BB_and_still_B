@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 03
+
+- Added the development Asset Library, with an interactive WebGL inspector and three original procedural starter assets.
+- Added component editing, texture patterns, collision and LOD previews, skeleton inspection, and animation playback.
+- Added versioned local asset storage, revision restore and conflict checks, JSON blueprint interchange, and validated embedded GLB import and export.
+
 ## Phase 02
 
 - Added the Kala Works Development Sandbox with Three.js, WebGL 2 and Rapier.

@@ -3,6 +3,7 @@ import type { createSettingsService } from "./settings";
 import { MainMenu } from "../ui/main-menu";
 
 const Sandbox = import.meta.env.MODE !== "player" ? lazy(() => import("../studio/sandbox/sandbox-screen")) : undefined;
+const Library = import.meta.env.MODE !== "player" ? lazy(() => import("../studio/asset-library/asset-library-screen")) : undefined;
 
 const currentHash = () => window.location.hash;
 function watchHash(onChange: () => void) {
@@ -16,6 +17,13 @@ export function App({ settingsService }: { settingsService: ReturnType<typeof cr
     return (
       <Suspense fallback={<main className="route-loading"><a href="#">Back to menu</a><p role="status">Loading sandbox…</p></main>}>
         <Sandbox settingsService={settingsService} />
+      </Suspense>
+    );
+  }
+  if (Library && hash === "#assets") {
+    return (
+      <Suspense fallback={<main className="route-loading"><a href="#">Back to menu</a><p role="status">Loading Asset Library…</p></main>}>
+        <Library />
       </Suspense>
     );
   }
