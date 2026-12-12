@@ -1,0 +1,29 @@
+# Development roadmap
+
+The requirements and acceptance guidance for each phase are in [master specification §§95–114](../MASTER_DEV_PROMPT.txt).
+
+| Phase | Scope |
+| --- | --- |
+| 01 | Application foundation |
+| 02 | Core rendering and physics |
+| 03 | Asset Library |
+| 04 | World Editor |
+| 05 | Charles and Reggie |
+| 06 | Kalagos prototype district |
+| 07 | Buildings and interiors |
+| 08 | NPC simulation |
+| 09 | Vehicles |
+| 10 | Economy and basic hustles |
+| 11 | Mobile phone and packaging |
+| 12 | Relationships |
+| 13 | Combat and justice |
+| 14 | Properties and businesses |
+| 15 | Activities |
+| 16 | Destiny and narrative integration |
+| 17 | Audio |
+| 18 | State expansion |
+| 19 | Visual refinement and optimization |
+| 20 | Quality assurance and release |
+
+See the [progress tracker](PROGRESS_TRACKER.md) for the active phase and verified status.
+

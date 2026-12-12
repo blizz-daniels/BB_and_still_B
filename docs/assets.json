@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "ui.kala-state-lion",
+      "revision": 1,
+      "path": "src/assets/kala-state-lion.svg",
+      "type": "menu-emblem",
+      "provenance": "Original vector drawn for BB and Still B",
+      "sourceLicense": null
+    },
+    {
+      "id": "ui.kalagos-menu",
+      "revision": 1,
+      "path": "src/assets/kalagos-menu.webp",
+      "type": "menu-concept-illustration",
+      "provenance": "Generated for BB and Still B with built-in OpenAI ImageGen",
+      "sourceLicense": null,
+      "width": 1536,
+      "height": 1024
+    }
+  ]
+}
+

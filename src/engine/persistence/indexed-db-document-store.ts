@@ -47,7 +47,7 @@ export class IndexedDbDocumentStore implements DocumentStore {
       const request = indexedDb.open(this.databaseName, 1);
       let blocked = false;
       request.onupgradeneeded = () => {
-        if (!blocked) request.result.createObjectStore(storeName);
+        request.result.createObjectStore(storeName);
       };
       request.onerror = () => reject(request.error);
       request.onblocked = () => {
