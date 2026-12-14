@@ -276,3 +276,11 @@ Both production builds succeeded. The first `npm run test:e2e -- --workers=1` ru
 Inspected both full models and face close-ups in the development Asset Library at 1440 × 900 in Chrome with SwiftShader. Also inspected Charles's animated skeleton overlay. The inspector measured 23,900 triangles for Charles and 18,424 for Reggie, each with one embedded 64 × 64 fabric texture and one detail level. Screenshots are in `test-results/character-refinement/`.
 
 The hardware frame rate and 4 GB Windows target remain unverified. The Git tag `character-refinement-protagonists` identifies this checkpoint. [Known issues](KNOWN_ISSUES.md) · [Asset provenance](ASSET_REGISTRY.md#protagonist-models)
+
+## Kalagos launch recovery
+
+Reproduced the blank page from Explore Kalagos on the running development server. Vite was returning HTTP 504 `Outdated Optimize Dep` for the cached Rapier module, and the district's lazy import rejected before its own loading screen could mount. The old optimized file was absent from the cache on disk.
+
+After moving and rebuilding the cache, verified entry from the main menu and after visiting the Asset Library in separate Chrome contexts with SwiftShader. Both reached Market Quarter with destination controls enabled and switched from Charles to Reggie. Inspected the rendered district at 1280 × 720. The development screenshot is `test-results/kalagos-recovery/market-quarter.png`.
+
+`npm run check` passed TypeScript and all 42 unit tests. The targeted `npm run test:e2e` invocation for the main menu and Kalagos passed both production builds and all eight browser cases. The new regression blocked the district module, observed the reload and menu controls, restored the download, and entered the district with the reload button.

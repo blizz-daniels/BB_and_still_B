@@ -99,3 +99,7 @@ See the [Phase 08 report](TESTING_REPORT.md#phase-08--npc-simulation) and [known
 
 See the [verification report](TESTING_REPORT.md#character-refinement) and [asset provenance](ASSET_REGISTRY.md#protagonist-models).
 
+## Kalagos launch recovery
+
+Restored the development launch from Explore Kalagos. The district still loads on demand in both editions, and a failed module download now offers a page reload and a return to the menu. [Verification](TESTING_REPORT.md#kalagos-launch-recovery)
+

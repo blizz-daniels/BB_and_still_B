@@ -76,3 +76,17 @@ test("shows a return path when graphics are unavailable", async ({ page }) => {
   await page.getByRole("link", { name: "Main menu" }).click();
   await expect(page.getByRole("link", { name: "Explore Kalagos" })).toBeVisible();
 });
+
+test("recovers from a failed district download by reloading", async ({ page }) => {
+  const districtModule = "**/assets/district-screen-*.js";
+  await page.route(districtModule, (route) => route.abort());
+  await page.goto("/");
+  await page.getByRole("link", { name: "Explore Kalagos" }).click();
+  await expect(page.getByRole("alert")).toContainText("Market Quarter could not download");
+  await expect(page.getByRole("link", { name: "Back to menu" })).toBeVisible();
+  await page.unroute(districtModule);
+  await page.getByRole("button", { name: "Reload Kalagos" }).click();
+  await expect(page).toHaveURL(/#kalagos$/);
+  await expect(page.getByRole("heading", { name: "Market Quarter" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Destination" })).toBeEnabled({ timeout: 20_000 });
+});

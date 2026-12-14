@@ -62,3 +62,8 @@
 - Use measured CC0 finger binds from Quaternius UAL1. Adapt the offsets to the existing arm stance and keep the 17-joint base for residents. Keep the extracted data and reproducible script in the repository.
 - Inspect the runtime models directly from the Asset Library under the permanent character IDs. Keep outfit and accessory changes local to the inspector preview.
 
+## Kalagos launch recovery
+
+- Store Vite's development cache in a dedicated ignored workspace directory and pre-bundle the Three.js and Rapier entry points before visiting lazy routes. [Vite dependency pre-bundling](https://vite.dev/guide/dep-pre-bundling)
+- Handle a rejected district module import in the route shell so the player can reload the current page or return to the menu.
+

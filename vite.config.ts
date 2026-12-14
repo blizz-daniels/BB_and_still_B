@@ -4,7 +4,10 @@ import { defineConfig } from "vite";
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
   base: "./",
+  cacheDir: ".vite-cache",
   optimizeDeps: mode === "player" ? undefined : { include: [
+    "@dimforge/rapier3d-compat",
+    "three",
     "three/addons/controls/OrbitControls.js",
     "three/addons/loaders/GLTFLoader.js",
     "three/addons/exporters/GLTFExporter.js",

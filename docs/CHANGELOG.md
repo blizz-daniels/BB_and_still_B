@@ -1,5 +1,10 @@
 # Changelog
 
+## Kalagos launch recovery
+
+- Restored the local Explore Kalagos launch after Vite served a stale physics dependency URL.
+- Added an error screen with reload and menu controls when the browser cannot load the district module.
+
 ## Character refinement
 
 - Rebuilt Charles and Reggie with sculpted faces, revised hair and clothing, and five articulated fingers per hand.
