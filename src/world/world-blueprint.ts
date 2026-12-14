@@ -1,5 +1,5 @@
-import { record, validId, validateDefinition } from "../studio/asset-library/asset-definition";
-import type { AssetData, Blueprint } from "../studio/asset-library/asset-definition";
+import { record, validId, validateDefinition } from "../engine/assets/asset-definition";
+import type { AssetData, Blueprint } from "../engine/assets/asset-definition";
 
 export const gridStep = 4;
 export const districtUses = ["Market", "Residential", "Mixed use", "Green space"] as const;

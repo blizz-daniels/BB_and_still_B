@@ -161,6 +161,7 @@ export function MainMenu({ settingsService }: { settingsService: SettingsService
           </div>
 
           <nav className="menu-navigation" aria-label="Main menu">
+            <a className="menu-row play-link" href="#kalagos">Explore Kalagos <Arrow /></a>
             <Unavailable name="New Game" reason="Gameplay in development" />
             <Unavailable name="Continue Game" reason="Saves unavailable" />
             <button type="button" className="menu-row" onClick={() => setPanel("settings")}>
@@ -182,7 +183,7 @@ export function MainMenu({ settingsService }: { settingsService: SettingsService
         </div>
 
         <footer className="build-info">
-          {import.meta.env.MODE === "player" ? "Development preview" : "Development build · Phase 05"}
+          {import.meta.env.MODE === "player" ? "Development preview" : "Development build · Phase 06"}
         </footer>
       </section>
       <figure className="menu-scene">

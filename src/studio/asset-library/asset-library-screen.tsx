@@ -2,18 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import kalaLion from "../../assets/kala-state-lion.svg";
 import { IndexedDbDocumentStore } from "../../engine/persistence/indexed-db-document-store";
 import { disposeMeshScene } from "../../engine/rendering/dispose-scene";
-import { categories, maxBlueprintBytes, maxGlbBytes, newComponent, readArchive, validateDefinition } from "./asset-definition";
-import type { AssetData, AssetRevision, GlbSource } from "./asset-definition";
+import { categories, maxBlueprintBytes, maxGlbBytes, newComponent, readArchive, validateDefinition } from "../../engine/assets/asset-definition";
+import type { AssetData, AssetRevision, GlbSource } from "../../engine/assets/asset-definition";
 import { ImagePreview, registeredImages } from "./asset-images";
 import { AssetRegistry, latest } from "./asset-registry";
 import { ComponentEditor } from "./component-editor";
 import { exportGlb, readGlb, validateFullModel } from "./model-io";
 import { ModelPreview } from "./model-preview";
-import { starterAssets } from "./starter-assets";
+import { starterAssets } from "../../assets/starter-assets";
+import { kalagosAssets } from "../../assets/kalagos-assets";
 import "./asset-library.css";
 
 const registry = new AssetRegistry(
-  new IndexedDbDocumentStore("bb-and-still-b"), starterAssets, new Set(registeredImages.map((image) => image.id)),
+  new IndexedDbDocumentStore("bb-and-still-b"), [...starterAssets, ...kalagosAssets],
+  new Set(registeredImages.map((image) => image.id)),
 );
 const initialId = starterAssets[0]!.id;
 

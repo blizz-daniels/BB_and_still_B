@@ -56,5 +56,16 @@ See the [Phase 04 report](TESTING_REPORT.md#phase-04--world-editor) for verifica
 - Change each character's outfit and accessory. The versioned wardrobe persists independently of settings and future story saves.
 - Open the original test yard and player preview through their existing entry points.
 
-See the [Phase 05 report](TESTING_REPORT.md#phase-05--charles-and-reggie) and [known issues](KNOWN_ISSUES.md). Phase 06 is the Kalagos prototype district. Phases 06–20 remain planned.
+See the [Phase 05 report](TESTING_REPORT.md#phase-05--charles-and-reggie) for verification.
+
+## Phase 06 · Kalagos prototype district
+
+**Implemented for the browser previews.** Explore Kalagos opens the playable Market Quarter from the development and player menus.
+
+- Walk Market Avenue, Coast Road and Traders Lane as Charles or Reggie through a district with residential terraces, market stalls, storefronts and Coast Garden.
+- Keep character movement on the compiled terrain and outside solid structures. See both positions and the active character's facing on the live minimap.
+- Choose any of five landmarks by pin or by destination select. Follow the authored pedestrian network and see the remaining walking distance and arrival.
+- Load district geometry and physics on entry, and preserve the version 1 World Editor blueprint format.
+
+See the [Phase 06 report](TESTING_REPORT.md#phase-06--kalagos-prototype-district) and [known issues](KNOWN_ISSUES.md). Phase 07 is Buildings and Interiors.
 

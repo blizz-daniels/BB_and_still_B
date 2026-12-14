@@ -9,11 +9,14 @@ import type { ProtagonistId, Wardrobe } from "./protagonist-definitions";
 
 export interface ProtagonistSample {
   active: ProtagonistId;
-  actors: Record<ProtagonistId, { x: number; y: number; z: number; gait: Gait }>;
+  actors: Record<ProtagonistId, { x: number; y: number; z: number; heading: number; gait: Gait }>;
 }
 
-export function createProtagonistParty(physics: PhysicsWorld, firstSpawn: Vector3, wardrobe: Wardrobe) {
-  const secondSpawn = firstSpawn.clone().add(new Vector3(1.35, 0, -0.42));
+export function createProtagonistParty(physics: PhysicsWorld, firstSpawn: Vector3, wardrobe: Wardrobe, layout?: {
+  secondSpawn: Vector3;
+  heading: number;
+}) {
+  const secondSpawn = layout?.secondSpawn ?? firstSpawn.clone().add(new Vector3(1.35, 0, -0.42));
   let active: ProtagonistId = "charles";
   let airborneGrace = 0.12;
   const cameraSubject = new Vector3();
@@ -26,7 +29,7 @@ export function createProtagonistParty(physics: PhysicsWorld, firstSpawn: Vector
     const previous = spawn.clone();
     const position = spawn.clone();
     const motor = id === "charles" ? physics.primary : physics.addCharacter(spawn);
-    const standingYaw = id === "charles" ? 0 : -0.25;
+    const standingYaw = (layout?.heading ?? 0) + (id === "charles" ? 0 : -0.25);
     let heading = standingYaw;
     let speed = 0;
 
@@ -58,7 +61,9 @@ export function createProtagonistParty(physics: PhysicsWorld, firstSpawn: Vector
         model.root.rotation.y = reducedMotion ? heading : current + turn * (1 - Math.exp(-14 * seconds));
         animation.update(seconds, speed, motor.isGrounded || airborneGrace > 0);
       },
-      sample() { return { x: position.x, y: position.y, z: position.z, gait: animation.gait }; },
+      sample() {
+        return { x: position.x, y: position.y, z: position.z, heading: model.root.rotation.y, gait: animation.gait };
+      },
       reset() {
         motor.move(spawn);
         snap();

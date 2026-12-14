@@ -1,5 +1,5 @@
 import type { IndexedDbDocumentStore } from "../../engine/persistence/indexed-db-document-store";
-import { record } from "../asset-library/asset-definition";
+import { record } from "../../engine/assets/asset-definition";
 import { maxWorldFileBytes, readWorldBlueprint } from "../../world/world-blueprint";
 import type { WorldBlueprint } from "../../world/world-blueprint";
 import { serializeWorld } from "../../world/compile-world";

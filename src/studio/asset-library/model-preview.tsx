@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { disposeMeshScene } from "../../engine/rendering/dispose-scene";
-import { canReduce, validateDefinition } from "./asset-definition";
-import type { AssetData } from "./asset-definition";
+import { canReduce, validateDefinition } from "../../engine/assets/asset-definition";
+import type { AssetData } from "../../engine/assets/asset-definition";
 import { createInspectorViewport, defaultView } from "./inspector-viewport";
 import type { ViewOptions } from "./inspector-viewport";
 import { loadModel } from "./model-io";
-import type { Detail } from "./procedural-model";
+import type { Detail } from "../../engine/assets/procedural-model";
 
 type Model = Awaited<ReturnType<typeof loadModel>>;
 

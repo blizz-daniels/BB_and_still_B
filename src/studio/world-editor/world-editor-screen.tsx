@@ -5,7 +5,8 @@ import { compileWorld } from "../../world/compile-world";
 import { assetKey, gridStep, inTerrain, maxWorldFileBytes, readWorldBlueprint } from "../../world/world-blueprint";
 import type { Point, WorldAsset, WorldBlueprint } from "../../world/world-blueprint";
 import { AssetRegistry, latest } from "../asset-library/asset-registry";
-import { starterAssets } from "../asset-library/starter-assets";
+import { starterAssets } from "../../assets/starter-assets";
+import { kalagosAssets } from "../../assets/kalagos-assets";
 import { withAsset } from "./world-fields";
 import { marketQuarter } from "./world-fixture";
 import { FeatureInspector, WorldProperties } from "./world-inspector";
@@ -20,7 +21,7 @@ import "./world-editor.css";
 
 const documents = new IndexedDbDocumentStore("bb-and-still-b");
 const store = new WorldStore(documents, marketQuarter);
-const registry = new AssetRegistry(documents, starterAssets);
+const registry = new AssetRegistry(documents, [...starterAssets, ...kalagosAssets]);
 const groups = [
   ["district", "Districts"], ["road", "Roads"], ["layout", "Generated layouts"],
   ["placement", "Placements"], ["marker", "Markers"], ["route", "Planning routes"],

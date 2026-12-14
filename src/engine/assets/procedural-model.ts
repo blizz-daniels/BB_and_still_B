@@ -6,7 +6,7 @@ import type { Blueprint, Component, Shape } from "./asset-definition";
 
 export type Detail = "Full" | "Reduced";
 
-function geometry(shape: Shape, segments: number) {
+export function componentGeometry(shape: Shape, segments: number) {
   switch (shape) {
     case "Box": return new BoxGeometry(1, 1, 1);
     case "Cylinder": return new CylinderGeometry(0.5, 0.5, 1, segments);
@@ -15,7 +15,7 @@ function geometry(shape: Shape, segments: number) {
   }
 }
 
-function patternTexture(pattern: Exclude<Component["material"]["pattern"], "None">) {
+export function patternTexture(pattern: Exclude<Component["material"]["pattern"], "None">) {
   const size = 32;
   const data = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) {
@@ -62,7 +62,7 @@ export function buildProceduralModel(name: string, blueprint: Blueprint, detail:
       }
       const surface = new MeshStandardMaterial({ color, roughness, metalness, map: map ?? null });
       surface.name = pattern === "None" ? "Paint" : pattern;
-      const mesh = new Mesh(geometry(component.shape, segments), surface);
+      const mesh = new Mesh(componentGeometry(component.shape, segments), surface);
       mesh.name = `${component.name} mesh`;
       mesh.scale.set(...component.size);
       mesh.position.copy(pivot).negate();

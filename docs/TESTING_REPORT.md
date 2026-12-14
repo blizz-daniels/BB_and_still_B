@@ -178,3 +178,31 @@ An early rolling sample in headless SwiftShader reported 2.5 FPS with browser au
 The browser trial uses Kala Works for the two actors and retains the separate physics-only yard. Position and facing last for the visit. The trial persists wardrobe choices. Full life-state saves, scheduled behavior for the inactive protagonist, facial animation, and terrain-aware foot placement remain planned. [Decisions](DECISION_LOG.md#phase-05) · [Known issues](KNOWN_ISSUES.md)
 
 The Git tag `phase-05-charles-reggie` identifies the trial checkpoint. Phase 06 introduces a small playable Kalagos district with connected roads and pedestrian areas, homes and businesses, and a functional minimap with navigation foundations. [Development roadmap](DEVELOPMENT_ROADMAP.md)
+
+## Phase 06 · Kalagos prototype district
+
+The objective was a walkable Market Quarter that combines street layout, residential and commercial architecture, pedestrian space and environmental details. Both protagonists had to use the district collision and a live minimap grounded in the level data. [Master specification §§7–9, 90 and 100](../MASTER_DEV_PROMPT.txt)
+
+| Area | Result |
+| --- | --- |
+| District | `src/gameplay/kalagos/` defines the playable 88 × 72 m Market Quarter, with three streets, five neighborhoods or frontages, residential terraces, market rows, shops and the public garden. |
+| Navigation | `src/world/pedestrian-network.ts` routes along authored pedestrian edges. The HUD draws road layout, both actors, facing, the path to five selectable landmarks, remaining distance and arrival. |
+| Engine integration | Rendering and collision consume the same terrain triangles. Runtime collision uses asset snapshot shapes. The editor and district share terrain and road meshes, and both protagonists reuse the Phase 05 motors and camera. |
+| Entry point | Explore Kalagos opens the district in both editions and loads the 3D engine on demand. |
+| Documentation | Updated the world design, blueprint format, asset registry, art direction, UI, architecture, decisions, known issues and run instructions. [World design](WORLD_DESIGN.md) · [Architecture](ENGINE_ARCHITECTURE.md) |
+
+### Checks, inspection and measurements
+
+`npm run check` passed TypeScript and all 34 unit tests. The three new fixtures verify a deterministic blueprint and all five connected destinations, shortest routes and disconnected crossings, and Rapier grounding at the height sampled from the rendered terrain. Both production previews built successfully.
+
+All 19 browser scenarios passed across the full `npm run test:e2e -- --workers=1` run and a targeted menu rerun. The full run passed 18 cases. The new Explore Kalagos link pushed the 720p menu two pixels beyond the viewport. After adjusting the compact padding, a fresh build passed all five menu cases. The district browser cases verified offline player-build entry, the live minimap, reaching a selected landmark, Q switching, route clearing, returning to the menu, and the unavailable-graphics state.
+
+Inspected Market Avenue at 1440 × 900, walked to Clockmaker Court at 1280 × 720, and checked an elevated view of the complete block in Chrome 159.0.8154.58 with SwiftShader on Windows and Node.js 24.14.0. Road layers overlapped visibly in an early overview, and the shoulder camera clipped through a balcony near the court. The corrected views showed continuous pavement and a clear arrival view. The 720p shot showed the arrival message and had no viewport overflow.
+
+The blueprint compiled to 437 terrain nodes and 65 placements. Its canonical JSON was 51,968 bytes. The Low avenue view reported a 1152 × 720 framebuffer, 103 draws and 32,533 rendered triangles. The standalone overview registered 124 rigid bodies with one test motor. The player build keeps the 2.82 MB district and engine chunk lazy, at approximately 1.00 MB gzipped. The early nine-frame avenue sample averaged 693 ms per frame in headless SwiftShader with other verification work running. These measurements describe the fixture and software-rendered test environment.
+
+### Limits and next phase
+
+The playable prototype covers exterior traversal. Route selection and positions live for the visit. The graph follows named walkways and crossings. A dashed off-path approach connects the player to the nearest edge geometrically. Interiors, functional establishments, moving traffic and world streaming remain planned. Native process memory, hardware frame rate and the 4 GB Windows target remain unverified. [Known issues](KNOWN_ISSUES.md)
+
+The Git tag `phase-06-kalagos-prototype-district` identifies this phase. Phase 07 introduces modular buildings, explorable interiors, furniture, ownership and utility foundations, and validation of streaming and persistent interior changes. [Development roadmap](DEVELOPMENT_ROADMAP.md)

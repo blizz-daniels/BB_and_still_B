@@ -1,7 +1,7 @@
-import { newComponent } from "./asset-definition";
-import type { AssetData, AssetEntry, Component, Shape, Vector } from "./asset-definition";
+import { newComponent } from "../engine/assets/asset-definition";
+import type { AssetData, AssetEntry, Component, Shape, Vector } from "../engine/assets/asset-definition";
 
-function piece(
+export function piece(
   id: string, name: string, size: Vector, position: Vector, color: string,
   options: { shape?: Shape; pattern?: Component["material"]["pattern"]; collider?: boolean; detail?: boolean } = {},
 ): Component {
@@ -13,7 +13,7 @@ function piece(
   };
 }
 
-function original(id: string, name: string, category: AssetData["category"], components: Component[]): AssetEntry {
+export function original(id: string, name: string, category: AssetData["category"], components: Component[]): AssetEntry {
   return { id, revisions: [{ number: 1, data: {
     name, category, source: "Original BB and Still B procedural model", license: "BB and Still B project use",
     content: { kind: "procedural", components },

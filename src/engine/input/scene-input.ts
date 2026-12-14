@@ -90,3 +90,14 @@ export class SceneInput {
     this.clear();
   }
 }
+
+export function cameraRelativeMovement(intent: ReturnType<SceneInput["movement"]>, yaw: number, walk: number, sprint: number) {
+  const speed = (intent.sprint ? sprint : walk) / Math.max(1, Math.hypot(intent.forward, intent.strafe));
+  const sin = Math.sin(yaw);
+  const cos = Math.cos(yaw);
+  return {
+    x: (cos * intent.strafe - sin * intent.forward) * speed,
+    z: (-sin * intent.strafe - cos * intent.forward) * speed,
+    jump: intent.jump,
+  };
+}

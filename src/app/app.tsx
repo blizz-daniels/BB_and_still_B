@@ -5,6 +5,7 @@ import { MainMenu } from "../ui/main-menu";
 const Sandbox = import.meta.env.MODE !== "player" ? lazy(() => import("../studio/sandbox/sandbox-screen")) : undefined;
 const Library = import.meta.env.MODE !== "player" ? lazy(() => import("../studio/asset-library/asset-library-screen")) : undefined;
 const WorldEditor = import.meta.env.MODE !== "player" ? lazy(() => import("../studio/world-editor/world-editor-screen")) : undefined;
+const District = lazy(() => import("../gameplay/kalagos/district-screen"));
 
 const currentHash = () => window.location.hash;
 function watchHash(onChange: () => void) {
@@ -14,6 +15,13 @@ function watchHash(onChange: () => void) {
 
 export function App({ settingsService }: { settingsService: ReturnType<typeof createSettingsService> }) {
   const hash = useSyncExternalStore(watchHash, currentHash);
+  if (hash === "#kalagos") {
+    return (
+      <Suspense fallback={<main className="route-loading"><a href="#">Back to menu</a><p role="status">Loading Market Quarter…</p></main>}>
+        <District settingsService={settingsService} />
+      </Suspense>
+    );
+  }
   if (Sandbox && (hash === "#sandbox" || hash === "#characters")) {
     return (
       <Suspense fallback={<main className="route-loading"><a href="#">Back to menu</a><p role="status">Loading sandbox…</p></main>}>

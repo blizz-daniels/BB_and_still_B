@@ -2,7 +2,7 @@
 
 **Broke, Batchelors, and Stillboys** is an offline third-person life simulation following Charles and Reggie as they build lives in Kala State, a fictional Nigerian state.
 
-The browser preview opens the main menu with Settings, Credits, the Asset Library, the World Editor, the Development Sandbox, and the Charles & Reggie trial. The sandbox is a 3D physics test yard in Kalagos. The main story and playable save slots remain pending.
+The browser preview opens the main menu with Explore Kalagos, Settings and Credits. The development edition also offers the Asset Library, the World Editor, the Development Sandbox, and the Charles & Reggie trial. The main story and playable save slots remain pending.
 
 ## Run locally
 
@@ -15,11 +15,13 @@ npm.cmd run dev
 
 Open [the local game menu](http://127.0.0.1:5173/). The preview uses locally bundled assets and keeps its settings in this browser profile and origin.
 
+Choose **Explore Kalagos** or [open Market Quarter](http://127.0.0.1:5173/#kalagos). Click the 3D view to focus it. Walk with **WASD**, sprint with **Shift**, jump with **Space**, switch with **Q**, and drag the mouse or use the arrow keys to look. Choose a destination on the district map to follow a walking route, check the remaining distance or see when you arrive.
+
 Choose **Development Sandbox** in the menu or [open the yard directly](http://127.0.0.1:5173/#sandbox). Click the scene or Tab to focus it. Use **WASD** to move, **Shift** to sprint, **Space** to jump, **mouse drag** or **arrow keys** to orbit, and **wheel** or **+ / −** to zoom. Use the sidebar to drop and reset the crates, change camera settings, or switch graphics presets.
 
 Choose **Asset Library** or [open the library directly](http://127.0.0.1:5173/#assets). Select a model to inspect or edit its parts. **Save revision** commits the draft in the current browser. Use **Export blueprint** for editable JSON or **Export GLB** for an interchange model. [Asset formats and limits](docs/ASSET_REGISTRY.md)
 
-Choose **World Editor** or [open Market Quarter directly](http://127.0.0.1:5173/#world). Use the map or coordinate fields to edit terrain and build roads, districts, or placements. Select a generated placement in the layer list to override its transform or asset. **Save world** commits the draft in this browser, and **Export blueprint** downloads a portable world with its asset revisions. [World blueprint format](docs/WORLD_BLUEPRINT.md)
+Choose **World Editor** or [open the authoring sample](http://127.0.0.1:5173/#world). Use the map or coordinate fields to edit terrain and build roads, districts, or placements. Select a generated placement in the layer list to override its transform or asset. **Save world** commits the draft in this browser, and **Export blueprint** downloads a portable world with its asset revisions. [World blueprint format](docs/WORLD_BLUEPRINT.md)
 
 Choose **Charles & Reggie** or [open the character trial](http://127.0.0.1:5173/#characters). Use the yard controls above, with **Q** to pass control between the two characters. The character panel also switches control, frames the active character's face, and saves each character's outfit and accessory independently. Character positions carry across switches during the visit.
 

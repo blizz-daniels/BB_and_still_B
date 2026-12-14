@@ -16,3 +16,7 @@ Validate a small, coherent Kalagos district first. Roads, land use, pedestrian r
 
 The Phase 04 Market Quarter fixture is a 120 × 96 m authoring district. Market Avenue and Coast Road connect the trade rows, mixed-use shophouses, Clockmaker Court, and Coast Garden. Seeded rows organize stalls and shade trees around roads and parcels. The sample also includes planning data for an arrival point, pedestrian corridor, traffic route, and utility connection. [World blueprint format](WORLD_BLUEPRINT.md)
 
+The Phase 06 playable Market Quarter develops those locations into one 88 × 72 m block of Kalagos. Traders Lane serves the market stalls and connects to Coast Road. Market Avenue connects the frontage businesses and Clockmaker Court, with marked crossings leading to Coast Garden and the buka. Shophouses have painted signs and shaded frontages. The court has pitched roofs, balcony rails and rainwater details. Players start on the south pavement of Market Avenue. [Playable blueprint](../src/gameplay/kalagos/market-quarter.ts)
+
+The district minimap shows local roads, buildings, both protagonists and five landmarks. A named destination uses the authored pedestrian edges connecting pavements, crossings and paths. It reports the remaining walking distance and arrival within 1.75 m of the destination. Player positions and route selections last for the visit. [Pedestrian network](../src/world/pedestrian-network.ts)
+

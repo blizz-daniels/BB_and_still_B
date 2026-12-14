@@ -1,0 +1,192 @@
+.district-screen {
+  min-height: 100svh;
+  position: relative;
+  isolation: isolate;
+  background: #182a23;
+}
+
+.district-screen[data-text-size="large"] { font-size: 1.12rem; }
+
+.district-stage { position: relative; height: 100svh; }
+.district-viewport { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.district-viewport:active { cursor: grabbing; }
+.district-viewport:focus-visible { outline: 2px solid var(--lime); outline-offset: -3px; }
+
+.district-stage::after {
+  pointer-events: none;
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #102018c9, transparent 20%), linear-gradient(180deg, #14241b8c, transparent 24%);
+}
+
+.district-heading, .district-navigation, .district-hud {
+  position: absolute;
+  z-index: 1;
+}
+
+.district-heading {
+  top: clamp(1rem, 3vw, 2.3rem);
+  left: clamp(1rem, 3vw, 2.3rem);
+  pointer-events: none;
+}
+
+.district-back {
+  pointer-events: auto;
+  display: inline-block;
+  margin-bottom: .8rem;
+  padding: .5rem .79rem;
+  color: #fff2d3;
+  background: #1a3026ef;
+  border: 1px solid #a0a67c;
+  border-radius: .21rem;
+  font-size: .82em;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.district-back:is(:hover, :focus-visible) { color: var(--lime); border-color: var(--lime); }
+
+.district-location {
+  display: flex;
+  align-items: center;
+  gap: .71rem;
+  padding: .72rem 1.05rem .76rem .84rem;
+  color: #fff2d3;
+  background: #192e24f2;
+  border-left: .27rem solid #d9e78e;
+  border-radius: 0 .2rem .2rem 0;
+}
+
+.district-location img { border: 1px solid #76946d; border-radius: .18rem; }
+.district-location span {
+  color: #dce899;
+  font-size: .7em;
+  letter-spacing: .21em;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.district-location h1 {
+  margin: .08em 0 0;
+  font: 900 clamp(1.75rem, 3.7vw, 3.25rem)/.95 var(--display-font);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.district-area {
+  display: table;
+  margin: .52rem 0 0;
+  padding: .35rem .65rem;
+  color: #f5eed6;
+  background: #1b3127ed;
+  border: 1px solid #83906c;
+  border-radius: .19rem;
+  font-size: .85em;
+  font-weight: 680;
+}
+
+.district-navigation {
+  top: clamp(1rem, 3vw, 2.3rem);
+  right: clamp(1rem, 3vw, 2.3rem);
+  width: clamp(14.25rem, 21vw, 20rem);
+  padding: .71rem .76rem .8rem;
+  background: #182e24f5;
+  border: 1px solid #798767;
+  border-top: 3px solid #cedb88;
+  border-radius: .25rem;
+  box-shadow: 0 .65rem 1.7rem #13251d50;
+}
+
+.district-navigation-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .4rem;
+  margin-bottom: .48rem;
+}
+
+.district-navigation h2 {
+  margin: 0;
+  color: #f7eacc;
+  font-size: .78em;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.district-compass { color: #d1e68f; font-size: .75em; font-weight: 800; }
+.district-minimap {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #25372c;
+  border: 1px solid #515f49;
+  border-radius: .17rem;
+  cursor: pointer;
+}
+
+.district-destination { display: grid; gap: .27rem; margin-top: .63rem; color: #d7dec0; font-size: .81em; }
+.district-destination select {
+  width: 100%;
+  min-height: 2.05rem;
+  padding: .25rem .43rem;
+  background: #21382a;
+  color: #fcf0d0;
+  border: 1px solid #79896b;
+  border-radius: .16rem;
+}
+.district-route { margin: .5rem 0 0; color: #d3eb85; font-size: .86em; font-variant-numeric: tabular-nums; }
+.district-route > span { color: #e5e8cb; }
+
+.district-hud {
+  bottom: clamp(.9rem, 2.7vw, 1.9rem);
+  left: clamp(1rem, 3vw, 2.3rem);
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: .62rem;
+}
+.district-actor {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  background: #233c2cf5;
+  color: #f9edd2;
+  border: 1px solid #a2b67f;
+  border-radius: .2rem;
+  font-weight: 800;
+  padding: .52rem .74rem;
+}
+.district-actor:hover { border-color: var(--lime); color: var(--lime); }
+.district-hud p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .36rem .92rem;
+  margin: 0;
+  padding: .48rem .67rem;
+  color: #f8efd5;
+  background: #182d24eb;
+  border-radius: .2rem;
+  font-size: .79em;
+}
+.district-screen kbd { color: #dbea9d; font-weight: 800; }
+
+.district-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 1rem;
+  background: #172c23ea;
+}
+.district-loading button { justify-self: center; padding: .5rem .8rem; border-radius: .2rem; }
+
+@media (max-width: 48rem) {
+  .district-stage { height: clamp(26rem, 70svh, 48rem); }
+  .district-navigation, .district-hud { position: relative; inset: auto; }
+  .district-navigation { margin: .8rem 1rem 1rem; width: min(22rem, calc(100% - 2rem)); }
+  .district-hud { padding: 0 1rem 1rem; }
+}

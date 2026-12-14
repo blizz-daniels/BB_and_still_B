@@ -1,6 +1,6 @@
 import type { IndexedDbDocumentStore } from "../../engine/persistence/indexed-db-document-store";
-import { assertAssetData, record, validId } from "./asset-definition";
-import type { AssetData, AssetEntry, AssetRevision } from "./asset-definition";
+import { assertAssetData, record, validId } from "../../engine/assets/asset-definition";
+import type { AssetData, AssetEntry, AssetRevision } from "../../engine/assets/asset-definition";
 
 const key = "studio-asset-registry";
 interface RegistryDocument {

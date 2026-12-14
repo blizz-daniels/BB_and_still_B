@@ -1,17 +1,18 @@
 # Known issues and limits
 
-| Area | Phase 05 status |
+| Area | Phase 06 status |
 | --- | --- |
-| New Game and Continue Game | Gameplay and playable saves require later systems. |
+| New Game and Continue Game | The story and playable saves require later systems. Explore Kalagos opens the playable district independently. |
 | Development studio | The Asset Library, World Editor, test yard and Charles & Reggie trial work in the development browser preview. |
 | Native Windows | The first runnable target is the browser. Tauri, SQLite, and a native Exit action are pending. The current host lacks Rust/MSVC build tools. [Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/) |
 | Browser settings | A browser profile and origin own their own settings. Blocked storage falls back to defaults and reports write errors. |
-| Gameplay hardware | The 4 GB Windows target awaits a representative gameplay build and test host. |
+| Gameplay hardware | The prototype is verified with software-rendered WebGL 2. The 4 GB Windows target and hardware frame rate await a representative test host. |
 | Sandbox browsers | The yard requires WebGL 2 and uses a keyboard and mouse. It offers a return path and restart when context setup fails. Controller play remains pending. |
-| Sandbox bundle | Rapier's compatibility layer emits an initialization deprecation warning from its WASM wrapper. The development build also warns about the size of the lazy sandbox chunk, which includes embedded WASM. Both previews build successfully. |
+| 3D bundles | Rapier's compatibility layer emits an initialization deprecation warning from its WASM wrapper. Vite warns about the size of the lazy Three.js and embedded Rapier chunks. Both previews build successfully. |
 | GLB pipeline | The importer covers single-scene embedded GLB without external resources or compression extensions. Imported mesh geometry, raw skeletons and clips are inspectable. Geometry and animation authoring for imported models belongs in an external tool. |
 | Local asset history | Saved revisions belong to one browser profile and origin. Blueprint and GLB downloads are interchange files for the selected revision. |
 | World authoring | World placement currently uses procedural Asset Library revisions. Road segments are straight, districts are rectangular, and saved editor changes occupy one local world checkpoint with JSON import and export. |
-| World simulation | Routes, spawn points, utility nodes and interior anchors are planning data. Interior rooms, gameplay navigation, moving traffic and functional utilities follow later phases. |
+| World simulation | Market Quarter has exterior collision and authored pedestrian navigation. Interiors, moving traffic, NPC navigation, functional shops and utilities follow later phases. |
+| District navigation | Routing follows the authored sidewalk and crossing network. The off-path approach is a straight connection to the nearest edge. It lacks obstacle searches across courtyard space. The minimap covers Market Quarter. |
 | Protagonist trial | Outfits and accessory choices persist. The trial resets positions on a fresh visit. Facial animation, terrain-aware foot IK, scheduled inactive behavior, and full life-state save slots remain later work. |
 

@@ -57,3 +57,11 @@ The same Rapier world steps both capsule motors at 60 Hz and advances dynamic pr
 
 The character trial uses the Phase 02 yard runtime and loads the rigged actors on demand. The physics-only yard can still load the capsule probe. Character outfits and accessory selections use a separate versioned IndexedDB document with atomic per-character updates. The two models, textures, skeletons, and mixers are disposed on leaving the trial.
 
+## Phase 06 · Kalagos prototype district
+
+The Explore Kalagos route loads `src/gameplay/kalagos/` asynchronously in both browser editions. Core asset definitions and procedural model helpers live in `src/engine/assets/`. Shared terrain and road geometry lives in `src/world/surface-mesh.ts`. The playable district and the studio compile their own bundled blueprints through the same compiler.
+
+The district reuses the protagonist party, camera-relative keyboard input, and fixed-step Rapier loop. The rendered terrain geometry supplies the static triangle mesh. Asset components marked as solid supply rotated box colliders. Batched static instances reuse component geometry and materials in 24 m cells. [Rapier colliders](https://www.rapier.rs/docs/user_guides/javascript/colliders/) · [Three.js geometry optimization](https://threejs.org/manual/pages/optimize-lots-of-objects.html)
+
+A pedestrian network uses blueprint routes at shared endpoints. It computes shortest-path predecessors from the selected landmark and updates the route from the player's current projection onto an edge. The minimap draws a cached base map and overlays the active route, the two character positions and the active character's heading. [Pedestrian network](../src/world/pedestrian-network.ts)
+

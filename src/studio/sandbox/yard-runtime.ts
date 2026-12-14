@@ -2,7 +2,7 @@ import { ACESFilmicToneMapping, DirectionalLight, Fog, MathUtils, Object3D, PCFS
 import type { RigidBody } from "@dimforge/rapier3d-compat";
 import { FixedStep } from "../../engine/core/fixed-step";
 import { TimingWindow } from "../../engine/core/performance";
-import { SceneInput } from "../../engine/input/scene-input";
+import { cameraRelativeMovement, SceneInput } from "../../engine/input/scene-input";
 import { FollowCamera } from "../../engine/rendering/follow-camera";
 import { graphicsPresets } from "../../engine/rendering/graphics-presets";
 import type { GraphicsPresetName } from "../../engine/rendering/graphics-presets";
@@ -119,16 +119,10 @@ export function createYardRuntime(
   const simulation = new FixedStep();
   const listeners = new AbortController();
   const step = (seconds: number) => {
-    const motion = input.movement();
-    const pace = party ? (motion.sprint ? 5.3 : 2.7) : (motion.sprint ? 6.75 : 4.1);
-    const speed = pace / Math.max(1, Math.hypot(motion.forward, motion.strafe));
-    const sin = Math.sin(camera.yaw);
-    const cos = Math.cos(camera.yaw);
-    const x = (cos * motion.strafe - sin * motion.forward) * speed;
-    const z = (-sin * motion.strafe - cos * motion.forward) * speed;
-    if (x || z) heading = Math.atan2(-x, -z);
-    if (party) party.step(seconds, { x, z, jump: motion.jump });
-    else yard.physics.step(seconds, { x, z, jump: motion.jump });
+    const movement = cameraRelativeMovement(input.movement(), camera.yaw, party ? 2.7 : 4.1, party ? 5.3 : 6.75);
+    if (movement.x || movement.z) heading = Math.atan2(-movement.x, -movement.z);
+    if (party) party.step(seconds, movement);
+    else yard.physics.step(seconds, movement);
     for (const pose of poses) pose.advance();
   };
   const bindProbe = new Object3D();

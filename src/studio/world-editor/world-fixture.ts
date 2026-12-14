@@ -1,4 +1,4 @@
-import { starterAssets } from "../asset-library/starter-assets";
+import { starterAssets } from "../../assets/starter-assets";
 import { assetKey } from "../../world/world-blueprint";
 import type { WorldAsset, WorldBlueprint } from "../../world/world-blueprint";
 

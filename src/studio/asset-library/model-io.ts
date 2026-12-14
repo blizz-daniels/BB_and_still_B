@@ -1,10 +1,10 @@
 import { LoadingManager } from "three";
 import { disposeMeshScene } from "../../engine/rendering/dispose-scene";
-import type { AssetData, GlbSource } from "./asset-definition";
+import type { AssetData, GlbSource } from "../../engine/assets/asset-definition";
 import { validateGlbContainer } from "./glb-container";
 import { inspectModel } from "./model-inspection";
-import { buildProceduralModel } from "./procedural-model";
-import type { Detail } from "./procedural-model";
+import { buildProceduralModel } from "../../engine/assets/procedural-model";
+import type { Detail } from "../../engine/assets/procedural-model";
 
 export async function loadModel(content: AssetData["content"], detail: Detail) {
   if (content.kind === "procedural") {

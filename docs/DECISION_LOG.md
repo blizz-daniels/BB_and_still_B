@@ -35,3 +35,10 @@
 - Drive the movement blend from measured horizontal motion and physics grounding. Keep both capsule bodies in one world during a switch.
 - Save two outfit choices and a toggleable accessory per protagonist in the browser. Position and facing belong to the current trial session.
 
+## Phase 06
+
+- Add Explore Kalagos to both browser editions and load its engine and district data on entry. Keep the story and save-slot destinations marked as unavailable.
+- Bundle a curated Market Quarter blueprint under its own world ID. Keep the Phase 04 fixture available for authoring and share the terrain and road mesh functions between them.
+- Use the same district triangles in rendering and Rapier. Generate solid colliders from the embedded asset snapshots and keep static render instances in 24 m batches.
+- Use authored pedestrian edges and shortest walking paths to five landmarks. Snap the routing origin to the nearest edge and display the off-path approach separately. Keep waypoint state local to the visit.
+

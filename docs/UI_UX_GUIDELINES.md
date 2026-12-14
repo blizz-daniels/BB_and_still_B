@@ -12,3 +12,5 @@ The Asset Library keeps search and selection beside the model viewport and editi
 
 The Charles & Reggie trial supports Q while the viewport has focus and offers equivalent buttons in the character panel. The selected button and position marker show who is active. Wardrobe changes take effect immediately and the panel reports whether they were saved. The close-up and follow views use the existing camera accessibility preference.
 
+Explore Kalagos places district identity and the main menu link on the left, and navigation on the right. The north-up map indicates the active actor's position and facing and the partner's position. Players choose the same destinations with the map pins or with the keyboard-accessible destination select. The region reports walking distance and arrival, and the character button is equivalent to Q. [District screen](../src/gameplay/kalagos/district-screen.tsx)
+

@@ -8,3 +8,5 @@ The Phase 02 Kala Works test yard uses a workshop frontage, corrugated shutters,
 
 The Phase 05 trial uses the same yard to evaluate two distinct skinned silhouettes at gameplay and close-up distances. Charles uses a warm coral print and higher twists. Reggie uses muted layers, a close-cropped shape and angular glasses. Defined brows, pupils, noses, jaws and clothing edges help distinguish the two prototypes even at the Low preset. [Character bible](CHARACTER_BIBLE.md)
 
+Market Quarter uses laterite courtyards, painted masonry, pitched zinc roofs, warm concrete pavements and locally named storefront signs. Shophouses use striped awnings, and the residential block uses balcony rails, rainwater fixtures and alternating wall colors. The street composition uses existing actor silhouettes, tree shade and a muted skyline behind the district. [World design](WORLD_DESIGN.md)
+

@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 06
+
+- Added Explore Kalagos to both previews with a playable Market Quarter, exterior collision, three streets, homes, storefronts, market stalls and a garden.
+- Added a live minimap, walking routes to five landmarks, distance and arrival feedback, and character switching in the district.
+- Shared terrain and road rendering between gameplay and the World Editor. Registered original terrace and street furniture assets.
+
 ## Phase 05
 
 - Added the Charles & Reggie development trial with two original rigged models, shared locomotion clips, and live switching between separate physics bodies.

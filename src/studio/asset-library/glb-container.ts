@@ -1,4 +1,4 @@
-import { maxGlbBytes, record } from "./asset-definition";
+import { maxGlbBytes, record } from "../../engine/assets/asset-definition";
 
 const unsupported = new Set([
   "KHR_draco_mesh_compression", "EXT_meshopt_compression", "KHR_texture_basisu",

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { maxComponents, newComponent, patterns, shapes } from "./asset-definition";
-import type { Blueprint, Component, Shape, Vector } from "./asset-definition";
+import { maxComponents, newComponent, patterns, shapes } from "../../engine/assets/asset-definition";
+import type { Blueprint, Component, Shape, Vector } from "../../engine/assets/asset-definition";
 
 function NumericField({ label, value, onChange, step = 0.05 }: {
   label: string; value: number; onChange: (value: number) => void; step?: number;

@@ -1,14 +1,14 @@
 import { AnimationMixer } from "three";
 import { describe, expect, it } from "vitest";
 import { disposeMeshScene } from "../../src/engine/rendering/dispose-scene";
-import { newComponent, readArchive, validateDefinition } from "../../src/studio/asset-library/asset-definition";
-import type { AssetData } from "../../src/studio/asset-library/asset-definition";
+import { newComponent, readArchive, validateDefinition } from "../../src/engine/assets/asset-definition";
+import type { AssetData } from "../../src/engine/assets/asset-definition";
 import { AssetRegistry, latest } from "../../src/studio/asset-library/asset-registry";
 import { validateGlbContainer } from "../../src/studio/asset-library/glb-container";
 import { inspectModel } from "../../src/studio/asset-library/model-inspection";
 import { validateFullModel } from "../../src/studio/asset-library/model-io";
-import { buildProceduralModel } from "../../src/studio/asset-library/procedural-model";
-import { starterAssets } from "../../src/studio/asset-library/starter-assets";
+import { buildProceduralModel } from "../../src/engine/assets/procedural-model";
+import { starterAssets } from "../../src/assets/starter-assets";
 import { glb } from "../fixtures/glb";
 
 const asset: AssetData = {
