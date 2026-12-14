@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 09
+
+- Added drivable compact and van, vehicle entry and exit, a chase camera, and per-protagonist vehicle registration.
+- Added fuel use, directional component damage, persistent parking, and the Kala Works repair, refuel and tow service.
+- Made the Market Avenue danfo boardable and registered the three vehicle models in the development Asset Library.
+
 ## Kalagos launch recovery
 
 - Restored the local Explore Kalagos launch after Vite served a stale physics dependency URL.

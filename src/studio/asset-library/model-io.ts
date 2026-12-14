@@ -7,6 +7,7 @@ import { inspectModel } from "./model-inspection";
 import { buildProceduralModel } from "../../engine/assets/procedural-model";
 import type { Detail } from "../../engine/assets/procedural-model";
 import type { Appearance, ProtagonistId } from "../../gameplay/characters/protagonist-definitions";
+import { vehicleModels } from "../../gameplay/kalagos/vehicle-definitions";
 
 interface LoadedModel {
   root: Object3D;
@@ -22,6 +23,13 @@ export async function loadModel(content: AssetData["content"], detail: Detail): 
     return { ...model, metrics: inspectModel(model.root, model.animations) };
   }
   if (content.kind === "bundled-model") {
+    const vehicle = Object.values(vehicleModels).find((entry) => entry.assetId === content.modelId);
+    if (vehicle) {
+      const { buildVehicle } = await import("../../gameplay/vehicles/vehicle-model");
+      const { body: root } = buildVehicle(vehicle.kind, vehicle.color);
+      root.name = vehicle.name;
+      return { root, animations: [], colliders: [], metrics: inspectModel(root, []) };
+    }
     const { defaultWardrobe, protagonistIds, protagonists } = await import("../../gameplay/characters/protagonist-definitions");
     const id = protagonistIds.find((key) => protagonists[key].assetId === content.modelId);
     if (!id) throw new Error("This bundled model is unavailable.");

@@ -25,6 +25,7 @@ export class CharacterMotor {
   private readonly controller;
   private verticalSpeed = 0;
   private grounded = false;
+  private seated = false;
 
   constructor(private readonly world: RAPIER.World, spawn: Vector) {
     this.body = world.createRigidBody(
@@ -39,8 +40,10 @@ export class CharacterMotor {
   }
 
   get isGrounded(): boolean { return this.grounded; }
+  get isSeated(): boolean { return this.seated; }
 
   prepareStep(seconds: number, motion: CharacterMotion): void {
+    if (this.seated) return;
     if (motion.jump && this.grounded) this.verticalSpeed = 5.2;
     this.verticalSpeed -= 15 * seconds;
     const position = this.body.translation();
@@ -60,6 +63,16 @@ export class CharacterMotor {
     this.grounded = false;
     this.body.setTranslation(position, true);
     this.body.setNextKinematicTranslation(position);
+  }
+
+  setSeated(seated: boolean, position: Vector): void {
+    if (seated && this.seated) {
+      this.body.setTranslation(position, false);
+      return;
+    }
+    this.seated = seated;
+    this.move(position);
+    this.body.setEnabled(!seated);
   }
 
   dispose(): void { this.world.removeCharacterController(this.controller); }
@@ -111,6 +124,12 @@ export class PhysicsWorld {
     return this.world.castRay(
       new RAPIER.Ray(origin, direction), distance, true, RAPIER.QueryFilterFlags.ONLY_FIXED,
     )?.timeOfImpact;
+  }
+
+  canPlaceCharacter(position: Vector, ignored: CharacterMotor): boolean {
+    const shape = new RAPIER.Capsule(probeHalfSegment, probeRadius);
+    return !this.world.intersectionWithShape(position, { x: 0, y: 0, z: 0, w: 1 }, shape,
+      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, ignored.body);
   }
 
   dispose(): void {

@@ -5,6 +5,7 @@ import type { Point } from "../../world/world-blueprint";
 import type { DistrictSample } from "./district-runtime";
 import { destinations, marketQuarter } from "./market-quarter";
 import type { DestinationId } from "./market-quarter";
+import { danfoStops, serviceBay } from "./vehicle-definitions";
 
 const width = 440;
 const height = 358;
@@ -119,6 +120,17 @@ export function DistrictMap({ sample, route, destination, choose }: {
       marker(ctx, point.at, point.id === destination ? 8.2 : 6.4, point.id === destination ? "#dcf593" : "#edbf68");
     }
     if (!actor || !sample) return;
+    for (const stop of danfoStops) marker(ctx, stop.curb, 3.9, "#efc45f");
+    marker(ctx, serviceBay.at, 4.8, "#a8deda");
+    for (const car of sample.parkedVehicles) {
+      const [x, y] = project(car.at);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(-car.heading);
+      ctx.fillStyle = "#bbdadd";
+      ctx.fillRect(-3, -5, 6, 10);
+      ctx.restore();
+    }
     const partner = sample.actors[sample.active === "charles" ? "reggie" : "charles"];
     marker(ctx, [partner.x, partner.z], 4.8, "#a2bb9e");
     const [x, y] = project([actor.x, actor.z]);

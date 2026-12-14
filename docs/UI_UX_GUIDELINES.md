@@ -18,3 +18,5 @@ When a door or room fixture is in range, the building card identifies the proper
 
 The district clock stays near the location label. The Talk button and T open a keyboard-accessible conversation with the nearest resident in range. Escape and End conversation close it and return focus to the viewport. An optional simpler line is available when the authored original uses Pidgin. Short excerpts from nearby resident exchanges appear above the controls. [Conversation panel](../src/gameplay/kalagos/conversation-panel.tsx)
 
+The vehicle card uses F for entry, exit, boarding and the passenger stop request. R appears beside a repair, refuel or tow action when available. The driving card shows speed, fuel and condition, and the controls change to W/S, A/D and Space. The map shows parked vehicles, the danfo stops and the service bay. Walking guidance pauses while riding. [Vehicle panel](../src/gameplay/kalagos/vehicle-panel.tsx)
+

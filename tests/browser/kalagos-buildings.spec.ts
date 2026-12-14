@@ -34,15 +34,32 @@ function district(page: Page) {
     }
   }
 
+  async function reachAction(key: string, name: string) {
+    await viewport.focus();
+    await page.keyboard.down(key);
+    try {
+      await expect(button(name)).toBeEnabled({ timeout: 24_000 });
+    } finally {
+      await page.keyboard.up(key);
+    }
+  }
+
   async function ready() {
     await expect(page.getByRole("combobox", { name: "Destination" })).toBeEnabled({ timeout: 24_000 });
     await expect(viewport).toHaveAttribute("data-loaded-interiors", "0");
   }
 
+  async function alignFlatDoor(east: string, west: string) {
+    const x = Number(await map.getAttribute("data-player-x"));
+    // Align with the opening at x = -19.56 before walking through.
+    if (x < -19.66) await walk(east, "x", -19.66);
+    else if (x > -19.42) await walk(west, "x", -19.47);
+  }
+
   async function approachFlat() {
     await turn(75, "E");
     await walk("KeyW", "x", -21.0, true);
-    await walk("KeyW", "x", -19.81);
+    await alignFlatDoor("KeyW", "KeyS");
     await turn(262, "S");
     await walk("KeyW", "z", 10.78, true);
   }
@@ -54,12 +71,14 @@ function district(page: Page) {
     await expect(viewport).toHaveAttribute("data-loaded-interiors", "1", { timeout: 20_000 });
   }
 
-  return { viewport, details, button, turn, walk, ready, approachFlat, openDoor };
+  return { viewport, details, button, turn, walk, reachAction, ready, approachFlat, alignFlatDoor, openDoor };
 }
 
 test("keeps tenancy, the light and the chair after leaving the flat and reloading", async ({ page }, info) => {
+  test.setTimeout(280_000);
+  await page.setViewportSize({ width: 1024, height: 600 });
   const game = district(page);
-  const { details, button, walk, viewport } = game;
+  const { details, button, walk, reachAction, viewport } = game;
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/#kalagos");
@@ -76,12 +95,12 @@ test("keeps tenancy, the light and the chair after leaving the flat and reloadin
   await button("Switch light off").click();
   await expect(page.getByLabel("Room utilities")).toContainText("Light off");
   await walk("KeyA", "x", -19.30);
-  await walk("KeyW", "z", 15.20);
+  await reachAction("KeyW", "Move chair by the window");
   await button("Move chair by the window").click();
   await expect(details).toContainText("Chair position saved.");
   await page.screenshot({ path: info.outputPath("clockmaker-flat.png") });
 
-  await walk("KeyD", "x", -19.62);
+  await game.alignFlatDoor("KeyA", "KeyD");
   await walk("KeyS", "z", 9.15, true);
   await expect(viewport).toHaveAttribute("data-loaded-interiors", "0");
   await page.reload();
@@ -91,8 +110,7 @@ test("keeps tenancy, the light and the chair after leaving the flat and reloadin
   await game.openDoor();
   await walk("KeyW", "z", 13.05);
   await expect(page.getByLabel("Room utilities")).toContainText("Light off");
-  await walk("KeyA", "x", -18.10);
-  await expect(button("Return chair to the rug")).toBeVisible();
+  await reachAction("KeyA", "Return chair to the rug");
   expect(errors).toEqual([]);
 });
 

@@ -63,6 +63,7 @@ export class SceneInput {
       forward: this.axis("KeyW", "KeyS"),
       sprint: this.keys.has("ShiftLeft") || this.keys.has("ShiftRight"),
       jump: this.jump,
+      brake: this.keys.has("Space"),
     };
     this.jump = false;
     return intent;

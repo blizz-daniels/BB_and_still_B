@@ -118,7 +118,7 @@ export function ModelPreview({ content, title }: { content: AssetData["content"]
     <section className="asset-preview" aria-label="Asset inspector">
       <header className="asset-preview-header">
         <h2>{title || "Untitled asset"}</h2>
-        <span>{content.kind === "procedural" ? "Procedural model" : content.kind === "glb" ? "Imported GLB" : "Game character"}</span>
+        <span>{content.kind === "procedural" ? "Procedural model" : content.kind === "glb" ? "Imported GLB" : "Game model"}</span>
       </header>
       <div className="asset-view-tools" aria-label="Preview controls">
         {check("wireframe", "Wireframe")}

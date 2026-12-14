@@ -21,6 +21,10 @@ Use **E** or the on-screen interaction to open Ade Provisions or register as the
 
 Use **T** or the conversation prompt near a resident. Tomi and Halima meet just east of the starting point. Listen to their exchange or talk to them. Residents remember each protagonist separately. Use **Wait an hour** beside the district clock to see them move between activities.
 
+Charles's blue **Market Compact** is parked just west of the starting point. Press **F** to enter or use the vehicle panel. Drive with **W/S**, steer with **A/D**, and hold **Space** to brake. Stop before pressing **F** again to get out. Fuel, damage, ownership and parking carry across visits in this browser. Register the unclaimed Delivery Van east along Market Avenue. The marked Kala Works service bay lies west of the Clockmaker Court danfo stop.
+
+Follow the south pavement west to the **Clockmaker Court danfo stop**. Press **F** to board while the bus is stopped. It runs east to Mama Bisi’s Buka. Press **F** to request the next stop while moving, or to alight while stopped.
+
 Choose **Development Sandbox** in the menu or [open the yard directly](http://127.0.0.1:5173/#sandbox). Click the scene or Tab to focus it. Use **WASD** to move, **Shift** to sprint, **Space** to jump, **mouse drag** or **arrow keys** to orbit, and **wheel** or **+ / −** to zoom. Use the sidebar to drop and reset the crates, change camera settings, or switch graphics presets.
 
 Choose **Asset Library** or [open the library directly](http://127.0.0.1:5173/#assets). Select a model to inspect or edit its parts. **Save revision** commits the draft in the current browser. Use **Export blueprint** for editable JSON or **Export GLB** for an interchange model. [Asset formats and limits](docs/ASSET_REGISTRY.md)

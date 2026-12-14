@@ -28,3 +28,5 @@ Six Market Quarter residents follow daily plans across the existing pedestrian g
 
 A danfo and two cars follow directed lanes on Market Avenue and Traders Lane. They yield at occupied crosswalks, then resume their route. Their circulation restarts outside the playable street ends. [Traffic lanes](../src/world/traffic-lanes.ts)
 
+The south side of Market Avenue has Charles's blue Market Compact near the arrival point and an unregistered Delivery Van east of Coast Road. Kala Works maintains the marked service bay west of the Clockmaker Court stop. The yellow danfo boards at Clockmaker Court and carries passengers east to Mama Bisi’s Buka. [Vehicle locations and stops](../src/gameplay/kalagos/vehicle-definitions.ts)
+

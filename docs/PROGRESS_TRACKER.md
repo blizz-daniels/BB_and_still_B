@@ -103,3 +103,14 @@ See the [verification report](TESTING_REPORT.md#character-refinement) and [asset
 
 Restored the development launch from Explore Kalagos. The district still loads on demand in both editions, and a failed module download now offers a page reload and a return to the menu. [Verification](TESTING_REPORT.md#kalagos-launch-recovery)
 
+## Phase 09 · Vehicles
+
+**Implemented for the browser previews.** Explore Kalagos has two drivable vehicle profiles and a boardable danfo.
+
+- Enter Charles's Market Compact or register and drive the unclaimed Delivery Van. The chase camera follows the vehicle, and the player can exit at a checked clearance beside it.
+- Board at Clockmaker Court, ride the Market Avenue danfo to Mama Bisi’s Buka, and resume on foot.
+- Damage panels and components through collisions and see resulting handling and operating limits. Repair, refuel or tow a disabled vehicle at Kala Works.
+- Reload parking, fuel, condition and ownership from a separate version 1 vehicle record. Inspect the compact, van and danfo in the development Asset Library.
+
+See the [Phase 09 report](TESTING_REPORT.md#phase-09--vehicles). Phase 10 is Economy and basic hustles.
+

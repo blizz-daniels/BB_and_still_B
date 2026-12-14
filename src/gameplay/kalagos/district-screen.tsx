@@ -16,12 +16,15 @@ import type { DistrictSample } from "./district-runtime";
 import { destinations, marketQuarter } from "./market-quarter";
 import type { DestinationId } from "./market-quarter";
 import { defaultProperties, PropertyStore } from "./property-store";
+import { defaultVehicles, VehicleStore } from "./vehicle-store";
+import { VehiclePanel } from "./vehicle-panel";
 import "./district.css";
 
 const documents = new IndexedDbDocumentStore("bb-and-still-b");
 const wardrobe = new WardrobeStore(documents);
 const properties = new PropertyStore(documents);
 const citizens = new CitizenStore(documents);
+const garage = new VehicleStore(documents);
 const walks = createPedestrianNetwork(marketQuarter.routes);
 const guidance = new Map(destinations.map(({ id, at }) => [id, walks.guideTo(at)]));
 const motionQuery = "(prefers-reduced-motion: reduce)";
@@ -74,10 +77,12 @@ export default function DistrictScreen({ settingsService }: { settingsService: R
       .catch(() => ({ records: defaultProperties }));
     const savedSociety = citizens.load().then((state) => ({ state, store: citizens }))
       .catch(() => ({ state: defaultSociety }));
-    void Promise.all([initializePhysics(), wardrobe.load().catch(() => defaultWardrobe), savedProperties, savedSociety])
-      .then(([, savedWardrobe, property, society]) => {
+    const savedGarage = garage.load().then((records) => ({ records, store: garage }))
+      .catch(() => ({ records: defaultVehicles() }));
+    void Promise.all([initializePhysics(), wardrobe.load().catch(() => defaultWardrobe), savedProperties, savedSociety, savedGarage])
+      .then(([, savedWardrobe, property, society, vehicles]) => {
         if (cancelled) return;
-        running = openDistrict(target, savedWardrobe, currentOptions.current, property, society, setSample, () => {
+        running = openDistrict(target, savedWardrobe, currentOptions.current, property, society, vehicles, setSample, () => {
           running?.dispose();
           runtime.current = null;
           setSample(undefined);
@@ -99,9 +104,11 @@ export default function DistrictScreen({ settingsService }: { settingsService: R
   const at: Point | undefined = position && [position.x, position.z];
   const building = sample?.building;
   const society = sample?.society;
+  const vehicle = sample?.vehicle;
+  const riding = vehicle?.mode === "driving" || vehicle?.mode === "passenger";
   const area = at && neighborhood(at);
   const selected = destinations.find(({ id }) => id === destination);
-  const route = at && destination ? guidance.get(destination)?.(at) : undefined;
+  const route = at && destination && !riding ? guidance.get(destination)?.(at) : undefined;
   const arrived = selected && at && distanceBetween(selected.at, at) < 1.75;
 
   return (
@@ -160,7 +167,7 @@ export default function DistrictScreen({ settingsService }: { settingsService: R
           <p className="district-route" aria-label="Route status">
             {arrived ? <span role="status">Arrived at {selected.name}</span> : route
               ? <><strong>{Math.ceil(route.distance)} m</strong> <span>on foot</span></>
-              : <span>Route unavailable</span>}
+              : <span>{riding ? "Walking route paused" : "Route unavailable"}</span>}
           </p>
         )}
       </aside>
@@ -187,20 +194,30 @@ export default function DistrictScreen({ settingsService }: { settingsService: R
       )}
 
       <footer className="district-hud">
+        {vehicle && <VehiclePanel vehicle={vehicle} action={(service, pointer) => {
+          runtime.current?.vehicleAction(service);
+          if (pointer) canvas.current?.focus({ preventScroll: true });
+        }} />}
+        {sample?.vehicleNotice && <p role="status">{sample.vehicleNotice}</p>}
         {society?.ambient && !society.conversation && <p className="district-overheard">
           {plainDialogue ? (society.ambient.plain ?? society.ambient.original) : society.ambient.original}
         </p>}
-        {society?.contact && !society.conversation && <button type="button" className="district-contact"
+        {!riding && society?.contact && !society.conversation && <button type="button" className="district-contact"
           onClick={() => runtime.current?.talk()}>
           <span><strong>Talk to {society.contact.name}</strong><small>{society.contact.activity}</small></span><kbd aria-hidden="true">T</kbd>
         </button>}
         <button type="button" aria-label="Switch protagonist" className="district-actor"
-          disabled={!sample} onClick={() => runtime.current?.switchProtagonist()}>
+          disabled={!sample || riding} onClick={() => runtime.current?.switchProtagonist()}>
           <span aria-label="Active protagonist">{protagonists[active].name}</span><kbd>Q</kbd>
         </button>
         <p id="district-controls">
-          <span><kbd>WASD</kbd> Move</span> <span><kbd>Shift</kbd> Sprint</span> <span><kbd>Space</kbd> Jump</span>
-          <span><kbd>Drag</kbd> Look</span> <span><kbd>E</kbd> Interact</span> <span><kbd>T</kbd> Talk</span>
+          {vehicle?.mode === "driving" ? <>
+            <span><kbd>W/S</kbd> Accelerate / reverse</span> <span><kbd>A/D</kbd> Steer</span> <span><kbd>Space</kbd> Brake</span>
+          </> : !riding && <>
+            <span><kbd>WASD</kbd> Move</span> <span><kbd>Shift</kbd> Sprint</span> <span><kbd>Space</kbd> Jump</span>
+            <span><kbd>E</kbd> Interact</span> <span><kbd>T</kbd> Talk</span>
+          </>}
+          <span><kbd>Drag</kbd> Look</span>
         </p>
       </footer>
       {society?.conversation && <ConversationPanel key={society.conversation.id} conversation={society.conversation}

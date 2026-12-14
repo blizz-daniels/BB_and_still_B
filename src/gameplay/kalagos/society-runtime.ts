@@ -14,7 +14,7 @@ import { dialogueChoices, greeting, overheardExchanges, reply } from "./resident
 import type { Conversation, SpokenLine } from "./resident-dialogue";
 import { residents } from "./residents";
 import type { CitizenDefinition, ResidentId } from "./residents";
-import { createTrafficView } from "./traffic-view";
+import type { createTrafficView } from "./traffic-view";
 
 interface CitizenVisit {
   person: CitizenDefinition;
@@ -43,7 +43,8 @@ export interface SocietySample {
   traffic: { total: number; yielding: number };
 }
 
-export function openSociety(scene: Scene, compiled: CompiledWorld, initial: SocietyState, store?: CitizenStore) {
+export function openSociety(scene: Scene, compiled: CompiledWorld, traffic: ReturnType<typeof createTrafficView>,
+  initial: SocietyState, store?: CitizenStore) {
   const group = new Group();
   scene.add(group);
   const marker = new Mesh(new RingGeometry(0.31, 0.38, 20), new MeshBasicMaterial({
@@ -52,7 +53,6 @@ export function openSociety(scene: Scene, compiled: CompiledWorld, initial: Soci
   marker.rotation.x = -Math.PI / 2;
   marker.visible = false;
   group.add(marker);
-  const traffic = createTrafficView(scene, compiled);
   const graph = createPedestrianNetwork(marketQuarter.routes);
   const routes = new Map<string, ReturnType<typeof graph.guideTo>>();
   function walk(from: Point, to: Point) {
@@ -199,7 +199,7 @@ export function openSociety(scene: Scene, compiled: CompiledWorld, initial: Soci
     }
   }
 
-  function update(elapsed: number, observer: Witness, party: readonly Point[]) {
+  function update(elapsed: number, observer: Witness) {
     const dt = Math.min(elapsed, 0.45);
     if (!conversation) {
       seconds += dt;
@@ -207,13 +207,11 @@ export function openSociety(scene: Scene, compiled: CompiledWorld, initial: Soci
     }
     if (seconds >= updateLevelsAt || observer.actor !== witness?.actor || resume) tickLevels(observer.at);
     witness = observer;
-    const walkers = [...party];
     for (const citizen of people.values()) {
       if (seconds >= citizen.nextPose || resume || citizen.level === "active") {
         citizen.pose = citizen.plan.at(minute);
         citizen.nextPose = seconds + (citizen.level === "nearby" ? 0.5 : 0.7);
       }
-      walkers.push(citizen.pose.at);
       const { view, pose } = citizen;
       if (!view) continue;
       const [x, z] = pose.at;
@@ -235,7 +233,6 @@ export function openSociety(scene: Scene, compiled: CompiledWorld, initial: Soci
     marker.visible = !!contact && !conversation;
     if (contact) marker.position.set(contact.position.x, contact.position.y + 0.059, contact.position.z);
     if (!conversation) updateExchange();
-    traffic.update(dt, observer.at, walkers);
     saveClock();
     resume = false;
   }
@@ -243,6 +240,7 @@ export function openSociety(scene: Scene, compiled: CompiledWorld, initial: Soci
   return {
     get talking() { return !!conversation; },
     update,
+    walkers() { return [...people.values()].map((person) => person.pose.at); },
     talk,
     speak,
     end() { conversation = undefined; conversationActor = undefined; },
@@ -272,7 +270,6 @@ export function openSociety(scene: Scene, compiled: CompiledWorld, initial: Soci
       for (const person of people.values()) removeView(person);
       group.removeFromParent();
       disposeMeshScene(group);
-      traffic.dispose();
     },
   };
 }

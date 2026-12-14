@@ -67,3 +67,10 @@
 - Store Vite's development cache in a dedicated ignored workspace directory and pre-bundle the Three.js and Rapier entry points before visiting lazy routes. [Vite dependency pre-bundling](https://vite.dev/guide/dep-pre-bundling)
 - Handle a rejected district module import in the route shell so the player can reload the current page or return to the menu.
 
+## Phase 09
+
+- Use arcade longitudinal control and lateral grip over dynamic Rapier chassis, with a single collider each, continuous collision detection, and upright rotation. Directional velocity loss at an impact drives component condition and mesh changes.
+- Add one compact, a heavier delivery van, and three kinematic traffic vehicles. Put the existing danfo on a short passenger service that shares the crosswalk-yielding lane and holds the destination for alighting.
+- Add a separate version 1 vehicle record with atomic ownership, parking and component updates. Park and stop the vehicle before exit and check the pedestrian capsule at the exit position.
+- Make registration, servicing and towing available as prototype interactions. Prices, paid transactions and commercial transport systems rely on subsequent economy work.
+

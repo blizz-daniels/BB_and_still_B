@@ -12,6 +12,7 @@ import type { Point } from "../../world/world-blueprint";
 import { buildingShell, buildingSites } from "./buildings";
 import type { BuildingSite } from "./buildings";
 import { crossings, marketQuarter, shopSigns } from "./market-quarter";
+import { danfoStops, serviceBay } from "./vehicle-definitions";
 
 interface Part {
   shape: Shape;
@@ -206,6 +207,44 @@ function addLocalSigns(root: Group, compiled: CompiledWorld) {
   }
 }
 
+function addTransportSigns(root: Group, compiled: CompiledWorld) {
+  const signs = [
+    ...danfoStops.map(({ curb, name }) => ({ at: [curb[0], curb[1] + 0.82] as Point, title: "DANFO STOP", caption: name })),
+    { at: [serviceBay.at[0], 6.32] as Point, title: "KALA WORKS", caption: "SERVICE BAY" },
+  ];
+  const support = new MeshStandardMaterial({ color: 0x4e5041 });
+  const poleGeometry = componentGeometry("Cylinder", 8);
+  for (const { at, title, caption } of signs) {
+    const [x, z] = at;
+    const y = compiled.heightAt(at);
+    const pole = new Mesh(poleGeometry, support);
+    pole.scale.set(0.065, 1.62, 0.065);
+    pole.position.set(x, y + 0.81, z);
+    root.add(pole);
+    const face = document.createElement("canvas");
+    face.width = 256;
+    face.height = 104;
+    const ctx = face.getContext("2d");
+    if (!ctx) continue;
+    ctx.fillStyle = "#e3bd62";
+    ctx.fillRect(0, 0, 256, 104);
+    ctx.fillStyle = "#253c35";
+    ctx.fillRect(5, 5, 246, 94);
+    ctx.fillStyle = "#fff0bf";
+    ctx.textAlign = "center";
+    ctx.font = "900 31px Arial";
+    ctx.fillText(title, 128, 46, 235);
+    ctx.font = "700 19px Arial";
+    ctx.fillText(caption, 128, 77, 232);
+    const map = new CanvasTexture(face);
+    map.colorSpace = SRGBColorSpace;
+    const plaque = new Mesh(new PlaneGeometry(1.42, 0.58), new MeshBasicMaterial({ map }));
+    plaque.position.set(x, y + 1.63, z - 0.048);
+    plaque.rotation.y = Math.PI;
+    root.add(plaque);
+  }
+}
+
 function addPerimeter(parts: Part[], physics: PhysicsWorld) {
   function box(x: number, y: number, z: number, width: number, height: number, depth: number, color: number) {
     const transform = new Matrix4().makeScale(width, height, depth).setPosition(x, y, z);
@@ -271,6 +310,12 @@ export function makeDistrictScene(compiled: CompiledWorld, physics: PhysicsWorld
     new Uint32Array(terrain.geometry.index!.array));
   const surfaces = new Group();
   placeTerrainDetails(surfaces, compiled);
+  const bayPaint: number[] = [];
+  const [bayX, bayZ] = serviceBay.at;
+  for (const z of [bayZ - 0.96, bayZ + 0.96]) {
+    appendSurfaceRibbon(bayPaint, compiled, [bayX - 2.25, z], [bayX + 2.25, z], 0.11, 0.077);
+  }
+  surfaces.add(makeSurface(bayPaint, 0xe3c876, 1, 10));
   scene.add(surfaces);
 
   const sites = buildingSites(compiled);
@@ -282,6 +327,7 @@ export function makeDistrictScene(compiled: CompiledWorld, physics: PhysicsWorld
   addBatches(geometry, parts.main);
   addBatches(foliage, parts.foliage);
   addLocalSigns(geometry, compiled);
+  addTransportSigns(geometry, compiled);
   scene.add(geometry, foliage);
   return { scene, ambient, sun, foliage, sites };
 }

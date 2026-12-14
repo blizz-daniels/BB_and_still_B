@@ -284,3 +284,23 @@ Reproduced the blank page from Explore Kalagos on the running development server
 After moving and rebuilding the cache, verified entry from the main menu and after visiting the Asset Library in separate Chrome contexts with SwiftShader. Both reached Market Quarter with destination controls enabled and switched from Charles to Reggie. Inspected the rendered district at 1280 × 720. The development screenshot is `test-results/kalagos-recovery/market-quarter.png`.
 
 `npm run check` passed TypeScript and all 42 unit tests. The targeted `npm run test:e2e` invocation for the main menu and Kalagos passed both production builds and all eight browser cases. The new regression blocked the district module, observed the reload and menu controls, restored the download, and entered the district with the reload button.
+
+## Phase 09 · Vehicles
+
+The phase required drivable vehicles in the normal Kalagos route, vehicle entry and exit, ownership foundations, public transport, persistent collision damage and repair. [Master specification §§38–40, 72–76 and 103](../MASTER_DEV_PROMPT.txt)
+
+| Area | Observed coverage |
+| --- | --- |
+| Driving | A compact and a heavier delivery van accelerate at different rates. The Rapier fixture exercised steering, braking, reverse and a front impact against a fixed wall. |
+| Ownership and service | Unit fixtures confirmed driver-specific registration, atomic updates, critical failure, repair and refuelling. A service-bay fixture restored a disabled compact, seated the driver and checked restoration of the pedestrian collider on exit. |
+| Transportation | The integration fixture verified the danfo reaches its eastbound terminus and waits for a passenger to alight. The browser exercised boarding and alighting at Clockmaker Court. |
+| Persistence | The player-edition browser test drove Charles's compact, exited, reloaded the route and entered at the saved parking position. The store fixture reloaded directional damage, fuel and the registered owner. |
+| Assets | The development browser inspected the vehicle registry and verified the assembled compact bounds and 436 triangles. |
+
+`npm run check` passed TypeScript and all 46 unit tests. The focused vehicle browser run passed all three cases. Inspected the rendered compact and danfo in Chrome with SwiftShader at 960 × 540. The screenshots are in `test-results/phase-09-vehicles/`.
+
+Both production editions built successfully. The first full browser run passed 25 of 27 cases, including the three new vehicle cases. The sandbox startup passed on rerun. The apartment walkthrough passed after aligning the keyboard approach with the doorway in both directions, using the chair action as its endpoint, and allowing more time for the software-rendered pass. The final build also passed the danfo and Asset Library checks, and the compact passed its same-position reload check after the test stopped the car before taking the screenshot. The Git tag `phase-09-vehicles` identifies this checkpoint.
+
+An isolated CPU probe ran 1,200 measured 60 Hz ticks after 120 warm-up ticks on the Market Quarter terrain. It had eight Rapier bodies, including both protagonists, two personal vehicles and three traffic proxies. The median tick cost was 0.15 ms, the 95th percentile was 1.12 ms and the maximum was 44.94 ms. The probe covered traffic stepping, vehicle control and character physics. The player district chunk was 2.89 MB minified and 1.03 MB gzipped. Hardware frame rate and the 4 GB Windows target remain unverified. [Performance budgets](PERFORMANCE_BUDGETS.md)
+
+Registration, repair, refuel and towing are prototype interactions. The eastbound danfo has two stops. Rental, sales, paid services, additional routes and a full traffic dispatcher remain outside this checkpoint. [Known limits](KNOWN_ISSUES.md)

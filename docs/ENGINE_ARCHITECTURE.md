@@ -79,3 +79,11 @@ The version 1 `kalagos-market-quarter-society` IndexedDB document saves a distri
 
 Traffic uses directed lanes derived from roads and crosswalk occupancy sampled from the current walkers. Each traffic model uses instanced body parts and wheels. [Traffic lanes](../src/world/traffic-lanes.ts) · [Three.js instancing](https://threejs.org/docs/pages/InstancedMesh.html)
 
+## Phase 09 · Vehicles
+
+The district advances the traffic proxies, arcade drivetrain and characters in its existing 60 Hz Rapier world. Two personal vehicles use dynamic upright chassis with continuous collision detection, while the three lane followers have kinematic collision bodies. Vehicle grips, masses and acceleration profiles are shared between the physics and authored vehicle definitions. Scene instancing keeps each model at two mesh batches. [Vehicle physics](../src/gameplay/vehicles/vehicle-physics.ts) · [District runtime](../src/gameplay/kalagos/district-runtime.ts)
+
+Entries suspend the driver's or passenger's pedestrian capsule and follow the vehicle with a wider camera. An exit tests available space against Rapier colliders before restoring the capsule. The danfo has two authored stops, steers by its lane and waits for alighting at the terminus. Crossing pedestrians still take priority. [Vehicle runtime](../src/gameplay/kalagos/vehicle-runtime.ts) · [Traffic runtime](../src/gameplay/kalagos/traffic-view.ts)
+
+Collisions use the change in horizontal velocity and the contact manifold when available to identify the affected side and severity. Damage affects ten component channels, four panel zones, mesh appearance, fuel and the drive profile. A version 1 IndexedDB document stores vehicle ownership, condition, fuel and parking. Travel saves are bounded and serialized per vehicle, and ownership and service operations use atomic updates. [Vehicle condition](../src/gameplay/vehicles/vehicle-condition.ts) · [Vehicle store](../src/gameplay/kalagos/vehicle-store.ts)
+

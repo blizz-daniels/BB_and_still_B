@@ -12,10 +12,11 @@ import { ModelPreview } from "./model-preview";
 import { starterAssets } from "../../assets/starter-assets";
 import { kalagosAssets } from "../../assets/kalagos-assets";
 import { protagonistAssets } from "../../assets/protagonist-assets";
+import { vehicleAssets } from "../../assets/vehicle-assets";
 import "./asset-library.css";
 
 const registry = new AssetRegistry(
-  new IndexedDbDocumentStore("bb-and-still-b"), [...starterAssets, ...kalagosAssets, ...protagonistAssets],
+  new IndexedDbDocumentStore("bb-and-still-b"), [...starterAssets, ...kalagosAssets, ...protagonistAssets, ...vehicleAssets],
   new Set(registeredImages.map((image) => image.id)),
 );
 const initialId = starterAssets[0]!.id;
@@ -274,7 +275,7 @@ export default function AssetLibraryScreen() {
             {data.content.kind === "procedural" ? <ComponentEditor key={selectedId} blueprint={data.content}
               disabled={controlsDisabled || Boolean(historical)} change={(content) => edit({ ...data, content })} /> :
               data.content.kind === "bundled-model" ? <div className="asset-imported">
-                <p>Game character · {data.content.modelId}</p>
+                <p>{data.category} · {data.content.modelId}</p>
               </div> :
               <div className="asset-imported">
                 <p>{data.content.fileName}</p>

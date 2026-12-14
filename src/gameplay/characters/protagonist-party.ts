@@ -47,6 +47,13 @@ export function createProtagonistParty(physics: PhysicsWorld, firstSpawn: Vector
     return {
       root: model.root, motor,
       dress: model.dress,
+      seat(seated: boolean, at: Vector3, yaw: number) {
+        motor.setSeated(seated, at);
+        snap();
+        speed = 0;
+        heading = yaw;
+        model.root.rotation.y = yaw;
+      },
       afterStep(seconds: number, motion?: CharacterMotion) {
         previous.copy(position);
         const at = motor.body.translation();
@@ -60,7 +67,7 @@ export function createProtagonistParty(physics: PhysicsWorld, firstSpawn: Vector
         const current = model.root.rotation.y;
         const turn = MathUtils.euclideanModulo(heading - current + Math.PI, 2 * Math.PI) - Math.PI;
         model.root.rotation.y = reducedMotion ? heading : current + turn * (1 - Math.exp(-14 * seconds));
-        animation.update(seconds, speed, motor.isGrounded || airborneGrace > 0);
+        if (!motor.isSeated) animation.update(seconds, speed, motor.isGrounded || airborneGrace > 0);
       },
       sample() {
         return { x: position.x, y: position.y, z: position.z, heading: model.root.rotation.y, gait: animation.gait };
@@ -113,6 +120,10 @@ export function createProtagonistParty(physics: PhysicsWorld, firstSpawn: Vector
     sample(): ProtagonistSample {
       return { active, actors: { charles: actors.charles.sample(), reggie: actors.reggie.sample() } };
     },
+    seatActive(seated: boolean, at: Vector3, yaw: number) {
+      actors[active].seat(seated, at, yaw);
+    },
+    get activeMotor() { return actors[active].motor; },
     get activeRoot() { return actors[active].root; },
     reset() {
       for (const id of protagonistIds) actors[id].reset();

@@ -244,6 +244,34 @@
 .district-contact:hover { border-color: var(--lime); }
 .district-contact small { display: block; margin-top: .12rem; color: #d3dfb8; font-size: .78em; }
 .district-hud .district-overheard { max-width: min(29rem, 74vw); font-size: .87em; line-height: 1.4; }
+.district-vehicle {
+  width: min(22rem, 79vw);
+  padding: .64rem .76rem;
+  color: #fff0cf;
+  background: #172d25f3;
+  border: 1px solid #8a9d78;
+  border-left: 3px solid #d3ea95;
+  border-radius: .22rem;
+}
+.district-vehicle-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .65rem; }
+.district-vehicle-heading h2 { margin: 0; font-size: .96em; }
+.district-speed { color: #dceea7; white-space: nowrap; font-size: .76em; }
+.district-speed strong { font-size: 1.72em; font-variant-numeric: tabular-nums; }
+.district-vehicle-detail, .district-vehicle-buttons { display: flex; flex-wrap: wrap; gap: .34rem .70rem; margin-top: .37rem; }
+.district-vehicle-detail, .district-vehicle-notice { color: #cfddb5; font-size: .75em; }
+.district-vehicle-notice { display: block; margin-top: .38rem; }
+.district-vehicle-buttons button {
+  padding: .34rem .56rem;
+  background: #30472e;
+  border: 1px solid #859968;
+  border-radius: .17rem;
+  color: #fff0cf;
+  font-size: .80em;
+  font-weight: 740;
+}
+.district-vehicle-buttons button:hover:enabled { border-color: var(--lime); }
+.district-vehicle-buttons button:disabled { opacity: .60; }
+.district-vehicle-buttons kbd { margin-left: .30rem; }
 
 .district-dialogue {
   inset: auto 0 5svh;

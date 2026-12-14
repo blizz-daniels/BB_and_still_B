@@ -1,5 +1,5 @@
 import {
-  ACESFilmicToneMapping, CircleGeometry, Fog, Mesh, MeshBasicMaterial, PCFShadowMap, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, CircleGeometry, Fog, MathUtils, Mesh, MeshBasicMaterial, PCFShadowMap, Vector3, WebGLRenderer,
 } from "three";
 import { FixedStep } from "../../engine/core/fixed-step";
 import { TimingWindow } from "../../engine/core/performance";
@@ -23,6 +23,10 @@ import { marketQuarter, spawn } from "./market-quarter";
 import type { PropertyRecords, PropertyStore } from "./property-store";
 import { openSociety } from "./society-runtime";
 import type { SocietySample } from "./society-runtime";
+import { createTrafficView } from "./traffic-view";
+import { openVehicles } from "./vehicle-runtime";
+import type { VehicleContext } from "./vehicle-runtime";
+import type { VehicleRecords, VehicleStore } from "./vehicle-store";
 
 interface DistrictOptions {
   preset: GraphicsPresetName;
@@ -33,11 +37,15 @@ export interface DistrictSample extends ProtagonistSample {
   cameraHeading: number;
   building?: BuildingContext;
   society: SocietySample;
+  vehicle?: VehicleContext;
+  vehicleNotice?: string;
+  parkedVehicles: { at: Point; heading: number }[];
 }
 
 export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, initial: DistrictOptions,
   property: { records: PropertyRecords; store?: PropertyStore },
   residents: { state: SocietyState; store?: CitizenStore },
+  garage: { records: VehicleRecords; store?: VehicleStore },
   onSample: (sample: DistrictSample) => void, onContextLoss: () => void) {
   const context = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "default" });
   if (!context) throw new Error("WebGL 2 is unavailable. Enable graphics acceleration in a compatible desktop browser.");
@@ -54,11 +62,15 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
   let party: ReturnType<typeof createProtagonistParty>;
   let buildings: ReturnType<typeof createBuildingRuntime>;
   let society: ReturnType<typeof openSociety>;
+  let traffic: ReturnType<typeof createTrafficView>;
+  let vehicles: ReturnType<typeof openVehicles>;
   try {
     district = makeDistrictScene(compiled, physics);
     party = createProtagonistParty(physics, firstSpawn, wardrobe, { secondSpawn: spawnAt(spawn.reggie), heading: spawn.yaw });
     buildings = createBuildingRuntime(district.scene, physics, district.sites, property.records, property.store);
-    society = openSociety(district.scene, compiled, residents.state, residents.store);
+    traffic = createTrafficView(district.scene, compiled, physics);
+    society = openSociety(district.scene, compiled, traffic, residents.state, residents.store);
+    vehicles = openVehicles(district.scene, physics, compiled, party, traffic, garage.records, garage.store);
   } catch (error) {
     if (district) disposeMeshScene(district.scene);
     physics.dispose();
@@ -89,6 +101,9 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
   let previous: number | undefined;
   let lastSample = -Infinity;
   let disposed = false;
+  let wasRiding = false;
+  let lastOrbit = -Infinity;
+  let walkers = society.walkers();
   const obstruction = physics.firstFixedHit.bind(physics);
 
   function resize() {
@@ -119,11 +134,18 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
   }
 
   function step(seconds: number) {
-    buildings.step(seconds, party.sample());
+    const sample = party.sample();
+    buildings.step(seconds, sample);
     const intent = input.movement();
-    const movement = buildings.freezesMovement || society.talking
+    const movement = buildings.freezesMovement || society.talking || vehicles.riding
       ? { x: 0, z: 0, jump: false } : cameraRelativeMovement(intent, camera.yaw, 2.7, 5.3);
+    const driving = { forward: intent.forward, strafe: intent.strafe, brake: intent.brake };
+    const outside = Object.entries(sample.actors).flatMap(([id, actor]): Point[] =>
+      vehicles.riding && id === sample.active ? [] : [[actor.x, actor.z]]);
+    traffic.step(seconds, [...walkers, ...outside]);
+    vehicles.prepare(seconds, driving);
     party.step(seconds, movement);
+    vehicles.afterStep(seconds, driving);
   }
 
   function render(now: number) {
@@ -131,17 +153,29 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     previous = now;
     const seconds = Math.min(elapsed, 0.1);
     if (import.meta.env.DEV) timing.add(elapsed * 1000);
-    camera.orbit(input.orbit(seconds), 1);
+    const orbit = input.orbit(seconds);
+    camera.orbit(orbit, 1);
+    if (orbit.yaw) lastOrbit = now;
     const alpha = simulation.advance(elapsed, step);
-    const subject = party.draw(alpha, seconds, options.reducedMotion);
+    const foot = party.draw(alpha, seconds, options.reducedMotion);
+    const vehicle = vehicles.draw(alpha);
+    const subject = vehicle ?? foot;
+    if (Boolean(vehicle) !== wasRiding) {
+      camera.frame(vehicle ? vehicles.heading : camera.yaw, vehicle ? 0.29 : 0.22, vehicle ? 7.2 : 4.75);
+      wasRiding = Boolean(vehicle);
+    } else if (vehicle && vehicles.speed > 1 && now - lastOrbit > 1250) {
+      const turn = MathUtils.euclideanModulo(vehicles.heading - camera.yaw + Math.PI, 2 * Math.PI) - Math.PI;
+      if (!options.reducedMotion) camera.yaw += turn * (1 - Math.exp(-3.4 * seconds));
+    }
     const sample = party.sample();
     const building = buildings.sample(sample);
-    const indoors = !!building.indoors;
+    const indoors = !vehicle && !!building.indoors;
     const active = sample.actors[sample.active];
-    society.update(document.hidden ? 0 : elapsed, { actor: sample.active, at: [active.x, active.z], indoors },
-      [[sample.actors.charles.x, sample.actors.charles.z], [sample.actors.reggie.x, sample.actors.reggie.z]]);
-    const room = building.indoors?.site;
-    camera.place(subject, seconds, indoors ? 0.35 : 0.61, options.reducedMotion, (origin, direction, distance) => {
+    society.update(document.hidden ? 0 : elapsed, { actor: sample.active, at: [active.x, active.z], indoors: indoors || !!vehicle });
+    walkers = society.walkers();
+    traffic.draw([active.x, active.z]);
+    const room = indoors ? building.indoors?.site : undefined;
+    camera.place(subject, seconds, vehicle ? 0 : indoors ? 0.35 : 0.61, options.reducedMotion, (origin, direction, distance) => {
       const hit = obstruction(origin, direction, distance);
       const limit = room && interiorCameraLimit(room, origin, direction, distance);
       return hit === undefined ? limit : Math.min(hit, limit ?? Infinity);
@@ -150,12 +184,12 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     sun.intensity = indoors ? 0.58 : 2.2;
     const closeCamera = indoors && camera.view.position.distanceToSquared(subject) < 1.39;
     for (const [index, actor] of party.roots.entries()) {
-      actor.visible = actor !== party.activeRoot || !closeCamera;
+      actor.visible = actor !== party.activeRoot || (!closeCamera && !vehicle);
       const footprint = footprints[index]!;
       const floor = buildings.floorAt({ x: actor.position.x, y: actor.position.y + characterFootOffset, z: actor.position.z });
       const y = floor ?? compiled.heightAt([actor.position.x, actor.position.z]);
       footprint.position.set(actor.position.x, y + (floor === undefined ? 0.077 : 0.072), actor.position.z);
-      footprint.visible = !renderer.shadowMap.enabled && actor.position.y - y < 0.21;
+      footprint.visible = actor.visible && !renderer.shadowMap.enabled && actor.position.y - y < 0.21;
     }
     if (renderer.shadowMap.enabled) {
       sun.target.position.set(subject.x, 0, subject.z);
@@ -165,7 +199,9 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     if (now - lastSample < 125) return;
     lastSample = now;
     const street = society.sample();
-    onSample({ ...sample, cameraHeading: camera.yaw, building: building.info, society: street });
+    const vehicleContext = society.talking || indoors ? undefined : vehicles.context(sample);
+    onSample({ ...sample, cameraHeading: camera.yaw, building: vehicle ? undefined : building.info, society: street,
+      vehicle: vehicleContext, vehicleNotice: vehicleContext ? undefined : vehicles.notice, parkedVehicles: vehicles.pins() });
     canvas.dataset.loadedInteriors = String(buildings.loadedCount);
     canvas.dataset.districtMinute = String(street.minute);
     canvas.dataset.citizenLevels = JSON.stringify(street.levels);
@@ -181,27 +217,38 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(canvas);
   function switchProtagonist() {
+    if (vehicles.riding) return;
     society.end();
     party.toggle();
     lastSample = -Infinity;
   }
   function interact() {
+    if (vehicles.riding) return;
     buildings.interact(party.sample());
     lastSample = -Infinity;
   }
   function talk() {
+    if (vehicles.riding) return;
     const sample = party.sample();
     const at = sample.actors[sample.active];
     society.talk({ actor: sample.active, at: [at.x, at.z], indoors: !!buildings.sample(sample).indoors });
     lastSample = -Infinity;
   }
+  function vehicleAction(service = false) {
+    if (society.talking || buildings.sample(party.sample()).indoors) return;
+    if (service) vehicles.service();
+    else vehicles.action();
+    lastSample = -Infinity;
+  }
   canvas.addEventListener("keydown", (event) => {
-    if ((event.code !== "KeyQ" && event.code !== "KeyE" && event.code !== "KeyT") || event.repeat) return;
+    if (!["KeyQ", "KeyE", "KeyT", "KeyF", "KeyR"].includes(event.code) || event.repeat) return;
     event.preventDefault();
     if (event.code === "KeyQ") switchProtagonist();
     else if (event.code === "KeyE") interact();
-    else talk();
+    else if (event.code === "KeyT") talk();
+    else vehicleAction(event.code === "KeyR");
   }, { signal: listeners.signal });
+  window.addEventListener("pagehide", () => vehicles.checkpoint(), { signal: listeners.signal });
   canvas.addEventListener("webglcontextlost", (event) => {
     event.preventDefault();
     onContextLoss();
@@ -214,6 +261,7 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     switchProtagonist,
     interact,
     talk,
+    vehicleAction,
     waitHour() {
       society.waitHour();
       lastSample = -Infinity;
@@ -233,6 +281,8 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
       listeners.abort();
       input.dispose();
       resizeObserver.disconnect();
+      vehicles.dispose();
+      traffic.dispose();
       society.dispose();
       buildings.dispose();
       party.dispose();

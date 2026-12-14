@@ -1,4 +1,4 @@
-import { Box3, Mesh, MeshStandardMaterial, PropertyBinding, SkinnedMesh, Vector3 } from "three";
+import { Box3, InstancedMesh, Mesh, MeshStandardMaterial, PropertyBinding, SkinnedMesh, Vector3 } from "three";
 import type { AnimationClip, Material, Object3D, Texture } from "three";
 import { materialTextures } from "../../engine/rendering/dispose-scene";
 
@@ -38,9 +38,10 @@ export function inspectModel(root: Object3D, animations: AnimationClip[]) {
       const geometry = node.geometry;
       const positions = geometry.getAttribute("position");
       if (positions) {
-        triangles += Math.floor((geometry.index?.count ?? positions.count) / 3);
-        geometry.computeBoundingBox();
-        if (geometry.boundingBox) bounds.union(geometry.boundingBox.clone().applyMatrix4(node.matrixWorld));
+        triangles += Math.floor((geometry.index?.count ?? positions.count) / 3) * (node instanceof InstancedMesh ? node.count : 1);
+        const bounded = node instanceof InstancedMesh ? node : geometry;
+        bounded.computeBoundingBox();
+        if (bounded.boundingBox) bounds.union(bounded.boundingBox.clone().applyMatrix4(node.matrixWorld));
       }
       for (const material of surface) for (const texture of materialTextures(material)) textures.add(texture);
       if (node instanceof SkinnedMesh) {
