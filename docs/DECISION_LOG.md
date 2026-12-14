@@ -28,3 +28,10 @@
 - Use a development-only editor with coordinate entry and map picking. Store one authoring draft checkpoint per browser origin and allow interchange through JSON.
 - Treat markers and routes as planning data. Use the Market Quarter fixture to validate the editor before developing the playable Kalagos district.
 
+## Phase 05
+
+- Use original code-authored skinned prototypes to test the shared humanoid rig. Use separate skeleton and mixer instances for both protagonists.
+- Use Kala Works for the movement and switching trial. The standalone physics yard retains its probe fixtures, and Market Quarter remains an authoring fixture.
+- Drive the movement blend from measured horizontal motion and physics grounding. Keep both capsule bodies in one world during a switch.
+- Save two outfit choices and a toggleable accessory per protagonist in the browser. Position and facing belong to the current trial session.
+

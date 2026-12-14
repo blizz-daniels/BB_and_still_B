@@ -1,0 +1,132 @@
+import { Vector3 } from "three";
+import { beforeAll, expect, it } from "vitest";
+import { physicsStep } from "../../src/engine/core/fixed-step";
+import { initializePhysics, PhysicsWorld } from "../../src/engine/physics/physics-world";
+import { disposeMeshScene } from "../../src/engine/rendering/dispose-scene";
+import { humanoidJoints } from "../../src/gameplay/characters/humanoid-rig";
+import { animateProtagonist, sharedLocomotion } from "../../src/gameplay/characters/locomotion";
+import { defaultWardrobe } from "../../src/gameplay/characters/protagonist-definitions";
+import { createProtagonistModel } from "../../src/gameplay/characters/protagonist-model";
+import { createProtagonistParty } from "../../src/gameplay/characters/protagonist-party";
+import { readWardrobe, WardrobeStore } from "../../src/gameplay/characters/wardrobe-store";
+
+const idle = { x: 0, z: 0, jump: false };
+beforeAll(initializePhysics);
+
+it("binds both models to matching, independent skeletons with normalized skin weights", () => {
+  const charles = createProtagonistModel("charles", defaultWardrobe.charles);
+  const reggie = createProtagonistModel("reggie", defaultWardrobe.reggie);
+  try {
+    const names = humanoidJoints.map(([joint]) => joint);
+    expect(charles.rig.skeleton.bones.map((bone) => bone.name)).toEqual(names);
+    expect(reggie.rig.skeleton.bones.map((bone) => bone.name)).toEqual(names);
+    expect(charles.rig.joint("head")).not.toBe(reggie.rig.joint("head"));
+    expect(charles.body.geometry.getIndex()?.count).not.toBe(reggie.body.geometry.getIndex()?.count);
+    for (const actor of [charles, reggie]) {
+      expect(actor.body.skeleton).toBe(actor.rig.skeleton);
+      const geometry = actor.body.geometry;
+      const weights = geometry.getAttribute("skinWeight");
+      const indices = geometry.getAttribute("skinIndex");
+      expect(weights.count).toBe(geometry.getAttribute("position").count);
+      expect(indices.itemSize).toBe(4);
+      let weightError = 0;
+      for (let vertex = 0; vertex < weights.count; vertex++) {
+        weightError = Math.max(weightError,
+          Math.abs(weights.getX(vertex) + weights.getY(vertex) + weights.getZ(vertex) + weights.getW(vertex) - 1));
+      }
+      expect(weightError).toBeLessThan(0.00001);
+    }
+  } finally {
+    disposeMeshScene(charles.root);
+    disposeMeshScene(reggie.root);
+  }
+});
+
+it("plays the same locomotion clips independently and deforms a leg vertex", () => {
+  const charles = createProtagonistModel("charles", defaultWardrobe.charles);
+  const reggie = createProtagonistModel("reggie", defaultWardrobe.reggie);
+  const first = animateProtagonist(charles.root);
+  const second = animateProtagonist(reggie.root, 1.54);
+  try {
+    expect(Object.keys(sharedLocomotion)).toEqual(["Idle", "Walk", "Run", "Jump"]);
+    first.reset();
+    second.reset();
+    charles.root.updateMatrixWorld(true);
+    const joints = charles.body.geometry.getAttribute("skinIndex");
+    let vertex = 0;
+    while (vertex < joints.count && joints.getX(vertex) !== charles.rig.index.get("footL")) vertex++;
+    expect(vertex).toBeLessThan(joints.count);
+    const standing = charles.body.getVertexPosition(vertex, new Vector3());
+    for (let frame = 0; frame < 10; frame++) first.update(physicsStep, 2.7, true);
+    charles.root.updateMatrixWorld(true);
+    const walking = charles.body.getVertexPosition(vertex, new Vector3());
+    expect(walking.distanceTo(standing)).toBeGreaterThan(0.05);
+    expect(first.gait).toBe("Walk");
+    expect(second.gait).toBe("Idle");
+    expect(Math.abs(reggie.rig.joint("hipL").rotation.x)).toBeLessThan(0.001);
+    first.update(physicsStep, 5.3, true);
+    expect(first.gait).toBe("Run");
+    first.update(physicsStep, 1, false);
+    expect(first.gait).toBe("Jump");
+  } finally {
+    first.dispose();
+    second.dispose();
+    disposeMeshScene(charles.root);
+    disposeMeshScene(reggie.root);
+  }
+});
+
+it("moves and switches actors in one physics world without moving the inactive actor along", () => {
+  const spawn = new Vector3(0, 0.89, 3.7);
+  const physics = new PhysicsWorld(spawn);
+  physics.addBox({ x: 0, y: -0.2, z: 0 }, { x: 20, y: 0.4, z: 20 }, { x: 0, y: 0, z: 0, w: 1 });
+  const party = createProtagonistParty(physics, spawn, defaultWardrobe);
+  function tick(motion = idle) {
+    party.step(physicsStep, motion);
+    return party.draw(1, physicsStep, false).clone();
+  }
+  try {
+    for (let frame = 0; frame < 60; frame++) tick({ ...idle, z: -2.7 });
+    const moved = party.sample();
+    expect(moved.actors.charles.z).toBeLessThan(2);
+    expect(moved.actors.reggie.z).toBeCloseTo(3.28);
+    party.select("reggie");
+    const transitional = tick();
+    expect(transitional.x).toBeGreaterThan(moved.actors.charles.x);
+    expect(transitional.x).toBeLessThan(moved.actors.reggie.x);
+    tick({ ...idle, jump: true });
+    for (let frame = 0; frame < 16; frame++) tick({ ...idle, x: 2.7 });
+    const jumped = party.sample();
+    expect(jumped.actors.reggie.y).toBeGreaterThan(1.25);
+    expect(jumped.actors.charles.z).toBeCloseTo(moved.actors.charles.z, 4);
+    party.select("charles");
+    const snapped = party.draw(1, physicsStep, true);
+    expect(snapped.z).toBeCloseTo(moved.actors.charles.z, 4);
+    for (let frame = 0; frame < 50; frame++) tick();
+    expect(party.sample().actors.reggie.y).toBeCloseTo(0.85, 2);
+    expect(party.sample().actors.reggie.x).toBeCloseTo(jumped.actors.reggie.x, 4);
+  } finally {
+    party.dispose();
+    for (const root of party.roots) disposeMeshScene(root);
+    physics.dispose();
+  }
+});
+
+it("persists wardrobes per character and rejects invalid saved data", async () => {
+  let stored: unknown;
+  const wardrobe = new WardrobeStore({
+    async read() { return structuredClone(stored); },
+    async update(_key, change) {
+      const next = change(structuredClone(stored));
+      stored = structuredClone(next);
+      return next;
+    },
+  });
+  await wardrobe.save("charles", { outfit: "alternate", accessory: false });
+  const first = await wardrobe.load();
+  expect(first.charles).toEqual({ outfit: "alternate", accessory: false });
+  expect(first.reggie).toEqual(defaultWardrobe.reggie);
+  await wardrobe.save("reggie", { outfit: "signature", accessory: false });
+  expect((await wardrobe.load()).charles).toEqual(first.charles);
+  expect(() => readWardrobe({ version: 2, wardrobe: first })).toThrow("unsupported");
+});

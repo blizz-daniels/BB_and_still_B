@@ -6,5 +6,7 @@
 
 They met at university and moved to Kalagos after graduation. Both are facing the consequences of spending beyond their means. The player directs their futures and can develop their relationship through shared history. Exact starting balances, inventories, opening scenes, and dialogue are subject to narrative review. [Master specification §§10–12](../MASTER_DEV_PROMPT.txt)
 
-The menu artwork offers provisional visual interpretations ahead of protagonist model development.
+The Phase 05 models develop the visual cues established in the menu artwork. Charles has higher twists, a slightly broader silhouette, a coral patterned shirt, a short chin beard, and a watch. Reggie has a close-cropped silhouette, rectangular glasses, and a muted overshirt with an exposed tee. Each has a second colorway. These are original in-engine prototypes for movement and rig testing. [Character definitions](../src/gameplay/characters/protagonist-definitions.ts)
+
+Both characters stand in the Kala Works trial. Each keeps an independent position, facing, animation state, and wardrobe when control switches. The inactive character remains on the ground or completes the current fall. Basic wardrobe choices persist in the browser. Life histories, relationships, schedules, and player save slots belong to their respective gameplay phases. [Master specification §§12 and 99](../MASTER_DEV_PROMPT.txt)
 

@@ -6,3 +6,5 @@ The menu uses a poster-like cream and lime wordmark, a forest-green menu rail, a
 
 The Phase 02 Kala Works test yard uses a workshop frontage, corrugated shutters, painted masonry, striped shade and colored yard markings. The ramp, raised platform, static barriers, and movable crates are styled fixtures for checking collision alignment and camera behavior. The cream-and-ochre capsule is a movement probe.
 
+The Phase 05 trial uses the same yard to evaluate two distinct skinned silhouettes at gameplay and close-up distances. Charles uses a warm coral print and higher twists. Reggie uses muted layers, a close-cropped shape and angular glasses. Defined brows, pupils, noses, jaws and clothing edges help distinguish the two prototypes even at the Low preset. [Character bible](CHARACTER_BIBLE.md)
+

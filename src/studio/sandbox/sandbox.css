@@ -119,6 +119,15 @@
   font-family: ui-monospace, monospace;
   font-size: .75em;
 }
+.yard-telemetry output[data-active="true"] { background: #d3ec93; color: #17291f; }
+.cast-heading { display: flex; justify-content: space-between; align-items: start; }
+.cast-heading kbd { color: var(--lime); font-size: .8em; }
+.cast-choices { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.cast-choices .secondary[aria-pressed="true"] { border-color: var(--lime); background: #2e4534; color: var(--lime); }
+.cast-panel .cast-background { margin: .6rem 0 .12rem; color: #cbd7bd; }
+.cast-accessory { display: flex; align-items: center; gap: .48rem; font-size: .9em; }
+.cast-accessory input { accent-color: var(--lime); }
+.character-trial .yard-view { height: clamp(23rem, 75vh, 59rem); }
 
 .yard-overlay {
   position: absolute;
@@ -216,4 +225,5 @@
   .yard-workspace { grid-template-columns: 1fr; }
   .yard-view { height: clamp(20rem, 64vw, 44rem); }
   .yard-sidebar { grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); }
+  .character-trial .yard-view { height: clamp(20rem, 68vw, 44rem); }
 }

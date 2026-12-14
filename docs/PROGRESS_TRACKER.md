@@ -45,5 +45,16 @@ See the [Phase 03 report](TESTING_REPORT.md#phase-03--asset-library) for verific
 - Save a world checkpoint in IndexedDB. Export and import versioned blueprints with the procedural asset revisions embedded.
 - Reconstruct the same terrain and placements from the exported blueprint. The player build omits the editor route and chunks.
 
-See the [Phase 04 report](TESTING_REPORT.md#phase-04--world-editor) and [known issues](KNOWN_ISSUES.md). Phase 05 is Charles and Reggie. Phases 05–20 remain planned.
+See the [Phase 04 report](TESTING_REPORT.md#phase-04--world-editor) for verification.
+
+## Phase 05 · Charles and Reggie
+
+**Complete for the browser development trial.** The development menu opens both protagonists in the Kala Works yard.
+
+- Use either character's movement, sprint and jump controls. Each original model has a distinct face and silhouette and uses the same 17-joint rig and four locomotion clips.
+- Switch with Q or the character buttons. Both actors retain their position and facing during the visit, and the camera follows the active actor or frames their face.
+- Change each character's outfit and accessory. The versioned wardrobe persists independently of settings and future story saves.
+- Open the original test yard and player preview through their existing entry points.
+
+See the [Phase 05 report](TESTING_REPORT.md#phase-05--charles-and-reggie) and [known issues](KNOWN_ISSUES.md). Phase 06 is the Kalagos prototype district. Phases 06–20 remain planned.
 

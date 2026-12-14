@@ -12,30 +12,75 @@ export function initializePhysics(): Promise<void> {
   return initialization;
 }
 
-type Motion = { x: number; z: number; jump: boolean };
+export type CharacterMotion = { x: number; z: number; jump: boolean };
 const offset = 0.02;
 const probeRadius = 0.3;
 const probeHalfSegment = 0.53;
+const idle: CharacterMotion = { x: 0, z: 0, jump: false };
+export const characterFootOffset = probeRadius + probeHalfSegment + offset;
 
-export class PhysicsWorld {
-  readonly world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-  readonly probe;
+export class CharacterMotor {
+  readonly body;
   private readonly collider;
   private readonly controller;
   private verticalSpeed = 0;
   private grounded = false;
 
-  constructor(spawn: Vector) {
-    this.world.timestep = physicsStep;
-    this.probe = this.world.createRigidBody(
+  constructor(private readonly world: RAPIER.World, spawn: Vector) {
+    this.body = world.createRigidBody(
       RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(spawn.x, spawn.y, spawn.z),
     );
-    this.collider = this.world.createCollider(RAPIER.ColliderDesc.capsule(probeHalfSegment, probeRadius), this.probe);
-    this.controller = this.world.createCharacterController(offset);
+    this.collider = world.createCollider(RAPIER.ColliderDesc.capsule(probeHalfSegment, probeRadius), this.body);
+    this.controller = world.createCharacterController(offset);
     this.controller.setApplyImpulsesToDynamicBodies(true);
     this.controller.setCharacterMass(65);
     this.controller.enableAutostep(0.24, 0.25, false);
     this.controller.enableSnapToGround(0.28);
+  }
+
+  get isGrounded(): boolean { return this.grounded; }
+
+  prepareStep(seconds: number, motion: CharacterMotion): void {
+    if (motion.jump && this.grounded) this.verticalSpeed = 5.2;
+    this.verticalSpeed -= 15 * seconds;
+    const position = this.body.translation();
+    this.controller.computeColliderMovement(this.collider, {
+      x: motion.x * seconds, y: this.verticalSpeed * seconds, z: motion.z * seconds,
+    });
+    const actual = this.controller.computedMovement();
+    this.grounded = this.controller.computedGrounded();
+    if (this.grounded || (this.verticalSpeed > 0 && actual.y < this.verticalSpeed * seconds - offset)) {
+      this.verticalSpeed = 0;
+    }
+    this.body.setNextKinematicTranslation({ x: position.x + actual.x, y: position.y + actual.y, z: position.z + actual.z });
+  }
+
+  move(position: Vector): void {
+    this.verticalSpeed = 0;
+    this.grounded = false;
+    this.body.setTranslation(position, true);
+    this.body.setNextKinematicTranslation(position);
+  }
+
+  dispose(): void { this.world.removeCharacterController(this.controller); }
+}
+
+export class PhysicsWorld {
+  readonly world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+  private readonly characters: CharacterMotor[] = [];
+  readonly primary: CharacterMotor;
+
+  constructor(spawn: Vector) {
+    this.world.timestep = physicsStep;
+    this.primary = this.addCharacter(spawn);
+  }
+
+  get probe() { return this.primary.body; }
+
+  addCharacter(spawn: Vector): CharacterMotor {
+    const motor = new CharacterMotor(this.world, spawn);
+    this.characters.push(motor);
+    return motor;
   }
 
   addBox(position: Vector, size: Vector, rotation: Rotation, dynamic = false) {
@@ -49,28 +94,12 @@ export class PhysicsWorld {
     return body;
   }
 
-  step(seconds: number, motion: Motion): void {
-    if (motion.jump && this.grounded) this.verticalSpeed = 5.2;
-    this.verticalSpeed -= 15 * seconds;
-    const position = this.probe.translation();
-    this.controller.computeColliderMovement(this.collider, {
-      x: motion.x * seconds, y: this.verticalSpeed * seconds, z: motion.z * seconds,
-    });
-    const actual = this.controller.computedMovement();
-    this.grounded = this.controller.computedGrounded();
-    if (this.grounded || (this.verticalSpeed > 0 && actual.y < this.verticalSpeed * seconds - offset)) {
-      this.verticalSpeed = 0;
-    }
-    this.probe.setNextKinematicTranslation({ x: position.x + actual.x, y: position.y + actual.y, z: position.z + actual.z });
+  step(seconds: number, motion: CharacterMotion, active = this.primary): void {
+    for (const character of this.characters) character.prepareStep(seconds, character === active ? motion : idle);
     this.world.step();
   }
 
-  moveProbe(position: Vector): void {
-    this.verticalSpeed = 0;
-    this.grounded = false;
-    this.probe.setTranslation(position, true);
-    this.probe.setNextKinematicTranslation(position);
-  }
+  moveProbe(position: Vector): void { this.primary.move(position); }
 
   firstFixedHit(origin: Vector, direction: Vector, distance: number): number | undefined {
     return this.world.castRay(
@@ -79,7 +108,7 @@ export class PhysicsWorld {
   }
 
   dispose(): void {
-    this.world.removeCharacterController(this.controller);
+    for (const character of this.characters) character.dispose();
     this.world.free();
   }
 }

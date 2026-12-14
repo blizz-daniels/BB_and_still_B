@@ -29,6 +29,15 @@ Importing a blueprint with an existing ID stages a draft revision for that asset
 
 The offline GLB importer accepts a single glTF 2.0 scene with embedded binary data and PNG or JPEG textures. Limits include 16 MiB per file, 120,000 triangles, 120 m maximum model dimension, 2,048 pixels per texture side, and an estimated 64 MiB combined decoded texture budget. Dense accessors are required. Compressed geometry and texture extensions and external resources are outside the current import path.
 
+## Phase 05 protagonist models
+
+| Permanent ID | Asset | Source and use |
+| --- | --- | --- |
+| `CHR-CHARLES-001` | Charles | Original BB and Still B prototype with skinned clothing, procedural fabric, and a watch |
+| `CHR-REGGIE-001` | Reggie | Original BB and Still B prototype with layered clothing and removable glasses |
+
+The character models use the same named humanoid joints and locomotion clips with separate skeleton instances. They are assembled by the character runtime. [Model generator](../src/gameplay/characters/protagonist-model.ts)
+
 ## Kalagos key art generation prompt
 
 > Use case: stylized-concept. Asset type: wide landscape main-menu key art for an original Nigerian life simulation, designed to be used in the right two thirds of a game menu. In late-afternoon Kalagos, a fictional Nigerian coastal metropolis, two Black Nigerian friends in their mid-twenties are leaning against a waist-high sage concrete balcony, overlooking a lively neighborhood street with a yellow danfo minibus, shade awnings, painted two- and three-story concrete buildings, satellite dishes, overhead wires, palms, and hazy modern towers in the far distance. Charles is confident and expressive, with warm dark-brown skin, short sharp twists, a coral and cream patterned short-sleeved shirt, and one casually open hand as if telling a story. Reggie has deep brown skin, short close-cropped hair, slim rectangular glasses, a forest-green tee beneath an open pale tan overshirt, and a calm amused expression. Warm friendship, familiar everyday city life, hints of ambition. Render as polished expressive stylized 3D animation concept art with sculpted rounded forms, strong silhouettes, painterly materials, lively art direction, cinematic golden sunlight, cream peach sky and teal greenery. Distinct faces, natural hands, no caricature. Composition: the pair are large and clearly separated, occupying the middle and right, both visible waist-up, ground-level street readable below and behind them. Leave the left quarter of the composition less busy, with darker foliage and soft city shapes for a menu seam. Compose as a wide horizontal image around 3:2, with breathing room above their heads. No interface, no watermarks, no readable text or brand logos, no weapons.

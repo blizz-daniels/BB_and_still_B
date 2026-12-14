@@ -2,7 +2,7 @@
 
 **Broke, Batchelors, and Stillboys** is an offline third-person life simulation following Charles and Reggie as they build lives in Kala State, a fictional Nigerian state.
 
-The browser preview opens the main menu with Settings, Credits, the Asset Library, the World Editor, and the Development Sandbox. The sandbox is a 3D physics test yard in Kalagos. Gameplay and playable saves are marked unavailable.
+The browser preview opens the main menu with Settings, Credits, the Asset Library, the World Editor, the Development Sandbox, and the Charles & Reggie trial. The sandbox is a 3D physics test yard in Kalagos. The main story and playable save slots remain pending.
 
 ## Run locally
 
@@ -20,6 +20,8 @@ Choose **Development Sandbox** in the menu or [open the yard directly](http://12
 Choose **Asset Library** or [open the library directly](http://127.0.0.1:5173/#assets). Select a model to inspect or edit its parts. **Save revision** commits the draft in the current browser. Use **Export blueprint** for editable JSON or **Export GLB** for an interchange model. [Asset formats and limits](docs/ASSET_REGISTRY.md)
 
 Choose **World Editor** or [open Market Quarter directly](http://127.0.0.1:5173/#world). Use the map or coordinate fields to edit terrain and build roads, districts, or placements. Select a generated placement in the layer list to override its transform or asset. **Save world** commits the draft in this browser, and **Export blueprint** downloads a portable world with its asset revisions. [World blueprint format](docs/WORLD_BLUEPRINT.md)
+
+Choose **Charles & Reggie** or [open the character trial](http://127.0.0.1:5173/#characters). Use the yard controls above, with **Q** to pass control between the two characters. The character panel also switches control, frames the active character's face, and saves each character's outfit and accessory independently. Character positions carry across switches during the visit.
 
 | Command | Purpose |
 | --- | --- |

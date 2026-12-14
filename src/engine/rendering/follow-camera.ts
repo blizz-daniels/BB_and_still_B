@@ -19,10 +19,14 @@ export class FollowCamera {
     this.distance = MathUtils.clamp(this.distance + intent.zoom, 2.5, 9);
   }
 
-  reset(): void {
-    this.yaw = 0;
-    this.pitch = 0.24;
-    this.distance = 5.2;
+  frame(yaw: number, pitch: number, distance: number): void {
+    this.yaw = MathUtils.euclideanModulo(yaw, Math.PI * 2);
+    this.pitch = MathUtils.clamp(pitch, 0.08, 0.85);
+    this.distance = MathUtils.clamp(distance, 2.5, 9);
+  }
+
+  reset(distance = 5.2): void {
+    this.frame(0, 0.24, distance);
     this.radius = 0;
   }
 

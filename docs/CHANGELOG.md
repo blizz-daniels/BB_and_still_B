@@ -1,5 +1,10 @@
 # Changelog
 
+## Phase 05
+
+- Added the Charles & Reggie development trial with two original rigged models, shared locomotion clips, and live switching between separate physics bodies.
+- Added camera framing for outfit inspection and per-character outfit and accessory persistence.
+
 ## Phase 04
 
 - Added the development World Editor with terrain editing, roads, districts, placement tools, lighting and planning overlays.

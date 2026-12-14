@@ -83,7 +83,7 @@ test("fits the development menu in a 720p viewport", async ({ page }, info) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Credits" })).toBeInViewport();
-  await expect(page.getByText("Development build · Phase 04")).toBeInViewport();
+  await expect(page.getByText("Development build · Phase 05")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(720);
   await page.screenshot({ path: info.outputPath("main-menu-720p.png") });
 });
@@ -92,7 +92,7 @@ test("fits a narrow viewport and the player build omits studio destinations", as
   await page.setViewportSize({ width: 360, height: 800 });
   const sandboxRequests: string[] = [];
   page.on("request", (request) => {
-    if (/world-editor|asset-library|sandbox|rapier|three/i.test(new URL(request.url()).pathname)) sandboxRequests.push(request.url());
+    if (/protagonist|world-editor|asset-library|sandbox|rapier|three/i.test(new URL(request.url()).pathname)) sandboxRequests.push(request.url());
   });
   await page.goto("http://127.0.0.1:4174/#assets");
   await expect(page.getByRole("heading", { name: "BB and Still B" })).toBeVisible();
@@ -102,6 +102,8 @@ test("fits a narrow viewport and the player build omits studio destinations", as
   await page.goto("http://127.0.0.1:4174/#world");
   await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "World Editor" })).toHaveCount(0);
+  await page.goto("http://127.0.0.1:4174/#characters");
+  await expect(page.getByRole("link", { name: "Charles & Reggie" })).toHaveCount(0);
   expect(sandboxRequests).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   await page.screenshot({ path: info.outputPath("player-narrow.png"), fullPage: true });

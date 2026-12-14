@@ -14,10 +14,10 @@ function watchHash(onChange: () => void) {
 
 export function App({ settingsService }: { settingsService: ReturnType<typeof createSettingsService> }) {
   const hash = useSyncExternalStore(watchHash, currentHash);
-  if (Sandbox && hash === "#sandbox") {
+  if (Sandbox && (hash === "#sandbox" || hash === "#characters")) {
     return (
       <Suspense fallback={<main className="route-loading"><a href="#">Back to menu</a><p role="status">Loading sandbox…</p></main>}>
-        <Sandbox settingsService={settingsService} />
+        <Sandbox key={hash} settingsService={settingsService} characters={hash === "#characters"} />
       </Suspense>
     );
   }

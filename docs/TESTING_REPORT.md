@@ -148,3 +148,33 @@ The editor authors a single 120 × 96 m sample district and saves one browser-lo
 ### Checkpoint and next phase
 
 The Git tag `phase-04-world-editor` identifies the Phase 04 checkpoint. Phase 05 starts Charles and Reggie with initial models, a shared skeleton, movement, animation, character switching, and basic customization. [Development roadmap](DEVELOPMENT_ROADMAP.md)
+
+## Phase 05 · Charles and Reggie
+
+The objective was to try both protagonists in the same 3D scene, evaluate their faces and silhouettes, and verify shared movement, character switching, and basic wardrobe changes. [Master specification §§8–12 and 99](../MASTER_DEV_PROMPT.txt)
+
+| Area | Result |
+| --- | --- |
+| Models and animation | `src/gameplay/characters/` builds two original skinned models with stable asset IDs and separate skeletons and mixers. Both use the same 17-joint hierarchy and idle, walk, run, and jump clips. |
+| Movement | `src/engine/physics/` steps both capsule motors in one 60 Hz world. Movement and grounding drive animation. The inactive actor retains their position and facing during a switch and continues to obey gravity. |
+| Trial | The development menu opens Kala Works through `src/studio/sandbox/`. Switch with Q or the character buttons and use the camera controls to inspect the active face and return to the follow view. |
+| Wardrobe | Each protagonist has two outfits and a toggleable accessory. The changes apply immediately, and the versioned IndexedDB wardrobe commits settings for each actor atomically. |
+| Documentation | Updated character and art direction, asset IDs, architecture, decisions, run instructions, the phase tracker, and known issues. [Character bible](CHARACTER_BIBLE.md) · [Asset registry](ASSET_REGISTRY.md) · [Architecture](ENGINE_ARCHITECTURE.md) |
+
+### Checks and visual inspection
+
+`npm run check` passed with 31 unit tests, including four new fixtures for rig and skin validity, animation and mixer independence, two motors in one physics world, and the wardrobe format. Both production previews built successfully. The final `npm run test:e2e -- --workers=1` run passed all 17 tests in Chrome with SwiftShader. The character scenarios exercised walking, sprinting, jumping, Q and button switching, independent positions, wardrobe persistence after reload, face framing, and real WebGL 2. The menu regression confirmed that all rows fit at 720p and that the player build omits the development routes.
+
+Inspected the follow view and both face views at 1440 × 900, plus Reggie's alternate outfit at 1280 × 720 in Chrome 159.0.8154.58 on Windows with Node.js 24.14.0. The 720p trial had no horizontal overflow. The first close-ups exposed dark facial features and a poorly defined layer on Reggie's shirt. The revised captures showed the added front fill and the open overshirt above its inner layer.
+
+### Workload and limits
+
+Charles uses 8,690 triangles and 15 material draws with his watch visible. Reggie uses 8,540 triangles and 14 material draws with his glasses visible. The Low follow view at 1440 × 900 reported an 855 × 572 framebuffer, 121 draws, 20,814 rendered triangles, 18 physics bodies, and 8 geometries and 6 textures. The character-model chunk is 12.57 kB minified and 5.52 kB gzipped in the development build.
+
+An early rolling sample in headless SwiftShader reported 2.5 FPS with browser automation running. This software-rendered sample describes the verification environment. Hardware frame rate, total process memory, and the 4 GB Windows target remain unverified.
+
+### Scope, checkpoint and next phase
+
+The browser trial uses Kala Works for the two actors and retains the separate physics-only yard. Position and facing last for the visit. The trial persists wardrobe choices. Full life-state saves, scheduled behavior for the inactive protagonist, facial animation, and terrain-aware foot placement remain planned. [Decisions](DECISION_LOG.md#phase-05) · [Known issues](KNOWN_ISSUES.md)
+
+The Git tag `phase-05-charles-reggie` identifies the trial checkpoint. Phase 06 introduces a small playable Kalagos district with connected roads and pedestrian areas, homes and businesses, and a functional minimap with navigation foundations. [Development roadmap](DEVELOPMENT_ROADMAP.md)

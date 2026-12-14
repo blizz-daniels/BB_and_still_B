@@ -10,3 +10,5 @@ The Development Sandbox keeps the scene, camera controls, and performance readin
 
 The Asset Library keeps search and selection beside the model viewport and editing controls. Edits are staged as drafts, while saved versions remain available from Version history. Validation messages name the failing fields, and a historical version opens for inspection before an explicit restore.
 
+The Charles & Reggie trial supports Q while the viewport has focus and offers equivalent buttons in the character panel. The selected button and position marker show who is active. Wardrobe changes take effect immediately and the panel reports whether they were saved. The close-up and follow views use the existing camera accessibility preference.
+

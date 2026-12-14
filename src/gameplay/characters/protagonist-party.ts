@@ -1,0 +1,124 @@
+import { MathUtils, Vector3 } from "three";
+import { characterFootOffset } from "../../engine/physics/physics-world";
+import type { CharacterMotion, PhysicsWorld } from "../../engine/physics/physics-world";
+import { animateProtagonist } from "./locomotion";
+import type { Gait } from "./locomotion";
+import { createProtagonistModel } from "./protagonist-model";
+import { protagonistIds } from "./protagonist-definitions";
+import type { ProtagonistId, Wardrobe } from "./protagonist-definitions";
+
+export interface ProtagonistSample {
+  active: ProtagonistId;
+  actors: Record<ProtagonistId, { x: number; y: number; z: number; gait: Gait }>;
+}
+
+export function createProtagonistParty(physics: PhysicsWorld, firstSpawn: Vector3, wardrobe: Wardrobe) {
+  const secondSpawn = firstSpawn.clone().add(new Vector3(1.35, 0, -0.42));
+  let active: ProtagonistId = "charles";
+  let airborneGrace = 0.12;
+  const cameraSubject = new Vector3();
+  const transitionStart = new Vector3();
+  let transition = 1;
+
+  function makeActor(id: ProtagonistId, spawn: Vector3) {
+    const model = createProtagonistModel(id, wardrobe[id]);
+    const animation = animateProtagonist(model.root, id === "charles" ? 0.22 : 1.54);
+    const previous = spawn.clone();
+    const position = spawn.clone();
+    const motor = id === "charles" ? physics.primary : physics.addCharacter(spawn);
+    const standingYaw = id === "charles" ? 0 : -0.25;
+    let heading = standingYaw;
+    let speed = 0;
+
+    function snap() {
+      const at = motor.body.translation();
+      position.set(at.x, at.y, at.z);
+      previous.copy(position);
+      model.root.position.copy(position).y -= characterFootOffset;
+    }
+    snap();
+    model.root.rotation.y = heading;
+    animation.reset();
+
+    return {
+      root: model.root, motor,
+      dress: model.dress,
+      afterStep(seconds: number, motion?: CharacterMotion) {
+        previous.copy(position);
+        const at = motor.body.translation();
+        position.set(at.x, at.y, at.z);
+        const movement = Math.hypot(position.x - previous.x, position.z - previous.z) / seconds;
+        speed = MathUtils.damp(speed, movement, movement === 0 ? 23 : 17, seconds);
+        if (motion && (motion.x || motion.z) && movement > 0.06) heading = Math.atan2(-motion.x, -motion.z);
+      },
+      draw(alpha: number, seconds: number, reducedMotion: boolean) {
+        model.root.position.lerpVectors(previous, position, alpha).y -= characterFootOffset;
+        const current = model.root.rotation.y;
+        const turn = MathUtils.euclideanModulo(heading - current + Math.PI, 2 * Math.PI) - Math.PI;
+        model.root.rotation.y = reducedMotion ? heading : current + turn * (1 - Math.exp(-14 * seconds));
+        animation.update(seconds, speed, motor.isGrounded || airborneGrace > 0);
+      },
+      sample() { return { x: position.x, y: position.y, z: position.z, gait: animation.gait }; },
+      reset() {
+        motor.move(spawn);
+        snap();
+        speed = 0;
+        heading = standingYaw;
+        model.root.rotation.y = heading;
+        animation.reset();
+      },
+      dispose: animation.dispose,
+    };
+  }
+
+  const actors = {
+    charles: makeActor("charles", firstSpawn),
+    reggie: makeActor("reggie", secondSpawn),
+  };
+  const roots = protagonistIds.map((id) => actors[id].root);
+  cameraSubject.copy(firstSpawn);
+
+  function select(id: ProtagonistId) {
+    if (active === id) return;
+    transitionStart.copy(cameraSubject);
+    transition = 0;
+    active = id;
+  }
+
+  return {
+    roots,
+    select,
+    toggle() { select(active === "charles" ? "reggie" : "charles"); },
+    configure(value: Wardrobe) {
+      for (const id of protagonistIds) actors[id].dress(value[id]);
+    },
+    step(seconds: number, motion: CharacterMotion) {
+      airborneGrace = Math.max(0, airborneGrace - seconds);
+      physics.step(seconds, motion, actors[active].motor);
+      for (const id of protagonistIds) actors[id].afterStep(seconds, id === active ? motion : undefined);
+    },
+    draw(alpha: number, seconds: number, reducedMotion: boolean) {
+      for (const id of protagonistIds) actors[id].draw(alpha, seconds, reducedMotion);
+      transition = reducedMotion ? 1 : Math.min(1, transition + seconds / 0.42);
+      const eased = MathUtils.smoothstep(transition, 0, 1);
+      cameraSubject.lerpVectors(transitionStart, actors[active].root.position, eased).y += characterFootOffset * eased;
+      return cameraSubject;
+    },
+    sample(): ProtagonistSample {
+      return { active, actors: { charles: actors.charles.sample(), reggie: actors.reggie.sample() } };
+    },
+    get activeRoot() { return actors[active].root; },
+    reset() {
+      for (const id of protagonistIds) actors[id].reset();
+      airborneGrace = 0.12;
+      transition = 1;
+      const selection = actors[active].sample();
+      cameraSubject.set(selection.x, selection.y, selection.z);
+    },
+    dispose() {
+      for (const id of protagonistIds) actors[id].dispose();
+    },
+  };
+}
+
+export type ProtagonistParty = ReturnType<typeof createProtagonistParty>;

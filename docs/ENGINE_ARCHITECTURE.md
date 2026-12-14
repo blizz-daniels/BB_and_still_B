@@ -49,3 +49,11 @@ The viewport uses orthographic overview and plan cameras. Road, district, and ro
 
 A world file embeds each procedural asset revision that it uses. The Asset Library provides available revisions at authoring time. The world compiler reads its embedded revisions during reconstruction. The imported blueprint and local save are versioned separately, and the local save uses an atomic revision check. [World blueprint format](WORLD_BLUEPRINT.md)
 
+## Phase 05 · Charles and Reggie
+
+`src/gameplay/characters/` defines a common 17-joint hierarchy, indexed skinned meshes, and shared locomotion clips. Each protagonist owns a separate skeleton and mixer. The prototypes derive animation speed from the displacement Rapier actually permits, and use the grounded state to enter and leave the jump clip. [Three.js animation system](https://threejs.org/manual/pages/animation-system.html)
+
+The same Rapier world steps both capsule motors at 60 Hz and advances dynamic props once per tick. Only the selected motor receives movement input. Each rendered character interpolates between successive physics samples. The follow camera transitions between targets during a switch and uses the existing fixed-geometry obstruction query. The reduced-motion value removes the target transition.
+
+The character trial uses the Phase 02 yard runtime and loads the rigged actors on demand. The physics-only yard can still load the capsule probe. Character outfits and accessory selections use a separate versioned IndexedDB document with atomic per-character updates. The two models, textures, skeletons, and mixers are disposed on leaving the trial.
+
