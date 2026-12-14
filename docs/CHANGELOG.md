@@ -1,5 +1,12 @@
 # Changelog
 
+## Phase 04
+
+- Added the development World Editor with terrain editing, roads, districts, placement tools, lighting and planning overlays.
+- Added deterministic terrain and grid layouts with individual generated-placement overrides.
+- Added versioned world blueprint import and export, embedded procedural asset revisions and browser persistence.
+- Added the Market Quarter fixture, Kalagos Shophouse and Kalagos Shade Tree.
+
 ## Phase 03
 
 - Added the development Asset Library, with an interactive WebGL inspector and three original procedural starter assets.

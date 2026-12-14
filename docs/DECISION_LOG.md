@@ -21,3 +21,10 @@
 - Start with procedural texture patterns, full and reduced previews, and declared box colliders. The inspector reports measured geometry and estimated uncompressed texture sizes.
 - Load the Asset Library separately from gameplay and the test yard. Use targeted Vite development pre-bundling for the Three.js add-ons so an initial import or export can reuse the same Three.js module. [Vite dependency optimization](https://vite.dev/config/dep-optimization-options)
 
+## Phase 04
+
+- Use a 4 m terrain lattice, sparse absolute height edits, and the same triangular interpolation for surface clipping and asset elevation.
+- Embed procedural asset revisions in portable world blueprints. Generate repeated placements from stable layout-cell IDs and the seed, with separate per-placement overrides.
+- Use a development-only editor with coordinate entry and map picking. Store one authoring draft checkpoint per browser origin and allow interchange through JSON.
+- Treat markers and routes as planning data. Use the Market Quarter fixture to validate the editor before developing the playable Kalagos district.
+

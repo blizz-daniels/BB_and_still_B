@@ -16,6 +16,8 @@ The authored starter registry lives in [starter-assets.ts](../src/studio/asset-l
 | `BLD-KALAGOS-STALL-001` | Kalagos Market Stall | Modular counter, awning, patterned surfaces, reduced LOD and box colliders |
 | `PROP-KALA-CRATE-001` | Kala Works Crate | Wood material, removable trim, box collider |
 | `PROP-KALA-BARRIER-001` | Kala Works Swing Barrier | Cylindrical hinge and a pivoted swing animation |
+| `BLD-KALAGOS-SHOPHOUSE-001` | Kalagos Shophouse | Phase 04 two-storefront frontage with a corrugated canopy and rooftop tank |
+| `VEG-KALAGOS-SHADE-001` | Kalagos Shade Tree | Phase 04 modular canopy for garden and market layouts |
 
 The browser registry stores user-saved assets and append-only revision histories in IndexedDB. Local revisions of a bundled starter retain the starter ID. Restoring an older revision appends a new revision with a restore reference. A stale draft cannot overwrite a save from another tab.
 

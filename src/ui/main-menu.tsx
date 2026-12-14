@@ -174,14 +174,14 @@ export function MainMenu({ settingsService }: { settingsService: SettingsService
             <section className="studio-menu" aria-labelledby="studio-label">
               <h2 id="studio-label">Development tools</h2>
               <a className="menu-row studio-link" href="#assets">Asset Library <Arrow /></a>
-              <Unavailable name="World Editor" reason="Phase 04" />
+              <a className="menu-row studio-link" href="#world">World Editor <Arrow /></a>
               <a className="menu-row studio-link" href="#sandbox">Development Sandbox <Arrow /></a>
             </section>
           )}
         </div>
 
         <footer className="build-info">
-          {import.meta.env.MODE === "player" ? "Development preview" : "Development build · Phase 03"}
+          {import.meta.env.MODE === "player" ? "Development preview" : "Development build · Phase 04"}
         </footer>
       </section>
       <figure className="menu-scene">

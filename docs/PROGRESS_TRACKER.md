@@ -34,5 +34,16 @@ See the [Phase 02 report](TESTING_REPORT.md#phase-02--core-rendering-and-physics
 - Export and import editable BB blueprints and supported embedded GLB assets. Validate definitions and assembled models before saving.
 - Load the studio modules on demand in the development edition.
 
-See the [Phase 03 report](TESTING_REPORT.md#phase-03--asset-library) and [known issues](KNOWN_ISSUES.md). Phase 04 is the World Editor. Phases 04–20 remain planned.
+See the [Phase 03 report](TESTING_REPORT.md#phase-03--asset-library) for verification.
+
+## Phase 04 · World Editor
+
+**Complete for the browser development studio.** The World Editor opens the Market Quarter sample from the development menu.
+
+- Edit terrain, roads, district land use, placements, seeded layouts, lighting, planning routes and markers from the map or coordinate fields.
+- Inspect and override individual generated placements while preserving their stable IDs.
+- Save a world checkpoint in IndexedDB. Export and import versioned blueprints with the procedural asset revisions embedded.
+- Reconstruct the same terrain and placements from the exported blueprint. The player build omits the editor route and chunks.
+
+See the [Phase 04 report](TESTING_REPORT.md#phase-04--world-editor) and [known issues](KNOWN_ISSUES.md). Phase 05 is Charles and Reggie. Phases 05–20 remain planned.
 

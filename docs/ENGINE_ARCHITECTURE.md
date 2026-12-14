@@ -41,3 +41,11 @@ The mutable asset registry uses the shared IndexedDB document backend. An atomic
 
 The procedural generator builds the asset directly from validated data. The inspector derives dimensions, triangle counts, material assignments and texture-size estimates from model data. The inspector renders on demand while idle, updates for orbit damping and animation, and releases per-model resources when selection changes. The same generator creates full-detail geometry for GLB export. [Three.js GLB loader](https://threejs.org/docs/pages/GLTFLoader.html) · [Three.js GLB exporter](https://threejs.org/docs/pages/GLTFExporter.html)
 
+## Phase 04 · World Editor
+
+`src/world/` validates versioned blueprints and deterministically compiles the terrain lattice and placement transforms. `src/studio/world-editor/` applies validated edits, stores one world checkpoint in IndexedDB, and owns the viewport and its resources. The route loads only in the development edition.
+
+The viewport uses orthographic overview and plan cameras. Road, district, and route surfaces are clipped to the same terrain triangles used by height sampling. Repeated procedural asset parts are instanced, and each instance maps to a stable placement ID for picking. A changed scene releases the previous mesh resources. The viewport renders on demand. [Three.js orthographic camera](https://threejs.org/docs/pages/OrthographicCamera.html) · [Three.js raycaster](https://threejs.org/docs/pages/Raycaster.html)
+
+A world file embeds each procedural asset revision that it uses. The Asset Library provides available revisions at authoring time. The world compiler reads its embedded revisions during reconstruction. The imported blueprint and local save are versioned separately, and the local save uses an atomic revision check. [World blueprint format](WORLD_BLUEPRINT.md)
+

@@ -66,4 +66,28 @@ const gate = original("PROP-KALA-BARRIER-001", "Kala Works Swing Barrier", "Prop
     motion: { axis: "Z", degrees: 52, pivot: [-0.96, 0, 0] } },
 ]);
 
-export const starterAssets = [stall, crate, gate];
+const shop = original("BLD-KALAGOS-SHOPHOUSE-001", "Kalagos Shophouse", "Building", [
+  piece("shop-plinth", "Concrete plinth", [7.4, 0.24, 5.4], [0, 0.12, 0], "#d6bf9d", { collider: true }),
+  piece("shop-walls", "Painted masonry", [7, 3.9, 5], [0, 2.13, 0], "#cc8059", { collider: true }),
+  piece("shop-roof", "Flat roof slab", [7.4, 0.24, 5.35], [0, 4.15, 0], cream),
+  piece("shop-parapet", "Front roof parapet", [7.23, 0.42, 0.18], [0, 4.41, 2.48], "#b06346"),
+  piece("shop-tank", "Rooftop tank", [1.03, 1.03, 1.03], [2.16, 4.79, -1.17], "#344c49", { shape: "Cylinder", detail: true }),
+  piece("shop-band", "Storefront fascia", [6.74, 0.44, 0.16], [0, 2.89, 2.59], forest),
+  piece("shop-awning", "Corrugated canopy", [7.08, 0.13, 1.52], [0, 2.54, 3.05], "#ede0ad", { pattern: "Corrugated metal" }),
+  piece("shop-shutter-a", "Left shop shutter", [2.17, 1.88, 0.1], [-1.91, 1.1, 2.54], "#538177", { pattern: "Corrugated metal" }),
+  piece("shop-shutter-b", "Right shop shutter", [2.17, 1.88, 0.1], [1.91, 1.1, 2.54], "#538177", { pattern: "Corrugated metal" }),
+  piece("shop-entry", "Stair door", [0.88, 1.72, 0.08], [0, 1.04, 2.55], "#453b33"),
+  piece("shop-window-a", "Upper west window", [1.42, 0.62, 0.11], [-1.86, 3.48, 2.56], "#385b5c"),
+  piece("shop-window-b", "Upper east window", [1.42, 0.62, 0.11], [1.86, 3.48, 2.56], "#385b5c"),
+  piece("shop-window-divider-a", "West window frame", [0.065, 0.65, 0.03], [-1.86, 3.48, 2.64], cream, { detail: true }),
+  piece("shop-window-divider-b", "East window frame", [0.065, 0.65, 0.03], [1.86, 3.48, 2.64], cream, { detail: true }),
+]);
+
+const tree = original("VEG-KALAGOS-SHADE-001", "Kalagos Shade Tree", "Vegetation", [
+  piece("tree-trunk", "Trunk", [0.38, 2.65, 0.38], [0, 1.325, 0], "#78533c", { shape: "Cylinder" }),
+  piece("tree-canopy-a", "Main canopy", [3.72, 2.86, 3.34], [0, 3.18, 0], "#537e4e", { shape: "Sphere" }),
+  piece("tree-canopy-b", "Sunlit crown", [2.6, 2.27, 2.53], [-0.84, 3.48, 0.46], "#72994f", { shape: "Sphere", detail: true }),
+  piece("tree-canopy-c", "Eastern crown", [2.42, 1.81, 2.25], [0.96, 2.94, -0.38], "#446e4a", { shape: "Sphere" }),
+]);
+
+export const starterAssets = [stall, crate, gate, shop, tree];

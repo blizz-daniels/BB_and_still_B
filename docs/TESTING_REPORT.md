@@ -116,3 +116,35 @@ The browser development edition keeps its asset history in IndexedDB and loads t
 ### Checkpoint and next phase
 
 The Git tag `phase-03-asset-library` identifies the verified library. Phase 04 begins the World Editor with versioned blueprints, deterministic placement, terrain, roads and district metadata, and persistent editor changes. [Development roadmap](DEVELOPMENT_ROADMAP.md)
+
+## Phase 04 · World Editor
+
+The objective was a development tool that can author a small Kalagos district, persist edits, and reconstruct the same terrain and placements from a portable blueprint. [Master specification §§85 and 98](../MASTER_DEV_PROMPT.txt)
+
+| Area | Result |
+| --- | --- |
+| World data | `src/world/` defines the validated version 1 blueprint, seeded terrain, placement rules, overrides, and canonical fingerprint. |
+| Editor | `src/studio/world-editor/` adds map picking, coordinate tools, terrain heights, roads, districts, lighting, asset placement, planning markers and routes, and save/import/export. |
+| Asset integration | The editor embeds procedural Asset Library revisions into each blueprint. Added the shophouse and shade tree for the Market Quarter fixture. |
+| Verification | Added tests for deterministic reconstruction, stable override identity, surface alignment, malformed files, stale saves, browser editing, and shared Asset Library revisions. |
+| Documentation | Updated the asset registry, world design, architecture, decisions, known issues, and run instructions. [World blueprint format](WORLD_BLUEPRINT.md) |
+
+### Checks
+
+`npm run check` passed with 27 unit tests. Both preview builds succeeded. All three World Editor browser scenarios passed. They covered terrain height edits, map-based construction, district and marker authoring, save and reload, individual overrides, import into a fresh browser profile, reuse of a newly saved Asset Library model, and rejection of an invalid blueprint.
+
+All 15 browser cases passed across the full suite and a targeted rerun. The initial suite passed 13 cases. Two existing menu cases timed out at a screenshot or animation stability check on this host. After the menu suite adopted the same SwiftShader launch settings as the studio tests, all five menu cases passed, including the player build isolation check. A final type check also passed.
+
+### Measurements and visual inspection
+
+Inspected the Market Quarter overview at 1440 × 900 and the plan with district and planning overlays at 1280 × 720 in Chrome 159.0.8154.58 with SwiftShader. The 720p capture had no horizontal scrolling. An early preview exposed terrain cutting through a road surface. The renderer now clips roads to the exact terrain triangles, and the corrected captures showed continuous pavement. The unit regression also intersected a road on a raised terrain node.
+
+The sample contains 775 terrain nodes, 42 placements, 65 mesh objects, and 33,378 scene triangles across all instances before camera culling. The canonical JSON export was 39,753 bytes. In seven warm browser runs on the local Windows host, blueprint compilation took a median 1.8 ms and CPU-side mesh preparation took a median 13.9 ms. These samples did not measure GPU upload or frame rate.
+
+### Scope and decisions
+
+The editor authors a single 120 × 96 m sample district and saves one browser-local world checkpoint. JSON export embeds procedural model revisions for interchange. Roads use straight segments and districts are rectangular. Spawn locations, traffic and pedestrian routes, utility links and interior anchors are editable planning data. Explorable interiors, traffic, gameplay navigation, and functional utilities are later phases. The 4 GB gameplay target remains unverified. [Known issues](KNOWN_ISSUES.md)
+
+### Checkpoint and next phase
+
+The Git tag `phase-04-world-editor` identifies the Phase 04 checkpoint. Phase 05 starts Charles and Reggie with initial models, a shared skeleton, movement, animation, character switching, and basic customization. [Development roadmap](DEVELOPMENT_ROADMAP.md)
