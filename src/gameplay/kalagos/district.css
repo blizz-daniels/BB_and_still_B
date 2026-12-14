@@ -20,7 +20,7 @@
   background: linear-gradient(0deg, #102018c9, transparent 20%), linear-gradient(180deg, #14241b8c, transparent 24%);
 }
 
-.district-heading, .district-navigation, .district-hud {
+.district-heading, .district-navigation, .district-building, .district-hud {
   position: absolute;
   z-index: 1;
 }
@@ -139,6 +139,40 @@
 .district-route { margin: .5rem 0 0; color: #d3eb85; font-size: .86em; font-variant-numeric: tabular-nums; }
 .district-route > span { color: #e5e8cb; }
 
+.district-building {
+  right: clamp(1rem, 3vw, 2.3rem);
+  bottom: clamp(.9rem, 2.7vw, 1.9rem);
+  width: clamp(14.25rem, 21vw, 20rem);
+  padding: .65rem .76rem;
+  color: #f7eacc;
+  background: #192e24f5;
+  border: 1px solid #798767;
+  border-left: 3px solid #cedb88;
+  border-radius: .22rem;
+}
+.district-building-title { display: flex; justify-content: space-between; align-items: baseline; gap: .45rem; flex-wrap: wrap; }
+.district-building-title h2 { margin: 0; font-size: 1em; font-weight: 780; }
+.district-building-title span, .district-utilities { color: #d6dfbd; font-size: .75em; }
+.district-utilities { display: flex; gap: .8rem; margin: .42rem 0 0; }
+.district-interact {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  margin-top: .56rem;
+  padding: .40rem .52rem;
+  font-size: .86em;
+  font-weight: 750;
+  color: #1a2b20;
+  background: #d5ee89;
+  border: 1px solid #dbeea7;
+  border-radius: .17rem;
+}
+.district-interact:hover:enabled { background: #e5f4af; }
+.district-building .district-interact kbd { color: #39502c; }
+.district-building-message { margin: .47rem 0 0; font-size: .77em; color: #f3e8bd; }
+
 .district-hud {
   bottom: clamp(.9rem, 2.7vw, 1.9rem);
   left: clamp(1rem, 3vw, 2.3rem);
@@ -186,7 +220,7 @@
 
 @media (max-width: 48rem) {
   .district-stage { height: clamp(26rem, 70svh, 48rem); }
-  .district-navigation, .district-hud { position: relative; inset: auto; }
-  .district-navigation { margin: .8rem 1rem 1rem; width: min(22rem, calc(100% - 2rem)); }
+  .district-navigation, .district-building, .district-hud { position: relative; inset: auto; }
+  .district-navigation, .district-building { margin: .8rem 1rem 1rem; width: min(22rem, calc(100% - 2rem)); }
   .district-hud { padding: 0 1rem 1rem; }
 }

@@ -183,7 +183,7 @@ export function MainMenu({ settingsService }: { settingsService: SettingsService
         </div>
 
         <footer className="build-info">
-          {import.meta.env.MODE === "player" ? "Development preview" : "Development build · Phase 06"}
+          {import.meta.env.MODE === "player" ? "Development preview" : "Development build · Phase 07"}
         </footer>
       </section>
       <figure className="menu-scene">

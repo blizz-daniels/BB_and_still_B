@@ -20,3 +20,7 @@ The Phase 06 playable Market Quarter develops those locations into one 88 × 72 
 
 The district minimap shows local roads, buildings, both protagonists and five landmarks. A named destination uses the authored pedestrian edges connecting pavements, crossings and paths. It reports the remaining walking distance and arrival within 1.75 m of the destination. Player positions and route selections last for the visit. [Pedestrian network](../src/world/pedestrian-network.ts)
 
+Clockmaker Flat sits behind the central Clockmaker Court terrace, and Ade Provisions opens off Market Avenue. The flat has a sitting area, a bed behind a partial screen, a wash counter and a movable chair. Ade Provisions has a public counter, stocked shelving and a wash station. The doors lead into the actual footprints of the buildings. The district feeder supplies their lights and the district main supplies their taps. [Building plans](../src/gameplay/kalagos/buildings.ts)
+
+Either protagonist can register as the flat's first resident. A registered resident can open the closed door and make changes to the flat. Ade Provisions has public access and remains managed by the establishment. Residence registration is local prototype state for later ownership, rent and permission systems. [Property records](../src/gameplay/kalagos/property-store.ts)
+

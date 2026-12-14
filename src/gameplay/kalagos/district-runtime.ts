@@ -14,8 +14,12 @@ import type { Point } from "../../world/world-blueprint";
 import { createProtagonistParty } from "../characters/protagonist-party";
 import type { ProtagonistSample } from "../characters/protagonist-party";
 import type { Wardrobe } from "../characters/protagonist-definitions";
+import { createBuildingRuntime } from "./building-runtime";
+import type { BuildingContext } from "./building-runtime";
+import { interiorCameraLimit } from "./buildings";
 import { makeDistrictScene } from "./district-scene";
 import { marketQuarter, spawn } from "./market-quarter";
+import type { PropertyRecords, PropertyStore } from "./property-store";
 
 interface DistrictOptions {
   preset: GraphicsPresetName;
@@ -24,9 +28,11 @@ interface DistrictOptions {
 
 export interface DistrictSample extends ProtagonistSample {
   cameraHeading: number;
+  building?: BuildingContext;
 }
 
 export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, initial: DistrictOptions,
+  property: { records: PropertyRecords; store?: PropertyStore },
   onSample: (sample: DistrictSample) => void, onContextLoss: () => void) {
   const context = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "default" });
   if (!context) throw new Error("WebGL 2 is unavailable. Enable graphics acceleration in a compatible desktop browser.");
@@ -41,9 +47,11 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
   const physics = new PhysicsWorld(firstSpawn);
   let district: ReturnType<typeof makeDistrictScene> | undefined;
   let party: ReturnType<typeof createProtagonistParty>;
+  let buildings: ReturnType<typeof createBuildingRuntime>;
   try {
     district = makeDistrictScene(compiled, physics);
     party = createProtagonistParty(physics, firstSpawn, wardrobe, { secondSpawn: spawnAt(spawn.reggie), heading: spawn.yaw });
+    buildings = createBuildingRuntime(district.scene, physics, district.sites, property.records, property.store);
   } catch (error) {
     if (district) disposeMeshScene(district.scene);
     physics.dispose();
@@ -51,7 +59,7 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     renderer.forceContextLoss();
     throw error;
   }
-  const { scene, sun, foliage } = district;
+  const { scene, ambient, sun, foliage } = district;
   scene.add(...party.roots);
   const contactGeometry = new CircleGeometry(0.31, 15);
   const contactMaterial = new MeshBasicMaterial({ color: 0x4c4a36, transparent: true, opacity: 0.24, depthWrite: false });
@@ -104,7 +112,9 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
   }
 
   function step(seconds: number) {
-    const movement = cameraRelativeMovement(input.movement(), camera.yaw, 2.7, 5.3);
+    buildings.step(seconds, party.sample());
+    const intent = input.movement();
+    const movement = buildings.freezesMovement ? { x: 0, z: 0, jump: false } : cameraRelativeMovement(intent, camera.yaw, 2.7, 5.3);
     party.step(seconds, movement);
   }
 
@@ -116,11 +126,24 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     camera.orbit(input.orbit(seconds), 1);
     const alpha = simulation.advance(elapsed, step);
     const subject = party.draw(alpha, seconds, options.reducedMotion);
-    camera.place(subject, seconds, 0.61, options.reducedMotion, obstruction);
+    const sample = party.sample();
+    const building = buildings.sample(sample);
+    const indoors = !!building.indoors;
+    const room = building.indoors?.site;
+    camera.place(subject, seconds, indoors ? 0.35 : 0.61, options.reducedMotion, (origin, direction, distance) => {
+      const hit = obstruction(origin, direction, distance);
+      const limit = room && interiorCameraLimit(room, origin, direction, distance);
+      return hit === undefined ? limit : Math.min(hit, limit ?? Infinity);
+    }, indoors ? 2.65 : Infinity);
+    ambient.intensity = indoors ? 1.08 : 2.0;
+    sun.intensity = indoors ? 0.58 : 2.2;
+    const closeCamera = indoors && camera.view.position.distanceToSquared(subject) < 1.39;
     for (const [index, actor] of party.roots.entries()) {
+      actor.visible = actor !== party.activeRoot || !closeCamera;
       const footprint = footprints[index]!;
-      const y = compiled.heightAt([actor.position.x, actor.position.z]);
-      footprint.position.set(actor.position.x, y + 0.077, actor.position.z);
+      const floor = buildings.floorAt({ x: actor.position.x, y: actor.position.y + characterFootOffset, z: actor.position.z });
+      const y = floor ?? compiled.heightAt([actor.position.x, actor.position.z]);
+      footprint.position.set(actor.position.x, y + (floor === undefined ? 0.077 : 0.072), actor.position.z);
       footprint.visible = !renderer.shadowMap.enabled && actor.position.y - y < 0.21;
     }
     if (renderer.shadowMap.enabled) {
@@ -130,7 +153,8 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     renderer.render(scene, camera.view);
     if (now - lastSample < 125) return;
     lastSample = now;
-    onSample({ ...party.sample(), cameraHeading: camera.yaw });
+    onSample({ ...sample, cameraHeading: camera.yaw, building: building.info });
+    canvas.dataset.loadedInteriors = String(buildings.loadedCount);
     if (import.meta.env.DEV) {
       const measured = timing.summarize();
       canvas.dataset.renderStats = JSON.stringify({
@@ -146,10 +170,15 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     party.toggle();
     lastSample = -Infinity;
   }
+  function interact() {
+    buildings.interact(party.sample());
+    lastSample = -Infinity;
+  }
   canvas.addEventListener("keydown", (event) => {
-    if (event.code !== "KeyQ" || event.repeat) return;
+    if ((event.code !== "KeyQ" && event.code !== "KeyE") || event.repeat) return;
     event.preventDefault();
-    switchProtagonist();
+    if (event.code === "KeyQ") switchProtagonist();
+    else interact();
   }, { signal: listeners.signal });
   canvas.addEventListener("webglcontextlost", (event) => {
     event.preventDefault();
@@ -161,6 +190,7 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
   return {
     configure,
     switchProtagonist,
+    interact,
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -168,6 +198,7 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
       listeners.abort();
       input.dispose();
       resizeObserver.disconnect();
+      buildings.dispose();
       party.dispose();
       sun.shadow.dispose();
       disposeMeshScene(scene);

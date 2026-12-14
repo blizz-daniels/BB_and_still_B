@@ -67,5 +67,16 @@ See the [Phase 05 report](TESTING_REPORT.md#phase-05--charles-and-reggie) for ve
 - Choose any of five landmarks by pin or by destination select. Follow the authored pedestrian network and see the remaining walking distance and arrival.
 - Load district geometry and physics on entry, and preserve the version 1 World Editor blueprint format.
 
-See the [Phase 06 report](TESTING_REPORT.md#phase-06--kalagos-prototype-district) and [known issues](KNOWN_ISSUES.md). Phase 07 is Buildings and Interiors.
+See the [Phase 06 report](TESTING_REPORT.md#phase-06--kalagos-prototype-district) for verification.
+
+## Phase 07 · Buildings and interiors
+
+**Implemented for the browser previews.** Explore Kalagos includes Clockmaker Flat and Ade Provisions.
+
+- Open physical doors and walk across the thresholds into the fitted ground-floor rooms.
+- Register either protagonist as the resident of Clockmaker Flat. Enter Ade Provisions as either character.
+- Use a light switch and tap, and move the flat's chair. The versioned property record saves residency, utility controls and furniture position.
+- Load the rooms on demand and release their rendering and collision resources after both protagonists leave the area.
+
+See the [Phase 07 report](TESTING_REPORT.md#phase-07--buildings-and-interiors) and [known issues](KNOWN_ISSUES.md). Phase 08 is NPC Simulation.
 

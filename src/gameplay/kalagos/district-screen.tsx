@@ -13,9 +13,12 @@ import { openDistrict } from "./district-runtime";
 import type { DistrictSample } from "./district-runtime";
 import { destinations, marketQuarter } from "./market-quarter";
 import type { DestinationId } from "./market-quarter";
+import { defaultProperties, PropertyStore } from "./property-store";
 import "./district.css";
 
-const wardrobe = new WardrobeStore(new IndexedDbDocumentStore("bb-and-still-b"));
+const documents = new IndexedDbDocumentStore("bb-and-still-b");
+const wardrobe = new WardrobeStore(documents);
+const properties = new PropertyStore(documents);
 const walks = createPedestrianNetwork(marketQuarter.routes);
 const guidance = new Map(destinations.map(({ id, at }) => [id, walks.guideTo(at)]));
 const motionQuery = "(prefers-reduced-motion: reduce)";
@@ -63,18 +66,21 @@ export default function DistrictScreen({ settingsService }: { settingsService: R
     if (!target) return;
     let cancelled = false;
     let running: ReturnType<typeof openDistrict> | undefined;
-    void Promise.all([initializePhysics(), wardrobe.load().catch(() => defaultWardrobe)]).then(([, savedWardrobe]) => {
-      if (cancelled) return;
-      running = openDistrict(target, savedWardrobe, currentOptions.current, setSample, () => {
-        running?.dispose();
-        runtime.current = null;
-        setSample(undefined);
-        setError("The browser lost its graphics context.");
+    const savedProperties = properties.load().then((records) => ({ records, store: properties }))
+      .catch(() => ({ records: defaultProperties }));
+    void Promise.all([initializePhysics(), wardrobe.load().catch(() => defaultWardrobe), savedProperties])
+      .then(([, savedWardrobe, property]) => {
+        if (cancelled) return;
+        running = openDistrict(target, savedWardrobe, currentOptions.current, property, setSample, () => {
+          running?.dispose();
+          runtime.current = null;
+          setSample(undefined);
+          setError("The browser lost its graphics context.");
+        });
+        runtime.current = running;
+      }).catch((failure: unknown) => {
+        if (!cancelled) setError(failure instanceof Error ? failure.message : "Market Quarter could not load.");
       });
-      runtime.current = running;
-    }).catch((failure: unknown) => {
-      if (!cancelled) setError(failure instanceof Error ? failure.message : "Market Quarter could not load.");
-    });
     return () => {
       cancelled = true;
       running?.dispose();
@@ -85,6 +91,7 @@ export default function DistrictScreen({ settingsService }: { settingsService: R
   const active = sample?.active ?? "charles";
   const position = sample?.actors[active];
   const at: Point | undefined = position && [position.x, position.z];
+  const building = sample?.building;
   const area = at && neighborhood(at);
   const selected = destinations.find(({ id }) => id === destination);
   const route = at && destination ? guidance.get(destination)?.(at) : undefined;
@@ -144,6 +151,27 @@ export default function DistrictScreen({ settingsService }: { settingsService: R
         )}
       </aside>
 
+      {building && (
+        <aside className="district-building" aria-label="Building details" data-indoors={building.indoors}>
+          <div className="district-building-title">
+            <h2>{building.name}</h2>
+            <span>{building.tenure}</span>
+          </div>
+          {building.indoors && <p className="district-utilities" aria-label="Room utilities">
+            <span>{building.powered ? "Light on" : "Light off"}</span>
+            <span>{building.runningWater ? "Tap running" : "Tap off"}</span>
+          </p>}
+          {building.action && <button type="button" className="district-interact" disabled={!building.canInteract}
+            onClick={(event) => {
+              runtime.current?.interact();
+              if (event.detail > 0) canvas.current?.focus({ preventScroll: true });
+            }}>
+            {building.action} <kbd aria-hidden="true">E</kbd>
+          </button>}
+          {building.message && <p className="district-building-message" role="status">{building.message}</p>}
+        </aside>
+      )}
+
       <footer className="district-hud">
         <button type="button" aria-label="Switch protagonist" className="district-actor"
           disabled={!sample} onClick={() => runtime.current?.switchProtagonist()}>
@@ -151,7 +179,7 @@ export default function DistrictScreen({ settingsService }: { settingsService: R
         </button>
         <p id="district-controls">
           <span><kbd>WASD</kbd> Move</span> <span><kbd>Shift</kbd> Sprint</span> <span><kbd>Space</kbd> Jump</span>
-          <span><kbd>Drag</kbd> Look</span>
+          <span><kbd>Drag</kbd> Look</span> <span><kbd>E</kbd> Interact</span>
         </p>
       </footer>
     </main>

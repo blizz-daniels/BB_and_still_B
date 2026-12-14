@@ -30,15 +30,17 @@ export class FollowCamera {
     this.radius = 0;
   }
 
-  place(subject: Vector3, seconds: number, shoulder: number, reducedMotion: boolean, obstruct: Obstruction): boolean {
+  place(subject: Vector3, seconds: number, shoulder: number, reducedMotion: boolean, obstruct: Obstruction,
+    maxDistance = Infinity): boolean {
     this.target.copy(subject).y += 0.58;
     if (reducedMotion || this.radius === 0) this.anchor.copy(this.target);
     else this.anchor.lerp(this.target, 1 - Math.exp(-18 * seconds));
 
     const x = Math.sin(this.yaw);
     const z = Math.cos(this.yaw);
-    const horizontal = Math.cos(this.pitch) * this.distance;
-    this.offset.set(x * horizontal + z * shoulder, Math.sin(this.pitch) * this.distance, z * horizontal - x * shoulder);
+    const distance = Math.min(this.distance, maxDistance);
+    const horizontal = Math.cos(this.pitch) * distance;
+    this.offset.set(x * horizontal + z * shoulder, Math.sin(this.pitch) * distance, z * horizontal - x * shoulder);
     const length = this.offset.length();
     this.ray.copy(this.offset).divideScalar(length);
     // Cast from the actual subject so smoothing cannot carry the ray origin behind an obstacle.

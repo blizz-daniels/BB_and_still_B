@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 07
+
+- Opened Clockmaker Flat and Ade Provisions as explorable interiors inside Market Quarter.
+- Added swinging doors with collision, resident access, an adjustable chair, light switches and running taps.
+- Streamed room meshes and collision on entry and persisted property and fixture changes in IndexedDB.
+
 ## Phase 06
 
 - Added Explore Kalagos to both previews with a playable Market Quarter, exterior collision, three streets, homes, storefronts, market stalls and a garden.

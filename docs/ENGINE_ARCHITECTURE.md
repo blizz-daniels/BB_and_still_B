@@ -65,3 +65,9 @@ The district reuses the protagonist party, camera-relative keyboard input, and f
 
 A pedestrian network uses blueprint routes at shared endpoints. It computes shortest-path predecessors from the selected landmark and updates the route from the player's current projection onto an edge. The minimap draws a cached base map and overlays the active route, the two character positions and the active character's heading. [Pedestrian network](../src/world/pedestrian-network.ts)
 
+## Phase 07 · Buildings and interiors
+
+Two building plans bind wall, floor and doorway modules to existing district placements. Rapier and Three.js use the same dimensions and placement transforms. An opening rotates the visible door and its attached fixed collision body. The building runtime loads the room module on the first door interaction and unloads rooms when neither protagonist is nearby. Unloading frees the room's mesh resources, removes its lights and removes its rigid bodies. [Building runtime](../src/gameplay/kalagos/building-runtime.ts) · [Rapier rigid bodies](https://www.rapier.rs/javascript3d/classes/RigidBody.html)
+
+The interior camera limits its ray to the room bounds and also queries solid geometry. The property store uses atomic IndexedDB updates. Physical room state is rebuilt from the saved fixture settings, and render and collision transforms share the saved chair slot. Water and lamp visuals depend on the property control and its service connection. [Property store](../src/gameplay/kalagos/property-store.ts) · [Three.js point lights](https://threejs.org/docs/pages/PointLight.html)
+

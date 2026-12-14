@@ -9,6 +9,8 @@ import type { PhysicsWorld } from "../../engine/physics/physics-world";
 import type { CompiledWorld } from "../../world/compile-world";
 import { addRoadSurfaces, appendSurfaceRibbon, makeGround, makeSurface } from "../../world/surface-mesh";
 import type { Point } from "../../world/world-blueprint";
+import { buildingShell, buildingSites } from "./buildings";
+import type { BuildingSite } from "./buildings";
 import { crossings, marketQuarter, shopSigns } from "./market-quarter";
 
 interface Part {
@@ -67,7 +69,7 @@ function buildingPaint(component: Component, placementId: string) {
   return component.material.color;
 }
 
-function addPlacements(compiled: CompiledWorld, physics: PhysicsWorld) {
+function addPlacements(compiled: CompiledWorld, physics: PhysicsWorld, sites: BuildingSite[]) {
   const main: Part[] = [];
   const foliage: Part[] = [];
   const up = new Vector3(0, 1, 0);
@@ -77,6 +79,7 @@ function addPlacements(compiled: CompiledWorld, physics: PhysicsWorld) {
   const localPosition = new Vector3();
   const localRotation = new Quaternion();
   const localSize = new Vector3();
+  const buildings = new Map(sites.map((site) => [site.plan.placement, site.plan]));
   for (const placement of compiled.placements) {
     if (placement.hidden) continue;
     const asset = compiled.assets.get(placement.asset);
@@ -86,7 +89,17 @@ function addPlacements(compiled: CompiledWorld, physics: PhysicsWorld) {
       new Quaternion().setFromAxisAngle(up, MathUtils.degToRad(placement.yaw)),
       new Vector3().setScalar(placement.scale),
     );
+    const plan = buildings.get(placement.id);
+    if (plan) {
+      for (const part of buildingShell(plan)) {
+        const transform = new Matrix4().makeScale(...part.size).setPosition(...part.position).premultiply(basis);
+        main.push({ shape: "Box", pattern: "None", transform, color: new Color(part.color) });
+        transform.decompose(position, rotation, size);
+        physics.addBox(position, size, rotation);
+      }
+    }
     for (const component of asset.data.content.components) {
+      if (plan?.replacedParts.includes(component.id)) continue;
       const [rx, ry, rz] = component.rotation;
       localPosition.set(...component.position);
       localRotation.setFromEuler(new Euler(MathUtils.degToRad(rx), MathUtils.degToRad(ry), MathUtils.degToRad(rz)));
@@ -238,7 +251,8 @@ export function makeDistrictScene(compiled: CompiledWorld, physics: PhysicsWorld
   const sky = 0xc1d9d8;
   scene.background = new Color(sky);
   scene.fog = new Fog(sky, 25, 65);
-  scene.add(new HemisphereLight(0xfff1d0, 0x96a995, 2.0));
+  const ambient = new HemisphereLight(0xfff1d0, 0x96a995, 2.0);
+  scene.add(ambient);
   const sun = new DirectionalLight(0xffe5b5, 2.2);
   sun.position.set(-26, 38, 17);
   const shadow = sun.shadow.camera;
@@ -259,7 +273,8 @@ export function makeDistrictScene(compiled: CompiledWorld, physics: PhysicsWorld
   placeTerrainDetails(surfaces, compiled);
   scene.add(surfaces);
 
-  const parts = addPlacements(compiled, physics);
+  const sites = buildingSites(compiled);
+  const parts = addPlacements(compiled, physics, sites);
   addPerimeter(parts.main, physics);
   addAwnings(parts.main, compiled);
   const geometry = new Group();
@@ -268,5 +283,5 @@ export function makeDistrictScene(compiled: CompiledWorld, physics: PhysicsWorld
   addBatches(foliage, parts.foliage);
   addLocalSigns(geometry, compiled);
   scene.add(geometry, foliage);
-  return { scene, sun, foliage };
+  return { scene, ambient, sun, foliage, sites };
 }

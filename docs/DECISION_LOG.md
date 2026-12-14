@@ -42,3 +42,10 @@
 - Use the same district triangles in rendering and Rapier. Generate solid colliders from the embedded asset snapshots and keep static render instances in 24 m batches.
 - Use authored pedestrian edges and shortest walking paths to five landmarks. Snap the routing origin to the nearest edge and display the off-path approach separately. Keep waypoint state local to the visit.
 
+## Phase 07
+
+- Fit Clockmaker Flat and Ade Provisions inside their existing Market Quarter placements. Structural modules replace the solid façade blocks at those two buildings and leave openings for doors.
+- Use real thresholds inside the district physics world. Lazy-load the furniture kit when opening a door and unload its meshes, lights and furniture colliders when both protagonists move away.
+- Store resident access and room changes in a separate versioned IndexedDB record. Keep location and door angle scoped to the visit.
+- Connect local fixture state to authored electric and water feeds. Use a shorter, room-bounded camera inside and preserve the shoulder camera outdoors.
+

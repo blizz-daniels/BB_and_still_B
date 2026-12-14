@@ -9,7 +9,7 @@ Permanent IDs for the bundled menu images are recorded in [assets.json](assets.j
 
 ## Phase 03 procedural registry
 
-The authored starter registry lives in [starter-assets.ts](../src/studio/asset-library/starter-assets.ts).
+The authored starter registry lives in [starter-assets.ts](../src/assets/starter-assets.ts).
 
 | Permanent ID | Asset | Representative features |
 | --- | --- | --- |
@@ -48,6 +48,10 @@ The character models use the same named humanoid joints and locomotion clips wit
 | `PROP-KALAGOS-PLANTER-001` | Coast Garden planter |
 
 The new meshes are code-authored for BB and Still B. They are included in the development Asset Library and embedded at revision 1 in the playable blueprint. Shop sign textures are rendered from original text and colors bundled with the district. [Asset definitions](../src/assets/kalagos-assets.ts)
+
+## Phase 07 property kits
+
+The original room kits use the permanent property IDs `clockmaker-flat` and `ade-provisions`. They occupy the existing `court-central` and `ade-provisions` placement IDs. Their structural and furnishing components are code-authored for BB and Still B. Existing Asset Library revisions continue to represent the exterior models. [Building plans](../src/gameplay/kalagos/buildings.ts) · [Room kit](../src/gameplay/kalagos/room-scene.ts)
 
 ## Kalagos key art generation prompt
 

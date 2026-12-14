@@ -14,3 +14,5 @@ The Charles & Reggie trial supports Q while the viewport has focus and offers eq
 
 Explore Kalagos places district identity and the main menu link on the left, and navigation on the right. The north-up map indicates the active actor's position and facing and the partner's position. Players choose the same destinations with the map pins or with the keyboard-accessible destination select. The region reports walking distance and arrival, and the character button is equivalent to Q. [District screen](../src/gameplay/kalagos/district-screen.tsx)
 
+When a door or room fixture is in range, the building card identifies the property and offers an action through E or a button. Indoors it also shows the light and water status. Registration and changes report their save result. The indoor camera stays within the room and hides the active model in close quarters so the fixture stays visible. [District screen](../src/gameplay/kalagos/district-screen.tsx)
+

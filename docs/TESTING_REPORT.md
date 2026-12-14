@@ -206,3 +206,31 @@ The blueprint compiled to 437 terrain nodes and 65 placements. Its canonical JSO
 The playable prototype covers exterior traversal. Route selection and positions live for the visit. The graph follows named walkways and crossings. A dashed off-path approach connects the player to the nearest edge geometrically. Interiors, functional establishments, moving traffic and world streaming remain planned. Native process memory, hardware frame rate and the 4 GB Windows target remain unverified. [Known issues](KNOWN_ISSUES.md)
 
 The Git tag `phase-06-kalagos-prototype-district` identifies this phase. Phase 07 introduces modular buildings, explorable interiors, furniture, ownership and utility foundations, and validation of streaming and persistent interior changes. [Development roadmap](DEVELOPMENT_ROADMAP.md)
+
+## Phase 07 · Buildings and interiors
+
+The objective was to walk into two fitted buildings from the existing district, verify physical access, and preserve significant changes while loading and unloading interior resources. [Master specification §§32–33, 54, 76–78 and 101](../MASTER_DEV_PROMPT.txt)
+
+| Area | Result |
+| --- | --- |
+| Buildings | `buildings.ts` defines reusable floor, wall, ceiling and door-opening modules. Clockmaker Flat and Ade Provisions use their existing district placement transforms. |
+| Interiors | `room-scene.ts` builds the home and shop, their furnishings, light fixtures, taps and collision. The module loads when a door opens. |
+| Runtime | `building-runtime.ts` handles proximity, door collision, resident access, fixture interactions and room unloading. The follow camera stays within the active room when indoors. |
+| Persistence | `property-store.ts` saves a version 1 property record through atomic IndexedDB updates. It retains residency, the light switch, the tap and the chair slot. |
+| Documentation | Updated world design, blueprint format, art direction, assets, architecture, UI, decisions, known issues and the run instructions. [World design](WORLD_DESIGN.md) · [Architecture](ENGINE_ARCHITECTURE.md) |
+
+### Checks, inspection and measurements
+
+`npm run check` passed TypeScript and all 37 unit tests. The new fixtures confirmed the rotated doorway fits the existing terrace, a closed door and solid wall stop a capsule, the open threshold is traversable, and the indoor camera ray ends at the threshold. They also verified version validation, public access, resident restrictions and independent transaction updates.
+
+Both production previews built successfully. The full `npm run test:e2e -- --workers=1` run passed all 21 browser tests. The flat walkthrough confirmed registration, physical entry, the light and chair changes, unloading on exit, and the saved settings after reload. The player-build shop walkthrough confirmed public access, deferred room-module loading, and release of the loaded room on exit. The district, settings, character and development-tool regressions also passed.
+
+Inspected both fitted rooms in Chrome with SwiftShader at 1280 × 720. The first walkthrough exposed a close-camera obstruction at the flat's sink. The room-bounded camera and close-range character visibility adjustments cleared the view in subsequent captures. The shop showed stocked shelves, a counter and the working light. In the flat, turning the light off and turning the water on changed the fixtures and their status.
+
+The player build's separately loaded room module was 5.48 kB minified and 2.87 kB gzipped. In 16 create-and-dispose cycles, each room returned the scene and physics body count to its baseline. Clockmaker Flat added seven furniture bodies and 1,102 interior triangles. Ade Provisions added five bodies and 2,818 interior triangles. Median warm CPU construction time over six samples per room was 13.6 ms and 4.0 ms respectively. These counts exclude the exterior shell, door and protagonists. The timing excludes rendering and GPU upload.
+
+### Limits and next phase
+
+Phase 07 covers two ground-floor interiors. Resident registration establishes access and lasting local property state. Financial transactions, guest permissions, other interiors and floors, a live district-wide utility schedule and business management remain planned. The 4 GB Windows performance target remains unverified. [Known issues](KNOWN_ISSUES.md)
+
+The Git tag `phase-07-buildings-and-interiors` identifies the checkpoint. Phase 08 adds NPC identities, schedules, memory, dialogue and navigation with ambient interactions and traffic foundations. [Development roadmap](DEVELOPMENT_ROADMAP.md)

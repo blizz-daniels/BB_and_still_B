@@ -10,3 +10,5 @@ The Phase 05 trial uses the same yard to evaluate two distinct skinned silhouett
 
 Market Quarter uses laterite courtyards, painted masonry, pitched zinc roofs, warm concrete pavements and locally named storefront signs. Shophouses use striped awnings, and the residential block uses balcony rails, rainwater fixtures and alternating wall colors. The street composition uses existing actor silhouettes, tree shade and a muted skyline behind the district. [World design](WORLD_DESIGN.md)
 
+Clockmaker Flat uses fitted timber, a patterned rug, a compact sitting area and warm ceiling lighting. Ade Provisions uses tiled floors, painted shelves, small packages and a public counter. Their original room kits use simple rendered meshes and restrained point lights. Existing street façades give each interior a visible entrance. [Interior scene](../src/gameplay/kalagos/room-scene.ts)
+
