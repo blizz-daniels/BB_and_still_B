@@ -19,6 +19,8 @@ Choose **Explore Kalagos** or [open Market Quarter](http://127.0.0.1:5173/#kalag
 
 Use **E** or the on-screen interaction to open Ade Provisions or register as the resident of Clockmaker Flat. Walk through the door after it opens. Approach the light switch, tap, or chair to interact. Resident registration, fixture settings and the flat's chair position persist in this browser profile.
 
+Use **T** or the conversation prompt near a resident. Tomi and Halima meet just east of the starting point. Listen to their exchange or talk to them. Residents remember each protagonist separately. Use **Wait an hour** beside the district clock to see them move between activities.
+
 Choose **Development Sandbox** in the menu or [open the yard directly](http://127.0.0.1:5173/#sandbox). Click the scene or Tab to focus it. Use **WASD** to move, **Shift** to sprint, **Space** to jump, **mouse drag** or **arrow keys** to orbit, and **wheel** or **+ / −** to zoom. Use the sidebar to drop and reset the crates, change camera settings, or switch graphics presets.
 
 Choose **Asset Library** or [open the library directly](http://127.0.0.1:5173/#assets). Select a model to inspect or edit its parts. **Save revision** commits the draft in the current browser. Use **Export blueprint** for editable JSON or **Export GLB** for an interchange model. [Asset formats and limits](docs/ASSET_REGISTRY.md)

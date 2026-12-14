@@ -8,6 +8,8 @@ import { createPedestrianNetwork, distanceBetween } from "../../world/pedestrian
 import type { Point } from "../../world/world-blueprint";
 import { defaultWardrobe, protagonists } from "../characters/protagonist-definitions";
 import { WardrobeStore } from "../characters/wardrobe-store";
+import { CitizenStore, defaultSociety } from "./citizen-store";
+import { ConversationPanel } from "./conversation-panel";
 import { DistrictMap } from "./district-map";
 import { openDistrict } from "./district-runtime";
 import type { DistrictSample } from "./district-runtime";
@@ -19,6 +21,7 @@ import "./district.css";
 const documents = new IndexedDbDocumentStore("bb-and-still-b");
 const wardrobe = new WardrobeStore(documents);
 const properties = new PropertyStore(documents);
+const citizens = new CitizenStore(documents);
 const walks = createPedestrianNetwork(marketQuarter.routes);
 const guidance = new Map(destinations.map(({ id, at }) => [id, walks.guideTo(at)]));
 const motionQuery = "(prefers-reduced-motion: reduce)";
@@ -55,6 +58,7 @@ export default function DistrictScreen({ settingsService }: { settingsService: R
   const [error, setError] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const [destination, setDestination] = useState<DestinationId>();
+  const [plainDialogue, setPlainDialogue] = useState(false);
 
   useEffect(() => {
     currentOptions.current = options;
@@ -68,10 +72,12 @@ export default function DistrictScreen({ settingsService }: { settingsService: R
     let running: ReturnType<typeof openDistrict> | undefined;
     const savedProperties = properties.load().then((records) => ({ records, store: properties }))
       .catch(() => ({ records: defaultProperties }));
-    void Promise.all([initializePhysics(), wardrobe.load().catch(() => defaultWardrobe), savedProperties])
-      .then(([, savedWardrobe, property]) => {
+    const savedSociety = citizens.load().then((state) => ({ state, store: citizens }))
+      .catch(() => ({ state: defaultSociety }));
+    void Promise.all([initializePhysics(), wardrobe.load().catch(() => defaultWardrobe), savedProperties, savedSociety])
+      .then(([, savedWardrobe, property, society]) => {
         if (cancelled) return;
-        running = openDistrict(target, savedWardrobe, currentOptions.current, property, setSample, () => {
+        running = openDistrict(target, savedWardrobe, currentOptions.current, property, society, setSample, () => {
           running?.dispose();
           runtime.current = null;
           setSample(undefined);
@@ -92,6 +98,7 @@ export default function DistrictScreen({ settingsService }: { settingsService: R
   const position = sample?.actors[active];
   const at: Point | undefined = position && [position.x, position.z];
   const building = sample?.building;
+  const society = sample?.society;
   const area = at && neighborhood(at);
   const selected = destinations.find(({ id }) => id === destination);
   const route = at && destination ? guidance.get(destination)?.(at) : undefined;
@@ -122,6 +129,13 @@ export default function DistrictScreen({ settingsService }: { settingsService: R
           <div><span>Kalagos</span><h1>Market Quarter</h1></div>
         </div>
         {area && <p className="district-area">{area}</p>}
+        {society && <div className="district-time">
+          <time aria-label="District time">{society.time}</time>
+          <button type="button" onClick={(event) => {
+            runtime.current?.waitHour();
+            if (event.detail > 0) canvas.current?.focus({ preventScroll: true });
+          }}>Wait an hour</button>
+        </div>}
       </header>
 
       <aside className="district-navigation" aria-labelledby="district-nav-heading">
@@ -173,15 +187,28 @@ export default function DistrictScreen({ settingsService }: { settingsService: R
       )}
 
       <footer className="district-hud">
+        {society?.ambient && !society.conversation && <p className="district-overheard">
+          {plainDialogue ? (society.ambient.plain ?? society.ambient.original) : society.ambient.original}
+        </p>}
+        {society?.contact && !society.conversation && <button type="button" className="district-contact"
+          onClick={() => runtime.current?.talk()}>
+          <span><strong>Talk to {society.contact.name}</strong><small>{society.contact.activity}</small></span><kbd aria-hidden="true">T</kbd>
+        </button>}
         <button type="button" aria-label="Switch protagonist" className="district-actor"
           disabled={!sample} onClick={() => runtime.current?.switchProtagonist()}>
           <span aria-label="Active protagonist">{protagonists[active].name}</span><kbd>Q</kbd>
         </button>
         <p id="district-controls">
           <span><kbd>WASD</kbd> Move</span> <span><kbd>Shift</kbd> Sprint</span> <span><kbd>Space</kbd> Jump</span>
-          <span><kbd>Drag</kbd> Look</span> <span><kbd>E</kbd> Interact</span>
+          <span><kbd>Drag</kbd> Look</span> <span><kbd>E</kbd> Interact</span> <span><kbd>T</kbd> Talk</span>
         </p>
       </footer>
+      {society?.conversation && <ConversationPanel key={society.conversation.id} conversation={society.conversation}
+        plain={plainDialogue} setPlain={setPlainDialogue}
+        choose={(topic) => runtime.current?.speak(topic)} close={() => {
+          runtime.current?.endConversation();
+          canvas.current?.focus({ preventScroll: true });
+        }} />}
     </main>
   );
 }

@@ -71,3 +71,11 @@ Two building plans bind wall, floor and doorway modules to existing district pla
 
 The interior camera limits its ray to the room bounds and also queries solid geometry. The property store uses atomic IndexedDB updates. Physical room state is rebuilt from the saved fixture settings, and render and collision transforms share the saved chair slot. Water and lamp visuals depend on the property control and its service connection. [Property store](../src/gameplay/kalagos/property-store.ts) · [Three.js point lights](https://threejs.org/docs/pages/PointLight.html)
 
+## Phase 08 · NPC simulation
+
+The district assigns six citizens plans built from the existing pedestrian graph. A routine samples a timed path by distance travelled, and a repeated day reconstructs the same poses at the same times. The runtime distinguishes active, nearby and distant citizens with distance hysteresis. It updates active locomotion each frame, samples nearby poses at lower cadence, and releases the model and mixer when a citizen becomes distant. Citizens reuse the protagonist skeleton and locomotion with a single vertex-colored material per resident. [Schedule](../src/gameplay/society/schedule.ts) · [Society runtime](../src/gameplay/kalagos/society-runtime.ts)
+
+The version 1 `kalagos-market-quarter-society` IndexedDB document saves a district minute, citizen categories, and bounded dated memories keyed by stable citizen and protagonist IDs. Transactions merge interaction and clock updates. Strong memories survive minor memory expiry, and category promotion preserves the same resident ID. The clock saves when waiting, after conversation choices, periodically, and when leaving the route. [Citizen store](../src/gameplay/kalagos/citizen-store.ts)
+
+Traffic uses directed lanes derived from roads and crosswalk occupancy sampled from the current walkers. Each traffic model uses instanced body parts and wheels. [Traffic lanes](../src/world/traffic-lanes.ts) · [Three.js instancing](https://threejs.org/docs/pages/InstancedMesh.html)
+

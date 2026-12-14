@@ -234,3 +234,33 @@ The player build's separately loaded room module was 5.48 kB minified and 2.87 k
 Phase 07 covers two ground-floor interiors. Resident registration establishes access and lasting local property state. Financial transactions, guest permissions, other interiors and floors, a live district-wide utility schedule and business management remain planned. The 4 GB Windows performance target remains unverified. [Known issues](KNOWN_ISSUES.md)
 
 The Git tag `phase-07-buildings-and-interiors` identifies the checkpoint. Phase 08 adds NPC identities, schedules, memory, dialogue and navigation with ambient interactions and traffic foundations. [Development roadmap](DEVELOPMENT_ROADMAP.md)
+
+## Phase 08 · NPC simulation
+
+The objective was to make Market Quarter residents follow routines, interact independently and remember each protagonist, while varying the simulation cost with distance. The first traffic vehicles had to use district roads and yield at pedestrian crossings. [Master specification §§34–39, 58, 71, 74 and 102](../MASTER_DEV_PROMPT.txt)
+
+| Area | Result |
+| --- | --- |
+| Identity and routines | `residents.ts` and `gameplay/society/schedule.ts` define six named citizens and timed paths through Market Quarter. |
+| Simulation | `society-runtime.ts` maintains active, nearby and data-only distant levels. Rendered citizens reuse the shared humanoid rig and free their model on distant transitions. |
+| Dialogue and persistence | `resident-dialogue.ts`, `conversation-panel.tsx` and `citizen-store.ts` add ambient exchanges, dialogue choices, optional simpler phrasing and dated memories for each protagonist. |
+| Traffic | `world/traffic-lanes.ts` and `traffic-view.ts` derive directed street lanes for the danfo and cars and stop them at occupied crossings. |
+| Documentation | Updated the character bible, world design, UI, assets, architecture, decision log, known issues and run instructions. [Character bible](CHARACTER_BIBLE.md) · [Architecture](ENGINE_ARCHITECTURE.md) |
+
+### Checks, inspection and measurements
+
+`npm run check` passed TypeScript and all 41 unit tests. Four new fixtures exercised all six daily schedules, midnight wrap, distance hysteresis, atomic memory and clock writes, memory expiry and promotion, opposing lanes, and crossing yield and resume.
+
+Both production previews built successfully. The full `npm run test:e2e -- --workers=1` run passed all 22 browser tests, including the new player-build society walkthrough and the menu, Asset Library, sandbox, protagonist, district, building and World Editor regressions.
+
+Inspected the Market Avenue crowd and dialogue in Chrome with SwiftShader at 1440 × 900 and checked the 720p player walkthrough. The first browser check exposed a focus gap after closing dialogue, so character switching required another click. Closing the native dialog before returning focus fixed the keyboard sequence. The corrected player walkthrough overheard the morning exchange, checked the Pidgin and simplified-English options, verified that Tomi remembers Charles after reload, switched to Reggie, and observed the clock and simulation levels change.
+
+A Low development-preview sample at 1440 × 900 reported a 1152 × 720 framebuffer, 123 draws, and 41,069 rendered triangles. The sample had three active and three distant citizens. After two one-hour advances it reported two active, two nearby and two distant. Its early 17-frame average was 605 ms in headless software rendering with verification work running. The player edition's lazy district and engine chunk was 2.85 MB minified and 1.01 MB gzipped.
+
+The standalone scene check allocated three resident meshes totaling 7,200 triangles. Over eight near-to-distant cycles it disposed all 24 resident geometries and restored the scene to its original child count. Six warm cycle-entry samples had a median CPU time of 16.2 ms, with a 12.8–192.6 ms range. The sample excludes rendering and GPU upload. The traffic check held both Avenue vehicles at the occupied crossing and returned the yielding count to zero when it cleared.
+
+### Limits and next phase
+
+The initial pedestrians follow authored routes. Dynamic path detours, pedestrian collision, voiced dialogue, detailed relationships and narrative promotion remain planned. Traffic follows scripted lanes on two streets, with driving and vehicle collisions in the next phase. Hardware frame rate, native process memory and the 4 GB Windows target remain unverified. [Known issues](KNOWN_ISSUES.md)
+
+The Git tag `phase-08-npc-simulation` identifies this phase. Phase 09 introduces driving, vehicle entry and exit, ownership, collision damage and repair foundations. [Development roadmap](DEVELOPMENT_ROADMAP.md)

@@ -10,3 +10,16 @@ The Phase 05 models develop the visual cues established in the menu artwork. Cha
 
 Both characters stand in the Kala Works trial. Each keeps an independent position, facing, animation state, and wardrobe when control switches. The inactive character remains on the ground or completes the current fall. Basic wardrobe choices persist in the browser. Life histories, relationships, schedules, and player save slots belong to their respective gameplay phases. [Master specification §§12 and 99](../MASTER_DEV_PROMPT.txt)
 
+## Market Quarter residents
+
+| Resident | Occupation and temperament |
+| --- | --- |
+| Tomi Adebayo | Observant print shop operator who designs posters after the morning rush |
+| Halima Ibrahim | Sociable radio producer collecting first-job stories and recording in Coast Garden |
+| Ade Balogun | Practical shopkeeper who manages provisions and buys in small batches |
+| Sade Okafor | Patient garden caretaker who tests seedlings for street planting |
+| Kelechi Nwosu | Careful market courier who records each delivery |
+| Fati Danladi | Direct transport dispatcher who keeps departure orders and timings |
+
+Residents have stable IDs, authored appearance and daily activity plans. They address Charles and Reggie according to separately remembered conversations. The first exchanges cover work, local directions and offers of help. [Resident definitions](../src/gameplay/kalagos/residents.ts) · [Master specification §§34–37 and 58](../MASTER_DEV_PROMPT.txt)
+

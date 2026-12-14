@@ -83,7 +83,7 @@ test("fits the development menu in a 720p viewport", async ({ page }, info) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Credits" })).toBeInViewport();
-  await expect(page.getByText("Development build · Phase 07")).toBeInViewport();
+  await expect(page.getByText("Development build · Phase 08")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(720);
   await page.screenshot({ path: info.outputPath("main-menu-720p.png") });
 });

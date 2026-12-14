@@ -17,9 +17,12 @@ import type { Wardrobe } from "../characters/protagonist-definitions";
 import { createBuildingRuntime } from "./building-runtime";
 import type { BuildingContext } from "./building-runtime";
 import { interiorCameraLimit } from "./buildings";
+import type { CitizenStore, SocietyState, Topic } from "./citizen-store";
 import { makeDistrictScene } from "./district-scene";
 import { marketQuarter, spawn } from "./market-quarter";
 import type { PropertyRecords, PropertyStore } from "./property-store";
+import { openSociety } from "./society-runtime";
+import type { SocietySample } from "./society-runtime";
 
 interface DistrictOptions {
   preset: GraphicsPresetName;
@@ -29,10 +32,12 @@ interface DistrictOptions {
 export interface DistrictSample extends ProtagonistSample {
   cameraHeading: number;
   building?: BuildingContext;
+  society: SocietySample;
 }
 
 export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, initial: DistrictOptions,
   property: { records: PropertyRecords; store?: PropertyStore },
+  residents: { state: SocietyState; store?: CitizenStore },
   onSample: (sample: DistrictSample) => void, onContextLoss: () => void) {
   const context = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "default" });
   if (!context) throw new Error("WebGL 2 is unavailable. Enable graphics acceleration in a compatible desktop browser.");
@@ -48,10 +53,12 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
   let district: ReturnType<typeof makeDistrictScene> | undefined;
   let party: ReturnType<typeof createProtagonistParty>;
   let buildings: ReturnType<typeof createBuildingRuntime>;
+  let society: ReturnType<typeof openSociety>;
   try {
     district = makeDistrictScene(compiled, physics);
     party = createProtagonistParty(physics, firstSpawn, wardrobe, { secondSpawn: spawnAt(spawn.reggie), heading: spawn.yaw });
     buildings = createBuildingRuntime(district.scene, physics, district.sites, property.records, property.store);
+    society = openSociety(district.scene, compiled, residents.state, residents.store);
   } catch (error) {
     if (district) disposeMeshScene(district.scene);
     physics.dispose();
@@ -114,7 +121,8 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
   function step(seconds: number) {
     buildings.step(seconds, party.sample());
     const intent = input.movement();
-    const movement = buildings.freezesMovement ? { x: 0, z: 0, jump: false } : cameraRelativeMovement(intent, camera.yaw, 2.7, 5.3);
+    const movement = buildings.freezesMovement || society.talking
+      ? { x: 0, z: 0, jump: false } : cameraRelativeMovement(intent, camera.yaw, 2.7, 5.3);
     party.step(seconds, movement);
   }
 
@@ -129,6 +137,9 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     const sample = party.sample();
     const building = buildings.sample(sample);
     const indoors = !!building.indoors;
+    const active = sample.actors[sample.active];
+    society.update(document.hidden ? 0 : elapsed, { actor: sample.active, at: [active.x, active.z], indoors },
+      [[sample.actors.charles.x, sample.actors.charles.z], [sample.actors.reggie.x, sample.actors.reggie.z]]);
     const room = building.indoors?.site;
     camera.place(subject, seconds, indoors ? 0.35 : 0.61, options.reducedMotion, (origin, direction, distance) => {
       const hit = obstruction(origin, direction, distance);
@@ -153,8 +164,11 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     renderer.render(scene, camera.view);
     if (now - lastSample < 125) return;
     lastSample = now;
-    onSample({ ...sample, cameraHeading: camera.yaw, building: building.info });
+    const street = society.sample();
+    onSample({ ...sample, cameraHeading: camera.yaw, building: building.info, society: street });
     canvas.dataset.loadedInteriors = String(buildings.loadedCount);
+    canvas.dataset.districtMinute = String(street.minute);
+    canvas.dataset.citizenLevels = JSON.stringify(street.levels);
     if (import.meta.env.DEV) {
       const measured = timing.summarize();
       canvas.dataset.renderStats = JSON.stringify({
@@ -167,6 +181,7 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(canvas);
   function switchProtagonist() {
+    society.end();
     party.toggle();
     lastSample = -Infinity;
   }
@@ -174,11 +189,18 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     buildings.interact(party.sample());
     lastSample = -Infinity;
   }
+  function talk() {
+    const sample = party.sample();
+    const at = sample.actors[sample.active];
+    society.talk({ actor: sample.active, at: [at.x, at.z], indoors: !!buildings.sample(sample).indoors });
+    lastSample = -Infinity;
+  }
   canvas.addEventListener("keydown", (event) => {
-    if ((event.code !== "KeyQ" && event.code !== "KeyE") || event.repeat) return;
+    if ((event.code !== "KeyQ" && event.code !== "KeyE" && event.code !== "KeyT") || event.repeat) return;
     event.preventDefault();
     if (event.code === "KeyQ") switchProtagonist();
-    else interact();
+    else if (event.code === "KeyE") interact();
+    else talk();
   }, { signal: listeners.signal });
   canvas.addEventListener("webglcontextlost", (event) => {
     event.preventDefault();
@@ -191,6 +213,19 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     configure,
     switchProtagonist,
     interact,
+    talk,
+    waitHour() {
+      society.waitHour();
+      lastSample = -Infinity;
+    },
+    speak(topic: Topic) {
+      void society.speak(topic);
+      lastSample = -Infinity;
+    },
+    endConversation() {
+      society.end();
+      lastSample = -Infinity;
+    },
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -198,6 +233,7 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
       listeners.abort();
       input.dispose();
       resizeObserver.disconnect();
+      society.dispose();
       buildings.dispose();
       party.dispose();
       sun.shadow.dispose();

@@ -24,3 +24,7 @@ Clockmaker Flat sits behind the central Clockmaker Court terrace, and Ade Provis
 
 Either protagonist can register as the flat's first resident. A registered resident can open the closed door and make changes to the flat. Ade Provisions has public access and remains managed by the establishment. Residence registration is local prototype state for later ownership, rent and permission systems. [Property records](../src/gameplay/kalagos/property-store.ts)
 
+Six Market Quarter residents follow daily plans across the existing pedestrian graph. The morning starts with Tomi and Halima waiting on Market Avenue, Ade checking deliveries, and other residents already active in the market and garden. Exchanges between citizens at compatible stops appear as subtitles when the player is nearby. The district clock can advance an hour through the HUD. [Resident definitions](../src/gameplay/kalagos/residents.ts)
+
+A danfo and two cars follow directed lanes on Market Avenue and Traders Lane. They yield at occupied crosswalks, then resume their route. Their circulation restarts outside the playable street ends. [Traffic lanes](../src/world/traffic-lanes.ts)
+

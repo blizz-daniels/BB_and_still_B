@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 08
+
+- Added six scheduled Market Quarter residents and distance-based simulation levels.
+- Added ambient conversations, dialogue choices, an in-game clock, and persistent memories specific to Charles and Reggie.
+- Added directed ambient traffic lanes and yielding at occupied marked crossings.
+
 ## Phase 07
 
 - Opened Clockmaker Flat and Ade Provisions as explorable interiors inside Market Quarter.

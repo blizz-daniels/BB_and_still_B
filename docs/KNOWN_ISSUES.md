@@ -1,6 +1,6 @@
 # Known issues and limits
 
-| Area | Phase 07 status |
+| Area | Phase 08 status |
 | --- | --- |
 | New Game and Continue Game | The story and playable saves require later systems. Explore Kalagos opens the playable district independently. |
 | Development studio | The Asset Library, World Editor, test yard and Charles & Reggie trial work in the development browser preview. |
@@ -12,7 +12,9 @@
 | GLB pipeline | The importer covers single-scene embedded GLB without external resources or compression extensions. Imported mesh geometry, raw skeletons and clips are inspectable. Geometry and animation authoring for imported models belongs in an external tool. |
 | Local asset history | Saved revisions belong to one browser profile and origin. Blueprint and GLB downloads are interchange files for the selected revision. |
 | World authoring | World placement currently uses procedural Asset Library revisions. Road segments are straight, districts are rectangular, and saved editor changes occupy one local world checkpoint with JSON import and export. |
-| World simulation | Market Quarter has exterior collision, authored pedestrian navigation and two physical interiors. Moving traffic, NPC navigation and commercial transactions follow later phases. |
+| World simulation | Market Quarter has exterior collision, two physical interiors, six scheduled residents and scripted moving traffic. Commercial transactions remain planned. |
+| Citizens | Citizens walk authored routes and exchange short dialogue. Dynamic obstacle detours, collision between pedestrians, full relationships, voice acting and major narrative progression remain planned. |
+| Traffic | Ambient vehicles follow scripted lanes on two streets and yield at the marked crossings. Driving, vehicle collision response, ownership and intersection arbitration remain planned. |
 | Interiors and property | Clockmaker Flat and Ade Provisions have playable ground floors. Other buildings, additional floors, rent and transfer transactions, guest permissions, and district-wide utility outages remain planned. |
 | Interior saves | Residency, light, tap and chair state persist per browser profile and origin. Actor positions and door angles last for the visit. Changes can apply for one visit if browser storage is unavailable. |
 | District navigation | Routing follows the authored sidewalk and crossing network. The off-path approach is a straight connection to the nearest edge. It lacks obstacle searches across courtyard space. The minimap covers Market Quarter. |

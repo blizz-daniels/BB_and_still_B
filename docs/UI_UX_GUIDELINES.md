@@ -16,3 +16,5 @@ Explore Kalagos places district identity and the main menu link on the left, and
 
 When a door or room fixture is in range, the building card identifies the property and offers an action through E or a button. Indoors it also shows the light and water status. Registration and changes report their save result. The indoor camera stays within the room and hides the active model in close quarters so the fixture stays visible. [District screen](../src/gameplay/kalagos/district-screen.tsx)
 
+The district clock stays near the location label. The Talk button and T open a keyboard-accessible conversation with the nearest resident in range. Escape and End conversation close it and return focus to the viewport. An optional simpler line is available when the authored original uses Pidgin. Short excerpts from nearby resident exchanges appear above the controls. [Conversation panel](../src/gameplay/kalagos/conversation-panel.tsx)
+

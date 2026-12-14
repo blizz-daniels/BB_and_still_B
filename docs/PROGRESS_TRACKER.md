@@ -78,5 +78,16 @@ See the [Phase 06 report](TESTING_REPORT.md#phase-06--kalagos-prototype-district
 - Use a light switch and tap, and move the flat's chair. The versioned property record saves residency, utility controls and furniture position.
 - Load the rooms on demand and release their rendering and collision resources after both protagonists leave the area.
 
-See the [Phase 07 report](TESTING_REPORT.md#phase-07--buildings-and-interiors) and [known issues](KNOWN_ISSUES.md). Phase 08 is NPC Simulation.
+See the [Phase 07 report](TESTING_REPORT.md#phase-07--buildings-and-interiors) for verification.
+
+## Phase 08 · NPC simulation
+
+**Implemented for the browser previews.** Market Quarter has six named residents with daily routines and ambient traffic.
+
+- Follow resident navigation along authored paths and see their activity change with the district clock.
+- Listen to ambient exchanges, open a conversation with T, and choose dialogue. Residents remember Charles and Reggie separately after reload.
+- Preserve stable citizen identities and promotion history while switching between active, nearby and data-only distant simulation.
+- See vehicles follow directed lanes and yield at occupied marked crossings.
+
+See the [Phase 08 report](TESTING_REPORT.md#phase-08--npc-simulation) and [known issues](KNOWN_ISSUES.md). Phase 09 is Vehicles.
 

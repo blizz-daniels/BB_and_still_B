@@ -49,3 +49,10 @@
 - Store resident access and room changes in a separate versioned IndexedDB record. Keep location and door angle scoped to the visit.
 - Connect local fixture state to authored electric and water feeds. Use a shorter, room-bounded camera inside and preserve the shoulder camera outdoors.
 
+## Phase 08
+
+- Place six authored residents in the existing Market Quarter. Route timed activities over the current pedestrian graph and use one-hour clock advances for repeatable schedule checks.
+- Keep identity categories independent of simulation level. Allocate and release the rendered resident by distance. Retain the time-based schedule and significant interactions in data.
+- Save local clock and protagonist-specific conversation history in its own versioned IndexedDB document, with bounded retention and atomic updates.
+- Start traffic with scripted, directed road lanes and crosswalk yielding. Keep the vehicle gameplay phase responsible for driving, physical collisions and ownership.
+

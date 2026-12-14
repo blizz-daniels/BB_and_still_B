@@ -12,3 +12,5 @@ Market Quarter uses laterite courtyards, painted masonry, pitched zinc roofs, wa
 
 Clockmaker Flat uses fitted timber, a patterned rug, a compact sitting area and warm ceiling lighting. Ade Provisions uses tiled floors, painted shelves, small packages and a public counter. Their original room kits use simple rendered meshes and restrained point lights. Existing street façades give each interior a visible entrance. [Interior scene](../src/gameplay/kalagos/room-scene.ts)
 
+Market Quarter residents use individual colour palettes, shoes and hairstyles over a lower-detail shared rig. Caps, twists and wraps help distinguish their silhouettes at pavement distance. A yellow danfo and two compact cars add movement to the street composition. [Citizen model](../src/gameplay/kalagos/citizen-model.ts)
+
