@@ -51,7 +51,7 @@ A world file embeds each procedural asset revision that it uses. The Asset Libra
 
 ## Phase 05 · Charles and Reggie
 
-`src/gameplay/characters/` defines a common 17-joint hierarchy, indexed skinned meshes, and shared locomotion clips. Each protagonist owns a separate skeleton and mixer. The prototypes derive animation speed from the displacement Rapier actually permits, and use the grounded state to enter and leave the jump clip. [Three.js animation system](https://threejs.org/manual/pages/animation-system.html)
+`src/gameplay/characters/` defines a common 17-joint hierarchy and shared body locomotion. Protagonists extend it with 30 finger joints and skinned hands, plus a finger pose track for each gait. Each actor owns its own skeleton and mixer. Animation speed follows the displacement Rapier permits, and the grounded state selects the jump clip. The development Asset Library resolves the bundled character IDs to the same model factory. [Three.js animation system](https://threejs.org/manual/pages/animation-system.html) · [Hand bindings and source](ASSET_REGISTRY.md#protagonist-models)
 
 The same Rapier world steps both capsule motors at 60 Hz and advances dynamic props once per tick. Only the selected motor receives movement input. Each rendered character interpolates between successive physics samples. The follow camera transitions between targets during a switch and uses the existing fixed-geometry obstruction query. The reduced-motion value removes the target transition.
 
@@ -73,7 +73,7 @@ The interior camera limits its ray to the room bounds and also queries solid geo
 
 ## Phase 08 · NPC simulation
 
-The district assigns six citizens plans built from the existing pedestrian graph. A routine samples a timed path by distance travelled, and a repeated day reconstructs the same poses at the same times. The runtime distinguishes active, nearby and distant citizens with distance hysteresis. It updates active locomotion each frame, samples nearby poses at lower cadence, and releases the model and mixer when a citizen becomes distant. Citizens reuse the protagonist skeleton and locomotion with a single vertex-colored material per resident. [Schedule](../src/gameplay/society/schedule.ts) · [Society runtime](../src/gameplay/kalagos/society-runtime.ts)
+The district assigns six citizens plans built from the existing pedestrian graph. A routine samples a timed path by distance travelled, and a repeated day reconstructs the same poses at the same times. The runtime distinguishes active, nearby and distant citizens with distance hysteresis. It updates active locomotion each frame, samples nearby poses at lower cadence, and releases the model and mixer when a citizen becomes distant. Citizens use the base 17-joint humanoid rig and body locomotion with a single vertex-colored material per resident. [Schedule](../src/gameplay/society/schedule.ts) · [Society runtime](../src/gameplay/kalagos/society-runtime.ts)
 
 The version 1 `kalagos-market-quarter-society` IndexedDB document saves a district minute, citizen categories, and bounded dated memories keyed by stable citizen and protagonist IDs. Transactions merge interaction and clock updates. Strong memories survive minor memory expiry, and category promotion preserves the same resident ID. The clock saves when waiting, after conversation choices, periodically, and when leaving the route. [Citizen store](../src/gameplay/kalagos/citizen-store.ts)
 

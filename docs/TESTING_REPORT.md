@@ -264,3 +264,15 @@ The standalone scene check allocated three resident meshes totaling 7,200 triang
 The initial pedestrians follow authored routes. Dynamic path detours, pedestrian collision, voiced dialogue, detailed relationships and narrative promotion remain planned. Traffic follows scripted lanes on two streets, with driving and vehicle collisions in the next phase. Hardware frame rate, native process memory and the 4 GB Windows target remain unverified. [Known issues](KNOWN_ISSUES.md)
 
 The Git tag `phase-08-npc-simulation` identifies this phase. Phase 09 introduces driving, vehicle entry and exit, ownership, collision damage and repair foundations. [Development roadmap](DEVELOPMENT_ROADMAP.md)
+
+## Character refinement
+
+Acceptance criteria were to preserve Charles and Reggie's approved identities and saved wardrobe choices, use the same updated models in gameplay and the Asset Library, and adapt an openly licensed rig to support five individually articulated fingers on each hand.
+
+`npm run check` passed TypeScript and 42 unit tests. The character tests verify independent rigs, normalized skin weights, 47 protagonist joints, the 17-joint resident rig, fingertip deformation on both hands, locomotion, party switching, and wardrobe reads and writes.
+
+Both production builds succeeded. The first `npm run test:e2e -- --workers=1` run passed 21 of 23 cases, including the playable protagonist and Market Quarter checks. The two remaining cases passed on a focused rerun. The Asset Library case passed after correcting its outfit locator and filtering to the Character category. It selected both registered models, previewed outfits and the hand clip, exported Reggie as GLB, and verified the imported skeleton and Walk clip. The apartment walkthrough missed the repeat-visit approach waypoint on its first run and passed on the rerun with the same application build. The development smoke check exported 870,904 bytes and re-imported the file successfully.
+
+Inspected both full models and face close-ups in the development Asset Library at 1440 × 900 in Chrome with SwiftShader. Also inspected Charles's animated skeleton overlay. The inspector measured 23,900 triangles for Charles and 18,424 for Reggie, each with one embedded 64 × 64 fabric texture and one detail level. Screenshots are in `test-results/character-refinement/`.
+
+The hardware frame rate and 4 GB Windows target remain unverified. The Git tag `character-refinement-protagonists` identifies this checkpoint. [Known issues](KNOWN_ISSUES.md) · [Asset provenance](ASSET_REGISTRY.md#protagonist-models)

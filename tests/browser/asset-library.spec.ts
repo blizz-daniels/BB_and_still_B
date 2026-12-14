@@ -116,3 +116,36 @@ test("inspects an imported skeleton and flags an external GLB reference", async 
   await expect(page.getByRole("alert")).toContainText("GLB buffers must be embedded.");
   await expect(page.getByRole("heading", { name: "rig-fixture" })).toBeVisible();
 });
+
+test("inspects the playable characters and round-trips the articulated GLB", async ({ page }, info) => {
+  await page.goto("/#assets");
+  await page.getByRole("searchbox", { name: "Find assets" }).fill("Character");
+  await page.getByRole("button", { name: /Charles/ }).click();
+  await expect(page.getByLabel("Asset ID")).toHaveValue("CHR-CHARLES-001");
+  const skeleton = page.locator("summary").filter({ hasText: /47 bones/ });
+  await expect(skeleton).toBeVisible();
+  await page.getByRole("button", { name: "Frame face" }).click();
+  const outfit = page.getByRole("combobox", { name: "Outfit", exact: true });
+  await outfit.selectOption({ label: "Palm Print" });
+  await page.getByLabel("Watch", { exact: true }).uncheck();
+  await page.getByLabel("Watch", { exact: true }).check();
+  await outfit.selectOption({ label: "Coral Print" });
+  await page.getByRole("button", { name: "Frame model" }).click();
+  await page.getByLabel("Skeleton", { exact: true }).check();
+  const animation = page.getByRole("combobox", { name: "Animation", exact: true });
+  await animation.selectOption({ label: "Hand articulation (3.20 s)" });
+  await expect(animation.locator("option:checked")).toHaveText("Hand articulation (3.20 s)");
+
+  await page.getByRole("button", { name: /Reggie/ }).click();
+  await expect(page.getByLabel("Asset ID")).toHaveValue("CHR-REGGIE-001");
+  await expect(skeleton).toBeVisible();
+  await expect(page.getByLabel("Glasses", { exact: true })).toBeChecked();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export GLB", exact: true }).click();
+  const path = info.outputPath("reggie-character.glb");
+  await (await download).saveAs(path);
+  await page.getByTestId("asset-import").setInputFiles(path);
+  await expect(page.getByRole("heading", { name: "reggie-character" })).toBeVisible();
+  await expect(skeleton).toBeVisible();
+  await animation.selectOption({ label: "Walk (0.78 s)" });
+});

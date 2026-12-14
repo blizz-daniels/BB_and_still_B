@@ -1,12 +1,13 @@
-import { Vector3 } from "three";
+import { AnimationMixer, Vector3 } from "three";
 import { beforeAll, expect, it } from "vitest";
 import { physicsStep } from "../../src/engine/core/fixed-step";
 import { initializePhysics, PhysicsWorld } from "../../src/engine/physics/physics-world";
 import { disposeMeshScene } from "../../src/engine/rendering/dispose-scene";
-import { humanoidJoints } from "../../src/gameplay/characters/humanoid-rig";
+import { createHumanoidRig, humanoidJoints } from "../../src/gameplay/characters/humanoid-rig";
 import { animateProtagonist, sharedLocomotion } from "../../src/gameplay/characters/locomotion";
 import { defaultWardrobe } from "../../src/gameplay/characters/protagonist-definitions";
 import { createProtagonistModel } from "../../src/gameplay/characters/protagonist-model";
+import { handArticulation, protagonistHandJoints, protagonistLocomotion } from "../../src/gameplay/characters/protagonist-hands";
 import { createProtagonistParty } from "../../src/gameplay/characters/protagonist-party";
 import { readWardrobe, WardrobeStore } from "../../src/gameplay/characters/wardrobe-store";
 
@@ -17,7 +18,9 @@ it("binds both models to matching, independent skeletons with normalized skin we
   const charles = createProtagonistModel("charles", defaultWardrobe.charles);
   const reggie = createProtagonistModel("reggie", defaultWardrobe.reggie);
   try {
-    const names = humanoidJoints.map(([joint]) => joint);
+    const names = [...humanoidJoints, ...protagonistHandJoints].map(([joint]) => joint);
+    expect(names).toHaveLength(47);
+    expect(createHumanoidRig(1).skeleton.bones).toHaveLength(17);
     expect(charles.rig.skeleton.bones.map((bone) => bone.name)).toEqual(names);
     expect(reggie.rig.skeleton.bones.map((bone) => bone.name)).toEqual(names);
     expect(charles.rig.joint("head")).not.toBe(reggie.rig.joint("head"));
@@ -42,11 +45,36 @@ it("binds both models to matching, independent skeletons with normalized skin we
   }
 });
 
+it("deforms both hands with the articulation clip while keeping independent rigs", () => {
+  for (const id of ["charles", "reggie"] as const) {
+    const model = createProtagonistModel(id, defaultWardrobe[id]);
+    const mixer = new AnimationMixer(model.root);
+    try {
+      mixer.clipAction(handArticulation).play();
+      const skinIndices = model.body.geometry.getAttribute("skinIndex");
+      for (const joint of ["index3L", "index3R"] as const) {
+        let vertex = 0;
+        while (vertex < skinIndices.count && skinIndices.getX(vertex) !== model.rig.index.get(joint)) vertex++;
+        expect(vertex).toBeLessThan(skinIndices.count);
+        mixer.setTime(0.3);
+        model.root.updateMatrixWorld(true);
+        const extended = model.body.getVertexPosition(vertex, new Vector3());
+        mixer.setTime(1.75);
+        model.root.updateMatrixWorld(true);
+        expect(model.body.getVertexPosition(vertex, new Vector3()).distanceTo(extended)).toBeGreaterThan(0.018);
+      }
+    } finally {
+      mixer.uncacheRoot(model.root);
+      disposeMeshScene(model.root);
+    }
+  }
+});
+
 it("plays the same locomotion clips independently and deforms a leg vertex", () => {
   const charles = createProtagonistModel("charles", defaultWardrobe.charles);
   const reggie = createProtagonistModel("reggie", defaultWardrobe.reggie);
-  const first = animateProtagonist(charles.root);
-  const second = animateProtagonist(reggie.root, 1.54);
+  const first = animateProtagonist(charles.root, 0, protagonistLocomotion);
+  const second = animateProtagonist(reggie.root, 1.54, protagonistLocomotion);
   try {
     expect(Object.keys(sharedLocomotion)).toEqual(["Idle", "Walk", "Run", "Jump"]);
     first.reset();

@@ -1,5 +1,11 @@
 # Changelog
 
+## Character refinement
+
+- Rebuilt Charles and Reggie with sculpted faces, revised hair and clothing, and five articulated fingers per hand.
+- Adapted CC0 hand bind measurements from Quaternius and added finger motion to both protagonists' playable locomotion.
+- Registered both game models in the Asset Library with portrait framing, outfit and accessory previews, a hand articulation clip, and skinned GLB export.
+
 ## Phase 08
 
 - Added six scheduled Market Quarter residents and distance-based simulation levels.

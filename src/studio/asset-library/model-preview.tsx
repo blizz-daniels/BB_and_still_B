@@ -6,6 +6,8 @@ import { createInspectorViewport, defaultView } from "./inspector-viewport";
 import type { ViewOptions } from "./inspector-viewport";
 import { loadModel } from "./model-io";
 import type { Detail } from "../../engine/assets/procedural-model";
+import { outfitChoices, protagonists } from "../../gameplay/characters/protagonist-definitions";
+import type { Appearance } from "../../gameplay/characters/protagonist-definitions";
 
 type Model = Awaited<ReturnType<typeof loadModel>>;
 
@@ -20,6 +22,7 @@ export function ModelPreview({ content, title }: { content: AssetData["content"]
   const [viewerError, setViewerError] = useState<string>();
   const [view, setView] = useState(defaultView);
   const [detail, setDetail] = useState<Detail>("Full");
+  const [appearance, setAppearance] = useState<Appearance>({ outfit: "signature", accessory: true });
   const hasReduced = content.kind === "procedural" && canReduce(content);
   const activeDetail = hasReduced ? detail : "Full";
   const viewRef = useRef(view);
@@ -28,6 +31,11 @@ export function ModelPreview({ content, title }: { content: AssetData["content"]
     viewRef.current = view;
     viewport.current?.configure(view);
   }, [view]);
+
+  useEffect(() => {
+    model?.character?.dress(appearance);
+    viewport.current?.invalidate();
+  }, [model, appearance]);
 
   useEffect(() => {
     const target = canvas.current;
@@ -92,6 +100,7 @@ export function ModelPreview({ content, title }: { content: AssetData["content"]
   }, [content, activeDetail]);
 
   const metrics = model?.metrics;
+  const character = model?.character ? protagonists[model.character.id] : undefined;
 
   function check(key: "wireframe" | "collision" | "skeleton", label: string) {
     return (
@@ -109,7 +118,7 @@ export function ModelPreview({ content, title }: { content: AssetData["content"]
     <section className="asset-preview" aria-label="Asset inspector">
       <header className="asset-preview-header">
         <h2>{title || "Untitled asset"}</h2>
-        <span>{content.kind === "procedural" ? "Procedural model" : "Imported GLB"}</span>
+        <span>{content.kind === "procedural" ? "Procedural model" : content.kind === "glb" ? "Imported GLB" : "Game character"}</span>
       </header>
       <div className="asset-view-tools" aria-label="Preview controls">
         {check("wireframe", "Wireframe")}
@@ -135,6 +144,18 @@ export function ModelPreview({ content, title }: { content: AssetData["content"]
         <button type="button" className="secondary" onClick={() => viewport.current?.fit()} disabled={!model || !!viewerError}>
           Frame model
         </button>
+        {character && <>
+          <button type="button" className="secondary" onClick={() => viewport.current?.fit(true)} disabled={!!viewerError}>
+            Frame face
+          </button>
+          <label>Outfit <select value={appearance.outfit} onChange={(event) => {
+            setAppearance({ ...appearance, outfit: event.target.value === "alternate" ? "alternate" : "signature" });
+          }}>
+            {outfitChoices.map((choice) => <option key={choice} value={choice}>{character.outfits[choice].name}</option>)}
+          </select></label>
+          <label className="asset-toggle"><input type="checkbox" checked={appearance.accessory}
+            onChange={(event) => setAppearance({ ...appearance, accessory: event.target.checked })} />{character.accessory}</label>
+        </>}
       </div>
       <div className="asset-viewport">
         <canvas key={attempt} ref={canvas} tabIndex={0} aria-label="3D asset preview" aria-describedby="asset-view-help" />

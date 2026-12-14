@@ -91,3 +91,11 @@ See the [Phase 07 report](TESTING_REPORT.md#phase-07--buildings-and-interiors) f
 
 See the [Phase 08 report](TESTING_REPORT.md#phase-08--npc-simulation) and [known issues](KNOWN_ISSUES.md). Phase 09 is Vehicles.
 
+## Character refinement checkpoint
+
+- Refined the playable Charles and Reggie models, including new faces, hairstyles, garment details, and articulated five-finger hands.
+- Added both characters to the development Asset Library with face and full-body framing, wardrobe controls, live skeleton and animation inspection, and binary GLB export.
+- Kept permanent asset IDs and version 1 wardrobe saves. The playable routes use the same model factory as the inspector.
+
+See the [verification report](TESTING_REPORT.md#character-refinement) and [asset provenance](ASSET_REGISTRY.md#protagonist-models).
+

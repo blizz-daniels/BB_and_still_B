@@ -1,7 +1,7 @@
 import { Bone, Skeleton, Vector3 } from "three";
 
 type Offset = readonly [number, number, number];
-type JointDefinition = readonly [name: string, parent: string | null, offset: Offset];
+export type JointDefinition = readonly [name: Joint, parent: Joint | null, offset: Offset];
 
 export const humanoidJoints = [
   ["pelvis", null, [0, 0.91, 0]],
@@ -21,15 +21,19 @@ export const humanoidJoints = [
   ["hipR", "pelvis", [0.101, -0.022, 0]],
   ["kneeR", "hipR", [0, -0.385, -0.012]],
   ["footR", "kneeR", [0, -0.371, 0.012]],
-] as const satisfies readonly JointDefinition[];
+] as const satisfies readonly (readonly [string, string | null, Offset])[];
 
-export type Joint = typeof humanoidJoints[number][0];
+export const handSides = ["L", "R"] as const;
+export type HandSide = typeof handSides[number];
+export type FingerName = "thumb" | "index" | "middle" | "ring" | "pinky";
+export type FingerJoint = `${FingerName}${1 | 2 | 3}${HandSide}`;
+export type Joint = typeof humanoidJoints[number][0] | FingerJoint;
 
-export function createHumanoidRig(shoulderWidth: number) {
+export function createHumanoidRig(shoulderWidth: number, extensions: readonly JointDefinition[] = []) {
   const bones = new Map<Joint, Bone>();
   const index = new Map<Joint, number>();
 
-  for (const [name, parent, [x, y, z]] of humanoidJoints) {
+  for (const [name, parent, [x, y, z]] of [...humanoidJoints, ...extensions]) {
     const bone = new Bone();
     bone.name = name;
     bone.position.set(parent === "chest" && name !== "neck" ? x * shoulderWidth : x, y, z);

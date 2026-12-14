@@ -80,10 +80,10 @@ export function gaitFor(speed: number, grounded: boolean): Gait {
   return speed < 3.9 ? "Walk" : "Run";
 }
 
-export function animateProtagonist(root: Object3D, idleStart = 0) {
+export function animateProtagonist(root: Object3D, idleStart = 0, clips = sharedLocomotion) {
   const mixer = new AnimationMixer(root);
   const actions = Object.fromEntries(gaits.map((gait) => {
-    const action = mixer.clipAction(sharedLocomotion[gait]);
+    const action = mixer.clipAction(clips[gait]);
     action.setLoop(gait === "Jump" ? LoopOnce : LoopRepeat, gait === "Jump" ? 1 : Infinity);
     action.clampWhenFinished = gait === "Jump";
     action.setEffectiveWeight(gait === "Idle" ? 1 : 0);

@@ -32,9 +32,7 @@ export function createInspectorViewport(canvas: HTMLCanvasElement, lost: () => v
   controls.enableDamping = true;
   controls.dampingFactor = 0.12;
   const key = new DirectionalLight(0xffead0, 2.6);
-  key.position.set(3, 5, 4);
   const rim = new DirectionalLight(0xc2e8de, 1.45);
-  rim.position.set(-4, 4, -3);
   const ambient = new HemisphereLight(0xf1efd5, 0x5b6c58, 1.58);
   const grid = new GridHelper(12, 24, 0x738c71, 0x445e4f);
   scene.add(ambient, key, rim, grid);
@@ -75,15 +73,16 @@ export function createInspectorViewport(canvas: HTMLCanvasElement, lost: () => v
     invalidate();
   }
 
-  function fit() {
+  function fit(portrait = false) {
     if (!model || model.metrics.bounds.isEmpty()) return;
     const { bounds } = model.metrics;
-    const center = bounds.getCenter(new Vector3());
+    const center = portrait && model.character ? model.character.portrait : bounds.getCenter(new Vector3());
     const size = Math.max(0.08, bounds.getSize(new Vector3()).length());
-    const direction = new Vector3(0.84, 0.52, 1).normalize();
+    const direction = (model.character ? new Vector3(0.29, 0.10, -1) : new Vector3(0.84, 0.52, 1)).normalize();
     const vertical = MathUtils.degToRad(camera.fov * 0.5);
     const horizontal = Math.atan(Math.tan(vertical) * camera.aspect);
-    const distance = (size * 0.54) / Math.sin(Math.min(vertical, horizontal));
+    const radius = portrait && model.character ? 0.31 : size * (model.character ? 0.47 : 0.54);
+    const distance = radius / Math.sin(Math.min(vertical, horizontal));
     controls.target.copy(center);
     controls.minDistance = size * 0.24;
     controls.maxDistance = size * 8;
@@ -115,6 +114,8 @@ export function createInspectorViewport(canvas: HTMLCanvasElement, lost: () => v
     if (next) {
       scene.add(next.root);
       mixer = new AnimationMixer(next.root);
+      key.position.set(next.character ? 2 : 3, 5, next.character ? -4 : 4);
+      rim.position.set(-4, 4, next.character ? 3 : -3);
       grid.position.y = next.metrics.bounds.min.y - 0.004;
       grid.position.x = 0;
       grid.position.z = 0;
@@ -159,7 +160,7 @@ export function createInspectorViewport(canvas: HTMLCanvasElement, lost: () => v
   canvas.addEventListener("webglcontextlost", lost);
   resize();
   return {
-    show, configure, fit,
+    show, configure, fit, invalidate,
     dispose() {
       disposed = true;
       if (frame !== undefined) cancelAnimationFrame(frame);

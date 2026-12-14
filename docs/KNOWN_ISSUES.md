@@ -1,6 +1,6 @@
 # Known issues and limits
 
-| Area | Phase 08 status |
+| Area | Current status |
 | --- | --- |
 | New Game and Continue Game | The story and playable saves require later systems. Explore Kalagos opens the playable district independently. |
 | Development studio | The Asset Library, World Editor, test yard and Charles & Reggie trial work in the development browser preview. |
@@ -19,4 +19,5 @@
 | Interior saves | Residency, light, tap and chair state persist per browser profile and origin. Actor positions and door angles last for the visit. Changes can apply for one visit if browser storage is unavailable. |
 | District navigation | Routing follows the authored sidewalk and crossing network. The off-path approach is a straight connection to the nearest edge. It lacks obstacle searches across courtyard space. The minimap covers Market Quarter. |
 | Protagonist trial | Outfits and accessory choices persist. The trial resets positions on a fresh visit. Facial animation, terrain-aware foot IK, scheduled inactive behavior, and full life-state save slots remain later work. |
+| Protagonist models | Charles and Reggie use one mesh detail level and CPU-built skinned geometry. The Asset Library reflects the shipped geometry and clips, and exports the signature outfit and accessory. Character mesh LODs and hardware budget validation remain open. |
 

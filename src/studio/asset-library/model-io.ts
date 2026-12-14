@@ -1,15 +1,39 @@
-import { LoadingManager } from "three";
+import { LoadingManager, Vector3 } from "three";
+import type { AnimationClip, Object3D } from "three";
 import { disposeMeshScene } from "../../engine/rendering/dispose-scene";
 import type { AssetData, GlbSource } from "../../engine/assets/asset-definition";
 import { validateGlbContainer } from "./glb-container";
 import { inspectModel } from "./model-inspection";
 import { buildProceduralModel } from "../../engine/assets/procedural-model";
 import type { Detail } from "../../engine/assets/procedural-model";
+import type { Appearance, ProtagonistId } from "../../gameplay/characters/protagonist-definitions";
 
-export async function loadModel(content: AssetData["content"], detail: Detail) {
+interface LoadedModel {
+  root: Object3D;
+  animations: AnimationClip[];
+  colliders: Object3D[];
+  metrics: ReturnType<typeof inspectModel>;
+  character?: { id: ProtagonistId; dress(appearance: Appearance): void; portrait: Vector3 };
+}
+
+export async function loadModel(content: AssetData["content"], detail: Detail): Promise<LoadedModel> {
   if (content.kind === "procedural") {
     const model = buildProceduralModel("Asset", content, detail, true);
     return { ...model, metrics: inspectModel(model.root, model.animations) };
+  }
+  if (content.kind === "bundled-model") {
+    const { defaultWardrobe, protagonistIds, protagonists } = await import("../../gameplay/characters/protagonist-definitions");
+    const id = protagonistIds.find((key) => protagonists[key].assetId === content.modelId);
+    if (!id) throw new Error("This bundled model is unavailable.");
+    const [{ createProtagonistModel }, { handArticulation, protagonistLocomotion }] = await Promise.all([
+      import("../../gameplay/characters/protagonist-model"), import("../../gameplay/characters/protagonist-hands"),
+    ]);
+    const { root, dress } = createProtagonistModel(id, defaultWardrobe[id]);
+    const animations = [...Object.values(protagonistLocomotion), handArticulation];
+    return {
+      root, animations, colliders: [], metrics: inspectModel(root, animations),
+      character: { id, dress, portrait: new Vector3(0, 1.66 * protagonists[id].height, 0) },
+    };
   }
   return readGlb(content);
 }
@@ -45,7 +69,9 @@ export async function readGlb(source: GlbSource) {
 
 export async function exportGlb(id: string, asset: AssetData): Promise<Blob> {
   if (asset.content.kind === "glb") return asset.content.bytes;
-  const model = buildProceduralModel(asset.name, asset.content, "Full");
+  const model = asset.content.kind === "procedural"
+    ? buildProceduralModel(asset.name, asset.content, "Full")
+    : await loadModel(asset.content, "Full");
   try {
     const { errors } = inspectModel(model.root, model.animations);
     if (errors.length) throw new Error(errors.join(" "));

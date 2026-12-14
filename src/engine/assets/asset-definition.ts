@@ -33,12 +33,17 @@ export interface GlbSource {
   bytes: Blob;
 }
 
+export interface BundledModel {
+  kind: "bundled-model";
+  modelId: string;
+}
+
 export interface AssetData {
   name: string;
   category: typeof categories[number];
   source: string;
   license: string;
-  content: Blueprint | GlbSource;
+  content: Blueprint | GlbSource | BundledModel;
 }
 
 export interface AssetRevision {
@@ -91,6 +96,10 @@ export function validateDefinition(input: unknown): string[] {
   if (!text(input.license, 160)) errors.push("Enter the licensing or project usage terms.");
 
   const content = input.content;
+  if (content.kind === "bundled-model") {
+    if (!validId(content.modelId)) errors.push("The bundled model needs a valid ID.");
+    return errors;
+  }
   if (content.kind === "glb") {
     if (!(content.bytes instanceof Blob) || content.bytes.size < 20 || content.bytes.size > maxGlbBytes ||
         !text(content.fileName, 180)) {

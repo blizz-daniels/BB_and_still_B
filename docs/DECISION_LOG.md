@@ -56,3 +56,9 @@
 - Save local clock and protagonist-specific conversation history in its own versioned IndexedDB document, with bounded retention and atomic updates.
 - Start traffic with scripted, directed road lanes and crosswalk yielding. Keep the vehicle gameplay phase responsible for driving, physical collisions and ownership.
 
+## Character refinement
+
+- Refine both playable protagonists before vehicle work while preserving the approved character identities and wardrobe keys.
+- Use measured CC0 finger binds from Quaternius UAL1. Adapt the offsets to the existing arm stance and keep the 17-joint base for residents. Keep the extracted data and reproducible script in the repository.
+- Inspect the runtime models directly from the Asset Library under the permanent character IDs. Keep outfit and accessory changes local to the inspector preview.
+

@@ -2,6 +2,7 @@ import { MathUtils, Vector3 } from "three";
 import { characterFootOffset } from "../../engine/physics/physics-world";
 import type { CharacterMotion, PhysicsWorld } from "../../engine/physics/physics-world";
 import { animateProtagonist } from "./locomotion";
+import { protagonistLocomotion } from "./protagonist-hands";
 import type { Gait } from "./locomotion";
 import { createProtagonistModel } from "./protagonist-model";
 import { protagonistIds } from "./protagonist-definitions";
@@ -25,7 +26,7 @@ export function createProtagonistParty(physics: PhysicsWorld, firstSpawn: Vector
 
   function makeActor(id: ProtagonistId, spawn: Vector3) {
     const model = createProtagonistModel(id, wardrobe[id]);
-    const animation = animateProtagonist(model.root, id === "charles" ? 0.22 : 1.54);
+    const animation = animateProtagonist(model.root, id === "charles" ? 0.22 : 1.54, protagonistLocomotion);
     const previous = spawn.clone();
     const position = spawn.clone();
     const motor = id === "charles" ? physics.primary : physics.addCharacter(spawn);

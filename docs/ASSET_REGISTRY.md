@@ -29,14 +29,18 @@ Importing a blueprint with an existing ID stages a draft revision for that asset
 
 The offline GLB importer accepts a single glTF 2.0 scene with embedded binary data and PNG or JPEG textures. Limits include 16 MiB per file, 120,000 triangles, 120 m maximum model dimension, 2,048 pixels per texture side, and an estimated 64 MiB combined decoded texture budget. Dense accessors are required. Compressed geometry and texture extensions and external resources are outside the current import path.
 
-## Phase 05 protagonist models
+## Protagonist models
 
 | Permanent ID | Asset | Source and use |
 | --- | --- | --- |
-| `CHR-CHARLES-001` | Charles | Original BB and Still B prototype with skinned clothing, procedural fabric, and a watch |
-| `CHR-REGGIE-001` | Reggie | Original BB and Still B prototype with layered clothing and removable glasses |
+| `CHR-CHARLES-001` | Charles | Original sculpted face, twists, patterned shirt and watch |
+| `CHR-REGGIE-001` | Reggie | Original sculpted face, close crop, layered overshirt and glasses |
 
-The character models use the same named humanoid joints and locomotion clips with separate skeleton instances. They are assembled by the character runtime. [Model generator](../src/gameplay/characters/protagonist-model.ts)
+The library's Character entries use the gameplay model factory and load it on demand. The inspector can frame the face or full body, swap outfit and accessory previews, and play Idle, Walk, Run, Jump or Hand articulation. GLB export includes the default wardrobe, the embedded fabric texture, the skeleton, and all five clips. [Asset entries](../src/assets/protagonist-assets.ts) · [Model generator](../src/gameplay/characters/protagonist-model.ts)
+
+Quaternius Universal Base Characters served as a reference for clean stylized proportions and joint placement. The hand rig uses finger root offsets and segment lengths extracted from both sides of Quaternius Universal Animation Library Standard, averaged for symmetry and mapped to the game's wrists and rest pose. The project contains the derived bind measurements under CC0 1.0. The characters' geometry, materials, and animation clips are authored for BB and Still B. [Base Characters](https://quaternius.com/packs/universalbasecharacters.html) · [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+The reference file is `UAL1_Standard.glb`. To reproduce the version 1 bindings, download that file and run `node scripts/extract-character-hand-rig.mjs path/to/UAL1_Standard.glb`. The script checks the published SHA-256 before extracting the data. [Release mirror](https://github.com/WaviestSun/atelier-packs/releases/tag/characters-1) · [Extracted data and hash](../src/gameplay/characters/ual-hand-bindings.json)
 
 ## Phase 06 Market Quarter
 
