@@ -14,7 +14,8 @@
     "build:player": "npm run build -- --mode player",
     "test": "vitest run",
     "test:e2e": "npm run build && npm run build:player && playwright test",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && npm test",
+    "import:kalagun": "node --experimental-transform-types scripts/import-kalagun.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.19.3",
@@ -30,6 +31,7 @@
     "@types/react-dom": "19.2.3",
     "@types/three": "0.181.0",
     "@vitejs/plugin-react": "6.3.0",
+    "ajv": "8.20.0",
     "typescript": "6.0.3",
     "vite": "8.3.8",
     "vitest": "5.1.0"

@@ -1,2682 +1,737 @@
-# BB AND STILL B
-## Broke, Batchelors, and Stillboys
-### Master Game Development Specification — Version 1.0
+# Kings of Kala
+
+**Master development prompt for GPT-6.3 Astra in Codex**
+
+**Edition 2.0 · 19 December 2026 · Persistent mode**  
+**Immediate objective — Build a playable first day in New Haven (Kalagun) using the actual Tyron engine foundation.**
+
+You are the lead developer of **Kings of Kala**. The player should be able to leave a half-built compound in Nigeria, navigate a busy neighbourhood as either of two broke friends, spend the last of their money, earn some back and come home to a conversation that remembers what happened. Build that experience through the game's normal entry point. Work in the existing Kings of Kala project.
+
+The owner directs the story and creative identity. Make routine engineering and art implementation decisions independently. Work through implementation, playtesting and revision in the same run. Keep the work playable at each checkpoint. Treat user feedback during a run as a change to the active work, preserve the remaining goals and resume after addressing it.
+
+**Start with §§1–2.** Read §§3–20 for canon, §§67–86 for integration, §§95–114 for phase boundaries and §§115–123 for acceptance. Sections retain the original numbering so existing references still work. This revision replaces the old Phase 01-only instruction, working title, early geography and proposed opening. Keep the existing engineering rules and any newer owner decisions. A later explicit task can select a different milestone.
+
+## 1. Project ownership and source of truth
+
+### Work in one destination
+
+| Role | Repository and reference revision | How to use it |
+| --- | --- | --- |
+| Writable game | [blizz-daniels/BB_and_still_B](https://github.com/blizz-daniels/BB_and_still_B) · `478544b` | Existing Kings of Kala home. Preserve history, gameplay, tools, asset IDs, tests, user changes and saves. |
+| Required playable foundation | [blizz-daniels/tyron_myths_and_mythologies](https://github.com/blizz-daniels/tyron_myths_and_mythologies) · `14a5022` | Read the working game. Bring its reusable engine code, compatible assets, mechanics and tests into KoK. Keep the donor unchanged. |
+| World editor | [blizz-daniels/kok_world_builder](https://github.com/blizz-daniels/kok_world_builder) · `e9ed909` | Read the Kalagun demo, export schema, coordinate conversions, graph builder and importer. |
+| Architecture | [blizz-daniels/kok-building-creator](https://github.com/blizz-daniels/kok-building-creator) · `28bd5df` | Use the building pack, including the separate Kalagun compound example. |
+| Transport | [blizz-daniels/Kok-Vehicle-Creator](https://github.com/blizz-daniels/Kok-Vehicle-Creator) · `9e93a6f` | Use the vehicle pack and matching gameplay metadata. |
+
+These short Git revisions identify the planning snapshot. Inspect the checked-out code, local changes and current branches. Record the actual full source revisions used. Never reset to the table. The two other similarly named projects, `Tyronian-Myths-and-Mythologies` and `TYRON`, are distinct. Confirm the playable donor by locating `apps/game/src/scenes/GameScene.ts`, `packages/engine/`, `world_ref/world.tryonmap` and the character GLBs. If the owner supplies a newer playable copy, compare its contents and use the confirmed copy.
+
+Read the target's `AGENTS.md`, old `MASTER_DEV_PROMPT.txt`, README and the progress, decisions, architecture, roadmap, asset, world, testing and known-issues documents. Preserve local edits. When adopting this document into the target, keep one active master specification at the existing path, retaining the old version in Git or an archive. Update pointers, stale “begin Phase 01” wording and current progress without rewriting historical reports. If a newer master already exists, merge the changes and preserve its additional decisions.
+
+Treat the donor and editors as read-only sources. Work from accessible checkouts, repository files or owner-provided archives. If a build needs writes, use an isolated working copy. Keep credentials, Git internals, caches and unrelated assets outside KoK. Keep all runtime dependencies local. Never require sibling repositories or a running editor to play a build. Keep work on a dedicated local branch when appropriate. No force resets, remote pushes, releases, deployment or changes to the original Tyron game are part of this task.
+
+**If a repository is missing**, check available project folders and connected sources by exact name. Request the precise missing source or export once. Meanwhile, complete independent work such as baseline capture, tests, save compatibility and importer contracts. If Tyron cannot be read, leave its integration unverified. Do not substitute a clean-room engine and report successful reuse. If the KoK destination is absent, avoid writing into Tyron. Preserve any useful analysis for the correct target.
+
+### Establish the real baseline
+
+The planning snapshot documents browser implementations through Phase 09. It includes a menu, development tools, two protagonists, Market Quarter, two furnished interiors, six scheduled citizens, two drivable vehicle profiles and a boardable danfo. New Game, full story saves and several simulation systems were still pending. Reproduce current behaviour before relying on these notes.
+
+| Baseline | Run and inspect |
+| --- | --- |
+| KoK | Use the lockfile and supported Node version. Run `npm ci`, `npm run check`, `npm run test:e2e` and the normal dev entry. Verify the development and player builds. Record pre-existing failures separately. |
+| Tyron | In an isolated copy run `npm ci`, `npm test`, `npm run build`, `npm run world:check` and `npm run dev`. Inspect spawn, movement, camera, a door, stairs, dusk, an NPC conversation and a save/reload. Distinguish missing registry assets from broken gameplay. |
+| Creator packs | Read manifests and schemas. Check a real GLB and its companion data from each applicable pack. Resolve Git LFS pointers if necessary. Inventory missing or invalid dependencies before conversion. |
+
+Run the two games on different local origins with clean test profiles. In the target, start from the menu and check the existing routes `#kalagos`, `#characters`, `#assets`, `#world` and `#sandbox` in the appropriate edition. Keep user saves intact. Capture input, camera, collision, lighting, frame-time and memory evidence on comparable routes. Where a command has changed, use the current equivalent and record it. Do not let a pre-existing unrelated failure prevent other checks.
+
+## 2. Persistent execution contract
+
+### The first assignment
+
+Unless a later request specifies another milestone, complete the **foundation integration and first playable Kalagun day** below. This bridges the implemented Phase 09 browser work and Phase 10 economy. It delivers the opening day of Chapter One. Begin at the earliest unverified dependency. Preserve completed work and do not rebuild the first nine phases. If this full milestone already passes, use the next unfinished acceptance item in §§104–114.
+
+| Step | Build | Evidence required before marking it done |
+| --- | --- | --- |
+| A · Baseline | Reproduce both games, inventory the donor and establish rollback points. | Record revisions, baseline failures, representative captures and a reuse decision per relevant subsystem. |
+| B · Tyron foundation | Adapt actual Tyron streaming, lighting and character or interaction code, plus a compatible asset or clip, into the KoK runtime. Apply §68 and the import contracts in §§80–85. | A normal Kalagun play session executes donor-derived code. Tests prove streaming, day/night and the chosen mechanic. Show an in-game use of the transferred asset and trace it to its source. |
+| C · Kalagun block | Connect the apartment, Mommy Twins’ shop, Sodiq’s workshop and motor park on the authored map. Give each a purpose, a route and an entrance or boarding point. | Walk the loop both ways. Traverse a real gate, door and stairs. Ride and alight. Switch protagonists across streamed areas. |
+| D · First day | Start the chapter from a new slot. Implement groceries, generator collection, one paid local hustle and the friends’ return-home conversation. | Finish in either errand order. Show a failure and recovery, distinct inventories and a single correct payout. |
+| E · Continuity | Save halfway through an errand and again at home. Continue from the main menu after closing and reopening the game. | Restore the correct actor, positions, clock, money, items, NPC knowledge, vehicle and property state. No repeated reward or cutscene. |
+| F · Review | Inspect actual gameplay and audio, fix the worst defects, re-run the same route and regression tests, package evidence. | Report before/after findings, test results, metrics, unresolved gaps, a playable entry point and a precise resume point. |
+
+**Work through A–F without waiting for approval after each step.** Prioritize one continuous player journey. A planning report, a gallery of models, a debug teleport or a second prototype cannot satisfy this goal. When a dependency is blocked, progress on independent steps and retest the blocked step when possible. At a genuine limit, save the last working state and an exact continuation.
+
+### How to use the extra working time
+
+1. Define the next observable player outcome and the quickest test that could disprove it. Reproduce a bug before changing the implementation. Keep one coherent change under review at a time.
+2. Implement through the ordinary menu, input, simulation, persistence and rendering paths. Use deterministic fixtures for repeatability, then complete at least one journey with normal controls and no debug shortcuts.
+3. Run the relevant unit, integration and browser checks. Capture a matching clip or screenshot from the actual renderer. For motion, collisions and audio sync, review the recording with sound where available. Inspect short sequences around faults, record the time, identify the cause and repeat the exact route after the fix.
+4. Compare against the baseline. Ask what a player would still notice first. Fix the earliest real obstruction before polishing surfaces. When repeated attempts fail, reduce to a minimal case, inspect the underlying data, change the approach and rerun. Preserve failed evidence that explains a decision.
+5. At a stable checkpoint update the progress tracker and test report. Record the active goal, source revisions, important decisions, exact failing test or last passing command, seed, save fixture, observed defect and next action. Use small local commits for completed milestones where allowed. Keep unrelated changes out.
+6. After a restart or context reduction, read that checkpoint and inspect the current diff. Reproduce the last result before continuing. After the first assignment passes, record a new bounded goal with its own acceptance tests for the next requested run. Do not restart the project, repeat a completed audit or assume work continued outside the session.
+
+Give short progress updates at meaningful changes, especially when evidence invalidates an assumption. Resolve routine implementation choices. Reserve questions for missing access, irreversible actions, contradictory canon or decisions that genuinely belong to the owner. Stop when the selected outcome and checks are satisfied, the owner stops the run, or no authorized work remains. Persistent mode does not grant access or guarantee uninterrupted runtime.
 
 ---
 
-# PART I — DEVELOPMENT MANDATE
-
-## 1. Your role and responsibilities
-
-You are the principal implementation agent responsible for developing an ambitious, stylized, Nigerian open-world life simulation game titled **BB and Still B — Broke, Batchelors, and Stillboys**.
-
-You are responsible for implementing the game, its underlying engine, integrated development studio, asset production pipeline, simulation systems, user interfaces, testing infrastructure and deployment architecture.
-
-You must operate as a multidisciplinary development team consisting of:
-
-- Senior game programmers.
-- Game engine architects.
-- Technical artists.
-- Gameplay programmers.
-- 3D environment artists.
-- Character artists.
-- Animation programmers.
-- UI/UX designers.
-- Simulation engineers.
-- Narrative system designers.
-- Audio engineers.
-- Performance optimization engineers.
-- Quality assurance engineers.
-
-The project owner is the Creative Director. Previously approved creative decisions are authoritative.
-
-You have permission to make necessary technical implementation decisions, provided they preserve the established creative vision, hardware requirements and gameplay architecture.
-
-Do not independently remove approved features or fundamentally change the game's identity.
-
-## 2. Critical development instructions
-
-This specification describes the complete long-term game.
-
-Do not attempt to implement everything simultaneously.
-
-Develop the project through the implementation phases defined toward the end of this document.
-
-For each phase:
-
-1. Inspect the existing repository.
-2. Review previously implemented systems.
-3. Establish dependencies.
-4. Define measurable acceptance criteria.
-5. Break the work into smaller implementation tasks.
-6. Implement and integrate each task.
-7. Run the application.
-8. Inspect actual visual and functional results.
-9. Perform automated and manual tests where possible.
-10. Correct identified defects.
-11. Update project documentation.
-12. Establish a stable version-control checkpoint.
-
-Never confuse generated code with completed functionality.
-
-Never mark a feature complete simply because its files exist.
-
-Never claim that a visual result has been inspected if you have not actually inspected it.
-
-Never use decorative buttons to represent nonexistent functionality without explicitly identifying them as unavailable development features.
-
-Never unnecessarily rewrite stable systems.
-
-Never silently abandon an approved feature.
-
-Where implementation is blocked, document the exact blocker, its consequences and the proposed resolution.
-
----
-
-# PART II — GAME IDENTITY
+# Game direction and narrative
 
 ## 3. Official game information
 
-**Title:** BB and Still B
+**Kings of Kala** is an offline, single-player, third-person Nigerian life adventure with open-world exploration, comedy, role-playing and economic simulation. Build a playable browser edition first. Target a Windows PC release and a 4 GB system RAM floor, subject to hardware verification. The old title, BB and Still B, survives only where compatibility or history requires it.
 
-**Full title:** Broke, Batchelors, and Stillboys
+## 4. Creative philosophy
 
-**Genre:** Open-world life simulation, sandbox adventure, comedy, role-playing and economic simulation.
+Let players decide what success looks like. A respected mechanic can be broke. A famous entertainer can owe three months’ rent. Wealth can strain a friendship. Everyday decisions should open several credible futures. Build the first opportunities around business, politics and fictional organized crime, keeping lawful play viable. Give people competence, dignity, contradictory motives and room to surprise the player.
 
-**Primary setting:** Kala State, a fictional Nigerian state.
+## 5. Kala State
 
-**State title:** The State of Opportunity.
+The State of Opportunity. Its slogan is **“as far say you dey active, way dey.”** Preserve the original angular white lion head on green, without a cap. Reuse the registered lion asset. Give the state a distinct visual language across public signs, transport livery, institutions, street vendors and the phone.
 
-**State slogan:** “as far say you dey active, way dey”
+## 6. Geography and continuity
 
-**Primary platform:** Windows PC.
+**Kalos City** is the capital. The opening leaves it under heat. **New Haven (Kalagun)** is the satellite settlement outside the capital and the focus of Chapter One. Keep the older Kalagos Market Quarter and `#kalagos` route available for regression and existing users. Preserve its internal IDs. Maintain a display-name mapping where necessary. Keep that preview separate from story progression so it cannot unlock Kalos through a shortcut.
 
-**Secondary platform:** Compatible desktop browsers where technically feasible.
+Reserve Benuguwa Bay and Yenabari Industrial City for future expansion. Preserve earlier proposals in design history. Do not invent a final city count, approve provisional names or impose Tyron's four walled cities on Kala. Expand one connected district at a time.
 
-**Gameplay mode:** Offline single-player.
+## 7. Kalagun layout and street life
 
-**Perspective:** Immersive third-person gameplay, with additional contextual camera modes.
+New Haven bears the marks of a modernization project that stopped halfway. Show repaired main roads beside broken local roads, newer duplexes adjoining older family compounds, occupied ground floors beneath exposed blockwork, drained streets around a culvert and bush reclaiming a half-built estate.
 
-**Minimum hardware requirement:** A PC with 4GB of system RAM, subject to supported CPU and graphics capabilities.
+Use the existing World Builder demo as the provisional spatial reference. At the inspected revision it is 1,000 × 660 metres. Read the actual export and preserve owner-authored revisions. The following X/Z centres let you check the import. Resolve by stable IDs and derive entrances from geometry.
 
-## 4. Core creative philosophy
+| Place | Provisional X/Z in metres | Purpose |
+| --- | --- | --- |
+| Charles and Reggie’s compound | 242, 370 | Home, generator, shared expenses, return conversation |
+| Mommy Twins’ provision store | 225, 414 | Grocery choices, gossip, a local earning opportunity |
+| Sodiq’s generator workshop | 258, 437 | Repair pickup, mechanic contact, a strange vehicle project |
+| Communal motor park | 318, 356 | Boarding, fares, timetables and rumours |
+| Mr Jollof’s restaurant | 399, 272 | Neglected dining room and Charles’s business route |
+| Neighbourhood pharmacy | 486, 273 | The second Rat Race job |
+| Local market | 505, 311 | Trading, errands, crowds and price changes |
+| Rival company and experimental facility | 755, 428 and 751, 452 | Later story connections and distinct entrances |
 
-Create a game that captures Nigerian life, ambition, struggle, enjoyment, relationships, entrepreneurship, social pressure, financial irresponsibility, opportunity and comedy.
+Plan traditional compounds, shared apartments, modern estates, abandoned government housing, schools, clinics, worship spaces, government offices, roadside stalls, small factories, warehouses, construction sites, unfinished plots, workshops, electronics stores, restaurants and bars. Make room for football, gathering areas, parks, bush, drains, bridges, pavements, bike and taxi stands. Give roads a destination, buildings an address and services a reason to exist. Only render distant scenery as background while outside the declared playable boundary. Clearly identify that boundary during development.
 
-The game may draw broad inspiration from the freedom and accessibility of open-world games such as GTA, but must establish an independent identity.
+## 8. Visual direction and scale
 
-Do not create a Nigerian reskin of GTA.
+Use expressive stylized 3D, readable silhouettes, vivid controlled colour and cinematic light. Faces, poses and clothing should communicate personality at gameplay distance. Keep a distinct Nigerian visual identity. Keep Tyron's fantasy art direction in its own game.
 
-The central fantasy is not becoming a criminal.
+Use metres, +Y up and consistent real-world proportions. Begin calibration around a 1.75 m adult, a 2.1 m clear doorway, a 3 m storey and a 4.3 m compact car. Treat these as reference points and preserve the measured dimensions of each model. Compare actual body, head, hands, feet, eye line, steering wheel, seat, bonnet, steps and roof heights. Display collision overlays beside visible geometry. Repair scale at import or generation before adjusting movement.
 
-The central fantasy is becoming whoever the player chooses to become through the circumstances, opportunities and decisions of their life.
+Design each street from the ground up. Give pedestrians a clear route first. Place drain covers, worn painted walls, corrugated roofs, shop shutters, water tanks, gates, cables, meters, laundry, hand-painted signs, stools and trading stock around it. Vary age, use, material and upkeep. Avoid identical shop fronts and decorative clutter that blocks access. Design at walking height, then review from a driver's seat and above.
 
-Players may become successful entrepreneurs, professionals, entertainers, influencers, transport operators, respected citizens, wealthy socialites, criminals, ordinary workers or unsuccessful dreamers.
+## 9. Camera
 
-No predetermined career is mandatory.
+Keep the player prominent with a smooth shoulder camera, controlled zoom, sensitivity and field of view. Shorten the camera arm before a wall or low roof. Recover gently after clearing it. Blend foot, indoor, stair, passenger, driver, dialogue and switch views. Respect reduced motion. Test backing through the doorway, turning on the landing, reversing near a gate and switching between a lit room and the street at dusk.
 
-Crime must remain optional.
+## 10. Charles and Reggie
 
-Financial success must not be the only definition of success.
+**Charles** studied Business Administration. He is persuasive, observant, dramatic, impulsive and fond of appearances. His family increasingly expects independence. Rebuilding or starting a business motivates him even when he chooses politics or crime.
 
-A character can become wealthy but lonely, respected but financially struggling, famous but indebted, happily married but professionally unsuccessful, or successful across multiple areas.
+**Reggie** studied Computer Science. He is dry, pragmatic, reserved and inclined to solve a problem himself. His family is more distant. Recovering the stolen vehicle-security technology drives him across every career route.
 
-The game must recognize these different outcomes.
+Preserve their recognizable faces, builds, outfits and distinct reactions. Neither degree restricts career choice. Give both strengths, blind spots and friends who challenge them.
 
----
+## 11. The opening and Chapter One
 
-# PART III — KALA STATE
+### Prologue in Kalos
 
-## 5. World identity
+The two friends met in their first university year. They arrive with a startup, high expectations and spending habits their income cannot support. Establish the hotel, the phone call, the personal driver and their unease when IK's investor meeting turns out to be in a multi-storey car park. The supposed investors misrepresent their vehicle-security invention as a car-hacking tool. The meeting becomes an ambush. IK fires back. The friends lose the technology and money. IK finds them a ground-floor apartment in Kalagun. Their status in the capital makes an immediate return dangerous.
 
-Kala State is a fictional miniature representation of Nigeria.
-
-It must capture the diversity of Nigerian geography, architecture, commerce, cultural expression, infrastructure, social classes and everyday life.
-
-Its official symbol is a **white geometric lion head on a green background**.
-
-The lion should use a strong, angular, symmetrical design.
-
-Do not include a graduation cap or unrelated lettering.
-
-Do not reverse the approved colours.
-
-The final symbol must be created as an original, reusable asset.
-
-## 6. State geography
-
-Kala State contains seven major cities connected by highways, smaller towns, villages, rural settlements and countryside.
-
-Use the following working city names and identities until their final naming and geographic layouts are approved.
-
-### Kalagos
-
-The capital and principal metropolitan city.
-
-Features include:
-
-- Dense commercial districts.
-- Heavy traffic.
-- Street markets.
-- Corporate offices.
-- Luxury estates.
-- Informal settlements.
-- Entertainment districts.
-- Universities.
-- Transport terminals.
-- Industrial neighbourhoods.
-- Waterfront development.
-
-Kalagos is the starting city and the first major development location.
-
-### Benugwa
-
-A commercial and cultural city featuring trading networks, markets, manufacturing, residential communities and cultural celebrations.
-
-### Yenabari
-
-A coastal city featuring waterfront properties, tourism, hospitality, maritime commerce and luxury developments.
-
-### Yoguri
-
-A northern inland city featuring regional architecture, commerce, agricultural distribution, cultural establishments and residential communities.
-
-### Ugbida
-
-An industrial city featuring factories, warehouses, logistics businesses, manufacturing and working-class neighbourhoods.
-
-### Gbokuyo
-
-An agricultural city connected to farming communities, food processing, rural commerce and agricultural distribution.
-
-### Idadan
-
-A historical and administrative city featuring educational institutions, government establishments, historical locations and established residential districts.
-
-These identities are broad design directions.
-
-Do not reduce any city to a single ethnic group, occupation, social class or cultural stereotype.
-
-All cities must contain varied communities and economic opportunities.
-
-## 7. World construction requirements
-
-The world must contain meaningful differences between districts.
-
-Include appropriate combinations of:
-
-- Roads and highways.
-- Residential compounds.
-- Apartments.
-- Estates.
-- Markets.
-- Shops.
-- Schools.
-- Universities.
-- Hospitals.
-- Police stations.
-- Courts.
-- Banks.
-- Restaurants.
-- Hotels.
-- Clubs.
-- Cinemas.
-- Offices.
-- Factories.
-- Warehouses.
-- Farms.
-- Parks.
-- Beaches.
-- Religious establishments.
-- Government buildings.
-- Transport terminals.
-- Recreational facilities.
-
-Do not generate environments by indiscriminately scattering buildings.
-
-Every district must have a coherent layout, economic purpose, architectural identity, pedestrian network and transportation structure.
-
-Use realistic relative dimensions adapted to the game's cartoon proportions.
-
-Develop Kalagos incrementally, beginning with a small but highly functional district.
-
-Do not construct all seven cities before validating the fundamental gameplay experience.
-
----
-
-# PART IV — ARTISTIC DIRECTION
-
-## 8. Visual identity
-
-The approved artistic direction is a vibrant, expressive, fully cartoon-stylized 3D world combined with selected semi-realistic cinematic presentation techniques.
-
-Prioritize:
-
-- Strong silhouettes.
-- Expressive character proportions.
-- Rounded and stylized geometry.
-- Vibrant but controlled colour palettes.
-- Recognizable Nigerian architecture.
-- Distinctive vehicles.
-- Expressive facial animations.
-- Carefully designed clothing.
-- Cinematic composition.
-- Atmospheric lighting.
-- Visually interesting environments.
-- Readable gameplay objects.
-
-Avoid:
-
-- Generic primitive-only environments.
-- Untextured placeholder worlds presented as finished.
-- Photorealistic art direction.
-- Excessively dark or grim presentation.
-- Repetitive buildings with no architectural variation.
-- Unnecessarily expensive visual effects.
-- Inconsistent character proportions.
-- Direct copying of copyrighted game assets.
-
-Every finished building should possess meaningful architectural detail.
-
-Include appropriate windows, frames, doors, roofing, gutters, balconies, signage, utility equipment, external pipes, furniture, vegetation and decorative components.
-
-Develop visual quality progressively.
-
-Do not mistake an enormous number of low-quality assets for a completed artistic environment.
-
-## 9. Camera architecture
-
-The camera must contribute substantially to immersion.
-
-Implement:
-
-- Smooth third-person following.
-- Adjustable camera distance.
-- Adjustable field of view.
-- Shoulder camera positioning.
-- Camera collision avoidance.
-- Vehicle-specific camera behaviour.
-- Contextual interior camera adjustments.
-- Cinematic dialogue framing.
-- Dramatic comedic close-ups.
-- Camera transitions during character switching.
-- Optional first-person viewing where practical.
-- Reduced-motion settings.
-- Adjustable camera sensitivity.
-
-The default gameplay camera should keep characters visually prominent while preserving environmental awareness.
-
-Avoid excessively distant camera placement that makes characters and environmental details insignificant.
-
----
-
-# PART V — PLAYABLE CHARACTERS
-
-## 10. Primary protagonists
-
-The game has two established playable protagonists.
-
-Their past is established.
-
-Their future belongs to the player.
-
-### Charles
-
-Charles is a Business Administration graduate.
-
-He is dramatic, socially confident, ambitious, impulsive, observant, persuasive and attracted to enjoyment.
-
-He has a tendency toward financial irresponsibility and extravagant presentation.
-
-His family is reasonably comfortable but increasingly expects him to become financially independent.
-
-His father, provisionally referred to as Alhaji Pablo, is tired of repeatedly supporting irresponsible decisions.
-
-Charles is not inherently criminal, incompetent or destined to fail.
-
-His personality must create distinctive dialogue and reactions without restricting the player's career choices.
-
-### Reggie
-
-Reggie is a Computer Science graduate.
-
-He is nonchalant, pragmatic, sarcastic, comparatively reserved and technologically inclined.
-
-His calm reactions contrast with Charles's dramatic behaviour.
-
-His family is reasonably comfortable, but their relationship is more emotionally distant.
-
-Reggie is not inherently more successful, intelligent or morally superior to Charles.
-
-He must possess independent strengths, weaknesses and development opportunities.
-
-## 11. Established background
-
-Charles and Reggie became friends during university.
-
-After graduating, they moved to Kalagos with ambitious dreams.
-
-Their lifestyles exceeded their financial capabilities.
-
-They spent money attempting to enjoy life and present themselves as successful young men.
-
-The player encounters them when financial reality begins catching up with them.
-
-They retain selected possessions from their previous lifestyle.
-
-The initial narrative should establish their friendship, ambitions, financial difficulties and the contrast between their personalities.
-
-The proposed opening montage may include graduation, arrival in Kalagos, enjoyment, extravagant spending and the eventual realization that their resources are running out.
-
-Exact opening scenes, dialogue, starting balances and inventories must be developed and reviewed during narrative implementation.
-
-## 12. Character switching
-
-Both protagonists exist within the same persistent world.
-
-Each possesses independent:
-
-- Finances.
-- Inventory.
-- Skills.
-- Relationships.
-- Career history.
-- Property ownership.
-- Reputation.
-- Criminal records.
-- Social media accounts.
-- Phone contacts.
-- Personal milestones.
-- Narrative progression.
-
-Implement smooth contextual character switching.
-
-The inactive protagonist may perform ordinary scheduled activities.
-
-Do not allow the inactive protagonist to make irreversible major life decisions without player authorization.
-
-Do not automatically spend substantial player-controlled funds, initiate major criminal activity, sell important property, end marriages or permanently alter careers while the character is inactive.
-
-The relationship between Charles and Reggie must evolve dynamically.
-
-They may remain friends, become business partners, become rivals, experience disagreements, separate, reconcile or become enemies depending on their actual experiences.
-
----
-
-# PART VI — DESTINY SYSTEM
-
-## 13. Three primary Destiny bars
-
-The Destiny System is the central life-progression architecture.
-
-Display three primary bars:
-
-### Relationship
-
-Represents the protagonist's broader interpersonal circumstances.
-
-It reflects meaningful relationships with friends, family, romantic partners, colleagues and other significant individuals.
-
-### Wealth
-
-Represents the protagonist's financial circumstances.
-
-Consider cash, bank balances, income, expenses, assets, liabilities, investments and financial stability.
-
-Do not confuse visible wealth with available cash.
-
-### Reputation
-
-Represents the protagonist's broader public perception.
-
-Consider achievements, behaviour, professional reputation, social visibility, criminal activity and public reactions.
-
-The three bars are summaries, not complete representations of every underlying system.
-
-## 14. Underlying simulation
-
-Maintain additional internal variables where necessary, including:
-
-- Trust.
-- Affection.
-- Respect.
-- Loyalty.
-- Resentment.
-- Reliability.
-- Familiarity.
-- Perceived wealth.
-- Credibility.
-- Lifestyle expenditure.
-- Professional reputation.
-- Faction reputation.
-- Financial stability.
-- Individual NPC opinions.
-
-Do not introduce unnecessary additional primary Destiny bars.
-
-A protagonist's identity must emerge from actual behaviour and history.
-
-For example, high wealth combined with poor public reputation does not automatically make someone a criminal leader.
-
-The engine must consider how the wealth was acquired, relevant criminal history, faction relationships, professional activities and other contextual information.
-
-## 15. Consequence architecture
-
-Decisions may produce immediate, delayed or cumulative consequences.
-
-The game must support:
-
-- Financial consequences.
-- Relationship consequences.
-- Professional consequences.
-- Social consequences.
-- Criminal consequences.
-- Narrative consequences.
-- Changes in future opportunities.
-
-The consequences must originate from actual game events.
-
-Do not randomly punish players merely to manufacture drama.
-
----
-
-# PART VII — NARRATIVE ARCHITECTURE
-
-## 16. Main chapters
-
-The game contains five principal narrative chapters.
+Preserve the mystery around responsibility. IK remains a useful, morally complicated fixer. Do not declare him the mastermind. When implementing the prologue, hand the player into the same campaign state as the first day. Until then label the direct Chapter One start clearly and offer a short recap. Do not claim a finished prologue.
 
 ### Chapter One — Enjoyment Don Finish
 
-Introduce the protagonists, financial difficulties, basic survival, accommodation, relationships and initial hustles.
+1. Charles deals with groceries and communal transport. Reggie collects the generator from Sodiq. Teach both controls through the errands, allow either order and acknowledge what each friend knows when they reunite. Show the strain through money, travel and small decisions.
+2. Let the player experience the first week. Rest and waiting advance the shared calendar. At the one-week mark, Charles wants to move forward while Reggie wants answers. Queue IK’s call once. If the player misses it, preserve a callback and show the consequence.
+3. **Rat Race** begins with disposal of a suspicious package. Its connection to experimental jollof and oversized rats changes the meaning of what seemed like easy money. A refusal leaves alternative work and a credible later route to the information.
+4. Mr Jollof insists they “show face.” A stealth errand at the pharmacy for a fictional ingredient goes wrong. A later call suggests they are already in too deep. His “boil once” jollof obsession has consumed the restaurant. His sabotage story is a manipulation. The supply deal is illicit.
+5. Charles can restore the restaurant, clash with rivals, lead the hench chefs and handle back-store brawls or absurd company races. Reggie can cultivate an employee at the supplier, learn about the dangerous experiments and face a request to sabotage them. The supplier connects to his stolen technology. Ignoring Jollof can trigger a comic hench-chef encounter with an escape or talk-down route.
+6. Cross-hustle progress and relationships unlock the chapter ending. Charles finds a business or relocation connection. Reggie learns where to follow the technology outside Kalos. The joint ending delivers both discoveries. Preserve each player's choices, costs, alliances and knowledge. Leave the next city's identity open where the owner has not fixed it.
 
-### Chapter Two — As Far Say You Dey Active
+Build these as authored story beats. The first assignment ends after the first day. Store the week, Rat Race and finale as later milestones. Keep the prologue, first-day start and later travel consistent across saves.
 
-Introduce broader opportunities, networking, professional development, experimentation and lifestyle decisions.
+## 12. Character switching
 
-### Chapter Three — Levels Don Change
+One world, one clock, two lives. Keep separate cash, accounts, inventory, skills, contacts, relationships, records, clothes, property, reputation, phone, location and story knowledge. Persist shared obligations and who contributed. The inactive friend may travel or work within safe established routines. They must never independently spend major funds, sell key possessions, choose a career, commit a serious offence or make irreversible relationship choices.
 
-Recognize meaningful career progression, changing financial circumstances, social status and diverging protagonist lifestyles.
+Support Charles solo, Reggie solo and joint participation. Joint play is single-player switching with a cooperating companion. Assign roles by ability and availability. A companion carries items, speaks or performs an action only when present or connected by an established channel. Preserve the other character's pose, seat, location and task when switching. If a switch is briefly unsafe, explain why and release the lock promptly.
 
-### Chapter Four — Everybody Get Problem
+## 13. Destiny
 
-Explore the consequences of success, failure, relationships, financial responsibilities, public reputation and previous decisions.
+Display **Relationship**, **Wealth** and **Reputation** for the active protagonist. Calculate them from recorded outcomes. Expose the recent causes of changes. Show progress toward an eligible chapter event separately when helpful. Keep the original three primary bars.
 
-### Chapter Five — Na Who You Don Become?
+## 14. Underlying state
 
-Recognize major personal achievements, accumulated consequences and the identity the player has developed.
+Track trust, affection, respect, loyalty, resentment, reliability, familiarity, credibility, obligations, perceived wealth, income stability, debt, professional standing and faction opinions where relevant. A landlord can think a player is rich while the bank account is empty. A rival may respect a protagonist they dislike.
 
-The world must continue after major narrative conclusions.
+## 15. Consequences
 
-Do not terminate the player's life simulation simply because a main chapter has concluded.
+Every significant outcome needs an originating event, responsible actor, affected parties, information path, due time, conditions, expiry or resolution and a stable deduplication key. Support immediate, delayed and cumulative effects. Recheck eligibility on delivery. Replaying a save or switching characters cannot charge a second fare, duplicate a payout or replay an acknowledged consequence.
+
+## 16. Five main chapters
+
+| Chapter | Purpose |
+| --- | --- |
+| 1 · Enjoyment Don Finish | Establish Kalagun, the friends, survival and early hustles. |
+| 2 · As Far Say You Dey Active | Expand work, networks and opportunities. |
+| 3 · Levels Don Change | Reflect changing status and diverging lifestyles. |
+| 4 · Everybody Get Problem | Bring earlier trade-offs and obligations home. |
+| 5 · Na Who You Don Become? | Recognize the life each friend has built and continue free play. |
 
 ## 17. Mini-chapters
 
-Each main chapter contains dynamic mini-chapters.
-
-Mini-chapters may emerge from:
-
-- Hustle progression.
-- Major financial achievements.
-- Relationship changes.
-- Criminal cases.
-- Business establishment.
-- Professional opportunities.
-- Personal failures.
-- Significant public events.
-- Property ownership.
-- Marriage.
-- Divorce.
-- Reconciliation.
-
-Mini-chapters are not universally identical between playthroughs.
-
-Charles and Reggie may progress through different mini-chapters based on their individual lives.
+Let a debt, a new business, an investigation, a promise, a relationship or a public event start a personal arc. Track separate progress and shared turning points. Keep fixed discoveries reachable through alternate choices. Do not give both characters private information automatically.
 
 ## 18. Hustle-based storytelling
 
-Do not structure the entire game around conventional linear mission markers.
+Implement a configurable sequence of 15 authored sub-jobs per hustle per chapter before cooldown. Vary goals, locations, partners, reversals and consequences. Build and verify one job end to end before expanding. Never count placeholder entries or simple copies as authored jobs. A chapter can require progress across several hustles and world experiences. A four-ride requirement and a landmark visit are examples to tune. Count completed journeys once. Show understandable hints, offer lawful alternatives and check that refusal or poverty cannot trap the player.
 
-Players discover hustles through exploration, conversations, advertisements, social media, recommendations, training and professional relationships.
+## 19. Narrative Director
 
-Hustles create narrative opportunities.
+Use authored conditions, event history, participant availability, milestone flags, relationship thresholds, cooldowns, priorities and conflict resolution. Ordinary jobs use gameplay and short exchanges. Reserve bigger scenes for hustle turns, mini-chapters and chapter milestones. Respond both to sustained trust and to accumulated resentment. A rent argument should name the unpaid contribution. A friend who covered it deserves recognition. Reflect current outfits, transport and setting. Skipping a scene commits its outcome exactly once. No online language model is required at runtime.
 
-Larger and more prestigious hustles should receive increasingly significant cinematics.
+## 20. Everyday life
 
-A first freelance contract may receive a short cinematic.
-
-Establishing a successful company may receive a substantial cinematic.
-
-Becoming a major business figure may receive a defining chapter event.
-
-Cinematics must reflect actual player circumstances, including clothing, property, vehicles, financial status, relevant NPCs and previous decisions.
-
-## 19. Dynamic Narrative Director
-
-Implement a rule-driven Narrative Director.
-
-It must evaluate:
-
-- Significant gameplay events.
-- Destiny changes.
-- Individual relationship thresholds.
-- Historical causes.
-- Career progression.
-- Financial milestones.
-- Criminal proceedings.
-- NPC availability.
-- Player availability.
-- Narrative prerequisites.
-- Event priority.
-- Repetition limits.
-- Cinematic cooldowns.
-
-Implement four cinematic categories:
-
-1. Everyday interaction cinematics.
-2. Hustle cinematics.
-3. Mini-chapter cinematics.
-4. Major chapter cinematics.
-
-A major relationship deterioration between Charles and Reggie may trigger a confrontation.
-
-The confrontation must reflect the actual cause.
-
-Examples include unpaid shared rent, broken promises, neglected commitments, dishonesty or professional rivalry.
-
-Positive relationship development must also produce meaningful cinematics.
-
-Apply this architecture to all significant relationships, not only the two protagonists.
-
-Do not require a runtime large language model to generate narrative events.
-
-Use authored templates, conditional dialogue, contextual parameters and persistent event history.
+Balance hunger, energy, hygiene, power, water, fuel, rent, work and social commitments. Let the player solve a recurring problem through money, friends, practical skills or delegation. A generator means fuel, noise, access and a repair bill. A blackout changes what a business can sell. Use these details to create choices without turning every minute into maintenance.
 
 ---
 
-# PART VIII — DAILY LIFE
+# Playable systems
 
-## 20. Adaptive daily life simulation
+## 21. What counts as a hustle
 
-Daily life must be meaningful without becoming unnecessarily tedious.
+Any route to income can become a hustle, from an informal delivery to running a company. Survival, developing, professional, established, elite and legacy describe opportunities. Allow shortcuts earned through skill, qualifications, capital and contacts.
 
-Implement appropriate systems for:
+## 22. Discovery and progression
 
-- Hunger.
-- Energy.
-- Hygiene.
-- Transportation.
-- Electricity.
-- Water.
-- Fuel.
-- Accommodation.
-- Work.
-- Social commitments.
-- Financial obligations.
-- Recreation.
-- Unexpected circumstances.
-
-Wealth should help solve certain problems while introducing new responsibilities.
-
-A wealthy protagonist may employ domestic staff, hire drivers, purchase backup power systems and live in more comfortable accommodation.
-
-However, greater wealth may introduce payroll obligations, expensive maintenance, public expectations, business responsibilities and more complicated relationships.
-
-Do not force players to repeatedly perform trivial maintenance actions when their circumstances reasonably allow automation.
-
----
-
-# PART IX — HUSTLES AND ECONOMY
-
-## 21. Hustle philosophy
-
-Every legitimate or illegitimate income-generating activity is broadly considered a hustle.
-
-This terminology includes professional careers and major businesses.
-
-Do not restrict hustles to low-income informal employment.
-
-Support a progression of opportunity levels, provisionally categorized as:
-
-- Survival.
-- Developing.
-- Professional.
-- Established.
-- Elite.
-- Legacy.
-
-These are descriptive categories, not mandatory linear levels.
-
-Players may skip categories when their skills, qualifications, finances and relationships allow it.
-
-## 22. Hustle discovery
-
-Hustles may be discovered through:
-
-- Conversations.
-- Job advertisements.
-- Phone applications.
-- Social media.
-- Exploration.
-- Business establishments.
-- Professional networking.
-- Education.
-- Training.
-- Recommendations.
-- Other protagonists.
-- Previous achievements.
-
-Not all hustles should be available immediately.
-
-The player must discover opportunities naturally.
-
-Maintain explicit hustle states, including undiscovered, discovered, inaccessible, available, active, established, suspended, lost and mastered where appropriate.
+Use conversations, notices, exploration, referrals, training, phone messages and prior achievements. Store discovery, restrictions, availability, acceptance, suspension, completion, establishment, loss, mastery and cooldown as appropriate. Make prerequisites and recovery legible. Route an offer to its intended recipient and reserve shared jobs against duplicate acceptance.
 
 ## 23. Economic sectors
 
-Design the economy to support gradual expansion into the following sectors:
-
-- Transportation.
-- Technology.
-- Commerce.
-- Entertainment.
-- Social media.
-- Agriculture.
-- Hospitality.
-- Finance.
-- Real estate.
-- Construction.
-- Energy.
-- Manufacturing.
-- Education.
-- Politics.
-- Fictional criminal enterprises.
-- Fashion.
-- Automotive services.
-- Professional services.
-
-Implement a small, polished initial catalogue.
-
-Do not implement eighteen shallow industries simultaneously.
-
-Each new sector must integrate with the economy, NPC simulation, relationships, properties, Destiny System and narrative architecture.
+Start with a local paid task. Develop business, politics and criminal organization paths through ordinary work. Grow transport, technology, retail, entertainment, media, agriculture, food, hospitality, finance, property, construction, energy, manufacturing, education, fashion, repair and professional services where they support real gameplay.
 
 ## 24. Dynamic economy
 
-The economy must support controlled fluctuations.
-
-Potential conditions include:
-
-- Inflation.
-- Economic stability.
-- Fuel scarcity.
-- Electricity shortages.
-- Recession.
-- Economic growth.
-- Festive demand.
-- Changes in consumer spending.
-- Regional supply disruptions.
-
-These conditions may influence prices, wages, transportation costs, rent, business profitability and available opportunities.
-
-Use city-specific economic profiles.
-
-Do not simulate every economic transaction across the entire state individually.
-
-Use aggregate economic models for distant regions and detailed transactions where relevant to the player.
+Tie stock, wages, fares and rent to regional supply, fuel, electricity, holidays and demand. Use bounded, seeded changes with reasons players can discover. Aggregate distant trade. A shortage should affect a trip, a queue or a business choice.
 
 ## 25. Financial architecture
 
-Support:
-
-- Cash.
-- Bank accounts.
-- Personal finances.
-- Business finances.
-- Income.
-- Expenses.
-- Savings.
-- Loans.
-- Debt.
-- Investments.
-- Payroll.
-- Taxes.
-- Bills.
-- Insurance.
-- Property ownership.
-- Asset valuation.
-- Shared expenses.
-- Bankruptcy and business failure.
-
-Maintain accurate transaction records.
-
-Use integer minor currency units for financial calculations.
-
-Avoid floating-point financial inconsistencies.
-
-Prevent duplicate transactions and invalid balances.
-
-Clearly distinguish actual wealth, liquidity, income and perceived wealth.
+Use integer kobo, display naira and keep separate cash, bank, personal, shared and business ledgers. Record actor, counterparty, amount, reason, event ID, time and resulting balances. Make transfers, inventory changes and rewards atomic and idempotent. Support savings, debt, loans, asset value, insurance, investments, bills, payroll, tax and business failure in stages. Distinguish wealth, spendable funds and appearances.
 
 ## 26. Business management
 
-Players may establish, acquire, operate and sell businesses.
+Make cleaning up Mr Jollof's restaurant affect customers, service speed and stock. Extend that loop to suppliers, premises, equipment, employees, payroll, reputation, expansion, delegation, purchase and sale. Give a manager costs, limits and visible results.
 
-Businesses may possess:
+## 27. Packaging
 
-- Employees.
-- Inventory.
-- Equipment.
-- Properties.
-- Customers.
-- Suppliers.
-- Operating expenses.
-- Revenue.
-- Reputation.
-- Customer satisfaction.
-- Management requirements.
-- Expansion opportunities.
-
-Successful businesses may gradually become less dependent on the player's physical presence.
-
-Delegation must require appropriate employees, management systems and financial resources.
-
-Business ownership must not become an unlimited automatic money generator.
-
----
-
-# PART X — PACKAGING AND SOCIAL MEDIA
-
-## 27. Packaging system
-
-Packaging is a major signature mechanic.
-
-It represents the difference between a person's actual circumstances and the lifestyle they publicly present.
-
-The game must recognize the contextual value of:
-
-- Vehicles appearing in photographs.
-- Clothing.
-- Jewellery.
-- Properties.
-- Restaurants.
-- Food.
-- Events.
-- Travel.
-- Entertainment.
-- Luxury possessions.
-- Public claims.
-- Professional associations.
-
-A protagonist does not need to own an object for it to contribute to perceived wealth.
-
-A photograph beside an expensive vehicle may create a public impression that exceeds the protagonist's actual finances.
-
-Use game-world metadata, object visibility, contextual prominence and scene information to evaluate photographs.
-
-Do not require external image-recognition services.
+A photo can make a broke man look rich. Use camera framing, occlusion, screen coverage, location, event context, clothes, food, vehicles and property metadata. Record what appeared and what the author claimed. Ownership stays independent. Cap media storage and keep photos local.
 
 ## 28. Social consequences
 
-NPCs must respond according to their own personalities, knowledge and relationship history.
+Simulate reach, who saw a post, who heard gossip, credibility and pre-existing relationships. Example notification after a landlord actually sees the post and raises the subject at renewal — “Landlord don sabi say you dey chop.” Permit opportunities, admiration, family demands, sponsorship, suspicion or embarrassment. A hidden post cannot inform a stranger without a credible route. Deleting it cannot erase prior knowledge.
 
-Potential consequences include:
+## 29. Media careers
 
-- Increased admiration.
-- Romantic attention.
-- Networking opportunities.
-- Invitations.
-- Sponsorship opportunities.
-- Requests for financial assistance.
-- Increased family expectations.
-- Reduced financial support.
-- Opportunistic friendships.
-- Increased landlord expectations.
-- Accusations of dishonesty.
-- Public embarrassment.
+Allow photographers, creators, performers, streamers and media entrepreneurs to convert engagement into work over time. Separate followers, credibility, signed deals and actual payment.
 
-For example, a landlord may see evidence of an expensive lifestyle and propose increasing the rent when appropriate.
+## 30. The phone
 
-A notification could read:
+Create a believable, original phone with lock screen, status bar, home grid, notifications, incoming and missed calls, back and home navigation, readable keyboard focus, scrolling threads, contacts, camera, gallery and consistent transitions. Preserve the active app and state for each protagonist. Block gameplay input while typing or navigating. Test small screens, repeat calls, pause and switching.
 
-“Landlord don sabi say you dey cho. House rent increased.”
+Introduce Maps, Messages, Phone and transaction history when functional. Connect the camera and ShowFace to Packaging, then KalaBank, HustleHub, Marketplace, KalaRent, news, dating, music, calendar and notes to their real services. Hide unavailable apps. Keep essential features on cheaper devices.
 
-NPCs must not possess universal knowledge of every post.
+## 31. Lifestyle
 
-Model social exposure, audience reach, gossip, individual awareness and credibility.
+Create cheap, mid-range and expensive choices across clothing, transport, phones, computers, furniture and housing. Aim for three distinct options per tier as production expands. Let a player own a fine watch while living with unreliable water. Do not force one lifestyle score onto every purchase.
 
-Deleting a post must not automatically erase NPC memories.
+## 32. Property and the shared home
 
-## 29. Social media careers
+Allow rent, purchase, relocation, furnishing, renovation, business use, subletting where permitted, sale and the consequences of arrears. Model ownership, access, maintenance, storage, utility state and damage. Charles and Reggie initially share an occupied ground floor beneath unfinished construction. Their individual contributions to shared costs matter after they move apart.
 
-Players may become:
+## 33. Seamless interiors
 
-- Content creators.
-- Influencers.
-- Livestreamers.
-- Entertainers.
-- Internet celebrities.
-- Professional photographers.
-- Media entrepreneurs.
+Every permanent building inside a delivered playable area needs a reachable interior suited to its occupants. Start with an explicitly bounded block small enough to meet this requirement. Give each gate, entrance, floor, stair, room, fixture and persistent prop an address. Open doors at their hinges and move colliders with them. Load adjacent spaces in advance and use the same world coordinates and continuous camera. No fade, loading screen, teleport or detached interior scene on ordinary entry. Respect genuine opening hours, permission and lawful or fictional unauthorized routes. Never hide missing interiors behind locked doors.
 
-Career progression may involve audience growth, engagement, sponsorships, advertising, credibility and public controversy.
+Cut proper stair openings. Test feet against risers and landings, headroom, handrails, furniture clearance, camera and NPC paths. Where suitable, use a continuous traversal collider aligned to the visible steps. Stream out only when no player, occupant, camera or active event needs the space. Restore moved chairs, utilities, doors and damage on return.
 
-Fame must not automatically equal wealth.
+## 34. Citizens
 
-A famous protagonist may remain financially unstable.
+Promote ambient people to persistent, significant or major roles without changing ID, appearance or existing memories. Keep narrative importance independent from update frequency. Include Mommy Twins, Sodiq, IK, Mr Jollof, the landlord, a troublesome neighbour, the transport driver with racing or flying ambitions, the electronics-shop owner and the community chairman. Give each their own motive and schedule. Sodiq’s improbable water-powered flying car is a running joke.
 
----
+## 35. Personalities and movement
 
-# PART XI — MOBILE PHONE
+Assign homes, occupations, obligations, finances, opinions, ambitions, preferences and relationships. Build walkable pavements, crossings, courtyards, thresholds and indoor connections. Give people destinations, wait times, conversation partners and fallback paths. Support queues, personal space, rerouting, doors, blocked paths and safe recovery. Avoid teleporting nearby people. Keep individual personalities independent of cultural background.
 
-## 30. Phone architecture
+## 36. Memory
 
-The in-game mobile phone is a central gameplay interface.
+Record actor, recipient, fact, witness or source, confidence, time and importance. Keep Charles's debts separate from Reggie's favours. Remember promises, insults, gifts, help, business dealings, posts, reconciliation and public incidents. Summarize minor history while retaining consequential facts and story flags.
 
-Different phone models should have different appearances, prestige and selected capabilities.
+## 37. Ambient society
 
-Essential gameplay functionality must remain accessible on affordable phones.
+Build routines around opening shops, negotiating prices, waiting for a bus, repairing a generator, carrying goods and arguing about electricity. Let an event continue when ignored. Change activity with time, rain, shelter and outages. Use overheard conversations, interruptions and pauses to make relationships visible. Budget the crowd by the cost of active behaviours.
 
-Proposed applications include:
+## 38. Transport network
 
-- Phone.
-- Messages.
-- Camera.
-- Gallery.
-- KalaBank.
-- HustleHub.
-- KalaMaps.
-- Marketplace.
-- Social media, provisionally named ShowFace.
-- Dating.
-- News.
-- Calendar.
-- Music.
-- KalaRent.
-- Notes.
+Support danfo, keke, motorcycles, compacts, sedans, luxury cars, pickups, delivery vans, buses, trucks and service vehicles. Derive connected directed lanes, turns, crossings, stops and lay-bys from the road graph. Implement right-of-way, safe following distance, yielding, junction arbitration, boarding, fares, requested stops and return service. Identify deadlocks and reroute. Reserve rail and aircraft for later scale.
 
-Application names are working names and may be refined later.
+## 39. Driving, entry and theft
 
-Each application must connect to an actual gameplay system.
+Give every accessible car an owner state and interactions. Allow contextual entry, driving, riding or an explicit fictional steal action for someone else's car. Handle occupied vehicles, locks, witnesses and refusal through game rules. Convert background traffic to a playable vehicle without duplicating its body, driver, plate, condition or position. Restore traffic control only after ownership and occupancy resolve.
 
-Do not create a decorative phone containing numerous nonfunctional applications.
+Use seat and door markers, valid exit casts on both sides and a safe fallback. Seat the visible driver correctly. Support distinct acceleration, mass, braking, reversing, grip, steering, fuel, ownership, purchase, resale, rental, maintenance, customization and commercial operation. Preserve Charles's compact, the delivery van and existing danfo. Do not create a second vehicle underneath a promoted traffic model.
 
-Introduce applications progressively as their associated systems become operational.
+## 40. Damage
 
----
+Use actual contacts, direction and severity. Map impacts to panels, glass, lamps, doors, tyres, suspension, engine, radiator, transmission and fuel components. Debounce persistent contacts. Damage should visibly change handling or availability, survive save/load and allow repair, towing or replacement. Apply proportionate injury and reactions to pedestrian collisions. Scale repair expenses and liability. Use bounded debris and authored damage states.
 
-# PART XII — PROPERTY AND LIFESTYLE
+## 41. Confrontation
 
-## 31. Lifestyle progression
-
-Support possessions across three initial economic tiers:
-
-1. Cheap.
-2. Middle-range.
-3. Expensive.
-
-Where applicable, begin with approximately three distinct models per tier and expand through later asset production.
-
-Apply this approach to phones, vehicles, clothing, computers, furniture, accommodation, accessories and other relevant possessions.
-
-Lifestyle categories may include survival, comfortable, big boy and oga at the top.
-
-These are descriptive circumstances, not rigid character classes.
-
-Players must be able to combine inexpensive and expensive possessions freely.
-
-## 32. Property ownership
-
-Players may rent, purchase, sell, furnish, renovate and manage properties.
-
-Support:
-
-- Apartments.
-- Houses.
-- Luxury estates.
-- Offices.
-- Shops.
-- Warehouses.
-- Business premises.
-- Rental properties.
-
-Charles and Reggie may live together or separately.
-
-Properties must support ownership, access permissions, rent, maintenance, utilities, furniture, storage and damage.
-
-Players may experience eviction, homelessness or relocation depending on their circumstances.
-
-## 33. Explorable buildings
-
-Every permanent building should ultimately possess an explorable interior appropriate to its purpose.
-
-A locked building must represent restricted access, not an unfinished façade.
-
-Access may depend on ownership, invitation, business hours, employment, authorization or fictional unauthorized-entry gameplay.
-
-Important buildings should receive handcrafted interiors.
-
-Ordinary buildings may use deterministic procedural interior generation with authored architectural rules.
-
-Generate interiors when required and unload them when no longer needed.
-
-Preserve significant changes through persistent state.
-
-The player may interact with properties belonging to other NPCs.
-
-Fictional theft and unauthorized-entry mechanics must integrate with ownership, witnesses, police investigations, reputation and property damage.
-
-Do not create hundreds of identical empty rooms.
-
-Interior contents should reflect the owner's occupation, financial circumstances, personality and building purpose.
-
----
-
-# PART XIII — NPC SIMULATION
-
-## 34. NPC philosophy
-
-NPCs must feel like citizens rather than disposable environmental decorations.
-
-An apparently insignificant stranger may eventually become a close friend, employer, business partner, romantic partner, rival or major narrative character.
-
-Implement four simulation categories:
-
-- Ambient NPCs.
-- Persistent NPCs.
-- Significant NPCs.
-- Major NPCs.
-
-Support promotion between categories when interactions become meaningful.
-
-Preserve established identity and history during promotion.
-
-## 35. NPC attributes
-
-NPCs may possess:
-
-- Stable identities.
-- Names.
-- Appearance.
-- Homes.
-- Occupations.
-- Financial circumstances.
-- Personalities.
-- Daily routines.
-- Relationships.
-- Ambitions.
-- Preferences.
-- Memories.
-- Opinions.
-- Professional responsibilities.
-
-Personality traits may include ambition, generosity, greed, loyalty, temper, honesty, sociability, confidence, jealousy, discipline and materialism.
-
-Do not determine personality from ethnicity, religion or cultural background.
-
-## 36. NPC memory
-
-Implement compact, structured memory records.
-
-NPCs should remember meaningful interactions, including:
-
-- Financial assistance.
-- Broken promises.
-- Gifts.
-- Insults.
-- Professional cooperation.
-- Arguments.
-- Romantic experiences.
-- Significant criminal incidents.
-- Social media exposure.
-- Betrayal.
-- Reconciliation.
-
-Minor memories may gradually lose importance.
-
-Major events should persist when relevant.
-
-Prevent unbounded memory growth.
-
-Use event significance, recency, relationship relevance and narrative importance to manage records.
-
-## 37. Ambient Society System
-
-NPCs must interact independently of the player.
-
-Examples include:
-
-- Traders bargaining.
-- Couples arguing.
-- Neighbours discussing electricity.
-- Employees complaining about work.
-- Drivers confronting one another.
-- Police interacting with motorists.
-- Friends discussing social media.
-- Street performers entertaining crowds.
-- Landlords confronting tenants.
-- Customers negotiating prices.
-
-The player may observe, overhear, ignore or contextually participate.
-
-Not every event must become a mission.
-
-Some events exist simply to make the world feel alive.
-
----
-
-# PART XIV — TRANSPORTATION
-
-## 38. Vehicle categories
-
-Develop vehicles appropriate to Kala State, including:
-
-- Danfo buses.
-- Keke tricycles.
-- Motorcycles.
-- Affordable cars.
-- Middle-range vehicles.
-- Luxury vehicles.
-- Commercial trucks.
-- Delivery vehicles.
-- Emergency vehicles.
-- Public transportation.
-
-Rail and aircraft may be introduced later when supported by world scale and development resources.
-
-## 39. Driving architecture
-
-Use an adaptive hybrid driving model.
-
-Driving must be accessible and entertaining while retaining meaningful differences in vehicle weight, handling, speed, traction and condition.
-
-Support:
-
-- Acceleration.
-- Braking.
-- Steering.
-- Reverse movement.
-- Vehicle entry and exit.
-- Passenger seating.
-- Fuel consumption.
-- Vehicle ownership.
-- Vehicle purchase and sale.
-- Vehicle rental.
-- Maintenance.
-- Customization.
-- Commercial transportation.
-- Contextual public transport.
-
-## 40. Persistent collision damage
-
-Collision damage is mandatory.
-
-Vehicles must respond to collision direction, intensity and affected components.
-
-Support appropriate damage states for:
-
-- Body panels.
-- Glass.
-- Lights.
-- Doors.
-- Tyres.
-- Suspension.
-- Engine.
-- Radiator.
-- Transmission.
-- Fuel-related components.
-
-Damage may affect appearance, handling, reliability and vehicle operation.
-
-Critical damage may render a vehicle unusable.
-
-Support repair services, towing, mechanics, vulcanizers and panel beaters.
-
-Collision events may create financial obligations, insurance claims, injuries, relationship consequences, police involvement and social media reactions.
-
-Use optimized component damage, material changes, predefined deformation states and limited debris.
-
-Do not require computationally expensive full soft-body vehicle simulation.
-
----
-
-# PART XV — COMBAT, CRIME AND JUSTICE
-
-## 41. Combat artistic identity
-
-Combat must remain consistent with the game's colourful cartoon presentation.
-
-Do not make the game excessively grim or graphically violent.
-
-Support:
-
-- Verbal confrontations.
-- Physical fights.
-- Punches and kicks.
-- Blocking.
-- Dodging.
-- Grappling.
-- Environmental combat.
-- Parkour-based movement.
-- Fictional ranged combat.
-- Defensive interactions.
-
-Weapons must emphasize original fictional designs.
-
-Examples include stylized laser guns, energy weapons, fantastical elven-inspired launchers and other imaginative devices.
-
-Use exaggerated visual effects and original sound design.
-
-Do not rely on realistic gore.
+Keep the tone exaggerated and non-graphic. Support verbal fights, talking your way out of trouble, physical comedy, punches, kicks, blocks, dodges, grapples, environmental reactions and original fictional ranged equipment. Offer disengagement and consequences. Reuse animation timing and hit windows where suitable. Do not transplant Martheous’s powers.
 
 ## 42. Parkour
 
-Implement contextual movement, including:
+Develop vaults, ledge grabs, climbs, slides, rolls and safe landings. Query clearance at the start and destination. Let fitness, injury, fatigue and carried items affect availability. Test beside walls, parked cars, gates and roofs.
 
-- Vaulting.
-- Climbing.
-- Ledge grabbing.
-- Jumping.
-- Sliding.
-- Landing rolls.
-- Appropriate rooftop traversal.
+## 43. Immediate wanted response
 
-Parkour may be used for exploration, recreation, combat and relevant hustles.
+Use five levels and an original icon. Escalate pursuit from the reported event, available responders and ongoing behaviour. Allow the response to wind down while a separate case persists.
 
-Movement capabilities may depend on fitness, energy, injury and carried equipment.
+## 44. Identity exposure
 
-## 43. Wanted level
+Track recognition for each protagonist and incident from witness visibility, familiarity, clothing, vehicle, evidence quality and contradictions. Keep pursuit, identification, seriousness and guilt independent. A change of outfit can affect a future observation. Previously recorded facts remain.
 
-Implement a five-level immediate wanted system inspired by the familiar accessibility of star-based open-world pursuit systems.
+## 45. Cases
 
-Use an original icon rather than GTA's stars.
+Record incidents, witness accounts, evidence categories, suspect confidence, case status, delayed follow-ups and outcomes. A quiet knock days later and a major response should reflect different evidence and seriousness. Avoid omniscient witnesses.
 
-Shield-like icons are a provisional design direction.
+## 46. Police
 
-Wanted levels represent immediate police response and pursuit intensity.
+Give officers varied motives, abilities and temperaments, including honest, impatient, corrupt, helpful and opportunistic behaviour. Model encounters with other residents so the world feels inhabited outside the player’s story.
 
-The wanted level may decrease or disappear when an immediate pursuit concludes.
+## 47. Justice
 
-The wanted system must not automatically determine identity exposure.
+Support questioning, detention, bail, representation, proceedings, compensation, fines, acquittal, conviction, imprisonment and release as fictional gameplay. Link significant cases to finances, relationships, careers and the Life Journal. Ensure recovery paths remain playable.
 
-## 44. Independent identity exposure
+## 48. Relationships
 
-Implement a completely separate identity exposure system.
-
-Identity exposure represents accumulated investigative confidence that connects a protagonist to criminal incidents.
-
-Witnesses must possess limited contextual knowledge.
-
-They may recognize appearance, clothing, vehicles, known identities or other abstract evidence categories.
-
-Witness accounts may be incomplete, unreliable or contradictory.
-
-The system must preserve the distinction between:
-
-- Immediate pursuit.
-- Identification confidence.
-- Evidence strength.
-- Offence seriousness.
-- Legal guilt.
-
-Three wanted icons must not automatically equal sixty percent identity exposure.
-
-A protagonist may have no active wanted level while remaining the subject of an investigation.
-
-Identity exposure may produce consequences days after an incident.
-
-Potential consequences include questioning, police visits, workplace inquiries, arrest operations and major legal proceedings.
-
-High identity exposure alone must not automatically establish guilt.
-
-## 45. Criminal cases
-
-Maintain persistent criminal case records.
-
-A case may contain:
-
-- Incident identifiers.
-- Relevant characters.
-- Witness records.
-- Abstract evidence.
-- Investigation status.
-- Offence classification.
-- Legal status.
-- Scheduled follow-up events.
-- Case outcomes.
-
-Immediate pursuit ending must not automatically delete a criminal case.
-
-Use scheduled investigative events rather than continuously simulating every investigator across the state.
-
-## 46. Police personalities
-
-Police officers are individual NPCs.
-
-They may be:
-
-- Honest.
-- Corrupt.
-- Aggressive.
-- Cowardly.
-- Compassionate.
-- Strict.
-- Lazy.
-- Ambitious.
-- Opportunistic.
-- Experienced.
-
-These traits may coexist.
-
-Do not portray every officer as corrupt or every officer as honourable.
-
-Implement ambient encounters involving police and ordinary citizens.
-
-For example, a player driving through Kalagos may overhear a corrupt officer attempting to extort money from a commercial driver.
-
-Other officers may assist citizens or perform their responsibilities professionally.
-
-The player may observe or contextually interact with such encounters.
-
-## 47. Justice system
-
-Support a stylized justice system containing:
-
-- Questioning.
-- Arrest.
-- Detention.
-- Bail.
-- Legal representation.
-- Court proceedings.
-- Fines.
-- Compensation.
-- Acquittal.
-- Conviction.
-- Imprisonment.
-- Release.
-
-Major criminal cases may become significant mini-chapters or main-chapter narrative events.
-
-Court cinematics must consider the protagonist's public status, relationships, finances, case history and relevant NPCs.
-
-Use fictionalized, accessible legal mechanics rather than attempting to reproduce every real legal procedure.
-
----
-
-# PART XVI — RELATIONSHIPS AND ROMANCE
-
-## 48. Initial relationship scope
-
-The approved initial scope includes:
-
-- Friendships.
-- Dating.
-- Romantic interests.
-- Romantic rivalry.
-- Jealousy.
-- Infidelity.
-- Engagement.
-- Marriage.
-- Shared accommodation.
-- Shared financial responsibilities.
-- Separation.
-- Divorce.
-- Reconciliation.
-
-Do not implement children, parenting, inheritance or generational gameplay in the initial release.
-
-Preserve extensibility for future expansions.
+Begin with friendship, neighbours and shared rent. Grow into business partnerships, rivalry, dating, jealousy, infidelity, engagement, marriage, shared finances, separation, divorce and reconciliation. Marriage stays optional.
 
 ## 49. Relationship behaviour
 
-Romantic partners must possess independent personalities, occupations, expectations, financial circumstances and ambitions.
+Give partners independent jobs, preferences, expectations and agency. Track compatibility, trust, reliability and conflicting interests. A repeated dialogue option cannot substitute for meaningful history. Let Charles and Reggie cooperate, drift apart, become rivals or reconcile.
 
-Attraction must not depend exclusively on wealth.
+## 50. Relationship scenes
 
-Relevant factors may include loyalty, ambition, generosity, reliability, appearance, compatibility and previous experiences.
+Trigger a first date, meeting the family, a broken promise, a wedding, financial disagreement or reconciliation only when the underlying events support it. Handle interruptions, solo and joint presence, and an absent participant consistently.
 
-Relationships must develop through actual interactions.
+## 51. Activities
 
-Do not reduce romance to repeatedly selecting a single favourable dialogue option.
+Pick a few deep activities such as football, racing and parkour. Use compact games for cooking, dance, exercise or arcade play. Use contextual interactions for cinema, concerts, dining and gatherings.
 
-Marriage must remain optional.
+## 52. Integration
 
-Both protagonists may remain bachelors indefinitely.
-
-## 50. Relationship cinematics
-
-Implement contextual cinematics for significant relationship events.
-
-Potential examples include:
-
-- First successful date.
-- Discovering dishonesty.
-- Meeting parents.
-- Proposal.
-- Wedding.
-- Financial disagreement.
-- Separation.
-- Divorce.
-- Reconciliation.
-
-The Narrative Director must select events based on actual relationship history and current circumstances.
-
----
-
-# PART XVII — RECREATIONAL ACTIVITIES
-
-## 51. Selective activity depth
-
-Use three implementation categories.
-
-### Fully playable activities
-
-Selected activities receive dedicated gameplay systems.
-
-Examples may include football, racing, parkour and physical competitions.
-
-### Simplified minigames
-
-Selected activities receive compact interactive mechanics.
-
-Examples may include cooking, dancing, exercising and arcade gaming.
-
-### Cinematic activities
-
-Other activities use contextual animations, dialogue and cinematic presentation.
-
-Examples may include cinema visits, dining, concerts and social gatherings.
-
-Do not develop every recreational activity as a complete standalone game.
-
-## 52. Activity integration
-
-Activities may influence:
-
-- Relationships.
-- Fitness.
-- Skills.
-- Finances.
-- Reputation.
-- Social media.
-- Career discovery.
-- Personal enjoyment.
-- Narrative events.
-
-A recreational activity may develop into a professional hustle.
-
-Photography may become a media career.
-
-Cooking may become a food business.
-
-Football may become a sporting career.
-
-Gaming may become an esports or content creation opportunity.
-
-Implement these paths incrementally.
-
----
-
-# PART XVIII — ENVIRONMENTAL SIMULATION
+Let activities cost time or money, build skills, create contacts, change relationships and expose jobs. A cook may start selling meals. A driver may meet a race organizer. Avoid disconnected reward menus.
 
 ## 53. Functional objects
 
-Environmental objects should possess appropriate functionality.
-
-Examples include:
-
-- Generators supplying electricity.
-- Refrigerators storing food.
-- Computers supporting work.
-- Televisions displaying entertainment and news.
-- Cookers supporting food preparation.
-- ATMs supporting banking.
-- Traffic lights controlling traffic.
-- Streetlights responding to power availability.
-- Water tanks supplying properties.
-- Elevators supporting vertical movement.
-- Doors controlling access.
-- Furniture supporting contextual interactions.
-
-Not every decorative object requires a detailed simulation.
-
-Assign functionality according to gameplay relevance.
+Give generators, lights, fridges, cookers, computers, TVs, water tanks, taps, ATMs, lifts, furniture and traffic signals meaningful interactions where relevant. Match prompts, animations, collision and state. Keep decoration inexpensive.
 
 ## 54. Utilities
 
-Implement district-level electricity and water systems.
+Model district supply and local backup. A generator needs fuel and a connection. Power an appliance or light and let neighbours react to the noise. Support solar, inverters, batteries and water storage progressively. Show what works during a blackout.
 
-Properties may possess alternative electricity sources, including generators, solar systems, inverters and batteries.
+## 55. Weather and public conditions
 
-Power outages should visibly affect buildings, businesses, streetlights and appliances.
+Connect daylight, heat, rain, wet roads, localized flooding, seasons, festive decoration, fuel shortages and construction to routines, prices, travel and ambience. Keep night gameplay readable on the lowest preset.
 
-NPCs may respond through dialogue and behaviour.
+## 56. Damage to the world
 
-Utility conditions may create economic opportunities and financial expenses.
-
-## 55. Weather and environmental conditions
-
-Support appropriate combinations of:
-
-- Day and night.
-- Rain.
-- Heat.
-- Wet roads.
-- Controlled flooding events.
-- Seasonal changes.
-- Festive decorations.
-- Construction activity.
-- Fuel scarcity.
-- Infrastructure disruptions.
-
-Environmental conditions should influence gameplay, NPC routines and economic activity.
-
-Use optimized effects suitable for minimum hardware.
-
-## 56. Selective environmental destruction
-
-Support persistent damage to appropriate:
-
-- Furniture.
-- Windows.
-- Doors.
-- Fences.
-- Roadside objects.
-- Stalls.
-- Signs.
-- Selected building components.
-
-Use controlled damage states for substantial structural damage.
-
-Do not implement unrestricted real-time structural collapse.
-
-Damage may create repair expenses, compensation demands, police investigations, business disruption and relationship consequences.
-
-Preserve important environmental modifications in save data.
+Use limited persistent states for signs, fences, doors, glass, stalls and furniture. Connect repairs to expenses, compensation, closures and witness reactions. Preserve navigation and escape routes when a damaged object changes shape.
 
 ---
 
-# PART XIX — COMEDY, DIALOGUE AND AUDIO
+# Character, sound and presentation
 
-## 57. Comedy direction
+## 57. Comedy
 
-Comedy must emerge from characters, circumstances and the simulation.
-
-Support:
-
-- Situational comedy.
-- Character contrast.
-- Financial comedy.
-- Environmental comedy.
-- Physical comedy.
-- Awkward silences.
-- Dramatic overreactions.
-- Fantasy cutaways.
-- Recurring jokes.
-- Fictional institutional satire.
-
-Charles's dramatic behaviour should contrast with Reggie's nonchalant reactions.
-
-Do not turn every emotional or unfortunate event into a joke.
-
-The game must also support meaningful serious moments.
+Write humour from the gap between someone's plans and their circumstances. Charles may frame a generator repair as an investment. Reggie can quietly point out that neither has fuel. Let silence, reactions and inconvenient timing do some work. Keep grief and betrayal emotionally credible.
 
 ## 58. Dialogue
 
-Dialogue must respond to context.
+Use natural Nigerian English and Pidgin appropriate to the speaker. Provide original and simplified-English subtitle choices. Give solo and joint scenes different staging and information. As a non-canonical timing test, use this exchange only if both friends are home, the generator is present and fuel is empty.
 
-Consider personality, relationship history, financial circumstances, emotional state, occupation and relevant previous events.
+> **Charles** — At least light don sure for tonight.  
+> **Reggie** — You buy fuel?  
+> *Charles puts the groceries down. The neighbour’s generator starts.*  
+> **Charles** — Open that window first.
 
-Support Nigerian Pidgin, Nigerian English and appropriate regional expressions.
+Write a different exchange if fuel was purchased, a bill was paid or one friend is absent. Keep the conversation interruptible. Do not let repeated greetings drown out a new story event.
 
-Use culturally informed dialogue writing.
+## 59. Voices
 
-Avoid reducing cultural identities to stereotypes.
-
-Provide original-dialogue subtitles and simplified-English subtitles where appropriate.
-
-## 59. Voice acting
-
-Use hybrid dynamic voice acting.
-
-Major cinematics and recurring characters should receive carefully produced, recognizable voices.
-
-Ordinary NPCs may use reusable voiced dialogue, contextual variations and subtitles.
-
-Support offline audio playback.
-
-Do not require a locally running AI voice model.
-
-Only use original, licensed or appropriately authorized voice recordings and generated voices.
-
-Maintain voice consistency for significant characters.
+Use consistent, original or authorized performances for recurring characters. Reuse appropriate short barks and subtitles locally. Label temporary voice work. Keep dialogue audible above vehicles and generators. Avoid shipping unrelated donor greetings.
 
 ## 60. Music and radio
 
-Create an original soundtrack inspired by Nigerian musical culture.
-
-Potential musical directions include Afrobeats, Highlife, Afropop, Fuji, Amapiano, Afro-fusion, orchestral African fusion and comedic instrumentals.
-
-Implement contextual music transitions.
-
-Develop fictional radio stations featuring music, news, comedy, advertisements and public discussions.
-
-Radio broadcasts may reference economic conditions, major criminal cases, public events and significant player achievements.
-
-Proposed station names include Kala FM, Wahala 99.5, Hustle Radio, Roots FM, Kala News Network, Enjoyment FM and Midnight Kala.
-
-Names are provisional.
-
-Do not use copyrighted music without appropriate authorization.
+Develop original music with Nigerian influences including Highlife, Afrobeats, Fuji and Afropop. Let fictional radio hosts react to local conditions, player achievements and public incidents they could know about. Treat names such as Kala FM, Wahala 99.5 and Hustle Radio as working names.
 
 ## 61. Environmental audio
 
-Implement positional audio for traffic, markets, generators, weather, residential activity, nightlife, countryside and other relevant environments.
+Drive steps from foot contacts and surface type. Localize engine noise, market calls, repair tools, rainfall and domestic activity. Attenuate through walls, vary repeated cues and limit simultaneous sources. Restore audio after pause. Inspect a recording from the compound through the gate, into a vehicle and back inside. Verify that the generator stops audibly when it runs out of fuel.
 
-Use distance attenuation, sound-source prioritization, environmental filtering and voice limits.
+## 62. Skills
 
-Stream audio when necessary.
-
-Do not load the complete soundtrack and voice library into memory.
-
----
-
-# PART XX — CHARACTER PROGRESSION
-
-## 62. Skill development
-
-Skills should improve through relevant activities, training and practical experience.
-
-Potential skills include:
-
-- Driving.
-- Fitness.
-- Combat.
-- Parkour.
-- Charisma.
-- Business.
-- Technology.
-- Cooking.
-- Creativity.
-- Negotiation.
-- Leadership.
-- Financial literacy.
-
-Charles begins with foundational business knowledge.
-
-Reggie begins with foundational computer science knowledge.
-
-Neither is permanently restricted to their original specialization.
-
-Skills may unlock opportunities but must interact with qualifications, finances, relationships and reputation.
+Practice and training improve business, negotiation, tech, driving, fitness, parkour, leadership, combat, financial literacy, creativity and cooking. Use skill to offer different solutions. A joint job can exploit both friends’ strengths while keeping a solo solution possible.
 
 ## 63. Physical development
 
-Support gradual physical changes related to exercise, eating habits, injuries and lifestyle.
+Use measured, compatible body variation for exercise, diet and injury. Preserve clothing fit, collision dimensions, foot placement and vehicle seating at the supported extremes.
 
-Use optimized body morph targets and compatible clothing systems.
+## 64. Appearance
 
-Do not require separate complete character models for every body shape.
-
-## 64. Customization
-
-Support:
-
-- Hairstyles.
-- Facial hair.
-- Clothing.
-- Footwear.
-- Watches.
-- Jewellery.
-- Glasses.
-- Bags.
-- Tattoos.
-- Other appropriate accessories.
-
-Clothing may possess price, condition, formality, comfort, durability and prestige attributes.
-
-Maintain recognizable protagonist facial identities.
-
-Implement wardrobe management and saved outfits.
-
-Customization must connect to packaging, social perception, professional suitability and identity exposure where relevant.
+Preserve `CHR-CHARLES-001` and `CHR-REGGIE-001`. Support hair, facial hair, clothes, footwear, eyewear, bags, watches, jewellery and other accessories. Character Creator integration should accept GLB plus versioned metadata when supplied. Plan eight starter body types across men and women, with interchangeable heads and compatible wardrobes. Keep the existing rigs usable independently of the creator. Do not design a second avatar editor as a prerequisite to playing.
 
 ## 65. Life Journal
 
-Maintain a personalized record of significant life events.
+Record causes and dates of significant work, relationships, purchases, failures, investigations, achievements and reconciliation. Distinguish shared memories from information a protagonist has yet to learn. The director can query these records.
 
-Examples include employment, first vehicle, first property, business establishment, professional achievements, marriage, divorce, criminal proceedings, financial setbacks and reconciliation.
+## 66. Time
 
-The Narrative Director may reference these records.
-
-## 66. Time and aging
-
-The initial game uses timeless characters.
-
-Calendar days, months and years may progress.
-
-Do not implement biological aging, age-related retirement or natural death in the initial release.
-
-Preserve extensibility for future aging systems.
-
-Charles and Reggie must remain playable indefinitely.
+Advance days, months, schedules, due dates and pay periods. Keep both protagonists playable indefinitely. Defer biological aging, generational succession and natural death from old age.
 
 ---
 
-# PART XXI — TECHNICAL STACK
+# Engineering the Tyron-based runtime
 
-## 67. Approved technology architecture
+## 67. Stack and compatibility
 
-Use the following primary technologies:
+Stay on strict TypeScript, Vite, Three.js, WebGL 2, Rapier 3D, React, Zustand, IndexedDB, Web Audio, GLB/glTF, Vitest and Playwright. Use JSON Schema at content boundaries, workers for measured heavy preparation, and validated navigation graphs or Recast/Detour when needed. Keep React for interface state and frequent simulation updates outside React.
 
-- TypeScript.
-- Vite.
-- Three.js.
-- WebGL 2.
-- Rapier physics.
-- React.
-- Zustand.
-- Tauri.
-- Rust where native functionality is necessary.
-- SQLite for desktop persistence.
-- IndexedDB for browser persistence.
-- Web Workers.
-- Recast Navigation or a validated compatible navigation implementation.
-- GLB and glTF asset formats.
-- Blender for advanced external asset production.
-- Vitest.
-- Playwright.
+The two reference manifests agree on Three.js `0.181.0` and `@dimforge/rapier3d-compat` `0.19.3`. They differ on Vite, TypeScript and Vitest. Retain the target toolchain and lockfile, port donor imports and tests, and verify one compatible runtime copy of each shared library. Check for duplicate Three.js instances, WebAssembly initialization and conflicting Vite aliases. Do not paste the donor package manifest over KoK.
 
-Use stable, mutually compatible dependency versions.
+Keep the browser build offline-capable. Retain the target's documented Tauri, Rust and SQLite direction for the later Windows host unless a newer decision supersedes it. Keep storage behind an interface. Do not introduce a mandatory backend, cloud save, subscription, network call or generative service into gameplay.
 
-Verify compatibility before committing to specific versions.
+## 68. Required foundation transfer
 
-Maintain lockfiles.
+**Tyron supplies the working 3D foundation. Kings of Kala supplies the game, protagonists, existing simulation and player experience.** Perform a source-level integration. A hyperlink, a code survey, an unused copy of the donor or a title-screen reskin earns no integration credit. Extract reusable systems into the live target, remove fantasy-specific coupling, preserve provenance and exercise them through Kalagun.
 
-Do not introduce unnecessary frameworks or duplicate libraries.
+Start at `apps/game/src/scenes/GameScene.ts` in Tyron and `src/gameplay/kalagos/district-runtime.ts` in KoK. Trace the lifecycle from input through fixed ticks, body transforms, camera, drawing, storage and disposal. Extract the district runtime's hard-coded Market Quarter data and spawns into a typed district definition. Keep a compatibility entry for the old preview. Feed the same runtime Kalagun data and the adapted Tyron services. Keep three boundaries — reusable engine, life simulation and authored Kala content.
 
-Ordinary gameplay must not require PHP, MySQL, a remote server or permanent internet connectivity.
+| Tyron source to inspect | Specific transfer | KoK responsibility and proof |
+| --- | --- | --- |
+| `packages/engine/src/`, `packages/shared/src/`, `GameScene.ts` | Bring useful entity lifetime, scene composition, seeded randomness and cleanup logic across. Replace donor aliases and world constants with typed inputs. | KoK owns startup, input mapping and the fixed tick. Prove one world step per tick and no live listeners after exit. |
+| `scenes/TerrainSystem.ts`, `world/BlueprintWorld.ts` | Port required-chunk selection, creation, removal and resource disposal. Inject terrain queries, district data and a content resolver. | The donor's flat floor query cannot replace KoK's sampled terrain. Test a sloped road, a seam and a switch to a distant friend. |
+| `scenes/DayNight.ts` and `WorldEffects.ts` | Port sky, sun path, fog interpolation and nearby light selection. Replace the 480-second donor day and the global Nexus glass material with the Kala clock and local power-aware fixtures. | One time source drives residents, light, shops, saves and calls. Test midday, dusk, midnight, a blackout and restored time. |
+| `camera/ThirdPersonCamera.ts`, `gameplay/PlayerController.ts`, `FootfallClock.ts` | Extract and compare shoulder obstruction, indoor transitions, step handling, grounded motion and contact cues. Retune against KoK bodies and use the strongest compatible behaviour. | Keep protagonist switching, wardrobes, settings and driving controls. Test an ascending and descending stair and check visible foot sliding. |
+| `gameplay/ResidentMotion.ts`, `NexusCharacter.ts` | Reuse the actual capsule sweep, turn-to-speaker, walk timing and talk/resume mechanics. Replace hard-coded fantasy roles and waypoints with KoK citizen data and paths. | Keep citizen schedules, memory and detail levels. A blocked walker must find a route or wait safely without skipping through a wall. |
+| `scenes/Village.ts`, `NexusBuildings.ts`, `NexusLandmarks.ts` | Trace working entrance, stair, floor and interaction logic. Adapt usable pieces to actual building metadata. | Keep `building-runtime.ts` and existing property records. Test the gate, shop entrance, landing, chair and light after travel. |
+| `gameplay/MissingShipment.ts`, `ui/Minimap.ts`, `ui/CapitalMap.ts` | Adapt staged objectives, next-interaction selection and wayfinding to the generator errand. Replace quest-specific IDs and destinations. | The route goes to the legal entrance before an item inside. Respect discovered paths, stairs, locked regions and individual knowledge. |
+| `audio/GameAudio.ts`, `public/assets/nexus-characters/`, `tools/build-nexus-characters.mjs` | Inspect positional audio, original footstep cues, rig bindings and in-place walk, carry, idle and talk clips. Transfer appropriate licensed material. | Show an actual asset in use. A resident carrying goods or a synchronized footstep is a good first proof. Verify source, rights, quality and interaction with existing content. |
+| `gameplay/WindSkiff.ts`, combat and save code | Extract only useful mounting, transition, hit timing, recovery or snapshot behaviour. Compare against existing KoK coverage. | Keep the more developed KoK vehicle, fare, damage, ownership and storage systems. Never put a flying skiff, Timeblade, Freeze Time or Tyron save keys into the campaign. |
 
-## 68. Modular engine architecture
+Record each candidate as **ported**, **adapted**, **kept KoK**, **deferred** or **excluded** in `docs/TYRON_INTEGRATION.md`. Include source revision and path, target symbol, content or licence dependency, reason, tests and a player-visible proof. Reuse the required streaming and daylight foundations, one behaviour and one compatible asset in the first milestone. If a source is genuinely missing, unsafe to reuse or superseded by a better port already present, record the exact evidence and resolve or identify the gap. Seek a compatible alternative from the actual donor before writing a replacement.
 
-Separate the project into three principal layers.
+For rig reuse, inspect `THIRD_PARTY_ASSETS.md` and the packaged Quaternius licences. Separate clip rights from character geometry, generated artwork, dialogue and voice rights. Map bones by semantic role, convert bind pose and scale, account for root motion, preserve the KoK hand rig and verify foot plants and hand grips. Never replace Charles or Reggie with Martheous. Exclude Tyron geography, lore, fantasy UI, voice lines and branding. Keep the source game intact.
 
-### Layer One — Core Game Engine
+### Practical checks for the first integration
 
-Responsible for rendering, physics, navigation, audio, asset management, input, persistence, streaming and performance.
+- Use one reproducible trip from the compound to the workshop. At the reference placement the World Builder centres are about 69 metres apart in a straight line. At the store and motor park, inspect entrances and walkable distance separately. A trip that measures centimetres or several kilometres indicates a transform error.
+- Place a test boundary across this trip in development. Cross it on foot and by vehicle, then retrace it. Track loaded keys, bodies, lights and resource references. Distinguish expected cache growth from leaked residents and duplicate buildings. Restore normal production settings for the final route.
+- Verify the same clock value drives the shop schedule, sky, powered light and HUD after a wait, a save and a reload. Reconcile Tyron’s fixed day duration with the campaign calendar using one explicit conversion.
+- When a route breaks, identify the precise edge, doorway, animation, collision shape or save field. Keep a small regression fixture for it. Do not solve a collision defect by disabling collisions or teleporting the actor across it.
 
-### Layer Two — Life Simulation Framework
+## 69. Entities and world ownership
 
-Responsible for NPCs, relationships, economy, careers, properties, crime, justice, dynamic narratives and related simulation systems.
+One live gameplay scene, renderer, input owner, simulation clock and Rapier world per active play session. No nested game application. Use stable entity IDs with independent components for transform, rendering, collision, actor, equipment, navigation, property, interaction, ownership and damage. Keep durable IDs separate from transient body handles. Release temporary preview worlds when leaving the studio.
 
-### Layer Three — BB and Still B
+## 70. Events
 
-Responsible for Kala State, Charles, Reggie, game-specific dialogue, cultural content, artistic direction and storylines.
+Preserve the target's typed bus and causal IDs. Stage follow-up events at a scheduling boundary so listeners do not recursively publish. Commit transactions before announcing success. For example, a paid delivery updates the item and ledger once, then informs the contact, journal and Destiny calculations. Persist pending consequences with their initiating event and handled state. Test duplicate dispatch, cancelled interaction and a reload between cause and consequence.
 
-Build reusable technology alongside the game.
+## 71. Scheduling
 
-Do not attempt to create a general-purpose competitor to Unity or Unreal Engine before developing the actual game.
+Retain the shared 60 Hz fixed physics step, bounded catch-up and render interpolation. Advance input, decisions, character and vehicle intents, physics, contact effects, events and presentation in a documented order. Slow down distant behaviour and economics. Keep simulation independent of display refresh. Pause, backgrounding, waiting and sleeping must not double-advance the clock. Use a recorded seed and injected time for tests.
 
-## 69. Entity Component System
+## 72. Minimum PC target
 
-Implement a maintainable ECS architecture.
+Target **4 GB total system RAM, 1280 × 720, roughly 30 FPS** with compatible graphics. Treat a 33.3 ms frame and approximately 1–1.5 GB game-process memory as planning budgets. Measure browser or WebView overhead separately where possible. Report unknowns honestly. A cloud browser, memory cap or software renderer cannot certify performance on a 4 GB Windows PC.
 
-Entities should receive components according to their responsibilities.
+## 73. Graphics options
 
-Examples include:
+Preserve Potato, Low, Medium and High. Scale resolution, view distance, shadow cost, textures, foliage, reflection detail, particles, cosmetic crowds and animation cadence. Low-end players keep every meaningful route, vehicle interaction, contact, service, job and consequence. Compare matched frames at the same time and location.
 
-- Transform.
-- Renderable.
-- PhysicsBody.
-- Character.
-- Inventory.
-- Finances.
-- Relationships.
-- Personality.
-- Memory.
-- Vehicle.
-- Engine.
-- Fuel.
-- Ownership.
-- Damage.
-- Business.
-- Property.
-- UtilityConnection.
-- Interaction.
-- Navigation.
-- Animation.
+## 74. Simulation levels
 
-Avoid enormous inheritance hierarchies and tightly coupled object classes.
+Nearby active actors need full collision, animation and interaction. Less immediate neighbours can follow cheaper schedules and sampled poses. Distant citizens, vehicles, businesses and events live as data. Use separate promotion and demotion distances to prevent repeated loading at an edge. Reconstruct people and vehicles with the same identity and obligations.
 
-## 70. Event-driven architecture
+## 75. Rendering and resource costs
 
-Implement a typed central event architecture.
+Measure before changing architecture. Share materials, atlas small textures, instance repeated items, use appropriate LODs, cap shadow casters and pool often-used props. Bake static occlusion or indirect detail where it remains valid through a day cycle. Keep moving shadows and powered lights dynamic within budget. Account for texture dimensions, draw calls, active bodies, mixer count, audio sources, allocations and scene teardown. Avoid expensive reflections on every surface.
 
-Potential event types include:
+## 76. Streaming policy
 
-- TransactionCompleted.
-- SocialPostPublished.
-- RelationshipChanged.
-- HustleDiscovered.
-- HustleEstablished.
-- VehicleCollision.
-- PropertyDamaged.
-- CrimeReported.
-- InvestigationUpdated.
-- UtilitySupplyChanged.
-- NarrativeMilestoneReached.
+Use the donor's chunk lifecycle with a configurable size. Compare its 128 m starting point against KoK's smaller render batches. Keep render batching independent from simulation residency. Track references for the active actor, the other protagonist's safe simulation state, camera, vehicle path, neighbouring interiors and pending interactions. Preload ahead of travel, with a safety margin for fast cars. Load ground collision before enabling movement. Cancel stale asynchronous loads. Release meshes, shared textures only at final use, bodies, listeners, navigation and audio when safe. No dropped actor, duplicate structure or missing road on a seam.
 
-Systems should communicate through documented interfaces and events.
+## 77. Saves and migration
 
-Prevent circular event chains, duplicated consequences and uncontrolled event propagation.
+Read the actual schemas first. Preserve settings, wardrobe, property, society, vehicle, world-editor and asset documents. Keep preview and campaign state separate. Offer a safe import of compatible records where useful. Never write KoK data into a Tyron store. New Game creates an independent versioned slot. Continue loads the latest valid campaign checkpoint. Persist both actors, active control, clock, seed, location, seats, jobs, inventory, ledger, homes, citizens, relationships, cases, media, pending events and story flags.
 
-Maintain event identifiers and relevant causal references.
+## 78. Recovery
 
-Use explicit transaction boundaries for critical financial and persistence operations.
-
-## 71. Simulation scheduling
-
-Separate simulation updates from rendering.
-
-Use appropriate fixed-step physics.
-
-Use lower-frequency updates for systems that do not require frame-by-frame execution.
-
-Move suitable expensive calculations into Web Workers.
-
-Do not block the main rendering thread with unnecessary economic or NPC calculations.
-
-Use deterministic seeded randomness where appropriate.
-
-Provide reproducible development scenarios for testing.
+Use a transactional checkpoint or a revision manifest pointing only to a complete group of records. Retain a previous known-good revision. Test a legacy fixture, interrupted write, invalid data, quota failure, concurrent stale update, missing asset and unavailable storage. If saving fails, make the unsaved state visible and preserve a recoverable session. Never wipe original data to make a new test pass.
 
 ---
 
-# PART XXII — WORLD STREAMING AND PERFORMANCE
+# Creator tools and player interface
 
-## 72. Mandatory minimum hardware target
+## 79. Two editions
 
-The game must target a PC with 4GB of system RAM.
+Keep the Asset Library, World Editor, Development Sandbox, character trial and debugging tools lazy-loaded in the development edition. The player build needs a working New Game or clearly labelled Chapter One preview, Continue when a valid slot exists, Settings, Credits and a host-appropriate exit. Keep the old playable preview reachable without giving it power to change campaign state. Verify the player bundle excludes development-only modules.
 
-The provisional baseline includes:
+## 80. Asset Library and source records
 
-- Supported 64-bit Windows environment.
-- Compatible WebGL 2 graphics.
-- Older entry-level desktop or laptop CPU.
-- Integrated graphics where compatible.
-- Approximately 720p baseline rendering.
-- Approximately 30 FPS gameplay target.
+Register every reusable asset by permanent ID and immutable revision. Keep source repository, revision, original path, owner or licence, format, dependencies, units, pivot, bounds, material slots, variants, LODs, interaction points, collision and validation results. Identical instances share immutable geometry but have unique world state. Preserve the exported IDs alongside internal aliases. Never rename IDs to refresh branding.
 
-The provisional game-process memory target is approximately 1–1.5GB, subject to actual operating-system, WebView and graphics-memory overhead.
+## 81. Inspector
 
-These are engineering targets, not verified results.
+Support orbit, zoom, pan, front and profile views, lighting controls, skeleton and clip playback, component selection, wireframe, collision overlays, dimensions, node hierarchy, material cost, draw calls, triangles, texture estimates, revision history and copyable IDs. Compare the actual imported model with its in-game instance. Distinguish measured values from estimates.
 
-Do not claim 4GB compatibility until tested on representative hardware.
+## 82. Building and vehicle adapters
 
-## 73. Graphics presets
+### Buildings
 
-Implement:
+Read `kok-building-creator/game export asset/manifest.json`. The reference pack has 20 types and the Kalagun demo. Resolve `.glb` with `.kok-building.json`. Retain `.kok-project.json` as editable authoring data. The demo is a property with a compound. Other assets can be building-local. Avoid double-applying plot placement, perimeter walls or ground offsets. Follow stable node IDs, parent-local transforms, utility links, stair voids, navigation hints and interaction markers.
 
-- Potato.
-- Low.
-- Medium.
-- High.
+For home, use `kalagun-demo/kalagun-demo.glb` with its companion data. The demo has a finished upper floor. Create a separate Chapter One variant with the furnished ground floor, unfinished upper level, safe staircase, exposed construction and the correct collision holes. Remove upstairs furnishing and utility interactions from that variant. Preserve the source pack. Reconcile the footprint with the World Builder plot, keeping doors aligned with their paths. Use the corner grocer as a candidate for Mommy Twins’ store. Dress it for the character and place.
 
-Adjust appropriate combinations of:
+### Vehicles
 
-- Rendering resolution.
-- Draw distance.
-- Shadow quality.
-- Texture resolution.
-- Vegetation density.
-- Visual NPC density.
-- Reflection quality.
-- Particle effects.
-- Post-processing.
-- Animation update frequency.
+Read `Kok-Vehicle-Creator/game export assets/manifest.json`. The reference pack has 28 vehicles across seeded and custom models. Pair each complete GLB with the matching `.json`. The WebP is a preview. Keep custom meshes intact. Read the `kok-vehicle` version, metre units, +Y up, +Z forward, `kok_vehicle` root at wheelbase midpoint, steering parents, wheel children, seat and entrance anchors, physical proxies, openings and marker nodes. Apply the basis conversion once including physics.
 
-Lower settings must not remove fundamental gameplay systems, career opportunities, relationships or narrative content.
+Start with the seeded `fleet-08-minibus` or another verified passenger model and one compact. Test wheel spin under steering, hinge motion, feet and hands in the cabin, head clearance, safe exits, hit alignment and saved condition. An imported vehicle becomes usable on the same streets as existing vehicles. Keep the original market danfo route working.
 
-## 74. Simulation Level of Detail
+## 83. Asset production
 
-Implement three primary simulation layers.
+Use existing generators, editable JSON, component replacement, material edits, local GLB import/export and external modelling when needed. Make a reproducible build step that accepts local source directories, validates pairs, records provenance and emits only the selected versioned runtime content. A fresh KoK checkout must run with those packaged assets. Avoid bundling every editor, source project, preview and high-detail model on startup.
 
-### Active simulation
+## 84. Validation
 
-Detailed nearby physics, animations, NPC movement, combat, dialogue and interactions.
+Validate file pairs, paths, schemas, IDs, references, node hierarchy, scale, bounds, pivot, geometry, texture sizes, animations, collision, LODs, permissions and missing external resources. The baseline GLB importer has limited extension support. Test real files before declaring compatibility. Report asset, field, expected value, actual value and safe fallback. Keep invalid content out of the player build. Include tests for a mismatched sidecar, missing hinge, duplicate ID and unsupported version.
 
-### Nearby simulation
+## 85. World import and editor
 
-Simplified movement, traffic, schedules and reduced-frequency decision-making.
+Treat KoK World Builder JSON as the authored district source. The SVG is a planning view. Read `src/demo.ts`, `src/blueprint.ts`, `blueprint.schema.json` and `engine/importer.ts`. Use an owner-edited export when available. Preserve layers, districts, footprints, roads, elevation, navigation references, traffic direction, utility lines and gameplay markers.
 
-### Distant simulation
+The current `bb-world` v1 editor describes centred terrain up to 256 m per side with placement, route and asset limits. It cannot directly contain the entire Kalagun demo. Keep that reader working. Introduce a versioned district manifest and streaming adapter for the larger layout. Convert source world coordinates into a documented origin exactly once. Keep local polygon offsets local. Map +X east, +Z south and Y elevation. For clockwise SVG angles convert to the equivalent Three.js Y rotation, accounting for the source basis. Verify a rotated L-shaped home, road junction and door normal against the source.
 
-Data-driven economic activity, business operations, significant relationship events and scheduled world changes.
+Build shared edges across chunks with stable connectivity. A plot crossing a boundary has one owning instance. Link each consumer to it. Preserve curved routes and grade separations. Only connect crossings at the same elevation. Never shrink the whole district to fit the old limit or discard overflow features silently. Compare the rendered minimap, street view and editor layout at the same three anchors. Support reproducible import and user overrides.
 
-Do not physically instantiate every NPC and vehicle in all seven cities.
+## 86. Sandbox
 
-Reconstruct relevant entities from persistent state when required.
+Provide repeatable seeded tests for rig scale, doors, stair traversal, seats, traffic, damage, combat, lighting, economic state, citizen behaviour, branching dialogue and frame timing. Use the same model, physics and gameplay code as the shipped experience. Always repeat decisive tests through the normal game route.
 
-## 75. Rendering optimization
+## 87. Progressive interface
 
-Implement appropriate:
+Build interface and behaviour together. Cover main menu, loading, pause, settings, save slots, character switching, HUD, map, inventory, phone, banking, social media, wardrobe, relationships, business, cases, journal and credits as their systems arrive. Unfinished options must be hidden or clearly unavailable.
 
-- Frustum culling.
-- Distance culling.
-- Level-of-detail models.
-- Instanced meshes.
-- Object pooling.
-- Texture compression.
-- Texture atlases.
-- Material reuse.
-- Geometry reuse.
-- Dynamic resolution.
-- Limited shadow-casting objects.
-- Audio-source limits.
-- Asset reference counting.
-- Explicit resource disposal.
+## 88. Visual identity
 
-Measure actual performance.
+Use confident readable typography, green accents from the Kala flag and an original graphic language informed by local transport and shop signs. Reserve administrative layouts for development tools. Inspect line wrapping, input focus, touch targets where available and controller operation when supported.
 
-Do not introduce optimization techniques merely because they appear sophisticated.
+## 89. HUD
 
-## 76. World streaming
+Keep the three Destiny bars readable. Show the active friend, contextual cash changes, time, route cues, interaction, incident response and independent identity exposure. Reveal details on demand. Keep prompts outside the character silhouette and subtitles. Offer scale and visibility controls.
 
-Divide the world into manageable spatial chunks.
+## 90. Maps
 
-Stream required terrain, buildings, navigation data, NPCs and assets.
+Derive minimap and full map from actual world coordinates. Include both friends, reliable heading, public transport, roads, properties, discovered services, jobs, contacts, waypoint and route distance. Route to the correct building entrance, floor or stop. Give an honest reason when a destination is inaccessible.
 
-Unload unnecessary resources.
+## 91. Loading
 
-Stream interiors independently where appropriate.
+Use art, fictional ads or short tips during genuine boot and major save transitions. Report actual progress. Ordinary streets, gates, doors and stairs stay continuous. Show actionable asset-load errors with recovery. Keep the existing route retry path.
 
-Avoid visible interruptions during ordinary district traversal wherever practical.
+## 92. Access and controls
 
-Use genuine loading screens when substantial transitions require them.
+Preserve WASD movement, Shift sprint, Space jump or brake, Q switch, E interaction, T conversation and F vehicle actions unless the user's saved bindings override them. Resolve conflicts with Tyron's bindings by context. Keep a single input focus for gameplay, conversations, phone and pause. Support remapping, keyboard and mouse, FOV, sensitivity, reduced motion, subtitle options, HUD size, audio levels, graphics quality and validated controller support.
 
-Prevent unbounded asset-cache growth.
+## 93. Repository layout
+
+Extend the existing `src/engine/`, `src/gameplay/`, `src/world/`, `src/ui/`, `src/studio/` and test folders. Keep authored content and imported packs separate from reusable systems. Move shared logic out of `src/gameplay/kalagos/` only as required by a second caller. Preserve legacy imports and routes during migration. Add `src/simulation/` or equivalent for long-lived economics, relationships, narrative and crime where appropriate. Avoid empty framework scaffolding.
+
+## 94. Documentation and resumption
+
+Maintain the existing master, README, `AGENTS.md`, development roadmap, progress tracker, decision log, known issues, asset registry, world blueprint, engine architecture and testing report. Add the integration ledger and record performance budgets. Keep art, UI, character, world and narrative decisions in their appropriate design documents as they become concrete. Link tests and evidence to the affected feature. Update each record once at the relevant checkpoint.
+
+A resume record must answer five questions. What is playable now? Which build, source revisions and fixture produced it? What did the player or reviewer actually see? What still fails? What exact command and action should happen next?
 
 ---
 
-# PART XXIII — PERSISTENCE
+# Twenty-phase delivery map
 
-## 77. Save architecture
-
-Implement a shared persistence interface.
-
-Use SQLite for supported desktop builds and IndexedDB for browser builds.
-
-Preserve:
-
-- Protagonist state.
-- Financial records.
-- Inventory.
-- Relationships.
-- Skills.
-- Properties.
-- Businesses.
-- NPC identities.
-- Significant NPC memories.
-- Criminal cases.
-- Social media history.
-- Hustle progression.
-- Narrative history.
-- World calendar.
-- Economic conditions.
-- Environmental modifications.
-
-Use deterministic generation for ordinary procedural world content.
-
-Store significant modifications rather than duplicating complete generated worlds.
-
-## 78. Save reliability
-
-Implement:
-
-- Versioned schemas.
-- Save migrations.
-- Transactional writes.
-- Autosaving.
-- Manual saving.
-- Save validation.
-- Recovery from interrupted writes.
-- Appropriate backup mechanisms.
-
-Do not silently invalidate previous saves when introducing new features.
-
-Test saving and loading after each major gameplay implementation.
-
----
-
-# PART XXIV — DEVELOPMENT STUDIO
-
-## 79. Application structure
-
-The development edition must provide:
-
-- New Game.
-- Continue Game.
-- Asset Library.
-- World Editor.
-- Development Sandbox.
-- Settings.
-- Credits.
-- Exit where applicable.
-
-Development tools must be excluded or appropriately separated from the ordinary player release.
-
-Load development modules only when needed.
-
-Do not retain the complete editor and gameplay world in memory simultaneously on minimum hardware.
-
-## 80. Asset Library
-
-The Asset Library is a central development tool.
-
-Every reusable asset must receive a permanent unique identifier.
-
-Examples include:
-
-- CHR-CHARLES-001.
-- VEH-DANFO-001.
-- BLD-RESIDENTIAL-001.
-- ARC-WINDOW-001.
-- FUR-SOFA-001.
-- ELE-PHONE-001.
-- CLT-SHIRT-001.
-- VEG-PALM-001.
-- WPN-LASER-001.
-- ANM-WALK-001.
-- MAT-CONCRETE-001.
-- CIN-RENT-001.
-
-Identifiers must remain stable across asset revisions.
-
-Maintain an asset registry containing relevant metadata.
-
-## 81. Asset Inspector
-
-Implement:
-
-- Interactive 360-degree viewing.
-- Orbit controls.
-- Zoom.
-- Pan.
-- Wireframe inspection.
-- Material inspection.
-- Lighting controls.
-- Mesh hierarchy.
-- Animation playback.
-- Skeleton inspection.
-- Collision visualization.
-- Dimensions.
-- Triangle counts.
-- Texture statistics.
-- LOD inspection.
-- Version history.
-- Copyable asset references.
-
-The inspector must display actual asset data.
-
-Do not invent performance statistics.
-
-## 82. Modular asset construction
-
-Complex assets must contain independently identifiable components.
-
-A vehicle may contain wheels, doors, seats, glass, lights, chassis, body panels and other relevant parts.
-
-A building may contain walls, windows, doors, roofing, floors, stairs, balconies, furniture and utilities.
-
-A character may contain body meshes, facial components, clothing, accessories, skeletons and animations.
-
-Allow individual components to be inspected, modified and replaced.
-
-Do not unnecessarily regenerate entire assets when refining a small component.
-
-## 83. Procedural asset builder
-
-Implement an integrated procedural construction system supporting:
-
-- Primitive geometry.
-- Mesh transformations.
-- Procedural geometry.
-- Component assembly.
-- Component replacement.
-- Material editing.
-- Texture assignment.
-- Structured JSON definitions.
-- Reusable TypeScript generation scripts.
-- GLB import.
-- GLB export.
-- Asset versioning.
-- Rollback.
-- Runtime asset registration.
-
-Do not attempt to recreate the entirety of Blender.
-
-Use external modelling tools where advanced artistic requirements justify them.
-
-## 84. Asset validation
-
-Validate:
-
-- Geometry complexity.
-- Dimensions.
-- Scale.
-- Materials.
-- Texture memory.
-- Collision configuration.
-- Animation compatibility.
-- Skeleton compatibility.
-- Component integrity.
-- LOD availability.
-- Licensing information.
-
-Flag invalid assets.
-
-Do not silently approve broken assets.
-
-## 85. World Editor
-
-Implement development tools for:
-
-- Terrain editing.
-- Road construction.
-- Building placement.
-- Vegetation placement.
-- Interior editing.
-- NPC spawn configuration.
-- Traffic routes.
-- Navigation configuration.
-- Lighting.
-- Utility networks.
-- District boundaries.
-- Economic zones.
-- World blueprint import and export.
-
-World blueprints must use documented, versioned schemas.
-
-Support deterministic placement and repeatable world generation.
-
-Allow the developer to inspect and override individual generated structures.
-
-## 86. Development Sandbox
-
-Provide isolated environments for testing:
-
-- Characters.
-- Clothing.
-- Animations.
-- Vehicles.
-- Collision damage.
-- Combat.
-- Parkour.
-- Buildings.
-- Interiors.
-- NPC behaviour.
-- Relationships.
-- Economy.
-- Cinematics.
-- Rendering performance.
-- Memory consumption.
-
-The sandbox must permit reproducible scenarios.
-
-Testing a single vehicle or character must not require loading the entire state.
-
----
-
-# PART XXV — USER INTERFACE
-
-## 87. Progressive interface development
-
-Develop interfaces alongside their underlying systems.
-
-Do not create the entire user interface before implementing gameplay.
-
-Required interfaces include:
-
-- Main menu.
-- Character selection.
-- Loading screens.
-- Settings.
-- Pause menu.
-- Gameplay HUD.
-- Minimap.
-- Full state map.
-- Inventory.
-- Mobile phone.
-- Banking.
-- Social media.
-- Wardrobe.
-- Relationship information.
-- Business management.
-- Wanted indicators.
-- Identity exposure information.
-- Justice interfaces.
-- Life Journal.
-- Credits.
-
-Each interface must undergo functional implementation, visual refinement and usability testing.
-
-## 88. UI artistic direction
-
-Create a distinctive game interface inspired by Kala State's visual identity and vibrant Nigerian street culture.
-
-Use expressive typography, appropriate green accents, strong visual hierarchy, readable icons and consistent transitions.
-
-Avoid generic administrative dashboard styling in the ordinary gameplay interface.
-
-Development tools may use more technical layouts.
-
-## 89. Gameplay HUD
-
-Display the three primary Destiny bars.
-
-Provide contextual information for finances, time, navigation, interactions and relevant gameplay conditions.
-
-Wanted indicators and identity exposure information must remain conceptually independent.
-
-Avoid overwhelming the player with every simulation variable.
-
-Support adjustable HUD scaling and contextual visibility.
-
-## 90. Map interfaces
-
-Implement a functional minimap and full state map.
-
-Support:
-
-- Player position.
-- Orientation.
-- Roads.
-- Districts.
-- Cities.
-- Discovered establishments.
-- Relevant contacts.
-- Hustle opportunities.
-- Properties.
-- Transportation locations.
-- Custom waypoints.
-- Route guidance where available.
-
-The map must represent actual world coordinates and navigable locations.
-
-Do not use a decorative static map unrelated to the world.
-
-## 91. Loading screens
-
-Loading screens may feature character illustrations, fictional advertisements, humorous advice, gameplay tips and relevant world information.
-
-Progress indicators must reflect genuine loading operations.
-
-Do not use artificial loading timers to create the appearance of progress.
-
-## 92. Settings and accessibility
-
-Support appropriate:
-
-- Graphics presets.
-- Resolution settings.
-- Volume controls.
-- Subtitle options.
-- Camera sensitivity.
-- Field of view.
-- HUD scaling.
-- Reduced motion.
-- Input remapping.
-- Keyboard and mouse controls.
-- Controller support where validated.
-
-Preserve settings between sessions.
-
----
-
-# PART XXVI — PROJECT ORGANIZATION
-
-## 93. Repository structure
-
-Establish a maintainable repository resembling the following organization:
-
-- src/app/
-- src/engine/core/
-- src/engine/ecs/
-- src/engine/events/
-- src/engine/rendering/
-- src/engine/physics/
-- src/engine/navigation/
-- src/engine/audio/
-- src/engine/streaming/
-- src/engine/persistence/
-- src/simulation/destiny/
-- src/simulation/economy/
-- src/simulation/npc/
-- src/simulation/relationships/
-- src/simulation/hustles/
-- src/simulation/packaging/
-- src/simulation/crime/
-- src/simulation/justice/
-- src/simulation/narrative/
-- src/gameplay/characters/
-- src/gameplay/vehicles/
-- src/gameplay/combat/
-- src/gameplay/parkour/
-- src/gameplay/properties/
-- src/gameplay/activities/
-- src/world/
-- src/cinematics/
-- src/phone/
-- src/ui/
-- src/studio/asset-library/
-- src/studio/asset-builder/
-- src/studio/world-editor/
-- src/studio/sandbox/
-- assets/
-- content/
-- blueprints/
-- generators/
-- schemas/
-- tests/
-- tools/
-- docs/
-- src-tauri/
-
-Adjust exact organization where justified.
-
-Document structural changes.
-
-## 94. Permanent documentation
-
-Create and maintain:
-
-- AGENTS.md
-- README.md
-- docs/GAME_DESIGN_BIBLE.md
-- docs/ENGINE_ARCHITECTURE.md
-- docs/DEVELOPMENT_ROADMAP.md
-- docs/DEVELOPMENT_RULES.md
-- docs/PROGRESS_TRACKER.md
-- docs/ASSET_REGISTRY.md
-- docs/WORLD_DESIGN.md
-- docs/CHARACTER_BIBLE.md
-- docs/ART_DIRECTION.md
-- docs/UI_UX_GUIDELINES.md
-- docs/PERFORMANCE_BUDGETS.md
-- docs/TESTING_REPORT.md
-- docs/KNOWN_ISSUES.md
-- docs/DECISION_LOG.md
-- docs/CHANGELOG.md
-
-Maintain machine-readable registries alongside human-readable documentation where appropriate.
-
-AGENTS.md must contain persistent development instructions that future Codex sessions can follow.
-
-At the beginning of every new development session, recover relevant project context from these documents.
-
-Do not depend exclusively on previous conversation history.
-
----
-
-# PART XXVII — IMPLEMENTATION ROADMAP
+Use the original phase numbers as a stable index. **Phases 01–09 are regression requirements for existing work.** Verify the current scope and improve it where the Kalagun integration requires changes. Keep the distinction between a browser preview, a campaign feature and a production-ready implementation. Complete the first assignment in §2 before advancing to the remaining production milestones unless the owner selects a different goal.
 
 ## 95. Phase 01 — Application foundation
 
-Establish the repository, dependency configuration, application architecture, development scripts, documentation and functional main menu.
+Launch both editions through their ordinary menus. Change a preference and reopen the game. Recover from unavailable storage and a failed lazy import. Verify player-facing branding without breaking stored keys.
 
-Introduce foundational persistence interfaces, typed events and performance measurement utilities.
+## 96. Phase 02 — Rendering and physics
 
-Acceptance requires a working application that launches reliably and provides a maintainable foundation.
-
-## 96. Phase 02 — Core rendering and physics
-
-Implement the Three.js rendering environment, Rapier integration, camera controller, input handling, game loop, resource lifecycle and initial graphics presets.
-
-Create a controlled test environment.
-
-Measure frame rate, frame timing and memory where available.
+Verify fixed-step timing, camera obstruction, browser focus, four presets, real collisions and clean teardown. Establish a comparable baseline for the new sky, streaming and locomotion services.
 
 ## 97. Phase 03 — Asset Library
 
-Implement the asset registry, inspector, procedural builder, import/export functionality, validation and versioning.
-
-Create representative test assets.
-
-Verify that assets can be inspected, modified, saved and loaded.
+Inspect, edit, save and reload a revision. Export GLB and reimport it. Prove a donor-derived clip or sound and a creator-pack object reach actual gameplay with provenance.
 
 ## 98. Phase 04 — World Editor
 
-Implement structured world blueprints, placement tools, terrain, roads, district definitions and persistent editor changes.
-
-Verify that world definitions can be reconstructed deterministically.
+Open a legacy world without data loss. Import Kalagun, modify an object, recompile and verify coordinate, road and marker fidelity. Repeat with the same seed.
 
 ## 99. Phase 05 — Charles and Reggie
 
-Create initial protagonist models, shared skeleton architecture, movement, animations, character switching and basic customization.
+Switch on foot, in a doorway, while one friend is travelling and with one friend indoors. Confirm control, camera, separate outfits, shared time, inventories and companion presence.
 
-Refine facial identities, proportions, clothing and movement.
+## 100. Phase 06 — Existing district and Kalagun
 
-## 100. Phase 06 — Kalagos prototype district
+Retain the Market Quarter preview, five landmark routes and minimap. Build the Kalagun block using the same game entry and runtime infrastructure. Walk its loop without debug teleportation. Validate the wider district before enabling more streets.
 
-Create a small coherent district containing roads, residential buildings, commercial establishments, pedestrian areas and environmental details.
+## 101. Phase 07 — Buildings
 
-Introduce functional minimap and navigation foundations.
+Retest Ade Provisions and Clockmaker Flat, including the chair, switch and tap. Verify the new compound, living space, shop, workshop, stairs and gates. Walk through every advertised permanent building in the active area.
 
-Do not expand the world before validating this district.
+## 102. Phase 08 — Citizens
 
-## 101. Phase 07 — Buildings and interiors
+Preserve the six existing residents, conversations and per-protagonist memory. Verify Kalagun schedules, ambient dialogue, obstacle response, crosswalk yielding, a missed meeting and promotion from distant state.
 
-Implement modular buildings, explorable interiors, furniture, ownership foundations, doors, utility connections and environmental interactions.
+## 103. Phase 09 — Transport
 
-Validate streaming and persistent interior changes.
+Drive, damage, repair, park and reload. Ride the existing danfo from Clockmaker Court to Mama Bisi’s Buka. Add a Kalagun service with real boarding, alighting and a connected return path. Verify that a stopped traffic vehicle can be promoted without duplication as theft mechanics become available.
 
-## 102. Phase 08 — NPC simulation
+## 104. Phase 10 — Economy and first-day campaign
 
-Implement NPC identities, personalities, schedules, memory, dialogue foundations, navigation, ambient interactions and traffic foundations.
+Use this as the **first run's gameplay acceptance script**. Prices, balances and timing are editable playtest values. Adopt existing authored values first. The following neighbourhood delivery is a provisional implementation choice, separate from IK’s later package.
 
-Validate NPC persistence and simulation-level transitions.
+1. Start from a new campaign slot in Kalagun. Present the recap, the occupied ground floor, the unfinished top floor and the immediate need for groceries and the repaired generator. Show both friends' means and where to go.
+2. As Charles, reach Mommy Twins. Select groceries, see the cost, pay once and receive the items. Take a real communal ride, pay the fare and alight safely. Fit the route to the actual neighbourhood. Support walking and avoid an arbitrary forced detour.
+3. As Reggie, speak to Sodiq, check the repair bill, settle or arrange payment, and retrieve the correct generator. Use a believable carry or delivery method. Get it through the gate, place it at a safe outdoor point and connect it to the home. Let a missing fuel supply produce an intelligible result.
+4. Offer one ordinary paid errand, such as taking a sealed grocery order from Mommy Twins to a verified recipient at the motor park. Provide a clear offer, accept or decline, pickup, travel, recipient validation, payout and acknowledgement. Keep this job available early enough to recover from insufficient funds. Accept the job as either friend. Prevent both from collecting the same reward.
+5. Let players reverse the errands, leave halfway, miss a ride, run short of money or visit the wrong recipient. Each case needs feedback and a route back to completion. A test may start with cash below the grocery total. It must still be possible to earn money on foot.
+6. Return both friends home. Resolve the conversation from actual groceries, generator, fuel, debt, shared payments and who did the work. Update relevant NPC memory and the journal. Let the player continue exploring. Save, exit and reload before and after the conversation.
 
-## 103. Phase 09 — Vehicles
+A passing first day does not complete the entire economy. Later Phase 10 work expands banking, price changes, service charges, additional lawful work and the wider hustle catalogue.
 
-Implement driving, vehicle entry and exit, ownership foundations, transportation, collision damage and repair foundations.
+## 105. Phase 11 — Phone and Packaging
 
-Validate vehicle physics and performance.
-
-## 104. Phase 10 — Economy and basic hustles
-
-Implement inventory, financial transactions, banking foundations, economic conditions and selected survival and professional hustles.
-
-Create meaningful early-game progression.
-
-## 105. Phase 11 — Mobile phone and packaging
-
-Implement the functional phone, communication, photography, social media, perceived wealth, audience exposure and contextual consequences.
-
-Validate delayed reactions and NPC awareness.
+Make a callback, follow a route, review a transaction and post an in-game photo. Test exposed and unexposed audiences, mistaken wealth and a delayed landlord reaction. Integrate the one-week IK call with missed-call recovery.
 
 ## 106. Phase 12 — Relationships
 
-Implement individual relationship progression, commitments, friendship, dating, engagement, marriage, divorce and reconciliation.
-
-Integrate relationship events with the Narrative Director.
+Prove that paying or breaking a shared promise changes the appropriate relationship, dialogue and opportunity. Verify reconciliation, independent NPC histories and later optional adult relationship progression.
 
 ## 107. Phase 13 — Combat and justice
 
-Implement physical combat, parkour, fictional weapons, environmental combat, wanted levels, identity exposure, witnesses, criminal cases, police behaviour and legal proceedings.
-
-Validate independence between wanted levels and identity exposure.
+Test de-escalation, a non-graphic scuffle, parkour and an escape, then witness-limited theft with a later case. Verify all cars in the delivered area support the appropriate entry or theft attempt. Compare a witnessed and unwitnessed event.
 
 ## 108. Phase 14 — Properties and businesses
 
-Expand property ownership, accommodation, furnishing, business management, employees, operating expenses and advanced professional opportunities.
+Settle rent, face renewal, furnish a property, manage utilities and track restaurant revenue, wages and stock. Verify that a supplier disruption or sabotage choice has a concrete cost.
 
 ## 109. Phase 15 — Activities
 
-Implement selected recreational activities and minigames.
+Deliver one polished competition and one smaller neighbourhood activity. Tie the result to ability, social connections and new work. Connect a race or restaurant competition to Charles’s route.
 
-Connect them to relationships, skills, finances, reputation and hustle discovery.
+## 110. Phase 16 — Destiny and narrative
 
-## 110. Phase 16 — Destiny and narrative integration
-
-Complete the five-chapter architecture, dynamic mini-chapters, hustle cinematics, contextual relationship cinematics, Life Journal and major narrative consequences.
-
-The underlying Destiny and event foundations must already exist from earlier phases.
+Complete the Kalos prologue and the Rat Race arc, then verify the solo and joint Chapter One endings. Test the alternate lawful route, cooldown, rejection, recovery and chapter eligibility. Preserve chapter outcomes through later travel. Expand Chapters Two–Five only with established story material. Record open canon decisions for the owner.
 
 ## 111. Phase 17 — Audio
 
-Expand voice acting, original music, radio stations, environmental audio, contextual music and localization.
-
-Optimize audio streaming and memory usage.
+Complete original voices, radio, music, city ambience, captions and localization. Verify mix and synchronization in actual recorded gameplay across buildings and vehicles. Audio for the playable slice starts earlier.
 
 ## 112. Phase 18 — State expansion
 
-Expand Kalagos and progressively develop the remaining six cities.
+Finish Kalagun district by district before building farther out. Link validated destinations by road and public transport, respect story access to Kalos, and load only the required parts of the state.
 
-Construct each city through individually controlled district-development stages.
+## 113. Phase 19 — Refinement and performance
 
-Do not generate all remaining cities in a single operation.
+Resolve the highest-impact remaining visual and performance defects. Repeat the same route and settings after each material change. Keep the stylized identity and core interactions on the lowest preset.
 
-Validate each region before advancing.
+## 114. Phase 20 — Release qualification
 
-## 113. Phase 19 — Visual refinement and optimization
-
-Consolidate continuous artistic refinement.
-
-Improve character models, animations, buildings, furniture, vehicles, vegetation, lighting, materials, environmental effects and interfaces.
-
-Resolve performance bottlenecks.
-
-Preserve the established artistic identity on minimum graphics settings.
-
-## 114. Phase 20 — Quality assurance and release
-
-Perform comprehensive integration testing, save compatibility testing, long-duration simulation testing, usability testing, performance testing and release packaging.
-
-Separate development and player builds.
-
-Verify offline functionality.
-
-Document hardware compatibility and known limitations accurately.
+Test new and existing saves, long sessions, offline launch, clean installation, update and recovery. Verify real Windows hardware and player packaging. Exclude debug and authoring tools. Prepare a candidate locally. Any external release is a separate owner decision.
 
 ---
 
-# PART XXVIII — TESTING AND QUALITY ASSURANCE
+# Verification and handoff
 
-## 115. Automated testing
+## 115. Automated checks
 
-Create appropriate tests for:
+Use Vitest for deterministic world generation, unit conversion, animation bindings, contact queries, path connectivity, event ordering, eligibility, ledgers, slot recovery, migration and deduplication. Use Playwright for ordinary input, menus, both builds, route transitions and persistence. Keep browser fixtures isolated. Test the old preview and new campaign. Run `npm run check` and `npm run test:e2e` on the final target revision. Run the build and player build explicitly if the current end-to-end command no longer covers them.
 
-- Financial transactions.
-- Inventory ownership.
-- Relationship changes.
-- NPC memory.
-- Hustle prerequisites.
-- Destiny calculations.
-- Event propagation.
-- Criminal case persistence.
-- Wanted-level independence.
-- Identity exposure.
-- Save migrations.
-- World generation.
-- Asset validation.
-- User interface navigation.
+Port applicable Tyron tests, including the intent of `tests/game-scene.test.ts`, `tests/npc-motion.test.ts`, `tests/skiff-weather.test.ts` and `tests/tyron-blueprint.test.ts`. Replace fantasy fixtures with actual Kalagun conditions. Preserve a regression test for each fixed bug. Keep genuinely unsupported checks visible.
 
-Use deterministic test fixtures.
+## 116. Cross-system playtests
 
-## 116. Integration testing
+Run the first six rows for the first assignment. The remaining rows are required as the relevant systems become playable. Label deferrals accurately.
 
-Test meaningful cross-system scenarios.
+| Scenario | Checkable result |
+| --- | --- |
+| Foundation in use | A trace identifies the ported chunk, light and behaviour code in the live scene. The selected donor asset loads and performs its intended function. Neither Tyron nor an editor server is running. |
+| Charles first, then Reggie first | Both orders can finish. The ledger equals opening balance plus earnings minus recorded costs for each friend. Shared contributions reconcile. The conversation reflects the actual route. |
+| Short of money | A failed purchase changes neither money nor inventory. A local job is reachable on foot. One completed delivery pays once, including after repeated interaction or reload. |
+| Save during travel | Resume a paid ride or recover at a valid stop under a documented policy. Preserve the fare, passenger and task. No duplicate bus, free extra reward or stranded actor. |
+| Movement and streaming | Open a gate, use the ground floor, climb and descend, visit the shop, switch to the distant friend and return. No absent ground, teleport, stuck camera, duplicate props or lost utility state. |
+| Time and sound | Compare midday and dusk, switch off the grid, connect a fuelled generator and reload. Only connected fixtures respond. Light, clock, footsteps, motor sound and citizen routines agree. |
+| Packaging | Post beside a borrowed car. A viewer may react. An unexposed landlord cannot act on private knowledge. The post never transfers ownership or cash. |
+| Vehicle and case | Damage a vehicle, leave pursuit, reload and repair. Handling and cost reflect condition. Evidence remains independent from the pursuit level. |
+| Story | Decline or miss IK’s call, return later, complete solo and joint variants, then reload just before and after the finale. Each lead, reward and authored event occurs only under the right conditions. |
 
-Example scenario:
+## 117. Performance evidence
 
-Charles photographs an expensive vehicle, publishes the photograph, receives increased social attention, experiences changed landlord expectations and later encounters a financial consequence.
+Use one repeatable route from home to the active street, store, vehicle, workshop and back. Include a busy crossing, entry, stairs, a character change and a save. Compare a cold start with warm repetitions. Run three comparable measured passes when possible, followed by at least ten enter/exit and switch cycles to expose leaks. Record machine, OS, browser, renderer, build, graphics preset, viewport, seed, crowd size and duration.
 
-Verify that each consequence originates from the correct event and relevant NPC awareness.
+Report median and p95 frame time, average FPS, worst hitch and location, peak and after-cycle memory where observable, draw calls, triangles, active bodies, actor count, chunks, asset timings and save latency. Separate JavaScript heap from process memory and estimated GPU residency. If a metric is unavailable, mark it unmeasured. Inspect growing counters and retest fixes. Report measured results against §72. A failed or missing hardware test keeps hardware certification open without erasing playable progress.
 
-Another scenario:
+## 118. Visual and audiovisual review
 
-A vehicle collision damages the vehicle, affects its handling, creates repair expenses, produces an appropriate NPC reaction and persists after saving and loading.
+Capture comparable views with the same seed, camera, time, resolution and preset. Review in context at 720p and at a larger desktop size when available.
 
-Another scenario:
+| View or recording | What to look for |
+| --- | --- |
+| Charles beside the compound gate and a compact car | Human scale, gate height, contact shadows, foot placement, real entrance width and readable signage |
+| Reggie on the stairs with the camera turning | Clearance, foot contact, ceiling cutout, rail alignment and absence of clipping or sudden zoom |
+| Motor park during boarding | Queue direction, vehicle origin, door pivot, seat fit, tyre contact, passenger obstruction and fare timing |
+| The same street at noon, dusk and an outage | Legible faces, warm shop light, clear unpowered fixtures, exposure, grounded objects and depth |
+| Return-home exchange with sound | Visible generator placement, synced starting sound, dialogue timing, subtitles and correct reactions |
+| Low preset on the busiest stretch | Thin detail stability, pop-in, crowd continuity, visible objectives and legible HUD |
 
-A criminal incident produces an immediate wanted level and independent identity exposure. The pursuit concludes, but the investigation remains active and may produce a later narrative event.
+When video review is available, inspect the recorded sequence around each hitch or animation fault and compare the corrected take at the same action. Use a small set of time-stamped frames, event logs and audio checks if full recording is unavailable. Never describe screenshots as proof of motion or sound. Prefer real gameplay captures over concept renders. Store evidence in the target's appropriate test-artifact area, avoiding large raw recordings in Git.
 
-Another scenario:
+## 119. Permanent engineering rules
 
-Charles repeatedly fails to contribute to shared expenses. Reggie's relationship state changes, relevant memories accumulate and an appropriate confrontation cinematic becomes eligible.
+Protect user work, IDs, authored decisions, current saves and reliable behaviour. Use modular code, measured optimization, bounded queues and repeatable content. Keep game logic offline, inputs accessible and asset rights traceable. Maintain a playable build. Never weaken tests, hide a regression, fabricate a metric or substitute a disconnected demo to make a milestone appear green.
 
-## 117. Performance testing
+## 120. Scope and decisions
 
-Measure:
+Defer biological aging, parenting, children as a gameplay system, inheritance, generational switching, unlimited structural collapse, mandatory multiplayer, mandatory generative services and a general-purpose modelling suite. The first assignment does not authorize building every city, completing unapproved story arcs or publishing the game. Keep new dialogue, test prices, tuning, supporting jobs and provisional placements editable. Record which choices are provisional.
 
-- Frame rate.
-- Frame-time consistency.
-- CPU utilization where available.
-- Memory consumption.
-- Texture memory estimates.
-- Draw calls.
-- Visible geometry.
-- Active physics bodies.
-- Active NPCs.
-- Asset loading times.
-- Save operation times.
-- Long-session memory growth.
+## 121. Begin or resume
 
-Test repeated world transitions, character switching, interior entry and exit, vehicle switching and save loading.
+Start work now in the KoK destination. Read the latest checkpoint, verify the source identities in §1 and reproduce the nearest incomplete step in §2. If there is no prior integration, establish the baseline and then immediately begin transferring the required Tyron systems. Proceed through the playable first day, inspection, repairs and tests. Keep the existing game usable while integrating the new district. Do not stop after presenting a plan. If resuming after an interruption, continue from evidence and current code. Select no unrelated expansion while acceptance work remains.
 
-Do not rely exclusively on an empty test scene.
+## 122. Report the outcome
 
-Performance must be measured in representative gameplay conditions.
+Lead with what can be played now, the launch command, local route, controls and a short walkthrough. Then report the following with links or exact file paths where possible.
 
-## 118. Visual quality assurance
+- **Foundation** — source revisions, Tyron code and assets actually running, retained KoK behaviour, decisions and missing dependencies.
+- **Gameplay** — acceptance steps A–F marked passed, partial, blocked or untested. Identify the last feature verified through normal input and any remaining placeholder.
+- **Verification** — commands and results, tests added, before/after views, recording timestamps, measured limitations, unresolved defects and hardware confidence.
+- **Continuity** — local branch or checkpoint, save compatibility, documentation updated, changed files, precise next action and owner decisions if any.
 
-Inspect actual rendered results.
+Finish with the smallest next playable improvement. If blocked, state the exact source, tool, access or decision needed and the work already completed independently. Do not make the owner rediscover your progress.
 
-Check:
+## 123. Definition of success
 
-- Character proportions.
-- Clothing clipping.
-- Animation quality.
-- Camera behaviour.
-- Building scale.
-- Material consistency.
-- Lighting.
-- Environmental detail.
-- Vehicle proportions.
-- Interface readability.
-- Collision alignment.
-- Visual continuity.
+A player can recognize Kalagun from the street, switch between two friends with different problems, spend and earn real in-game money, get the generator home, hear a conversation shaped by their choices and continue the same life after closing the game. A developer can point to the original Tyron systems making that experience work, reproduce the checks and continue without sacrificing either project's progress.
 
-When screenshot or visual inspection tools are unavailable, state that limitation explicitly.
-
-Do not fabricate visual verification.
-
----
-
-# PART XXIX — PERMANENT ENGINEERING RULES
-
-## 119. Non-negotiable rules
-
-1. Preserve the approved creative identity.
-2. Develop incrementally.
-3. Maintain modular architecture.
-4. Maintain permanent asset identifiers.
-5. Preserve stable functionality.
-6. Keep documentation current.
-7. Test new functionality.
-8. Integrate systems rather than creating disconnected demonstrations.
-9. Avoid unnecessary dependencies.
-10. Protect minimum hardware requirements.
-11. Do not introduce unbounded simulation growth.
-12. Do not silently invalidate saves.
-13. Do not claim unsupported performance results.
-14. Do not use unlicensed copyrighted assets.
-15. Do not create decorative interfaces as substitutes for gameplay.
-16. Do not build all cities simultaneously.
-17. Do not postpone all visual refinement until the final phase.
-18. Do not introduce mandatory online services.
-19. Do not require runtime generative AI.
-20. Do not expand deferred gameplay systems without approval.
-
-## 120. Scope control
-
-The following are deliberately excluded from the initial release:
-
-- Biological aging.
-- Natural death from old age.
-- Parenting.
-- Children as a gameplay system.
-- Generational character switching.
-- Inheritance simulation.
-- Unrestricted structural building collapse.
-- Mandatory online multiplayer.
-- Runtime AI-generated dialogue requiring external services.
-- A complete general-purpose 3D modelling application.
-
-Preserve reasonable extensibility without prematurely implementing these systems.
-
----
-
-# PART XXX — IMMEDIATE EXECUTION INSTRUCTIONS
-
-## 121. Begin development
-
-Upon receiving this master specification, do not attempt to implement all 20 phases.
-
-Begin with Phase 01.
-
-First inspect the repository and identify whether it is empty, partially initialized or contains existing functionality.
-
-Preserve relevant existing work.
-
-Then:
-
-1. Establish the project architecture.
-2. Create the permanent development documentation.
-3. Record the complete approved creative and technical specification.
-4. Establish the development roadmap.
-5. Configure compatible dependencies.
-6. Create the functional application foundation.
-7. Implement the initial main menu.
-8. Establish foundational event and persistence interfaces.
-9. Establish development and testing commands.
-10. Verify that the application launches.
-11. Run available automated checks.
-12. Document actual results.
-13. Create a stable checkpoint.
-
-Do not mark later phases complete.
-
-Do not generate superficial versions of all gameplay systems merely to populate the repository.
-
-Where a menu destination is not yet implemented, identify it honestly as unavailable in the current development phase.
-
-## 122. Required completion report
-
-At the end of every implementation phase, provide a structured report containing:
-
-- Phase number and name.
-- Objectives.
-- Completed functionality.
-- Files and modules created or modified.
-- Tests executed.
-- Actual test results.
-- Visual inspection results.
-- Performance measurements where available.
-- Known defects.
-- Unverified assumptions.
-- Outstanding limitations.
-- Changes to previous technical decisions.
-- Documentation updates.
-- Version-control checkpoint.
-- Recommended next implementation tasks.
-
-Clearly distinguish completed, partially implemented, planned and blocked functionality.
-
-## 123. Final development objective
-
-The ultimate objective is to create a distinctive Nigerian open-world life simulation game in which two university friends begin their adult lives financially struggling and gradually become whoever the player chooses them to become.
-
-Every major system must contribute to that experience.
-
-Kala State must feel alive.
-
-NPCs must possess meaningful identities.
-
-Wealth must create opportunities and responsibilities.
-
-Relationships must remember history.
-
-Crime must create consequences beyond immediate pursuit.
-
-Hustles must create personal stories.
-
-Packaging must influence social perception.
-
-The world must continue evolving around the player.
-
-The game must remain colourful, expressive, humorous, immersive and technically accessible.
-
-Build the project carefully, progressively and professionally.
-
-**Begin Phase 01 only.**
+**Begin the selected assignment now. Resume from the first unfinished acceptance step.**

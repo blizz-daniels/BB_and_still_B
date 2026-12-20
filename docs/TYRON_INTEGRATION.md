@@ -1,0 +1,7 @@
+# Kings of Kala • foundation ledger
+
+Baseline at `478544b23ae64951838037c23f41dc15fe9eec34`. [Exact donor and creator commits and pack statistics](kalagun-pack.json). Scope is §2 of the owner's [edition 2](../MASTER_DEV_PROMPT.txt). All source repositories are read-only. No remote write. The first source checkpoint is the rollback point for all Phase 09 data.
+
+Node 24.22.3, npm 11.19.1, Linux x64, clean origins. Both lockfile installs succeeded. KoK typecheck and 46 unit tests passed. Both builds passed. A missing Playwright browser was resolved with its bundled Chromium installation. The initial run then passed 26 of 27 browser checks. The Clockmaker Court walk stopped 3 m short of arrival with the timed key release. [Original Market Quarter](evidence/5173-spawn.jpg)
+
+Tyron at 14a5022 ran from an isolated Git archive. Build and world:check completed with 9 missing procedural fallback assets. 27 of 32 tests passed, including the scene's shop doors, stairs, NPC interaction and dusk checks. Four blueprint expectations failed (500 vs 900, empty streamed city and two older save coordinates), plus the capital hall test (Charter Square). Dev browser at 5175 showed [the plaza](evidence/5175-spawn.jpg), movement, and [P then Continue](evidence/tyron-reload.jpg). These are donor defects or assumptions, independent of Kalagun. At 1280 × 720 in software Chromium the short moving samples showed roughly 100 ms frames and 45 MB JS heap in Market Quarter, roughly 450 ms and 101 MB in Tyron. They do not represent native GPU performance.

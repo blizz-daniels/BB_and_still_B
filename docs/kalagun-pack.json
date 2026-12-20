@@ -1,0 +1,100 @@
+{
+  "sources": {
+    "kok_world_builder": "e9ed909722cea4e5264f17c93576adc4b1f65b2b",
+    "kok-building-creator": "28bd5dfe7b8d095f1ece7cd16f829e651a86fde1",
+    "Kok-Vehicle-Creator": "9e93a6f839ee32700f718ccd449e55749dda39e3",
+    "tyron_myths_and_mythologies": "14a5022f3a5d696a3d00d6ca0d390d1bdc6f8710"
+  },
+  "records": [
+    {
+      "id": "kalagun-demo",
+      "source": "kalagun-demo/kalagun-demo",
+      "revision": 1,
+      "nodes": 1320,
+      "materials": 100,
+      "textures": 0,
+      "meshes": 118,
+      "animations": 0,
+      "dimensions": {
+        "width": 18,
+        "length": 15,
+        "height": 7.76
+      },
+      "sha256": "546a8a07fc406035f8fc0e7b2c14251d880836c819120cb5ceb27343addd3f0d"
+    },
+    {
+      "id": "corner-grocer",
+      "source": "corner-grocer/corner-grocer",
+      "revision": 1,
+      "nodes": 364,
+      "materials": 24,
+      "textures": 0,
+      "meshes": 29,
+      "animations": 0,
+      "dimensions": {
+        "width": 10.75,
+        "length": 8,
+        "height": 4.71
+      },
+      "sha256": "1e6041f90a939d65f11a3f27565484ee48fdede2ceb03125af027eb3e2bcdc43"
+    },
+    {
+      "id": "fleet-08-minibus",
+      "source": "seeded/fleet-08-minibus",
+      "revision": 1,
+      "nodes": 567,
+      "materials": 37,
+      "textures": 2,
+      "meshes": 427,
+      "animations": 12,
+      "dimensions": {
+        "length": 4.82,
+        "width": 1.91,
+        "height": 2.3,
+        "wheelbase": 2.65,
+        "groundClearance": 0.22,
+        "rideHeight": 0,
+        "frontTrack": 1.5853,
+        "rearTrack": 1.5853,
+        "frontOverhang": 1.0850000000000002,
+        "rearOverhang": 1.0850000000000002,
+        "wheelSize": 0.68,
+        "wheelWidth": 0.2074,
+        "tyreThickness": 0.3,
+        "wheelOffset": 0,
+        "cabinWidth": 1.6043999999999998,
+        "cabinHeight": 0.9889999999999999
+      },
+      "sha256": "5f35b662c66daa3789ead5807ec484b18b84a573a668c283a7d49fac2bcd55ea"
+    },
+    {
+      "id": "fleet-01-hatchback",
+      "source": "seeded/fleet-01-hatchback",
+      "revision": 1,
+      "nodes": 506,
+      "materials": 35,
+      "textures": 0,
+      "meshes": 383,
+      "animations": 14,
+      "dimensions": {
+        "length": 3.81,
+        "width": 1.7,
+        "height": 1.47,
+        "wheelbase": 2.44,
+        "groundClearance": 0.15,
+        "rideHeight": 0,
+        "frontTrack": 1.4109999999999998,
+        "rearTrack": 1.4109999999999998,
+        "frontOverhang": 0.685,
+        "rearOverhang": 0.685,
+        "wheelSize": 0.6,
+        "wheelWidth": 0.183,
+        "tyreThickness": 0.3,
+        "wheelOffset": 0,
+        "cabinWidth": 1.428,
+        "cabinHeight": 0.6321
+      },
+      "sha256": "bc23e23a5515f0bb4124719e7f7d55246970a60f5538a936d5b5d3966d694611"
+    }
+  ]
+}
