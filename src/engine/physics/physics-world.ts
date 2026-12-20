@@ -107,10 +107,11 @@ export class PhysicsWorld {
     return body;
   }
 
-  addTerrain(vertices: Float32Array, indices: Uint32Array): void {
+  addTerrain(vertices: Float32Array, indices: Uint32Array) {
     const terrain = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     this.world.createCollider(RAPIER.ColliderDesc.trimesh(vertices, indices, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES)
       .setFriction(0.8), terrain);
+    return terrain;
   }
 
   step(seconds: number, motion: CharacterMotion, active = this.primary): void {

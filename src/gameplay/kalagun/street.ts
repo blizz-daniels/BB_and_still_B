@@ -1,0 +1,319 @@
+import * as T from "three";
+import type { PhysicsWorld } from "../../engine/physics/physics-world";
+import { TerrainStream } from "../../engine/tyron/terrain-stream";
+import { SeededRandom, hashCoordinates } from "../../engine/tyron/random";
+import { disposeMeshScene } from "../../engine/rendering/dispose-scene";
+import { districtBounds, elevation, roads, seed, sites } from "../../world/kalagun";
+import { batch, box, group, sign, solid } from "./geometry";
+
+const size = 24,
+  segments = 12;
+// Neighbouring shuttered units. These are scenery, with no shop or quest prompts.
+const terraces = [
+  [222, 367, 1],
+  [233, 354, 1],
+  [251, 354, 1],
+  [260, 367, 1],
+  [277, 375, 1],
+  [293, 358, 1],
+  [219, 382, 1],
+  [267, 408, -1],
+  [276, 424, -1],
+  [235, 431, -1],
+  [249, 441, -1],
+  [312, 404, -1],
+  [325, 375, 1],
+  [307, 424, -1],
+] as const;
+export function terrainTile(cx: number, cz: number) {
+  const vertices: number[] = [],
+    uv: number[] = [],
+    indices: number[] = [];
+  for (let z = 0; z <= segments; z++)
+    for (let x = 0; x <= segments; x++) {
+      const wx = (cx + x / segments) * size,
+        wz = (cz + z / segments) * size;
+      vertices.push(wx, elevation(wx, wz), wz);
+      uv.push(x / segments, 1 - z / segments);
+      if (x < segments && z < segments) {
+        const a = z * (segments + 1) + x,
+          b = a + segments + 1;
+        indices.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+  return { vertices: new Float32Array(vertices), uv, indices: new Uint32Array(indices) };
+}
+export const busPath = [
+  [228, 397],
+  [292, 390],
+  [310, 357.6],
+  [313, 358],
+  [318, 359],
+  [318, 364],
+  [296, 386],
+  [292, 390],
+  [228, 397],
+] as const;
+function paint(cx: number, cz: number) {
+  const random = new SeededRandom(hashCoordinates(seed, cx, cz));
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 384;
+  const ctx = tile.getContext("2d")!;
+  ctx.fillStyle = "#b68654";
+  ctx.fillRect(0, 0, 384, 384);
+  ctx.scale(16, 16);
+  ctx.translate(-cx * size, -cz * size);
+  for (let i = 0; i < 270; i++) {
+    ctx.beginPath();
+    ctx.fillStyle = i % 3 ? "#cb9e6c38" : "#767c3936";
+    ctx.ellipse(
+      (cx + random.next()) * size,
+      (cz + random.next()) * size,
+      random.range(0.1, 2),
+      random.range(0.1, 1.2),
+      0,
+      0,
+      7,
+    );
+    ctx.fill();
+  }
+  function path(pts: readonly (readonly number[])[], w: number, col: string) {
+    ctx.beginPath();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w;
+    ctx.lineJoin = "round";
+    for (const p of pts) ctx.lineTo(p[0]!, p[1]!);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#ad9c88";
+  ctx.fillRect(304, 346, 28, 20);
+  path(
+    [
+      [244, 377],
+      [244, 395],
+      [242, 410],
+      [258, 432],
+    ],
+    3.4,
+    "#d0a374",
+  );
+  path(
+    [
+      [229, 413],
+      [228, 396],
+    ],
+    3.4,
+    "#cda876",
+  );
+  path(
+    [
+      [293, 390],
+      [318, 364],
+      [318, 358],
+      [309, 357],
+    ],
+    5,
+    "#786e62",
+  );
+  for (const road of roads) {
+    path(road.points, road.width + 2.8, "#c7b49a");
+    path(road.points, road.width + 0.6, "#776959");
+    path(road.points, road.width, "#5b5955");
+    ctx.setLineDash([2.1, 2.4]);
+    path(road.points, 0.095, "#ecd8a6");
+    ctx.setLineDash([]);
+  }
+  for (let i = 0; i < 8; i++) ((ctx.fillStyle = "#dfd6bb"), ctx.fillRect(242, 393.1 + i * 0.59, 2.6, 0.31));
+  for (let i = 0; i < 650; i++) {
+    ctx.fillStyle = i % 2 ? "#ffffff1c" : "#38241029";
+    ctx.fillRect((cx + random.next()) * size, (cz + random.next()) * size, random.range(0.04, 0.24), 0.07);
+  }
+  for (const p of [sites.car, { x: 258, z: 436 }, { x: 242, z: 370 }, { x: 225, z: 414 }, { x: 318, z: 356 }]) {
+    const r = p === sites.car ? 2 : 8;
+    const shade = ctx.createRadialGradient(p.x, p.z, 0, p.x, p.z, r + 2);
+    shade.addColorStop(0, "#231711bf");
+    shade.addColorStop(1, "#23171100");
+    ctx.fillStyle = shade;
+    ctx.fillRect(p.x - r - 2, p.z - r - 2, 2 * r + 4, 2 * r + 4);
+  }
+  for (const [x, z] of terraces) {
+    ctx.fillStyle = "#311e1752";
+    ctx.fillRect(x - 5.85, z - 4.4, 11.7, 8.8);
+  }
+  const map = new T.CanvasTexture(tile);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 4;
+  return map;
+}
+export function street(scene: T.Scene, physics: PhysicsWorld) {
+  const stream = new TerrainStream(size, (cx, cz) => {
+    const { vertices, uv, indices } = terrainTile(cx, cz);
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.BufferAttribute(vertices, 3));
+    g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    g.setIndex(new T.BufferAttribute(indices, 1));
+    g.computeVertexNormals();
+    const surface = new T.Mesh(g, new T.MeshLambertMaterial({ map: paint(cx, cz) }));
+    surface.receiveShadow = true;
+    surface.name = "terrain:" + cx + ":" + cz;
+    scene.add(surface);
+    const body = physics.addTerrain(vertices, indices);
+    return () => {
+      physics.world.removeRigidBody(body);
+      scene.remove(surface);
+      disposeMeshScene(surface);
+    };
+  });
+  const g = group(scene, { x: 0, z: 0 }),
+    rng = new SeededRandom(seed);
+  const { west, east, north, south } = districtBounds;
+  function barrier(x: number, z: number, w: number, d: number) {
+    box(g, 0xab6844, x, 0.6, z, w, 1.2, d);
+    box(g, 0xf2c68f, x, 1.2, z, w + 0.04, 0.12, d + 0.04);
+    solid(physics, { x, z }, 1.6, w, 3.2, d);
+  }
+  for (const x of [west, east]) barrier(x, 396, 0.26, 104);
+  for (const z of [north, south]) barrier(273, z, 122, 0.26);
+  for (let i = 0; i < 40; i++) {
+    const x = i % 2 ? west - 6 - rng.range(0, 8) : east + 7 + rng.range(0, 8),
+      z = rng.range(305, 480);
+    const h = rng.range(3.6, 10);
+    const a = i % 3 ? x : rng.range(201, 349),
+      b = i % 3 ? z : i % 2 ? 335 : 458;
+    box(g, [0xc78652, 0xeecc90, 0xa9bdac, 0xaf6951][i % 4]!, a, h / 2, b, 9, h, 9);
+    box(g, 0x774135, a, h, b, 10, 0.54, 10);
+    for (let j = 0; j < 3; j++) box(g, 0x284843, a - 3 + j * 3, h - 1.5, b + 4.52, 1.6, 1.7, 0.12);
+  }
+  for (const [i, [x, z, direction]] of terraces.entries()) {
+    const y = elevation(x, z),
+      h = i % 3 === 1 ? 6.4 : 3.45;
+    const facade = [0xe5ac6d, 0xd68c5b, 0x98b9a2, 0xf0d395, 0xb6684c][i % 5]!;
+    const trim = [0x2d675d, 0x7b3931, 0x2b505c, 0xa74626][i % 4]!;
+    box(g, facade, x, y + h / 2, z, 10, h, 7.2);
+    solid(physics, { x, z }, y + h / 2, 10, h, 7.2);
+    box(g, trim, x, y + 0.48, z, 10.05, 0.96, 7.24);
+    for (const s of [-1, 1]) {
+      box(g, i % 2 ? 0x834334 : 0x5c6159, x, y + h + 0.29, z + s * 1.97, 10.8, 0.14, 4.08).rotateX(s * 0.21);
+      for (const j of [-3, 0, 3]) {
+        if (h > 6) {
+          box(g, 0x30535b, x + j, y + 4.89, z + s * 3.64, 1.6, 1.46, 0.08);
+          box(g, 0xf6d999, x + j, y + 4.15, z + s * 3.72, 1.74, 0.11, 0.28);
+          box(g, 0x967355, x + j, y + 4.89, z + s * 3.69, 0.1, 1.48, 0.05);
+        }
+        box(g, trim, x + j, y + 1.18, z + s * 3.66, 2.59, 2.36, 0.1);
+        for (let k = 0; k < 6; k++) box(g, 0x324846, x + j, y + 0.25 + k * 0.33, z + s * 3.73, 2.47, 0.036, 0.04);
+      }
+    }
+    box(g, trim, x, y + 2.88, z + direction * 4.16, 10.35, 0.12, 1.49).rotateX(0.23 * direction);
+    if (i % 3 === 0) {
+      for (let r = 0; r < 5; r++) {
+        const tank = new T.Mesh(
+          new T.CylinderGeometry(0.84, 0.85, 0.33, 12),
+          new T.MeshLambertMaterial({ color: r % 2 ? 0x272926 : 0x383d36 }),
+        );
+        tank.position.set(x + 2.4, y + h + 1 + r * 0.31, z);
+        g.add(tank);
+      }
+      box(g, 0x706556, x + 2.4, y + h + 0.45, z, 2.2, 0.82, 2.2);
+      box(g, 0x36566a, x + 2.4, y + h + 1, z + 0.85, 0.11, 0.11, 6.1);
+      box(g, 0x36566a, x + 2.4, y + h * 0.5, z + 3.89, 0.11, h + 2, 0.11);
+    }
+  }
+  function palm(x: number, z: number, h: number) {
+    const y = elevation(x, z);
+    box(g, 0x82583b, x, y + h / 2, z, 0.3, h, 0.3);
+    solid(physics, { x, z }, h / 2, 0.3, h, 0.3);
+    for (let i = 0; i < 10; i++) {
+      const a = i * 2.4;
+      const leaf = box(
+        g,
+        [0x46743b, 0x738b36, 0x37654a][i % 3]!,
+        x + Math.sin(a) * 1.08,
+        h + y + i * 0.05,
+        z + Math.cos(a) * 1.08,
+        0.69,
+        0.15,
+        2.9,
+        a,
+      );
+      leaf.rotateX(0.45 - i * 0.085);
+    }
+    for (let i = 0; i < 12; i++)
+      box(g, 0x657638, x + rng.range(-1.5, 1.5), y + 0.16, z + rng.range(-1, 1), 0.21, 0.45, 0.27, i).rotateZ(
+        rng.range(-0.8, 0.8),
+      );
+  }
+  for (const [x, z] of [
+    [216, 374],
+    [226, 382],
+    [264, 377],
+    [270, 399],
+    [276, 414],
+    [282, 369],
+    [301, 368],
+    [324, 381],
+    [218, 433],
+    [240, 424],
+    [268, 441],
+    [231, 354],
+    [313, 439],
+    [323, 406],
+    [265, 350],
+    [235, 405],
+  ] as const)
+    palm(x, z, rng.range(4, 7.6));
+  for (let i = 0; i < 9; i++) {
+    const x = 218 + i * 13,
+      z = 392.8 - i * 1.38;
+    box(g, 0x665744, x, 3.35, z, 0.21, 6.7, 0.21);
+    solid(physics, { x, z }, 3, 0.21, 6, 0.21);
+    box(g, 0x414848, x, 6.25, z, 0.19, 0.2, 2);
+    if (i < 8) for (const dz of [-0.78, 0.78]) box(g, 0x272923, x + 6.5, 6.42, z - 0.69 + dz, 13.1, 0.04, 0.04, 0.106);
+  }
+  // Open kiosks and a shaded queue, kept clear of the actual entrances.
+  for (const [x, z, c] of [
+    [219, 402, 0xb34628],
+    [254, 403, 0x187563],
+    [274, 383, 0xce8022],
+    [322, 352, 0x14755b],
+    [231, 364, 0x95512d],
+  ] as const) {
+    for (const a of [-1.5, 1.5]) box(g, 0x815233, x + a, 1.2, z, 0.1, 2.4, 0.1);
+    box(g, c, x, 2.4, z, 3.5, 0.15, 2.4).rotateX(-0.12);
+    box(g, 0x895134, x, 0.5, z, 3, 1, 1);
+    solid(physics, { x, z }, 0.55, 3, 1.1, 1);
+    for (let i = 0; i < 19; i++)
+      box(
+        g,
+        [0xe39324, 0xb73c20, 0xa3bc35][i % 3]!,
+        x + rng.range(-1.3, 1.3),
+        1.08,
+        z + rng.range(-0.39, 0.39),
+        0.2,
+        0.21,
+        0.23,
+        i,
+      );
+  }
+  for (const p of [sites.stop, sites.park]) {
+    box(g, 0x123e35, p.x - 1.8, 1.45, p.z, 0.14, 2.9, 0.14);
+    for (const a of [0, Math.PI])
+      sign(scene, "DANFO", "ROAD 8    /    ₦100", p.x - 1.8, 2.47, p.z + 0.09 * Math.cos(a), 3, a);
+  }
+  box(g, 0x185642, 318, 3, 353, 11, 0.17, 5);
+  for (const x of [313, 323]) box(g, 0xb27835, x, 1.5, 353, 0.23, 3, 0.23);
+  sign(scene, "KALAGUN PARK", "DISPATCH     /     BISI", 318, 2.55, 355.55, 6);
+  // One lamp over the stop. Warm spill comes from the district circuit.
+  box(g, 0x253830, 226.2, 3.1, 400, 0.09, 1, 0.09);
+  box(g, 0xffe2a2, 226.2, 3.6, 400, 0.48, 0.18, 0.31);
+  // Cull the immutable streetscape in blocks independently of Rapier ownership.
+  const pieces = new Map<string, T.Group>();
+  for (const obj of [...g.children]) {
+    const key = Math.floor(obj.position.x / 28) + ":" + Math.floor(obj.position.z / 28);
+    if (!pieces.has(key)) pieces.set(key, group(scene, { x: 0, z: 0 }));
+    pieces.get(key)!.add(obj);
+  }
+  for (const part of pieces.values()) batch(part);
+  scene.remove(g);
+  return stream;
+}

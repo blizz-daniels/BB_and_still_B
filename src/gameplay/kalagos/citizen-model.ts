@@ -7,7 +7,7 @@ import type { CitizenDefinition } from "./residents";
 
 type Size = readonly [number, number, number];
 
-export function createCitizen(person: CitizenDefinition, phase: number) {
+export function createCitizen(person: Pick<CitizenDefinition, "name" | "appearance">, phase: number) {
   const { appearance } = person;
   const rig = createHumanoidRig(0.95 + (appearance.height - 1) * 1.4);
   const builder = new SkinBuilder(rig);

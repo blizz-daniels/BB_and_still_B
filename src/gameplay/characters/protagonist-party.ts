@@ -48,6 +48,13 @@ export function createProtagonistParty(physics: PhysicsWorld, firstSpawn: Vector
       root: model.root, motor,
       dress: model.dress,
       seat(seated: boolean, at: Vector3, yaw: number) {
+        if (motor.isSeated && !seated) {
+          // The idle clip has no leg tracks. Clear the cabin pose even if the player stands still.
+          for (const side of ["L", "R"]) {
+            model.root.getObjectByName("hip" + side)!.rotation.x = 0;
+            model.root.getObjectByName("knee" + side)!.rotation.x = 0;
+          }
+        }
         motor.setSeated(seated, at);
         snap();
         speed = 0;
@@ -120,6 +127,8 @@ export function createProtagonistParty(physics: PhysicsWorld, firstSpawn: Vector
     sample(): ProtagonistSample {
       return { active, actors: { charles: actors.charles.sample(), reggie: actors.reggie.sample() } };
     },
+    seat(id:ProtagonistId,seated:boolean,at:Vector3,yaw:number){actors[id].seat(seated,at,yaw);},
+    motor(id:ProtagonistId){return actors[id].motor;},
     seatActive(seated: boolean, at: Vector3, yaw: number) {
       actors[active].seat(seated, at, yaw);
     },

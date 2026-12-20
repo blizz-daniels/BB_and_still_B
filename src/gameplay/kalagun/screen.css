@@ -1,0 +1,309 @@
+.kalagun {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  color: #fff6e3;
+  background: #112920;
+  --forest: #0d251ff0;
+  --sun: #ffd373;
+  --green: #c6f28b;
+}
+.kalagun canvas,
+.k-hud,
+.k-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline: 0;
+}
+.kalagun button {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding: 0.45em 0.65em;
+  font-weight: 650;
+}
+.kalagun button:hover,
+.kalagun button:focus-visible {
+  background: #315641;
+  color: white;
+}
+.kalagun small {
+  color: var(--sun);
+  font-weight: 800;
+  font-size: 0.79em;
+  letter-spacing: 0.13em;
+}
+.k-hud {
+  pointer-events: none;
+  background: linear-gradient(180deg, #051c2126, transparent 24%, transparent 70%, #0a161d99);
+}
+.k-hud button {
+  pointer-events: auto;
+}
+.k-hud header,
+.k-bars,
+.k-mini,
+.k-objective,
+.k-prompts,
+.k-hud footer {
+  position: absolute;
+  margin: 1.35em;
+}
+.k-hud header,
+.k-bars,
+.k-mini,
+.k-objective,
+.k-prompts button,
+.k-prompts p,
+.k-hud footer {
+  background: var(--forest);
+  border-radius: 0.48em;
+  box-shadow: 0 3px 20px #07151024;
+}
+.k-hud header {
+  display: flex;
+  align-items: center;
+  gap: 0.86em;
+  min-width: 20em;
+  padding: 0.85em 1em;
+  border-left: 4px solid var(--green);
+}
+.k-hud header img {
+  width: 2.55em;
+}
+.k-hud header button {
+  margin-left: auto;
+  font-size: 1.2em;
+}
+.k-hud strong {
+  display: block;
+  font-size: 1.35em;
+  line-height: 1.4;
+}
+.k-hud header span,
+.k-prompts button {
+  color: var(--green);
+}
+.k-bars {
+  top: 5.26em;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8em;
+  padding: 0.75em 1.1em;
+  min-width: 20em;
+}
+.k-bars div {
+  font-size: 0.83em;
+  font-weight: 600;
+  flex: auto;
+}
+.k-bars i,
+.k-bars b {
+  height: 4px;
+  display: block;
+  border-radius: 4px;
+}
+.k-bars i {
+  margin-top: 0.4em;
+  background: #536657;
+}
+.k-bars b {
+  background: var(--green);
+}
+.k-bars div:nth-child(2) b {
+  background: var(--sun);
+}
+.k-bars div:last-child b {
+  background: #76d2dd;
+}
+.kalagun .k-mini,
+.kalagun .k-prompts button {
+  background: var(--forest);
+}
+.kalagun .k-mini {
+  right: 0;
+  top: 0;
+  width: 14.5em;
+  padding: 0.45em;
+}
+.k-map {
+  display: block;
+  width: 100%;
+  border-radius: 0.26em;
+}
+.k-mini strong {
+  font-size: 0.94em;
+  padding: 0.38em 0 0.1em;
+}
+.k-objective {
+  right: 0;
+  top: 15.8em;
+  max-width: 21em;
+  text-align: right;
+  padding: 0.75em 0.92em;
+  border-right: 3px solid var(--sun);
+}
+.k-objective strong {
+  font-size: 1.07em;
+  margin: 0.24em 0;
+}
+.k-objective span {
+  color: #efe4cf;
+  font-size: 0.87em;
+}
+.k-hud footer {
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.32em 0.6em;
+}
+.k-hud footer span {
+  font-size: 0.89em;
+  padding: 0.4em 0.6em;
+  border-left: 1px solid #536657;
+}
+.kalagun kbd {
+  display: inline-block;
+  border: 1px solid #aac5ae;
+  border-radius: 0.23em;
+  padding: 0.06em 0.31em;
+  margin-right: 0.32em;
+  font: 700 0.92em system-ui;
+}
+.k-prompts {
+  bottom: 4.7em;
+  display: grid;
+  gap: 0.42em;
+  justify-items: start;
+  max-width: 25em;
+}
+.k-prompts button,
+.k-prompts p {
+  padding: 0.7em 1em;
+  line-height: 1.45;
+  margin: 0;
+  text-align: left;
+}
+.k-prompts button {
+  font-size: 1.14em;
+}
+.k-overlay {
+  background: linear-gradient(90deg, #061615bb, transparent 82%);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 3vw;
+}
+.k-panel,
+.k-supper {
+  position: relative;
+  width: min(27em, 96%);
+  padding: 1.65em 1.85em;
+  background: #0e2823f7;
+  border: 1px solid #ffffff26;
+  border-top: 4px solid var(--sun);
+  border-radius: 0.6em;
+  box-shadow: 0 18px 64px #0717114f;
+  max-height: 94dvh;
+  overflow: auto;
+}
+.k-panel h1 {
+  margin: 0.32em 0;
+  font-size: clamp(2em, 6.3vh, 4.6em);
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+  text-transform: uppercase;
+}
+.k-panel h2,
+.k-supper h2 {
+  margin: 0.48em 0;
+  font-size: 1.65em;
+}
+.k-panel p {
+  line-height: 1.46;
+  color: #ece6d7;
+  font-size: 0.95em;
+}
+.k-panel p strong,
+.k-panel a {
+  color: var(--green);
+}
+.k-panel .fine,
+.k-panel .entry {
+  font-size: 0.8em;
+  color: #c5d3c8;
+}
+.k-panel button,
+.k-panel label,
+.k-panel .slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border-top: 1px solid #66837370;
+  padding: 0.73em 0.4em;
+  text-align: left;
+  font-size: 0.91em;
+}
+.k-panel button b {
+  color: #ffdb93;
+}
+.k-panel button.accent,
+.k-supper button:first-of-type {
+  background: var(--green);
+  color: #153228;
+  padding-inline: 1em;
+  border-radius: 0.28em;
+  margin-top: 0.55em;
+}
+.k-panel button.accent b {
+  color: #153228;
+}
+.k-panel input {
+  accent-color: var(--green);
+}
+.k-panel .reply {
+  color: var(--sun);
+  font-weight: 600;
+}
+.k-panel .k-map {
+  max-height: 31vh;
+}
+.k-loading {
+  position: absolute;
+  left: 5vw;
+  bottom: 8vh;
+  font-weight: bold;
+}
+.k-supper {
+  position: absolute;
+  bottom: 6%;
+  left: 50%;
+  width: min(43em, 96%);
+  transform: translateX(-50%);
+  text-align: center;
+}
+@media (max-width: 760px), (max-height: 590px) {
+  .k-hud {
+    font-size: 10px !important;
+  }
+  .k-hud footer span {
+    display: none;
+  }
+  .k-panel {
+    font-size: 0.9em;
+  }
+  .k-objective {
+    top: auto;
+    bottom: 4em;
+  }
+  .k-prompts {
+    bottom: 10em;
+  }
+  .k-supper {
+    font-size: 12px;
+  }
+}

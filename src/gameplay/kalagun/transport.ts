@@ -1,0 +1,263 @@
+import * as T from "three";
+import RAPIER from "@dimforge/rapier3d-compat";
+import { createCitizen } from "../kalagos/citizen-model";
+import type { PhysicsWorld } from "../../engine/physics/physics-world";
+import { transact, type Actor, type Day } from "../../simulation/day";
+import { distance, elevation, sites, type XZ } from "../../world/kalagun";
+import { applyImpact } from "../vehicles/vehicle-condition";
+import {
+  createVehiclePhysics,
+  vehicleYaw,
+  chassisHeight,
+  chassisRotation,
+  parked,
+  type DriveInput,
+} from "../vehicles/vehicle-physics";
+import { vehicleModels } from "../kalagos/vehicle-definitions";
+import type { ProtagonistParty } from "../characters/protagonist-party";
+import { batch, type Pack, type VehicleData } from "./geometry";
+import { busPath } from "./street";
+
+const positions = busPath.map(([x, z]) => ({ x, z }));
+const lengths = positions.map((p, i) => (i ? distance(p, positions[i - 1]!) : 0));
+const outward = lengths.slice(0, 4).reduce((a, b) => a + b, 0);
+const end = lengths.reduce((a, b) => a + b, 0);
+export function shuttle(metres: number) {
+  let i = 1;
+  while (i < lengths.length - 1 && metres > lengths[i]!) metres -= lengths[i++]!;
+  const a = positions[i - 1]!,
+    b = positions[i]!,
+    t = metres / lengths[i]!;
+  return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, yaw: Math.atan2(a.x - b.x, a.z - b.z) };
+}
+export function busStep(bus: Day["bus"], dt: number, walkers: XZ[]) {
+  if (bus.wait > 0) {
+    bus.wait = Math.max(0, bus.wait - dt);
+    if (bus.wait === 0 && bus.passenger && bus.requested) bus.wait = 1;
+    return;
+  }
+  const pos = shuttle(bus.distance);
+  const blocked = walkers.some((p) => {
+    const dx = p.x - pos.x,
+      dz = p.z - pos.z,
+      c = Math.cos(pos.yaw),
+      s = Math.sin(pos.yaw);
+    const ahead = -s * dx - c * dz;
+    return ahead > 0 && ahead < 3.35 && Math.abs(c * dx - s * dz) < 1.32;
+  });
+  if (blocked) return;
+  const target = bus.returning ? end : outward;
+  bus.distance += dt * 7.5;
+  if (bus.distance >= target) {
+    bus.distance = bus.returning ? 0 : outward;
+    bus.wait = 10;
+    bus.returning = !bus.returning;
+    if (bus.passenger) bus.requested = true;
+  }
+}
+function assemble(scene: T.Scene, model: T.Group, data: VehicleData, passenger: boolean) {
+  const frame = new T.Group();
+  scene.add(frame);
+  frame.add(model);
+  model.rotation.y = Math.PI;
+  frame.updateMatrixWorld(true);
+  const door = data.doors.find((o) => o.nodeName === (passenger ? "door_rear_right" : "door_front_left"))!;
+  const panel = model.getObjectByName(door.nodeName)!;
+  const wheels = data.wheels.map((w) => {
+    const wheel = model.getObjectByName(w.nodeName)!;
+    const steer = w.steerable ? wheel.parent! : wheel;
+    return { wheel, steer, w };
+  });
+  // Preserve hierarchy under each steering pivot. Bake the many small panels once.
+  for (const node of [panel, ...wheels.map((w) => w.steer)]) model.attach(node);
+  const body = new T.Group();
+  model.add(body);
+  for (const ch of [...model.children])
+    if (ch !== panel && ch !== body && !wheels.some((w) => w.steer === ch)) body.attach(ch);
+  batch(body);
+  for (const { wheel } of wheels) batch(wheel);
+  batch(panel);
+  const z = panel.position.z;
+  let amount = 0;
+  function animate(dt: number, speed: number, steering: number, open: boolean) {
+    amount = T.MathUtils.damp(amount, Number(open), 13, dt);
+    if (passenger) panel.position.z = z + door.openDistance * amount;
+    else panel.rotation.y = (amount * door.openAngleDegrees * Math.PI) / 180;
+    for (const { wheel, steer, w } of wheels) {
+      if (w.steerable) steer.rotation.y = steering;
+      wheel.rotation.x += (speed * dt) / w.radius;
+    }
+  }
+  return { frame, animate, point: (p: [number, number, number]) => model.localToWorld(new T.Vector3(...p)) };
+}
+export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, party: ProtagonistParty, d: Day) {
+  const { car, bus } = d;
+  const compact = assemble(scene, pack.car, pack.carData, false),
+    van = assemble(scene, pack.bus, pack.busData, true);
+  const driver = createCitizen(
+    {
+      name: "Road 8 driver",
+      appearance: {
+        style: "cap",
+        skin: 0x64361b,
+        shirt: 0xe19537,
+        trim: 0x723a14,
+        hair: 0x243131,
+        trousers: 0x233753,
+        height: 1,
+      },
+    },
+    0,
+  );
+  const [x, y, z] = pack.busData.seats[0]!.occupantPosition;
+  driver.root.position.set(-x, y - 0.87, -z);
+  van.frame.add(driver.root);
+  for (const side of ["L", "R"]) {
+    driver.root.getObjectByName("hip" + side)!.rotation.x = 1.42;
+    driver.root.getObjectByName("knee" + side)!.rotation.x = -1.36;
+    driver.root.getObjectByName("shoulder" + side)!.rotation.x = 1.15;
+    driver.root.getObjectByName("elbow" + side)!.rotation.x = 0.44;
+  }
+  const profile = {
+    ...vehicleModels.compact,
+    width: pack.carData.dimensions.width,
+    length: pack.carData.dimensions.length,
+  };
+  const chassis = createVehiclePhysics(
+    physics.world,
+    profile,
+    { x: car.x, z: car.z, y: elevation(car.x, car.z) + chassisHeight + 0.01 },
+    car.yaw,
+  );
+  const pose = shuttle(bus.distance);
+  const service = createVehiclePhysics(
+    physics.world,
+    { ...vehicleModels.danfo, width: pack.busData.dimensions.width, length: pack.busData.dimensions.length },
+    { ...pose, y: chassisHeight },
+    pose.yaw,
+    true,
+  );
+  // The shared drive profile stops at bumper height. Block the camera at the actual cabin, too.
+  for (const [vehicle, data] of [
+    [service, pack.busData],
+    [chassis, pack.carData],
+  ] as const) {
+    const { width, length, height } = data.dimensions;
+    const half = (height - 2 * chassisHeight) * 0.5;
+    physics.world.createCollider(
+      RAPIER.ColliderDesc.cuboid(width * 0.49, half, length * 0.47)
+        .setTranslation(0, chassisHeight + half, 0)
+        .setMass(0),
+      vehicle.body,
+    );
+  }
+  const riding = (id: Actor) => id === bus.passenger || id === car.driver;
+  let steer = 0,
+    openFor = 0,
+    busSpeed = 0;
+  function before(dt: number, input: DriveInput, walkers: XZ[]) {
+    const p = d.people[d.active];
+    compact.frame.visible = distance(p, car) < 46;
+    van.frame.visible = distance(p, van.frame.position) < 46;
+    const driving = car.driver === d.active;
+    steer = driving ? -input.strafe * 0.42 : 0;
+    openFor -= dt;
+    chassis.prepare(dt, driving ? input : parked, car.condition, car.fuel);
+    const last = bus.distance;
+    busStep(bus, dt, walkers);
+    busSpeed = last === bus.distance ? 0 : 7.5;
+    const next = shuttle(bus.distance);
+    service.body.setNextKinematicTranslation({ ...next, y: chassisHeight + elevation(next.x, next.z) });
+    service.body.setNextKinematicRotation(chassisRotation(next.yaw));
+  }
+  function seat(id: Actor, passenger: boolean) {
+    const data = passenger ? pack.busData : pack.carData;
+    const at = (passenger ? van : compact).point(data.seats[passenger ? 2 : 0]!.occupantPosition);
+    at.y -= passenger ? 0.06 : 0.12;
+    party.seat(id, true, at, passenger ? van.frame.rotation.y : car.yaw);
+  }
+  function after(dt: number) {
+    const p = chassis.body.translation();
+    car.x = p.x;
+    car.z = p.z;
+    car.yaw = vehicleYaw(chassis.body);
+    const hit = chassis.impact();
+    if (hit) car.condition = applyImpact(car.condition, hit);
+    car.fuel = Math.max(0, car.fuel - chassis.speed() * dt * 0.023);
+    compact.frame.position.set(p.x, p.y - chassisHeight, p.z);
+    compact.frame.rotation.y = car.yaw;
+    compact.animate(dt, chassis.speed(), steer, openFor > 0);
+    const q = shuttle(bus.distance);
+    van.frame.position.set(q.x, elevation(q.x, q.z), q.z);
+    van.frame.rotation.y = q.yaw;
+    van.animate(dt, busSpeed, 0, bus.wait > 0.2);
+    if (car.driver) seat(car.driver, false);
+    if (bus.passenger) seat(bus.passenger, true);
+  }
+  after(0);
+  function action() {
+    const id = d.active,
+      p = d.people[id];
+    const aboard = bus.passenger === id;
+    if (aboard && !bus.wait) {
+      bus.requested = true;
+      return "Stop requested. Press F again when the shuttle stops.";
+    }
+    if (riding(id)) {
+      if (!aboard && chassis.speed() > 0.65) return "Brake with Space first.";
+      const vehicle = aboard ? van : compact;
+      const anchor = aboard ? pack.busData.interactionPoints[2]!.position : pack.carData.interactionPoints[0]!.position;
+      for (const side of [aboard ? 1 : -1, aboard ? -1 : 1])
+        for (const offset of [0, -1, 1]) {
+          const at = vehicle.point([side * Math.max(1.65, Math.abs(anchor[0]) + 0.45), 0, anchor[2] + offset]);
+          at.y = elevation(at.x, at.z) + 0.89;
+          if (!physics.canPlaceCharacter(at, party.motor(id))) continue;
+          party.seat(id, false, at, vehicle.frame.rotation.y);
+          if (aboard) {
+            bus.passenger = null;
+            bus.trips++;
+            bus.requested = false;
+            bus.wait = Math.max(bus.wait, 2);
+          } else {
+            car.driver = null;
+            openFor = 0.9;
+          }
+          return aboard ? "Alighted safely. Fare recorded." : "Parked.";
+        }
+      return "Both doors blocked. Move to a clear spot.";
+    }
+    if (p.items.includes("K17")) return "Walk the trolley through your compound gate.";
+    if (distance(p, car) < 3.25) {
+      if (car.driver || id !== "charles") return "Charles has the keys.";
+      car.driver = id;
+      openFor = 1;
+      seat(id, false);
+      return "W/S drive • A/D steer • Space brake • F exit";
+    }
+    if (Math.min(distance(p, sites.stop), distance(p, sites.park)) > 5) return "Go to the marked Road 8 stop.";
+    if (bus.passenger) return "Your friend is on board. Switch with Q to alight.";
+    if (!bus.wait || distance(p, van.frame.position) > 6) return "Shuttle away. Stay at the sign for the return trip.";
+    const result = transact(d, "fare");
+    if (bus.passenger) seat(id, true);
+    return result;
+  }
+  function obstacle(collider: RAPIER.Collider) {
+    const body = collider.parent();
+    return !!body && (body.isFixed() || body.handle === service.body.handle || body.handle === chassis.body.handle);
+  }
+  return {
+    before,
+    after,
+    action,
+    riding,
+    obstacle,
+    dispose: driver.dispose,
+    busPosition: van.frame.position,
+    get speed() {
+      return chassis.speed();
+    },
+    get busSpeed() {
+      return busSpeed;
+    },
+  };
+}

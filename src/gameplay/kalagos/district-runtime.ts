@@ -1,17 +1,15 @@
+import { createDistrictRuntime } from "../district-runtime";
 import {
-  ACESFilmicToneMapping, CircleGeometry, Fog, MathUtils, Mesh, MeshBasicMaterial, PCFShadowMap, Vector3, WebGLRenderer,
+  CircleGeometry, Fog, MathUtils, Mesh, MeshBasicMaterial, Vector3,
 } from "three";
-import { FixedStep } from "../../engine/core/fixed-step";
 import { TimingWindow } from "../../engine/core/performance";
-import { cameraRelativeMovement, SceneInput } from "../../engine/input/scene-input";
-import { characterFootOffset, PhysicsWorld } from "../../engine/physics/physics-world";
+import { cameraRelativeMovement } from "../../engine/input/scene-input";
+import { characterFootOffset } from "../../engine/physics/physics-world";
 import { disposeMeshScene } from "../../engine/rendering/dispose-scene";
-import { FollowCamera } from "../../engine/rendering/follow-camera";
 import { graphicsPresets } from "../../engine/rendering/graphics-presets";
 import type { GraphicsPresetName } from "../../engine/rendering/graphics-presets";
 import { compileWorld } from "../../world/compile-world";
 import type { Point } from "../../world/world-blueprint";
-import { createProtagonistParty } from "../characters/protagonist-party";
 import type { ProtagonistSample } from "../characters/protagonist-party";
 import type { Wardrobe } from "../characters/protagonist-definitions";
 import { createBuildingRuntime } from "./building-runtime";
@@ -47,35 +45,27 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
   residents: { state: SocietyState; store?: CitizenStore },
   garage: { records: VehicleRecords; store?: VehicleStore },
   onSample: (sample: DistrictSample) => void, onContextLoss: () => void) {
-  const context = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "default" });
-  if (!context) throw new Error("WebGL 2 is unavailable. Enable graphics acceleration in a compatible desktop browser.");
-  const renderer = new WebGLRenderer({ canvas, context, antialias: false });
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
-  renderer.shadowMap.type = PCFShadowMap;
-
   const compiled = compileWorld(marketQuarter);
   const spawnAt = (point: Point) => new Vector3(point[0], compiled.heightAt(point) + characterFootOffset + 0.035, point[1]);
-  const firstSpawn = spawnAt(spawn.charles);
-  const physics = new PhysicsWorld(firstSpawn);
+  const runtime = createDistrictRuntime(canvas,{id:marketQuarter.id,spawn:{
+    charles:spawnAt(spawn.charles),reggie:spawnAt(spawn.reggie),yaw:spawn.yaw
+  }},wardrobe,initial,onContextLoss);
+  const { physics, party, input, camera, renderer, listeners, simulation } = runtime;
   let district: ReturnType<typeof makeDistrictScene> | undefined;
-  let party: ReturnType<typeof createProtagonistParty>;
+
   let buildings: ReturnType<typeof createBuildingRuntime>;
   let society: ReturnType<typeof openSociety>;
   let traffic: ReturnType<typeof createTrafficView>;
   let vehicles: ReturnType<typeof openVehicles>;
   try {
     district = makeDistrictScene(compiled, physics);
-    party = createProtagonistParty(physics, firstSpawn, wardrobe, { secondSpawn: spawnAt(spawn.reggie), heading: spawn.yaw });
     buildings = createBuildingRuntime(district.scene, physics, district.sites, property.records, property.store);
     traffic = createTrafficView(district.scene, compiled, physics);
     society = openSociety(district.scene, compiled, traffic, residents.state, residents.store);
     vehicles = openVehicles(district.scene, physics, compiled, party, traffic, garage.records, garage.store);
   } catch (error) {
     if (district) disposeMeshScene(district.scene);
-    physics.dispose();
-    renderer.dispose();
-    renderer.forceContextLoss();
+    runtime.dispose();
     throw error;
   }
   const { scene, ambient, sun, foliage } = district;
@@ -90,13 +80,8 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     return mesh;
   });
 
-  const input = new SceneInput(canvas);
-  const camera = new FollowCamera();
-  camera.view.fov = 65;
-  camera.frame(spawn.yaw, 0.22, 4.75);
-  const simulation = new FixedStep();
   const timing = new TimingWindow();
-  const listeners = new AbortController();
+
   let options = initial;
   let previous: number | undefined;
   let lastSample = -Infinity;
@@ -105,16 +90,6 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
   let lastOrbit = -Infinity;
   let walkers = society.walkers();
   const obstruction = physics.firstFixedHit.bind(physics);
-
-  function resize() {
-    const width = Math.max(1, canvas.clientWidth);
-    const height = Math.max(1, canvas.clientHeight);
-    const preset = graphicsPresets[options.preset];
-    const scale = Math.min(preset.scale, preset.maxHeight / height);
-    renderer.setSize(Math.round(width * scale), Math.round(height * scale), false);
-    camera.view.aspect = width / height;
-    camera.view.updateProjectionMatrix();
-  }
 
   function configure(next: DistrictOptions) {
     options = next;
@@ -130,7 +105,7 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
       sun.shadow.map = null;
       sun.shadow.mapSize.set(settings.shadowSize, settings.shadowSize);
     }
-    resize();
+    runtime.configure(next);
   }
 
   function step(seconds: number) {
@@ -214,8 +189,6 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     }
   }
 
-  const resizeObserver = new ResizeObserver(resize);
-  resizeObserver.observe(canvas);
   function switchProtagonist() {
     if (vehicles.riding) return;
     society.end();
@@ -249,10 +222,6 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     else vehicleAction(event.code === "KeyR");
   }, { signal: listeners.signal });
   window.addEventListener("pagehide", () => vehicles.checkpoint(), { signal: listeners.signal });
-  canvas.addEventListener("webglcontextlost", (event) => {
-    event.preventDefault();
-    onContextLoss();
-  }, { signal: listeners.signal });
   configure(initial);
   renderer.setAnimationLoop(render);
 
@@ -278,19 +247,14 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
       if (disposed) return;
       disposed = true;
       renderer.setAnimationLoop(null);
-      listeners.abort();
-      input.dispose();
-      resizeObserver.disconnect();
       vehicles.dispose();
       traffic.dispose();
       society.dispose();
       buildings.dispose();
-      party.dispose();
+
       sun.shadow.dispose();
       disposeMeshScene(scene);
-      physics.dispose();
-      renderer.dispose();
-      if (!context.isContextLost()) renderer.forceContextLoss();
+      runtime.dispose();
     },
   };
 }

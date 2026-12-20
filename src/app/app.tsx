@@ -5,6 +5,9 @@ import { MainMenu } from "../ui/main-menu";
 const Sandbox = import.meta.env.MODE !== "player" ? lazy(() => import("../studio/sandbox/sandbox-screen")) : undefined;
 const Library = import.meta.env.MODE !== "player" ? lazy(() => import("../studio/asset-library/asset-library-screen")) : undefined;
 const WorldEditor = import.meta.env.MODE !== "player" ? lazy(() => import("../studio/world-editor/world-editor-screen")) : undefined;
+const Chapter = lazy(() => import("../gameplay/kalagun/screen").catch(()=>({default:()=>(
+  <main className="route-loading"><a href="#">Back to menu</a><p role="alert">Kalagun could not load.</p>
+  <button onClick={()=>location.reload()}>Retry</button></main>)})));
 const District = lazy(() => import("../gameplay/kalagos/district-screen").catch((error: unknown) => {
   console.error("Could not load Market Quarter", error);
   return { default: DistrictLoadError };
@@ -28,6 +31,11 @@ function DistrictLoadError() {
 
 export function App({ settingsService }: { settingsService: ReturnType<typeof createSettingsService> }) {
   const hash = useSyncExternalStore(watchHash, currentHash);
+  if (hash === "#new" || hash.startsWith("#day/")) {
+    return <Suspense fallback={<main className="route-loading">Opening New Haven…</main>}>
+      <Chapter key={hash} slotId={hash.slice(5)} service={settingsService} />
+    </Suspense>;
+  }
   if (hash === "#kalagos") {
     return (
       <Suspense fallback={<main className="route-loading"><a href="#">Back to menu</a><p role="status">Loading Market Quarter…</p></main>}>

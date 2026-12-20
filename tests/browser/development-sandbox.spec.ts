@@ -57,7 +57,7 @@ test("changes framebuffer size, saves the preset and can reopen the yard", async
   await page.getByLabel("Camera shoulder").selectOption("Left");
   await page.screenshot({ path: info.outputPath("yard-high.png") });
   await page.getByRole("link", { name: "Back to menu" }).click();
-  await expect(page.getByRole("heading", { name: "BB and Still B" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kings of Kala" })).toBeVisible();
   await expect(canvas).toHaveCount(0);
   await page.reload();
   await page.getByRole("link", { name: "Development Sandbox" }).click();

@@ -11,11 +11,10 @@ test("launches locally with artwork and opens credits from the keyboard", async 
   });
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "BB and Still B" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kings of Kala" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Development tools" })).toBeVisible();
-  for (const name of ["New Game", "Continue Game"]) {
-    await expect(page.getByText(name, { exact: true }).locator("..")).toHaveAttribute("aria-disabled", "true");
-  }
+  await expect(page.getByRole("link", { name: /New Game/ })).toHaveAttribute("href", "#new");
+  await expect(page.getByText("Continue Game", {exact:true}).locator("..")).toHaveAttribute("aria-disabled", "true");
   await expect.poll(() => page.getByRole("img", { name: /Charles tells a story/ }).evaluate(
     (image: HTMLImageElement) => image.complete && image.naturalWidth > 0,
   )).toBe(true);
@@ -83,7 +82,7 @@ test("fits the development menu in a 720p viewport", async ({ page }, info) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Credits" })).toBeInViewport();
-  await expect(page.getByText("Development build · Phase 08")).toBeInViewport();
+  await expect(page.getByText("Development build · Chapter One")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(720);
   await page.screenshot({ path: info.outputPath("main-menu-720p.png") });
 });
@@ -95,7 +94,7 @@ test("fits a narrow viewport and the player build omits studio destinations", as
     if (/protagonist|world-editor|asset-library|sandbox|rapier|three/i.test(new URL(request.url()).pathname)) sandboxRequests.push(request.url());
   });
   await page.goto("http://127.0.0.1:4174/#assets");
-  await expect(page.getByRole("heading", { name: "BB and Still B" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kings of Kala" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Explore Kalagos" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Development tools" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Development Sandbox" })).toHaveCount(0);

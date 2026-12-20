@@ -1,0 +1,63 @@
+import { expect, test } from "@playwright/test";
+test.use({
+  launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+  viewport: { width: 960, height: 540 },
+});
+for (const edition of [4173, 4174]) {
+  test("Kalagun chapter continues in a new tab on " + edition, async ({ page, context }) => {
+    test.setTimeout(75000);
+    const origin = "http://127.0.0.1:" + edition;
+    const outside: string[] = [];
+    context.on("request", (r) => {
+      if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== origin) outside.push(r.url());
+    });
+    await page.goto(origin);
+    await page.getByRole("link", { name: /New Game/ }).click();
+    await page.getByRole("button", { name: /Start the day/ }).click();
+    const canvas = page.locator("canvas[data-district=kalagun]");
+    await expect(canvas).toHaveAttribute("data-pose", /charles/);
+    await page.keyboard.press("q");
+    await expect(canvas).toHaveAttribute("data-pose", /reggie/);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Disconnect grid" }).click();
+    await page.getByRole("button", { name: /Save & exit/ }).click();
+    await expect(page.getByRole("link", { name: /Continue Game/ })).toBeVisible();
+    await page.close();
+    const second = await context.newPage();
+    await second.goto(origin);
+    await second.getByRole("link", { name: /Continue Game/ }).click();
+    await expect(second.locator("canvas")).toHaveAttribute("data-pose", /reggie/, { timeout: 20000 });
+    await expect(second.locator("canvas")).toHaveAttribute("data-stats", /"lamp":false/);
+    await expect(second.getByRole("button", { name: /Start the day/ })).toHaveCount(0);
+    await second.keyboard.press("j");
+    await expect(second.getByRole("dialog")).toContainText("₦700");
+    expect(outside).toEqual([]);
+  });
+}
+test("missing companion can be restored and retried", async ({ page }) => {
+  test.setTimeout(60000);
+  const path = "**/corner-grocer.kok-building.json";
+  await page.route(path, (r) => r.fulfill({ status: 404, body: "" }));
+  await page.goto("/");
+  await page.getByRole("link", { name: /New Game/ }).click();
+  await expect(page.getByRole("alert")).toContainText("metadata missing", { timeout: 20000 });
+  await page.unroute(path);
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByRole("button", { name: /Start the day/ })).toBeVisible({ timeout: 20000 });
+});
+test("displays write failures while keeping the playable session", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "indexedDB", {
+      get() {
+        return undefined;
+      },
+    }),
+  );
+  await page.goto("/");
+  await page.getByRole("link", { name: /New Game/ }).click();
+  await page.getByRole("button", { name: /Start the day/ }).click();
+  await expect(page.getByRole("alert")).toContainText("Unsaved");
+  await page.keyboard.press("q");
+  await expect(page.locator("canvas")).toHaveAttribute("data-pose", /reggie/);
+});

@@ -345,3 +345,9 @@ button.menu-row:hover, button.menu-row:focus-visible {
   .menu-scene { min-height: clamp(17rem, 69vw, 29rem); border-top: 1px solid #59684e; }
   .menu-art { object-position: right center; }
 }
+
+.preview-link {color: var(--paper); text-decoration:none}
+.preview-link:hover {color: var(--lime)}
+.play-link small {color:#294939;font-weight:700}
+.game-title h1 {letter-spacing:-.05em; font-size:min(6.9vw,8.4rem)}
+@media(max-width:52rem){.game-title h1{font-size:14vw}}

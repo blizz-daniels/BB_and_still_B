@@ -1,0 +1,545 @@
+import * as T from "three";
+import RAPIER from "@dimforge/rapier3d-compat";
+import { createDistrictRuntime, type DistrictOptions } from "../district-runtime";
+import { disposeMeshScene } from "../../engine/rendering/dispose-scene";
+import { graphicsPresets } from "../../engine/rendering/graphics-presets";
+import { cameraRelativeMovement } from "../../engine/input/scene-input";
+import { TerrainStream } from "../../engine/tyron/terrain-stream";
+import { DayNight } from "../../engine/tyron/day-night";
+import { FootfallClock } from "../../engine/tyron/FootfallClock";
+import { StreetSound } from "../../engine/tyron/sound";
+import { advance, other, transact, powered, type Action, type Day } from "../../simulation/day";
+import { Checkpoints } from "../../simulation/checkpoints";
+import { lines, supper } from "../../simulation/supper";
+import { atFlat, atHome, distance, home, local, roadSurface, sites, type XZ } from "../../world/kalagun";
+import { buildings } from "./buildings";
+import { street } from "./street";
+import { residents } from "./people";
+import { transport } from "./transport";
+import type { Pack } from "./geometry";
+import { inGarage, inStore, route, targets, type Destination, type Panel, type Target } from "./journey";
+
+export type View = {
+  day: Day;
+  notice: string;
+  error: string;
+  panel?: Panel;
+  line: number;
+  heading: number;
+  destination?: Destination;
+  bus: XZ;
+};
+export function play(
+  canvas: HTMLCanvasElement,
+  options: DistrictOptions,
+  d: Day,
+  pack: Pack,
+  slots: Checkpoints,
+  publish: (view: View) => void,
+  loss: () => void,
+  recovered = false,
+) {
+  const vec = (p: { x: number; y: number; z: number }) => new T.Vector3(p.x, p.y, p.z);
+  const a = d.people.charles,
+    b = d.people.reggie;
+  const runtime = createDistrictRuntime(
+    canvas,
+    { id: "kalagun", spawn: { charles: vec(a), reggie: vec(b), yaw: d.people[d.active].heading } },
+    d.wardrobe,
+    options,
+    loss,
+  );
+  const { camera, party, physics, renderer, simulation, input, listeners } = runtime;
+  const scene = new T.Scene();
+  const sky = new DayNight(scene, d.minute / 1440);
+  const preset = graphicsPresets[options.preset];
+  const light = scene.children.find((n) => n instanceof T.DirectionalLight) as T.DirectionalLight;
+  light.shadow.mapSize.setScalar(preset.shadowSize || 512);
+  const sound = new StreetSound();
+  const clock = new FootfallClock();
+  const people = residents(scene, physics, d);
+  const stream: TerrainStream = street(scene, physics);
+  let disposed = false;
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    renderer.setAnimationLoop(null);
+    sound.dispose();
+    people.dispose();
+    cars?.dispose();
+    stream.dispose();
+    sky.dispose();
+    disposeMeshScene(scene);
+    runtime.dispose();
+  }
+  let build: ReturnType<typeof buildings>, cars: ReturnType<typeof transport>;
+  try {
+    party.seat("charles", false, vec(a), a.heading);
+    party.seat("reggie", false, vec(b), b.heading);
+    party.select(d.active);
+    scene.add(...party.roots);
+    stream.update([a, b, d.car]);
+    build = buildings(scene, physics, pack, d);
+    cars = transport(scene, physics, pack, party, d);
+  } catch (err) {
+    dispose();
+    throw err;
+  }
+  const prints = party.roots.map(() => {
+    const shadow = new T.Mesh(
+      new T.CircleGeometry(0.31, 16),
+      new T.MeshBasicMaterial({ color: 0x351d13, transparent: true, opacity: 0.32, depthWrite: false }),
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    scene.add(shadow);
+    return shadow;
+  });
+  const diamond = new T.Mesh(
+    new T.OctahedronGeometry(0.23),
+    new T.MeshBasicMaterial({ color: 0xffcf48, toneMapped: false }),
+  );
+  scene.add(diamond);
+  let last = 0,
+    report = 0,
+    age = 0,
+    notice = "",
+    error = recovered ? "Recovered the previous valid save." : "",
+    line = 0;
+  let panel: Panel | undefined = d.recap ? "recap" : undefined;
+  let destination: Destination | undefined;
+  let savedAt = 0,
+    dirty = true,
+    lastSaveMs = 0,
+    ticks = 0;
+  const actor = () => d.people[d.active];
+  function emit() {
+    if (!disposed)
+      publish({
+        day: d,
+        notice,
+        error,
+        panel,
+        line,
+        heading: camera.yaw,
+        destination,
+        bus: { x: cars.busPosition.x, z: cars.busPosition.z },
+      });
+  }
+  function tell(text: string) {
+    notice = text;
+    age = 5;
+    emit();
+  }
+  async function save(silent = false) {
+    const start = performance.now();
+    try {
+      await slots.save(d);
+      lastSaveMs = performance.now() - start;
+      error = "";
+      if (!silent) tell("Saved • Day " + (1 + Math.floor(d.minute / 1440)));
+      emit();
+      return true;
+    } catch (e) {
+      error =
+        "Unsaved • " + (e instanceof Error ? e.message : "Storage unavailable") + ". Keep this tab open and retry.";
+      emit();
+      return false;
+    }
+  }
+  function open(which?: Panel) {
+    if (which === "supper" || which === "mommy" || which === "sodiq" || which === "dispatch") notice = "";
+    if (panel === "supper") void sound.speak();
+    panel = which;
+    line = 0;
+    simulation.reset();
+    last = 0;
+    dirty = true;
+    if (!which) {
+      canvas.focus();
+      sound.unlock();
+    } else {
+      canvas.blur();
+      if (which === "supper") void sound.speak(supper(d)[0]);
+      if (["mommy", "sodiq", "dispatch"].includes(which)) people.talk(which, vec(actor()));
+    }
+    sound.pause(which === "pause" || which === "journal" || which === "map");
+    emit();
+  }
+  function change(action: Action) {
+    const result = transact(d, action);
+    build.update(0);
+    notice = result;
+    age = 6;
+    dirty = true;
+    if (
+      action === "finish" ||
+      action === "place" ||
+      action === "deliver" ||
+      action === "pickup" ||
+      action === "collect" ||
+      (action === "rice" && d.food) ||
+      (action === "stew" && d.food)
+    )
+      open();
+    if (action === "decline") open();
+    if (action !== "decline") void save(true);
+    emit();
+  }
+  function choose(t: Target) {
+    if (panel) return;
+    sound.unlock();
+    if (t.panel) {
+      open(t.panel);
+      return;
+    }
+    if (t.door) {
+      tell(build.toggle(t.door));
+      void save(true);
+    } else if (t.fixture) change(t.fixture);
+    else if (t.key === "F") {
+      tell(cars.action());
+      copyActors();
+      void save(true);
+    }
+    canvas.focus();
+  }
+  function swap() {
+    if (panel) return;
+    if (d.car.driver === d.active && cars.speed > 0.65) {
+      tell("Stop the car before switching.");
+      return;
+    }
+    cut = distance(actor(), d.people[other(d.active)]) > 8;
+    d.active = other(d.active);
+    party.toggle();
+    destination = undefined;
+    camera.frame(actor().heading, 0.19, 4.15);
+    clock.stop();
+    tell("Now playing • " + (d.active === "charles" ? "Charles" : "Reggie"));
+    canvas.focus();
+    void save(true);
+  }
+  function nextLine() {
+    dirty = true;
+    if (++line >= supper(d).length) {
+      change("finish");
+      return;
+    }
+    void sound.speak(supper(d)[line]);
+    emit();
+  }
+  function begin() {
+    d.recap = false;
+    open();
+    void save(true);
+  }
+  function copyActors() {
+    const s = party.sample();
+    for (const id of ["charles", "reggie"] as const) {
+      const { x, y, z, heading } = s.actors[id];
+      Object.assign(d.people[id], { x, y, z, heading });
+    }
+  }
+  const { signal } = listeners;
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.repeat) return;
+      if (e.code === "Escape") {
+        e.preventDefault();
+        if (panel === "recap") return;
+        open(panel ? undefined : "pause");
+        return;
+      }
+      if (panel) {
+        if (e.code === "Enter" && document.activeElement?.tagName !== "BUTTON") {
+          if (panel === "recap") begin();
+          else if (panel === "supper") nextLine();
+        }
+        return;
+      }
+      if (document.activeElement !== canvas) return;
+      sound.unlock();
+      switch (e.code) {
+        case "KeyQ":
+          swap();
+          break;
+        case "KeyM":
+          open("map");
+          break;
+        case "KeyJ":
+          open("journal");
+          break;
+        case "KeyP":
+          void save();
+          break;
+        case "KeyN":
+          camera.frame(0, 0.2, 4.1);
+          break;
+        case "KeyE":
+        case "KeyF":
+        case "KeyT": {
+          const t = targets(d).find((t) => t.key === e.code.slice(-1));
+          if (t) choose(t);
+          else
+            tell(
+              e.code === "KeyF"
+                ? "Find the shuttle sign or the compact."
+                : d.delivery === "carrying"
+                  ? "Bisi signs orders at motor park dispatch."
+                  : "Move closer to interact.",
+            );
+          break;
+        }
+      }
+    },
+    { signal },
+  );
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      simulation.reset();
+      last = 0;
+      if (document.hidden) {
+        sound.pause(true);
+        if (!d.recap) void save(true);
+      } else if (!panel || panel === "supper") sound.pause(false);
+    },
+    { signal },
+  );
+  window.addEventListener(
+    "pagehide",
+    () => {
+      if (!d.recap) void save(true);
+    },
+    { signal },
+  );
+  function step(dt: number) {
+    ticks++;
+    const p = actor(),
+      oldX = p.x,
+      oldZ = p.z;
+    const event = advance(d, dt * 0.5);
+    if (event) tell(event);
+    if (age > 0 && (age -= dt) <= 0) notice = "";
+    build.update(dt);
+    people.update(dt, vec(p));
+    const intent = input.movement();
+    const boarded = cars.riding(d.active),
+      cart = d.active === "reggie" && d.generator === "trolley";
+    const movement = boarded
+      ? { x: 0, z: 0, jump: false }
+      : cameraRelativeMovement(intent, camera.yaw, 2.7, cart ? 3.5 : 5.3);
+    if (cart) movement.jump = false;
+    const outside = (["charles", "reggie"] as const).flatMap((id) => (cars.riding(id) ? [] : [d.people[id]]));
+    cars.before(dt, intent, [...people.walkers(), ...outside]);
+    party.step(dt, movement);
+    cars.after(dt);
+    copyActors();
+    const speed = Math.hypot(oldX - p.x, oldZ - p.z) / dt;
+    if (!boarded && speed > 0.3 && party.activeMotor.isGrounded) {
+      const foot = clock.advance(speed > 3.9 ? "sprint" : "jog", dt, speed / (speed > 3.9 ? 5.3 : 2.7));
+      if (foot)
+        void sound.footstep(foot, !atFlat(p) && !inStore(p) && !inGarage(p) && !roadSurface(p) && !inYardGround(p));
+    } else clock.stop();
+  }
+  function inYardGround(p: XZ) {
+    const q = local(home, p);
+    return q.x > -3 && q.x < 15 && q.z > -2 && q.z < 13;
+  }
+  const probe = new RAPIER.Ball(0.16);
+  const identity = new T.Quaternion();
+  const obstruct = (origin: T.Vector3, direction: T.Vector3, length: number) => {
+    const hit = physics.world.castShape(
+      origin,
+      identity,
+      direction,
+      probe,
+      0.025,
+      length,
+      false,
+      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+      undefined,
+      undefined,
+      undefined,
+      cars.riding(d.active) ? (c) => !!c.parent()?.isFixed() : cars.obstacle,
+    );
+    return hit?.time_of_impact;
+  };
+  const fixtures = [sites.lamp, sites.mommy, sites.sodiq, sites.dispatch, sites.stop].map(
+    (p) => new T.Vector3(p.x, 2.35, p.z),
+  );
+  let framed = false,
+    cut = true;
+  // Stage a two-shot inside the actual flat. Only render transforms change while the simulation is paused.
+  function tableScene(now: number) {
+    const speaking = lines[supper(d)[line]!][0];
+    for (const [i, root] of party.roots.entries()) {
+      const spot = atHome(i ? 5.99 : 4.52, 5.64);
+      root.position.set(spot.x, 0, spot.z);
+      root.visible = true;
+      root.rotation.y = home.yaw + Math.PI + (i ? -0.89 : 0.89);
+      const head = root.getObjectByName("head")!;
+      head.rotation.y = i ? 0.24 : -0.24;
+      const talking = (i === 0) === (speaking === "Charles");
+      const beat = options.reducedMotion ? 0 : Math.sin(now * 0.005 + i * 0.75);
+      head.rotation.x = talking ? 0.075 + beat * 0.065 : -0.036 + beat * 0.028;
+      head.rotation.y += beat * 0.053;
+      const elbow = root.getObjectByName(i ? "elbowR" : "elbowL")!;
+      elbow.rotation.x = talking ? 0.92 + beat * 0.23 : 0.32;
+      prints[i]!.visible = false;
+    }
+    diamond.visible = false;
+    const eye = atHome(5.25, 7.84),
+      focus = atHome(5.25, 5.64);
+    camera.view.position.set(eye.x, 1.58, eye.z);
+    camera.view.fov = 43;
+    camera.view.updateProjectionMatrix();
+    camera.view.lookAt(focus.x, 1.23, focus.z);
+  }
+  function render(now: number) {
+    if (disposed || document.hidden) return;
+    if (panel === "supper" && !dirty && !options.reducedMotion) {
+      if (now - last < 1000 / 24) return;
+    } else if (panel && !dirty) {
+      last = 0;
+      return;
+    }
+    dirty = false;
+    const elapsed = last ? (now - last) / 1000 : 1 / 60,
+      seconds = Math.min(0.1, elapsed);
+    last = now;
+    const p = actor();
+    stream.update([
+      { ...p, radius: preset.viewDistance > 50 ? 3 : 2 },
+      d.people[other(d.active)],
+      d.car,
+      cars.busPosition,
+    ]);
+    camera.orbit(input.orbit(seconds), d.sensitivity);
+    const alpha = panel ? 1 : simulation.advance(elapsed, step);
+    const rider = cars.riding(d.active),
+      indoor = atFlat(p) || inStore(p) || inGarage(p);
+    const subject = party.draw(alpha, seconds, options.reducedMotion || cut);
+    if (rider !== framed) {
+      framed = rider;
+      cut = true;
+      camera.frame(p.heading, rider ? 0.32 : 0.21, rider ? 7.8 : 4.2);
+    }
+    if (rider) {
+      const yaw = d.car.driver === d.active ? d.car.yaw : actor().heading;
+      if ((d.car.driver === d.active && cars.speed > 0.5) || d.bus.passenger === d.active) {
+        camera.yaw += Math.atan2(Math.sin(yaw - camera.yaw), Math.cos(yaw - camera.yaw)) * (1 - Math.exp(-seconds * 4));
+      }
+      subject.y += 1.2;
+    }
+    camera.view.far = preset.viewDistance + 14;
+    camera.view.fov = d.fov;
+    camera.view.near = 0.065;
+    camera.view.updateProjectionMatrix();
+    camera.place(
+      subject,
+      seconds,
+      rider ? 0 : indoor ? 0.18 : 0.48,
+      options.reducedMotion || cut,
+      obstruct,
+      indoor ? 2.35 : Infinity,
+    );
+    cut = false;
+    for (const [i, id] of (["charles", "reggie"] as const).entries()) {
+      const root = party.roots[i]!,
+        at = d.people[id],
+        seated = cars.riding(id);
+      root.visible = seated || distance(at, camera.view.position) > 1.02;
+      if (seated)
+        for (const s of ["L", "R"]) {
+          root.getObjectByName("hip" + s)!.rotation.x = 1.42;
+          root.getObjectByName("knee" + s)!.rotation.x = -1.36;
+          root.getObjectByName("shoulder" + s)!.rotation.x = d.car.driver === id ? 1.16 : 0.46;
+          root.getObjectByName("elbow" + s)!.rotation.x = 0.44;
+        }
+      const print = prints[i]!;
+      print.visible = !seated && party.motor(id).isGrounded && root.visible;
+      print.position.copy(root.position).y += 0.049;
+    }
+    people.carry();
+    sky.setMinutes(d.minute);
+    sky.positionLights(
+      camera.view.position,
+      fixtures.filter((_, i) => (i === 0 ? powered(d) : d.grid)),
+    );
+    if (scene.fog instanceof T.FogExp2) scene.fog.density = Math.max(scene.fog.density, 1.8 / camera.view.far);
+    build.cull(p, preset.viewDistance + 14);
+    if (destination && route(d, destination).metres < 2.1) destination = undefined;
+    const waypoint = route(d, destination).path[0]!;
+    diamond.position.set(waypoint.x, 1.95, waypoint.z);
+    diamond.visible = !rider && (!d.finished || !!destination) && distance(waypoint, p) > 2.1;
+    diamond.scale.setScalar(Math.min(2, distance(waypoint, p) / 12 + 0.38));
+    diamond.rotation.y = d.minute;
+    sound.update(
+      p,
+      camera.yaw,
+      indoor,
+      d.volume,
+      d.running ? sites.pad : undefined,
+      cars.busPosition,
+      cars.busSpeed,
+      d.car,
+      cars.speed,
+    );
+    if (panel === "supper") tableScene(now);
+    renderer.render(scene, camera.view);
+    canvas.dataset.pose = JSON.stringify({ x: p.x, y: p.y, z: p.z, yaw: camera.yaw, id: d.active });
+    if (now - report > 125 || (panel && panel !== "supper")) {
+      report = now;
+      canvas.dataset.stats = JSON.stringify({
+        draws: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        geometries: renderer.info.memory.geometries,
+        textures: renderer.info.memory.textures,
+        bodies: physics.world.bodies.len(),
+        actors: people.walkers().length + 2,
+        chunks: stream.keys,
+        steps: sound.contacts,
+        sources: sound.sources,
+        daylight: sky.daylight,
+        lamp: powered(d),
+        running: d.running,
+        minute: d.minute,
+        ticks,
+        lastSaveMs,
+        waiting: d.bus.wait,
+        travel: d.bus.distance,
+      });
+      emit();
+    }
+    if (!panel && now - savedAt > 20000) {
+      savedAt = now;
+      void save(true);
+    }
+  }
+  physics.world.step(); // Populate query structures before the first paused camera cast.
+  emit();
+  if (!panel) canvas.focus();
+  renderer.setAnimationLoop(render);
+  return {
+    dispose,
+    open,
+    change,
+    choose,
+    swap,
+    save,
+    begin,
+    nextLine,
+    navigate(to?: Destination) {
+      destination = to;
+      open();
+    },
+    async leave() {
+      if (await save(true)) location.hash = "";
+    },
+    resume() {
+      if (!panel) canvas.focus();
+    },
+  };
+}

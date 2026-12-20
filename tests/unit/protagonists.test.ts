@@ -158,3 +158,19 @@ it("persists wardrobes per character and rejects invalid saved data", async () =
   expect((await wardrobe.load()).charles).toEqual(first.charles);
   expect(() => readWardrobe({ version: 2, wardrobe: first })).toThrow("unsupported");
 });
+
+it("clears the seat pose when a passenger alights and stays idle",()=>{
+  const at=new Vector3(0,.85,0);
+  const physics=new PhysicsWorld(at);
+  const party=createProtagonistParty(physics,at,defaultWardrobe);
+  try{
+    party.seat("charles",true,at,0);
+    const leg=party.activeRoot.getObjectByName("hipL")!;
+    leg.rotation.x=1.42;
+    party.seat("charles",false,at,0);
+    party.draw(1,physicsStep,false);
+    expect(leg.rotation.x).toBeCloseTo(0);
+  }finally{
+    party.dispose();for(const root of party.roots)disposeMeshScene(root);physics.dispose();
+  }
+});

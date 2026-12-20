@@ -5,6 +5,7 @@ import { defaultSettings } from "../app/settings";
 import type { createSettingsService, MenuSettings } from "../app/settings";
 import kalagosMenu from "../assets/kalagos-menu.webp";
 import kalaLion from "../assets/kala-state-lion.svg";
+import { listSlots } from "../simulation/checkpoints";
 import { recordStartupTiming } from "../engine/core/performance";
 
 type SettingsService = ReturnType<typeof createSettingsService>;
@@ -123,10 +124,11 @@ function CreditsPanel({ close }: { close: () => void }) {
   return (
     <Modal title="Credits" close={close}>
       <dl className="credits">
-        <div><dt>Creative direction</dt><dd>BB and Still B project owner</dd></div>
-        <div><dt>Game development</dt><dd>BB and Still B development team</dd></div>
+        <div><dt>Creative direction</dt><dd>Kings of Kala project owner</dd></div>
+        <div><dt>Game development</dt><dd>Kings of Kala development team</dd></div>
         <div><dt>Kalagos menu concept art</dt><dd>Created for this project with OpenAI ImageGen</dd></div>
-        <div><dt>Kala State lion</dt><dd>Original emblem created for BB and Still B</dd></div>
+        <div><dt>Engine &amp; audio</dt><dd>Tyron foundation and original footsteps. Temporary Flite guide voices.</dd></div>
+        <div><dt>Kala State lion</dt><dd>Original emblem created for Kings of Kala</dd></div>
       </dl>
     </Modal>
   );
@@ -134,6 +136,8 @@ function CreditsPanel({ close }: { close: () => void }) {
 
 export function MainMenu({ settingsService }: { settingsService: SettingsService }) {
   const settings = useStore(settingsService.store, (state) => state.settings);
+  const [slots,setSlots]=useState<Awaited<ReturnType<typeof listSlots>>>([]);
+  useEffect(()=>{ void listSlots().then(setSlots).catch(()=>{}); },[]);
   const [panel, setPanel] = useState<PanelName>();
   useEffect(() => {
     if (performance.getEntriesByName("bb:app-ready").length === 0) recordStartupTiming();
@@ -153,17 +157,18 @@ export function MainMenu({ settingsService }: { settingsService: SettingsService
 
         <div className="menu-content">
           <div className="game-title">
-            <h1 id="game-title" aria-label="BB and Still B">
-              <span aria-hidden="true">BB <b>AND</b></span>
-              <span aria-hidden="true">STILL B</span>
+            <h1 id="game-title" aria-label="Kings of Kala">
+              <span aria-hidden="true">KINGS <b>OF</b></span>
+              <span aria-hidden="true">KALA</span>
             </h1>
-            <p>Broke, Batchelors, and Stillboys</p>
+            <p>Chapter One · Enjoyment Don Finish</p>
           </div>
 
           <nav className="menu-navigation" aria-label="Main menu">
-            <a className="menu-row play-link" href="#kalagos">Explore Kalagos <Arrow /></a>
-            <Unavailable name="New Game" reason="Gameplay in development" />
-            <Unavailable name="Continue Game" reason="Saves unavailable" />
+            <a className="menu-row play-link" href="#new">New Game <small>Chapter One</small></a>
+            {slots.length ? <a href={"#day/"+slots[0]!.id} className="menu-row">Continue Game <Arrow /></a>
+              : <Unavailable name="Continue Game" reason="No saved day" />}
+            <a className="menu-row preview-link" href="#kalagos">Explore Kalagos <small>Market preview</small></a>
             <button type="button" className="menu-row" onClick={() => setPanel("settings")}>
               Settings <Arrow />
             </button>
@@ -183,7 +188,7 @@ export function MainMenu({ settingsService }: { settingsService: SettingsService
         </div>
 
         <footer className="build-info">
-          {import.meta.env.MODE === "player" ? "Development preview" : "Development build · Phase 08"}
+          {import.meta.env.MODE === "player" ? "Chapter One preview" : "Development build · Chapter One"}
         </footer>
       </section>
       <figure className="menu-scene">

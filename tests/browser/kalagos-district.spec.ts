@@ -32,13 +32,13 @@ test("walks to a landmark and switches protagonists in the player build", async 
   try {
     await page.keyboard.down("KeyD");
     try {
-      await expect.poll(() => position("z"), { timeout: 22_000 }).toBeGreaterThan(9.6);
+      await expect.poll(() => position("z"), { timeout: 22_000, intervals: [40] }).toBeGreaterThan(9.6);
     } finally {
       await page.keyboard.up("KeyD");
     }
     await page.keyboard.down("KeyW");
     try {
-      await expect.poll(() => position("x"), { timeout: 22_000 }).toBeGreaterThan(-20.8);
+      await expect.poll(() => position("x"), { timeout: 22_000, intervals: [40] }).toBeGreaterThan(-20.8);
     } finally {
       await page.keyboard.up("KeyW");
     }
