@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Cast and motion
+
+The requested Tyron character pass builds on Day One at `4a72e49`. Local code checkpoint `2d9832a` adds 12 source clips, two fitted lead outfits, shared NPC construction and live dialogue, carry and seat poses. Seed 1073. Both checks passed with 68 unit tests and 31 browser tests. The campaign slot format, wardrobe keys, permanent IDs and previous builds remain intact. [Cast review and reproduction](CAST_AND_MOTION.md)
+
 ## Kalagun · Chapter One
 
 **First assignment · playable browser checkpoint.** On `kala/kalagun-day-one`, start from the menu. Base `478544b`, source adoption `2ce031a`, connected gameplay `3c4558a`, exit fix and launcher `0b7b7ce`. The legacy Phases 01–09 remain available. Use seed 1073 and the transaction snapshots in the field report to reproduce the two orders. `npm run check` passed 63 tests and `npm run test:e2e` passed 31. Next measure the crossing on a 4 GB Windows PC. Subsequent historical entries retain their original scope.

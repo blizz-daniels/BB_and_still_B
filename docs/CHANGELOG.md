@@ -1,5 +1,9 @@
 # Changelog
 
+## Cast and motion
+
+Added twelve movements from the Tyron character files, fitted clothing for both friends and role-specific street clothes. Traders turn and gesture in close-up. Charles and Reggie can hold a sealed order, sit in transit, reach for doors and respond to each other at supper. Reggie holds the trolley as he pulls it. Asset Library GLBs now carry all 12 movements and the finger demonstration. [Cast review](CAST_AND_MOTION.md)
+
 ## Kalagun · Chapter One
 
 Adopted the owner's V2.0 master and the Kings of Kala title. Added a creator-pack converter, Tyron engine modules and six contact cues. Connected the New Haven compound, grocer, repair shop, dispatch counter, shuttle and compact through normal menu entry. Added independent chapter saves, two wallets, dispatch, outdoor electricity, the supper exchange, local player launcher and browser replay tools.

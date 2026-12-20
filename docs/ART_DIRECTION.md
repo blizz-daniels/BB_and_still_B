@@ -1,5 +1,9 @@
 # Art direction
 
+## Street cast
+
+Build each outfit over a fitted body with shaped cross-sections. Cut pockets, trim, collars and hems as separate surfaces, then combine them for skinning. Keep the silhouette readable from behind in the street camera. Use the same role colours and accessories in the shop or garage close-ups. [Cast sheet](evidence/cast/studio.jpg) · [Construction and review](CAST_AND_MOTION.md)
+
 ## Kalagun · Chapter One
 
 Keep the state lion and forest-green menu. Use sunlit ochre ground, painted concrete, a half-built parapet, exposed reinforcement, roadside signs and a yellow shuttle. Cut the overhead layer when it obscures the actor. Interiors, local dressing, light falloff, vehicle poses and speech are first-pass work. Inspect both entry and return views.

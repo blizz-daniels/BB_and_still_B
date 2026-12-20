@@ -1,5 +1,9 @@
 # Decision log
 
+## Cast and motion
+
+The owner requested Tyron animation assets and the character design method for both leads and NPCs. Adapt the clothing and skinning techniques and retarget the in-place movements from five GLBs. Preserve Kala's facial features, jobs, palettes and playable skeletons. Keep the extra hand joints on the two leads. Use a single vertex-coloured material on each resident. Bake motion offline and share the clips in memory. Run prop contact after the mixer and keep that transient state out of saves. [Source mapping and evidence](CAST_AND_MOTION.md)
+
 ## Kalagun · Chapter One
 
 Adopt V2.0 in place at the owner's request. Keep the prior master in Git at `478544b`. Extend the shared KoK runtime with Tyron components and local media. Leave the legacy preview and its saves isolated. A separate v1 chapter archive and revision checks avoid accidental conversion or lost updates. Use integer kobo and a single recorded completion per delivery and supper. Provisional items include prices, Bisi, dialogue, Flite guide voices, power duration, route, supporting buildings and interior dressing. Preserve the finished source property in the creator pack.

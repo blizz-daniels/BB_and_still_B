@@ -1,5 +1,17 @@
 # Testing report
 
+## Tyron character pass
+
+The [cast checkpoint](CAST_AND_MOTION.md) uses seed 1073, local code `2d9832a` and donor `14a5022`. On Linux with Node 24 and software WebGL, `npm run check` passed type checking and 68 unit tests. `npm run test:e2e` built both editions and passed all 31 browser tests. The Reggie GLB returned to the editor with 47 bones and selectable Walk, Talk, Sit and Carry clips. A separate studio export loaded all 14 files again, counted their joints, sampled every clip and checked for finite head transforms. A clean second import reproduced the motion pack, provenance file and licence byte for byte.
+
+| Fresh profile | Exercise | Observed outcome |
+| --- | --- | --- |
+| 1152 × 648, Charles first, shuttle | Board, switch, reload en route, hand off twice, pay for K17 and fuel, play every supper line and continue | Passed. Sit survived the switch and reload. The handoff paid once. [Reggie speaking](evidence/cast/supper.jpg) |
+| 1024 × 576, Charles first, on foot | Decline and return, deliver on foot and buy groceries after payment, compare shop and workshop cameras, finish supper | Passed. All three vendors entered Talk. Inspected the three conversations and increased the reflected light for faces. |
+| 960 × 540, Reggie first, on foot | Unpack the final ZIP and start `node play.mjs`. Climb stairs, take the repair on credit, return K17, hand off at dispatch, skip supper, continue and check ledger | Passed. [Reggie at the workshop](evidence/cast/sodiq.jpg), [the shop entrance](evidence/cast/counter.jpg), [Bisi receiving the order](evidence/cast/bisi.jpg) and [the two leads at supper](evidence/cast/reggie-first.jpg). The route samples included Reach and Carry. |
+
+The final route peaked at 120 render calls and 137,776 reported triangles, with up to 10 actors in the chapter counter. The test machine used software rendering and concurrent review workloads. These are scene counts. A physical Windows machine with 4 GB RAM is still needed to establish frame rate and memory headroom. Voice tracks remain temporary. The 12-second silent studio reel uses 288 frames from the character code at 1600 × 900 and 24 fps.
+
 ## Kalagun · Chapter One
 
 The browser chapter now has a repeatable keyboard and mouse route, a reverse route, a walking recovery and a ten-cycle inspection. See the field report for clean and failed runs, build versions, timings, sound and side-by-side defects. Use the committed pack and seed 1073. No general hardware certification is implied by the browser results.

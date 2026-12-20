@@ -1,5 +1,9 @@
 # Character bible
 
+## New Haven cast
+
+Charles wears his diamond print and watch. Reggie keeps the open overshirt and glasses. During supper the speaker gestures while the other listens. At the shop, look for Mommy Twins' gold headwrap, earrings and green apron. Sodiq wears a mechanic's bib and cap, and Bisi wears a dispatch badge on a gold lanyard. The Road 8 driver sits in uniform at the wheel. Ada, Yemi, Segun, Joy, Nneka, John, Dayo and Ola share the same clothing and motion system. [Cast sheet](evidence/cast/studio.jpg) · [In play](CAST_AND_MOTION.md)
+
 ## Kalagun · Chapter One
 
 Charles handles groceries and Reggie has Sodiq’s K17 ticket. Either can take Mommy Twins’ sealed lunch to Bisi at dispatch. The courier owns the parcel and receives the payment. Their knowledge is separate until they compare notes. Bisi, the delivery text and the two guide voices are provisional. The recap is the entry point for this assignment.

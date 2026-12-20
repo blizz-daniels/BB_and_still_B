@@ -26,7 +26,7 @@ Click **Start the day**, then the scene. Use **WASD** to walk, **Shift** to run,
 
 For a local player build run `npm run build:player` followed by `npm run preview -- --mode player --port 4174`. For the offline folder, put the contents of `scripts/player/` next to the entire `dist-player/` directory, then run `node play.mjs` from that folder. Use [the player address](http://127.0.0.1:4174/).
 
-[Chapter acceptance and replay instructions](docs/KALAGUN_DAY_ONE.md) · [Tyron integration](docs/TYRON_INTEGRATION.md) · [Current progress](docs/PROGRESS_TRACKER.md)
+[Cast, movement and animated GLB exports](docs/CAST_AND_MOTION.md) · [Chapter acceptance and replay instructions](docs/KALAGUN_DAY_ONE.md) · [Tyron integration](docs/TYRON_INTEGRATION.md) · [Current progress](docs/PROGRESS_TRACKER.md)
 
 ## Market Quarter and development tools
 

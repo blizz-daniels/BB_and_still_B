@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Cast and motion
+
+The game sets wrist targets after it samples animations. Finger contact, forearm overlap and the apron hem can vary through a stride. The exported GLBs omit live hand targeting and prop transforms. Actors gesture to the dialogue cues with fixed facial expressions. Foot placement uses the rest floor and character motor. Terrain-aware foot placement and a physical 4 GB Windows test remain open. [Review](CAST_AND_MOTION.md)
+
 ## Kalagun · Chapter One
 
 Temporary synthetic speech, stylised hand and foot placement, approximate trolley clearance and limited crowd schedules remain visible. The active neighbourhood has bounded geometry and dedicated adapters. Generic inspection, whole-city streaming and the full economy remain open. The 4 GB Windows hardware target is unverified. See the field report for measured software-renderer hitches and source test failures.
