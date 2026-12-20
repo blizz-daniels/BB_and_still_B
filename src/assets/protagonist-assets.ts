@@ -8,8 +8,8 @@ export const protagonistAssets: AssetEntry[] = protagonistIds.map((id) => ({
     data: {
       name: protagonists[id].name,
       category: "Character",
-      source: "BB and Still B character art · Hand bind measurements from Quaternius UAL1 Standard",
-      license: "BB and Still B project use · Quaternius hand bind measurements CC0 1.0",
+      source: "Kings of Kala character art · Tyron tailoring and retargeted Quaternius UAL 1 & 2 Standard",
+      license: "Project use · Quaternius motion and hand measurements CC0 1.0",
       content: { kind: "bundled-model", modelId: protagonists[id].assetId },
     },
   }],

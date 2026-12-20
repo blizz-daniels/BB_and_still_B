@@ -283,6 +283,7 @@ export function buildings(scene: T.Scene, physics: PhysicsWorld, pack: Pack, d: 
     wheels.add(wheel);
     box(wheels, 0x535852, x, 0.6, -0.25, 0.04, 1.06, 0.04).rotateX(-0.59);
   }
+  box(wheels, 0x252f2b, 0, 1.04, -0.545, 0.84, 0.052, 0.052);
   batch(wheels);
   const motor = wall(home, 3.9, 10.8, 0.82, 0.6, 0.65);
   function update(dt: number) {
@@ -326,5 +327,16 @@ export function buildings(scene: T.Scene, physics: PhysicsWorld, pack: Pack, d: 
     market.visible = distance(p, shop) < range + 10;
     garage.visible = distance(p, works) < range + 10;
   }
-  return { update, toggle, cull };
+  function alignTrolley(root: T.Group) {
+    if (!wheels.visible) return;
+    // Follow the presented pose between physics steps, including during a sharp turn.
+    const yaw = root.rotation.y;
+    gen.position.copy(root.position);
+    gen.position.x += Math.sin(yaw) * .77;
+    gen.position.y += .11;
+    gen.position.z += Math.cos(yaw) * .77;
+    gen.rotation.y = wheels.rotation.y = yaw;
+    wheels.position.copy(gen.position).y -= .1;
+  }
+  return { update, toggle, cull, alignTrolley };
 }

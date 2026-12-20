@@ -9,6 +9,7 @@ import type { HumanoidRig, Joint } from "./humanoid-rig";
 import { protagonists } from "./protagonist-definitions";
 import type { Appearance, ProtagonistId } from "./protagonist-definitions";
 import { handDigits, protagonistHandJoints } from "./protagonist-hands";
+import { tailor, torsoWeights } from "./tailoring";
 import { SkinBuilder } from "./skin-builder";
 import type { SkinWeights } from "./skin-builder";
 
@@ -103,7 +104,8 @@ function updateFabric(map: DataTexture, id: ProtagonistId, shirt: string, trim: 
       const cell = x % 16;
       const yCell = (y + (Math.floor(x / 16) % 2) * 8) % 16;
       const motif = Math.abs(cell - 7.5) + Math.abs(yCell - 7.5);
-      const ink = id === "charles" && ((motif > 4.7 && motif < 6.2) || (cell === 0 && yCell % 3 !== 0));
+      const ink = id === "charles" && ((motif >= 5 && motif <= 6) || motif < 2 ||
+        (cell === 0 && yCell % 3 !== 0) || (cell === 8 && yCell % 8 === 0));
       const color = ink ? accent : base;
       const weave = id === "reggie" ? ((x + y) % 3 - 1) * 4 : (x % 2 === y % 2 ? 2 : -2);
       const offset = (y * 64 + x) * 4;
@@ -126,7 +128,7 @@ function buildFace(skin: SkinBuilder, id: ProtagonistId, surface: MeshStandardMa
   const dark = paint(0x211711, 0.48, 0, "Iris");
   const whites = paint(0xf3e4cc, 0.54, 0, "Eye whites");
   const lips = paint(look.lip, 0.73, 0, "Lips");
-  const w = look.headWidth;
+  const w = look.headWidth * 0.91;
   const bottom = 1.494;
   const crown = 1.846;
   const contours = [
@@ -158,6 +160,15 @@ function buildFace(skin: SkinBuilder, id: ProtagonistId, surface: MeshStandardMa
   tube(skin, shade, "head", [[-0.040, 1.566, -0.109], [-0.019, 1.563, -0.122],
     [0.005, 1.562, -0.128], [0.027, 1.566, -0.121], [0.039, 1.569, -0.111]], 0.0026);
   if (broad) {
+    // A fitted chin beard follows the face contour at both temples and under the jaw.
+    skin.append(shapedSurface(9, 36, (t,angle)=>{
+      const front = Math.max(0,-Math.cos(angle));
+      const start = 1.495;
+      const end = 1.536 + .077 * (1-front)**2 + .008 * Math.cos(3*angle);
+      const [x,y,z] = headAt(start+(end-start)*t,angle);
+      const depth=.008*(1-.36*t);
+      return [x + Math.sin(angle)*depth, y - .006*(1-t), z+Math.cos(angle)*depth];
+    }),hair,identityMatrix,"head");
     const beard: XYZ[] = [-0.40, -0.23, 0, 0.23, 0.40].map((angle) => {
       const [x, y, z] = headAt(1.528 + Math.abs(angle) * 0.023, Math.PI - angle);
       return [x, y, z - 0.0015];
@@ -207,16 +218,16 @@ function buildFace(skin: SkinBuilder, id: ProtagonistId, surface: MeshStandardMa
     ] as const;
     const strand = paint(0x30221a, 0.94, 0, "Twist ridges");
     for (const [index, [x, z, y]] of twists.entries()) {
-      const sway = x * 0.24 + 0.012 * Math.sin(index * 1.6);
+      const sway = x * 0.16 + 0.014 * Math.sin(index * 1.6);
       for (const phase of [0, Math.PI]) {
         const points = Array.from({ length: 8 }, (_, point): XYZ => {
           const t = point / 7;
           const turn = phase + t * Math.PI * 3;
-          const radius = 0.0085 * (1 - t * 0.48);
-          return [x + sway * t + Math.sin(turn) * radius, y - 0.024 + t * 0.058, z - t * 0.019 + Math.cos(turn) * radius];
+          const radius = 0.011 * (1 - t * 0.48);
+          return [x + sway * t + Math.sin(turn) * radius, y - 0.029 + t * (0.056 + 0.008 * Math.sin(index)), z - t * 0.019 + Math.cos(turn) * radius];
         });
         const material = phase ? strand : hair;
-        tube(skin, material, "head", points, 0.012, 14);
+        tube(skin, material, "head", points, 0.014, 14);
         ellipsoid(skin, material, "head", points.at(-1)!, [0.012, 0.011, 0.012], 8);
       }
     }
@@ -273,7 +284,7 @@ function buildAccessory(skin: SkinBuilder, id: ProtagonistId, rig: HumanoidRig) 
       ];
       tube(skin, frame, "head", rim, 0.0038, 27);
       tube(skin, frame, "head", [[side * 0.098, 1.693, -0.134], [side * 0.128, 1.686, -0.093],
-        [side * 0.151, 1.676, -0.040], [side * 0.149, 1.656, 0.023]], 0.0038);
+        [side * 0.135, 1.676, -0.040], [side * 0.133, 1.656, 0.023]], 0.0038);
     }
     tube(skin, frame, "head", [[-0.027, 1.685, -0.136], [0, 1.691, -0.140], [0.027, 1.685, -0.136]], 0.004);
   }
@@ -301,32 +312,41 @@ export function createProtagonistModel(id: ProtagonistId, appearance: Appearance
 
   profile(skin, pants, "pelvis", [[0, 0.824], [0.101, 0.839], [0.161, 0.879], [0.173, 0.930],
     [0.149, 0.974], [0, 0.995]], 0, 0.003, 0.58);
+  const { loft, cloth, piping } = tailor(skin, shirt);
+  const charles = id === "charles";
+  const fit = charles ? 1.06 : 0.98;
+  const chestWeights = torsoWeights;
   const torso = [
-    [0, 0.893], [0.180, 0.895], [0.163, 0.963], [0.171, 1.126], [0.198 * shoulder, 1.279],
-    [0.207 * shoulder, 1.352], [0.171 * shoulder, 1.399], [0.103, 1.431], [0.054, 1.452], [0, 1.455],
+    [0.877, 0.184 * fit, 0.119, 0.004], [0.906, 0.187 * fit, 0.118],
+    [0.991, 0.167 * fit, 0.110], [1.094, 0.158 * fit, 0.106],
+    [1.186, 0.177 * shoulder, 0.125, 0.004], [1.289, 0.204 * shoulder, 0.139],
+    [1.362, 0.222 * shoulder, 0.122, 0.009], [1.407, 0.190 * shoulder, 0.105, 0.012],
+    [1.447, 0.092, 0.082], [1.46, 0.062, 0.069],
   ] as const;
-  const chestWeights = blend("spine", "chest", 1.177, 0.095);
-
-  if (id === "reggie") {
-    profile(skin, trim, chestWeights, torso.map(([radius, y]) => [radius * 0.93, y]), 0, 0, 0.57);
+  if (!charles) {
+    loft(torso.map(([h,x,z])=>[h, x*0.948, z*0.94]),trim,chestWeights,20);
   }
-  profile(skin, shirt, chestWeights, torso, 0, 0, 0.57, 0, id === "reggie");
-  ellipsoid(skin, flesh, "neck", [0, 1.479, 0.014], [0.051, 0.092, 0.050]);
+  loft(torso, shirt, chestWeights,24,charles?0:0.445);
+  loft([[1.398,.069,.064,.006],[1.508,.061,.066,.005],[1.549,.064,.065]],flesh,"neck");
+  // Turned collar, contrasting underlay, hem tape and a welt pocket.
+  loft([[1.403,.101,.092],[1.459,.081,.084],[1.477,.079,.079]],seam,"chest",18,.65);
+  loft([[.88,.186*fit,.12,.004],[.894,.189*fit,.121,.001]],seam,"pelvis",24,charles?0:.445);
+  for (const s of [-1,1]) {
+    cloth([[s*.034,1.451,-.076],[s*.089,1.466,-.038],[s*.134,1.403,-.095],
+      [s*.091,1.345,-.125],[s*.042,1.384,-.117]],charles?seam:shirt,"chest");
+    piping([[s*.034,1.451,-.08],[s*.042,1.386,-.12],[s*.091,1.345,-.127],[s*.134,1.403,-.096]],.004,trim,"chest");
+  }
+  cloth([[-.162,1.286,-.089],[-.081,1.286,-.135],[-.082,1.198,-.122],
+    [-.116,1.175,-.105],[-.154,1.199,-.083]],charles?shirt:seam,chestWeights);
+  piping([[-.162,1.28,-.092],[-.125,1.28,-.117],[-.081,1.28,-.137]],.006,trim,chestWeights);
   const plackets = id === "charles" ? [0.008] : [-1, 1].map((side) => side * 0.083);
   for (const edge of plackets) {
-    const at = (y: number, z: number): XYZ => [edge * (y > 1.31 ? 0.93 : 1), y, z];
-    tube(skin, seam, chestWeights, [at(0.917, -0.079), at(1.040, -0.086), at(1.190, -0.097),
-      at(1.284, -0.108), at(1.349, -0.105), [edge * 0.65, 1.408, -0.073]], 0.0037, 14);
+    const anchors = torso.slice(0,-2).map(([y,x,z,d]) =>
+      [charles ? edge : Math.sign(edge)*x*Math.sin(.445),y,(d??0)-z*(charles ? 1 : .905)-.003] as XYZ);
+    piping(anchors, .0042, seam, chestWeights);
     if (edge >= 0) {
-      for (const [y, z] of [[0.994, -0.085], [1.073, -0.091], [1.153, -0.096], [1.235, -0.105], [1.319, -0.111]] as const) {
-        ellipsoid(skin, buttons, chestWeights, at(y, z), [0.0061, 0.0061, 0.004], 8);
-      }
+      for (const point of anchors.slice(1,-1)) ellipsoid(skin, buttons, chestWeights, point, [.0065,.0065,.005],8);
     }
-  }
-  if (id === "reggie") {
-    tube(skin, seam, chestWeights, [[-0.166, 1.252, -0.068], [-0.153, 1.186, -0.073],
-      [-0.133, 1.176, -0.089], [-0.104, 1.178, -0.099], [-0.100, 1.246, -0.105],
-      [-0.166, 1.252, -0.068]], 0.0028, 12);
   }
   for (const side of [-1, 1]) {
     tube(skin, seam, "chest", [[side * 0.037, 1.450, -0.038], [side * 0.066, 1.426, -0.067],
@@ -339,10 +359,12 @@ export function createProtagonistModel(id: ProtagonistId, appearance: Appearance
     const joint = rig.position(elbow);
     const top = rig.position(upper);
     const armX = (joint.x + top.x) / 2;
-    profile(skin, shirt, upper, [[0.058, joint.y + 0.103], [0.065, joint.y + 0.142], [0.074, top.y - 0.05],
-      [0.068, top.y + 0.017], [0.026, top.y + 0.076], [0, top.y + 0.078]], armX, 0.005, 0.93, -side * 0.10);
-    profile(skin, seam, upper, [[0.058, joint.y + 0.102], [0.061, joint.y + 0.109], [0.060, joint.y + 0.116]],
-      armX, 0.005, 0.93, -side * 0.10);
+    const cuff = joint.y + (charles ? 0.10 : 0.045);
+    loft([[cuff,.069,.071,0,armX],[cuff+.028,.075,.075,0,armX],
+      [top.y-.024,.083,.089,0,top.x],[top.y+.035,.071,.074,.003,top.x],
+      [top.y+.062,.039,.049,.005,top.x-side*.015]],shirt,upper,14);
+    loft([[cuff-.009,.071,.073,0,armX],[cuff+.012,.075,.078,0,armX]],seam,upper,14);
+    loft([[cuff+.015,.075,.078,0,armX],[cuff+.021,.076,.079,0,armX]],trim,upper,14);
     profile(skin, flesh, blend(elbow, upper, joint.y, 0.079), [
       [0.028, wrist.y - 0.010], [0.036, wrist.y + 0.022], [0.045, joint.y - 0.062],
       [0.050, joint.y + 0.032], [0.054, joint.y + 0.137],
@@ -386,7 +408,7 @@ export function createProtagonistModel(id: ProtagonistId, appearance: Appearance
   root.updateMatrixWorld(true);
   body.bind(rig.skeleton);
   accessory.bind(rig.skeleton);
-  root.scale.y = definition.height;
+  root.scale.y = definition.height * 0.952;
 
   function dress(next: Appearance) {
     const outfit = definition.outfits[next.outfit];

@@ -148,4 +148,7 @@ test("inspects the playable characters and round-trips the articulated GLB", asy
   await expect(page.getByRole("heading", { name: "reggie-character" })).toBeVisible();
   await expect(skeleton).toBeVisible();
   await animation.selectOption({ label: "Walk (0.78 s)" });
+  await animation.selectOption({ label: "Talk (2.93 s)" });
+  await animation.selectOption({ label: "Sit (1.67 s)" });
+  await animation.selectOption({ label: "Carry (0.78 s)" });
 });

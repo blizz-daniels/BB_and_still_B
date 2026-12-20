@@ -8,7 +8,8 @@ import { TerrainStream } from "../../engine/tyron/terrain-stream";
 import { DayNight } from "../../engine/tyron/day-night";
 import { FootfallClock } from "../../engine/tyron/FootfallClock";
 import { StreetSound } from "../../engine/tyron/sound";
-import { advance, other, transact, powered, type Action, type Day } from "../../simulation/day";
+import type { PoseCue } from "../characters/protagonist-party";
+import { advance, other, transact, powered, type Actor, type Action, type Day } from "../../simulation/day";
 import { Checkpoints } from "../../simulation/checkpoints";
 import { lines, supper } from "../../simulation/supper";
 import { atFlat, atHome, distance, home, local, roadSurface, sites, type XZ } from "../../world/kalagun";
@@ -99,6 +100,7 @@ export function play(
     new T.MeshBasicMaterial({ color: 0xffcf48, toneMapped: false }),
   );
   scene.add(diamond);
+  const reach = { charles: 0, reggie: 0 };
   let last = 0,
     report = 0,
     age = 0,
@@ -193,10 +195,14 @@ export function play(
       return;
     }
     if (t.door) {
+      const before = d.doors[t.door];
       tell(build.toggle(t.door));
+      if (before !== d.doors[t.door]) reach[d.active] = 0.82;
       void save(true);
-    } else if (t.fixture) change(t.fixture);
-    else if (t.key === "F") {
+    } else if (t.fixture) {
+      reach[d.active] = 0.82;
+      change(t.fixture);
+    } else if (t.key === "F") {
       tell(cars.action());
       copyActors();
       void save(true);
@@ -316,6 +322,7 @@ export function play(
   );
   function step(dt: number) {
     ticks++;
+    for (const id of ["charles", "reggie"] as const) reach[id] = Math.max(0, reach[id] - dt);
     const p = actor(),
       oldX = p.x,
       oldZ = p.z;
@@ -372,21 +379,27 @@ export function play(
   let framed = false,
     cut = true;
   // Stage a two-shot inside the actual flat. Only render transforms change while the simulation is paused.
-  function tableScene(now: number) {
-    const speaking = lines[supper(d)[line]!][0];
+  function cue(id: Actor, conversation: boolean): PoseCue {
+    if (panel === "supper") {
+      const speaker = lines[supper(d)[line]!][0];
+      const speaking = (id === "charles") === (speaker === "Charles");
+      return { gesture: speaking ? "Talk" : id === "reggie" ? "Fold" : "Nod" };
+    }
+    if (d.car.driver === id) return { grip: "wheel" };
+    if (cars.riding(id)) return {};
+    const phase = id === d.active ? clock.phase : 0;
+    if (id === "reggie" && d.generator === "trolley") return { grip: "cart", phase };
+    if (d.delivery === "carrying" && d.courier === id) return { gesture: "Carry", grip: "parcel", phase };
+    if (conversation && id === d.active) return { gesture: "Nod" };
+    if (reach[id] > 0) return { gesture: "Reach" };
+    return { phase };
+  }
+  function tableScene() {
     for (const [i, root] of party.roots.entries()) {
       const spot = atHome(i ? 5.99 : 4.52, 5.64);
       root.position.set(spot.x, 0, spot.z);
       root.visible = true;
       root.rotation.y = home.yaw + Math.PI + (i ? -0.89 : 0.89);
-      const head = root.getObjectByName("head")!;
-      head.rotation.y = i ? 0.24 : -0.24;
-      const talking = (i === 0) === (speaking === "Charles");
-      const beat = options.reducedMotion ? 0 : Math.sin(now * 0.005 + i * 0.75);
-      head.rotation.x = talking ? 0.075 + beat * 0.065 : -0.036 + beat * 0.028;
-      head.rotation.y += beat * 0.053;
-      const elbow = root.getObjectByName(i ? "elbowR" : "elbowL")!;
-      elbow.rotation.x = talking ? 0.92 + beat * 0.23 : 0.32;
       prints[i]!.visible = false;
     }
     diamond.visible = false;
@@ -397,9 +410,39 @@ export function play(
     camera.view.updateProjectionMatrix();
     camera.view.lookAt(focus.x, 1.23, focus.z);
   }
+  function frameSpeaker(key: string) {
+    const at = people.location(key);
+    if (!at) return;
+    const p = actor();
+    const yaw = Math.atan2(p.x - at.x, p.z - at.z);
+    party.activeRoot.rotation.y = yaw;
+    // Keep the speaker to the right of the dialogue panel. Shoot from just beside
+    // the player's shoulder, with a tighter field of view than the walking camera.
+    const angle = yaw + 0.46;
+    const direction = new T.Vector3(Math.sin(angle), 0, Math.cos(angle));
+    const start = new T.Vector3(at.x, 1.55, at.z).addScaledVector(direction, 0.57);
+    const hit = physics.world.castShape(
+      start,
+      identity,
+      direction,
+      probe,
+      0.025,
+      1.36,
+      false,
+      RAPIER.QueryFilterFlags.ONLY_FIXED,
+    );
+    const r = hit ? 0.57 + hit.time_of_impact : 1.93;
+    const eye = camera.view.position;
+    eye.set(at.x + r * Math.sin(angle), 1.55, at.z + r * Math.cos(angle));
+    camera.view.fov = Math.min(72, (40 * 1.93) / r);
+    camera.view.updateProjectionMatrix();
+    camera.view.lookAt(at.x - 0.36 * Math.cos(angle), 1.23, at.z + 0.36 * Math.sin(angle));
+    diamond.visible = false;
+  }
   function render(now: number) {
     if (disposed || document.hidden) return;
-    if (panel === "supper" && !dirty && !options.reducedMotion) {
+    const trading = panel === "mommy" || panel === "sodiq" || panel === "dispatch";
+    if ((panel === "supper" || trading) && !dirty && !options.reducedMotion) {
       if (now - last < 1000 / 24) return;
     } else if (panel && !dirty) {
       last = 0;
@@ -420,7 +463,11 @@ export function play(
     const alpha = panel ? 1 : simulation.advance(elapsed, step);
     const rider = cars.riding(d.active),
       indoor = atFlat(p) || inStore(p) || inGarage(p);
-    const subject = party.draw(alpha, seconds, options.reducedMotion || cut);
+    if (trading && panel) people.speak(panel, seconds);
+    const subject = party.draw(alpha, seconds, options.reducedMotion || cut, {
+      charles: cue("charles", trading),
+      reggie: cue("reggie", trading),
+    });
     if (rider !== framed) {
       framed = rider;
       cut = true;
@@ -451,19 +498,11 @@ export function play(
         at = d.people[id],
         seated = cars.riding(id);
       root.visible = seated || distance(at, camera.view.position) > 1.02;
-      if (seated)
-        for (const s of ["L", "R"]) {
-          root.getObjectByName("hip" + s)!.rotation.x = 1.42;
-          root.getObjectByName("knee" + s)!.rotation.x = -1.36;
-          root.getObjectByName("shoulder" + s)!.rotation.x = d.car.driver === id ? 1.16 : 0.46;
-          root.getObjectByName("elbow" + s)!.rotation.x = 0.44;
-        }
       const print = prints[i]!;
       print.visible = !seated && party.motor(id).isGrounded && root.visible;
       print.position.copy(root.position).y += 0.049;
     }
-    people.carry();
-    sky.setMinutes(d.minute);
+    sky.setMinutes(d.minute, trading || panel === "supper");
     sky.positionLights(
       camera.view.position,
       fixtures.filter((_, i) => (i === 0 ? powered(d) : d.grid)),
@@ -487,10 +526,13 @@ export function play(
       d.car,
       cars.speed,
     );
-    if (panel === "supper") tableScene(now);
+    if (panel === "supper") tableScene();
+    else if (trading && panel) frameSpeaker(panel);
+    people.carry(party.roots);
+    build.alignTrolley(party.roots[1]!);
     renderer.render(scene, camera.view);
     canvas.dataset.pose = JSON.stringify({ x: p.x, y: p.y, z: p.z, yaw: camera.yaw, id: d.active });
-    if (now - report > 125 || (panel && panel !== "supper")) {
+    if (now - report > 125 || (panel && panel !== "supper" && !trading)) {
       report = now;
       canvas.dataset.stats = JSON.stringify({
         draws: renderer.info.render.calls,
@@ -499,6 +541,8 @@ export function play(
         textures: renderer.info.memory.textures,
         bodies: physics.world.bodies.len(),
         actors: people.walkers().length + 2,
+        motions: party.roots.map((r) => r.userData.motion),
+        speaker: panel && trading ? people.pose(panel) : undefined,
         chunks: stream.keys,
         steps: sound.contacts,
         sources: sound.sources,

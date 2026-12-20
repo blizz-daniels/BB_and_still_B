@@ -224,7 +224,7 @@ export function openSociety(scene: Scene, compiled: CompiledWorld, traffic: Retu
       view.root.rotation.y += turn * (1 - Math.exp(-10 * dt));
       citizen.animationTime += Math.min(dt, 0.24);
       if (citizen.level === "active" || citizen.animationTime >= 0.32) {
-        view.animate(citizen.animationTime, conversation ? 0 : pose.pace);
+        view.animate(citizen.animationTime, conversation ? 0 : pose.pace, talking);
         citizen.animationTime = 0;
       }
     }

@@ -1,0 +1,63 @@
+{
+  "repository": "blizz-daniels/tyron_myths_and_mythologies",
+  "revision": "14a5022f3a5d696a3d00d6ca0d390d1bdc6f8710",
+  "licence": "Quaternius Universal Animation Library 1 and 2 Standard, CC0 1.0",
+  "bones": {
+    "pelvis": "pelvis",
+    "spine": "spine_01",
+    "chest": "spine_03",
+    "neck": "neck_01",
+    "head": "Head",
+    "shoulderL": "upperarm_l",
+    "elbowL": "lowerarm_l",
+    "handL": "hand_l",
+    "hipL": "thigh_l",
+    "kneeL": "calf_l",
+    "footL": "foot_l",
+    "shoulderR": "upperarm_r",
+    "elbowR": "lowerarm_r",
+    "handR": "hand_r",
+    "hipR": "thigh_r",
+    "kneeR": "calf_r",
+    "footR": "foot_r"
+  },
+  "sources": {
+    "public/assets/nexus-characters/martheous.glb": {
+      "sha256": "81404f297483d238928a8ea16d905395a99e670b56c4a7559a2aa0faf10bc8b1",
+      "clips": {
+        "Idle": "idle",
+        "Jog": "jog",
+        "Sprint": "sprint",
+        "Jump": "airborne",
+        "Sit": "ride",
+        "Reach": "interact"
+      }
+    },
+    "public/assets/nexus-characters/worker.glb": {
+      "sha256": "16749374309b76e167ac3b3b06de1a89c87baf213e9b94f638b479d44ad4390a",
+      "clips": {
+        "Walk": "walk",
+        "Talk": "talk"
+      }
+    },
+    "public/assets/nexus-characters/villager.glb": {
+      "sha256": "c22793a2336a8c1a2f689381f9e704956eb4fad20759328706df1c7adb725caf",
+      "clips": {
+        "Carry": "walk"
+      }
+    },
+    "public/assets/nexus-characters/mechanic.glb": {
+      "sha256": "340768533d4a44e127ce274ccca1f720b0215c9337e16e86bb0f73cd589e1bf4",
+      "clips": {
+        "Fold": "idle"
+      }
+    },
+    "public/assets/nexus-characters/guard.glb": {
+      "sha256": "0a0c9f7b405f73d2dc7653bfa90a9218fd047f0c3672358456f983a6be3d68f1",
+      "clips": {
+        "Formal": "walk",
+        "Nod": "talk"
+      }
+    }
+  }
+}

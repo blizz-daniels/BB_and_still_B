@@ -2,12 +2,18 @@ import { MathUtils, Vector3 } from "three";
 import { characterFootOffset } from "../../engine/physics/physics-world";
 import type { CharacterMotion, PhysicsWorld } from "../../engine/physics/physics-world";
 import { animateProtagonist } from "./locomotion";
-import { protagonistLocomotion } from "./protagonist-hands";
-import type { Gait } from "./locomotion";
+import { createGripSolver, type Grip } from "./grips";
+import { protagonistLocomotion, protagonistGestures } from "./protagonist-hands";
+import type { Gait, Gesture } from "./locomotion";
 import { createProtagonistModel } from "./protagonist-model";
 import { protagonistIds } from "./protagonist-definitions";
 import type { ProtagonistId, Wardrobe } from "./protagonist-definitions";
 
+export interface PoseCue {
+  gesture?: Gesture;
+  grip?: Grip;
+  phase?: number;
+}
 export interface ProtagonistSample {
   active: ProtagonistId;
   actors: Record<ProtagonistId, { x: number; y: number; z: number; heading: number; gait: Gait }>;
@@ -26,7 +32,8 @@ export function createProtagonistParty(physics: PhysicsWorld, firstSpawn: Vector
 
   function makeActor(id: ProtagonistId, spawn: Vector3) {
     const model = createProtagonistModel(id, wardrobe[id]);
-    const animation = animateProtagonist(model.root, id === "charles" ? 0.22 : 1.54, protagonistLocomotion);
+    const animation = animateProtagonist(model.root, id === "charles" ? 0.22 : 1.54, protagonistLocomotion, protagonistGestures);
+    const hands = createGripSolver(model.rig);
     const previous = spawn.clone();
     const position = spawn.clone();
     const motor = id === "charles" ? physics.primary : physics.addCharacter(spawn);
@@ -49,11 +56,8 @@ export function createProtagonistParty(physics: PhysicsWorld, firstSpawn: Vector
       dress: model.dress,
       seat(seated: boolean, at: Vector3, yaw: number) {
         if (motor.isSeated && !seated) {
-          // The idle clip has no leg tracks. Clear the cabin pose even if the player stands still.
-          for (const side of ["L", "R"]) {
-            model.root.getObjectByName("hip" + side)!.rotation.x = 0;
-            model.root.getObjectByName("knee" + side)!.rotation.x = 0;
-          }
+          hands.release();
+          animation.reset();
         }
         motor.setSeated(seated, at);
         snap();
@@ -69,17 +73,24 @@ export function createProtagonistParty(physics: PhysicsWorld, firstSpawn: Vector
         speed = MathUtils.damp(speed, movement, movement === 0 ? 23 : 17, seconds);
         if (motion && (motion.x || motion.z) && movement > 0.06) heading = Math.atan2(-motion.x, -motion.z);
       },
-      draw(alpha: number, seconds: number, reducedMotion: boolean) {
+      draw(alpha: number, seconds: number, reducedMotion: boolean, cue?: PoseCue) {
         model.root.position.lerpVectors(previous, position, alpha).y -= characterFootOffset;
         const current = model.root.rotation.y;
         const turn = MathUtils.euclideanModulo(heading - current + Math.PI, 2 * Math.PI) - Math.PI;
         model.root.rotation.y = reducedMotion ? heading : current + turn * (1 - Math.exp(-14 * seconds));
-        if (!motor.isSeated) animation.update(seconds, speed, motor.isGrounded || airborneGrace > 0);
+        const grounded = motor.isGrounded || airborneGrace > 0;
+        hands.release();
+        let posture = motor.isSeated ? "Sit" : cue?.gesture;
+        if (posture === "Reach" && (!grounded || speed > .3)) posture = undefined;
+        animation.update(seconds, speed, grounded || motor.isSeated,
+          posture === "Carry" && (!grounded || speed < .19 || speed >= 3.9) ? undefined : posture, cue?.phase);
+        if (cue?.grip) hands.apply(cue.grip);
       },
       sample() {
         return { x: position.x, y: position.y, z: position.z, heading: model.root.rotation.y, gait: animation.gait };
       },
       reset() {
+        hands.release();
         motor.move(spawn);
         snap();
         speed = 0;
@@ -117,8 +128,8 @@ export function createProtagonistParty(physics: PhysicsWorld, firstSpawn: Vector
       physics.step(seconds, motion, actors[active].motor);
       for (const id of protagonistIds) actors[id].afterStep(seconds, id === active ? motion : undefined);
     },
-    draw(alpha: number, seconds: number, reducedMotion: boolean) {
-      for (const id of protagonistIds) actors[id].draw(alpha, seconds, reducedMotion);
+    draw(alpha: number, seconds: number, reducedMotion: boolean, cues?: Partial<Record<ProtagonistId, PoseCue>>) {
+      for (const id of protagonistIds) actors[id].draw(alpha, seconds, reducedMotion, cues?.[id]);
       transition = reducedMotion ? 1 : Math.min(1, transition + seconds / 0.42);
       const eased = MathUtils.smoothstep(transition, 0, 1);
       cameraSubject.lerpVectors(transitionStart, actors[active].root.position, eased).y += characterFootOffset * eased;

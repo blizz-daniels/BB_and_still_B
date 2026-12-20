@@ -7,7 +7,7 @@ export interface Footfall {
   strength: number;
 }
 
-// KoK Walk / Run contacts at the pelvis minima, see locomotion.ts.
+// Tyron jog and sprint start on the left stride. The mixer samples this same phase.
 const clips = {
   jog: { duration: 0.78, left: 0, right: 0.5 },
   sprint: { duration: 0.59, left: 0, right: 0.5 },

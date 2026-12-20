@@ -33,14 +33,14 @@ export async function loadModel(content: AssetData["content"], detail: Detail): 
     const { defaultWardrobe, protagonistIds, protagonists } = await import("../../gameplay/characters/protagonist-definitions");
     const id = protagonistIds.find((key) => protagonists[key].assetId === content.modelId);
     if (!id) throw new Error("This bundled model is unavailable.");
-    const [{ createProtagonistModel }, { handArticulation, protagonistLocomotion }] = await Promise.all([
+    const [{ createProtagonistModel }, { handArticulation, protagonistGestures, protagonistLocomotion }] = await Promise.all([
       import("../../gameplay/characters/protagonist-model"), import("../../gameplay/characters/protagonist-hands"),
     ]);
     const { root, dress } = createProtagonistModel(id, defaultWardrobe[id]);
-    const animations = [...Object.values(protagonistLocomotion), handArticulation];
+    const animations = [...Object.values(protagonistLocomotion), ...Object.values(protagonistGestures), handArticulation];
     return {
       root, animations, colliders: [], metrics: inspectModel(root, animations),
-      character: { id, dress, portrait: new Vector3(0, 1.66 * protagonists[id].height, 0) },
+      character: { id, dress, portrait: new Vector3(0, 1.66 * root.scale.y, 0) },
     };
   }
   return readGlb(content);

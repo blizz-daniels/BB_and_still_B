@@ -1,5 +1,6 @@
 import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
+import { road8Driver } from "./people";
 import { createCitizen } from "../kalagos/citizen-model";
 import type { PhysicsWorld } from "../../engine/physics/physics-world";
 import { transact, type Actor, type Day } from "../../simulation/day";
@@ -94,30 +95,10 @@ export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, par
   const { car, bus } = d;
   const compact = assemble(scene, pack.car, pack.carData, false),
     van = assemble(scene, pack.bus, pack.busData, true);
-  const driver = createCitizen(
-    {
-      name: "Road 8 driver",
-      appearance: {
-        style: "cap",
-        skin: 0x64361b,
-        shirt: 0xe19537,
-        trim: 0x723a14,
-        hair: 0x243131,
-        trousers: 0x233753,
-        height: 1,
-      },
-    },
-    0,
-  );
+  const driver = createCitizen(road8Driver, 0);
   const [x, y, z] = pack.busData.seats[0]!.occupantPosition;
   driver.root.position.set(-x, y - 0.87, -z);
   van.frame.add(driver.root);
-  for (const side of ["L", "R"]) {
-    driver.root.getObjectByName("hip" + side)!.rotation.x = 1.42;
-    driver.root.getObjectByName("knee" + side)!.rotation.x = -1.36;
-    driver.root.getObjectByName("shoulder" + side)!.rotation.x = 1.15;
-    driver.root.getObjectByName("elbow" + side)!.rotation.x = 0.44;
-  }
   const profile = {
     ...vehicleModels.compact,
     width: pack.carData.dimensions.width,
@@ -191,6 +172,7 @@ export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, par
     van.frame.position.set(q.x, elevation(q.x, q.z), q.z);
     van.frame.rotation.y = q.yaw;
     van.animate(dt, busSpeed, 0, bus.wait > 0.2);
+    if (van.frame.visible) driver.animate(dt, 0);
     if (car.driver) seat(car.driver, false);
     if (bus.passenger) seat(bus.passenger, true);
   }

@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:e2e": "npm run build && npm run build:player && playwright test",
     "check": "npm run typecheck && npm test",
-    "import:kalagun": "node --experimental-transform-types scripts/import-kalagun.mjs"
+    "import:kalagun": "node --experimental-transform-types scripts/import-kalagun.mjs",
+    "import:motion": "node --experimental-strip-types scripts/retarget-tyron.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.19.3",

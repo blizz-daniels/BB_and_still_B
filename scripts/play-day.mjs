@@ -310,6 +310,7 @@ async function charles() {
   }
   await click("Accept delivery");
   await click("Pick up");
+  await snap("order");
   await walk(229, 407, 0.45);
   if (onFoot) {
     await walk(244.93, 379.68, 0.46);
@@ -363,6 +364,7 @@ async function charles() {
   await walk(316, 356, 0.58);
   await snap("dispatch");
   await key("t");
+  await snap("bisi");
   await click("Hand over");
   await snap("paid");
   assert.match(await text(), onFoot ? /₦2,000/ : /₦1,250/);

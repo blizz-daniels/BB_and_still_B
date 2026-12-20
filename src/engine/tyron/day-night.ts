@@ -151,7 +151,7 @@ export class DayNight {
     return Math.floor(this.time * 1440);
   }
 
-  public setMinutes(minutes: number): void {
+  public setMinutes(minutes: number, closeup = false): void {
     this.elapsed = minutes * 2;
     this.time = (minutes % 1440) / 1440;
     const hourAngle = (this.time - 0.25) * Math.PI * 2;
@@ -171,6 +171,11 @@ export class DayNight {
     this.hemisphere.intensity = lerp(1.1, 2.03, this.daylight);
     this.hemisphere.color.copy(moonlight).lerp(clearFog, this.daylight);
     this.hemisphere.groundColor.copy(nightGround).lerp(dayGround, this.daylight);
+    if (closeup) {
+      // Warm bounce from the street or room to keep eyes visible under caps and shop awnings.
+      this.hemisphere.groundColor.lerp(daylight, .24);
+      this.hemisphere.intensity += .58;
+    }
     this.directional.intensity = 2.38 * smoothstep(altitude, -0.025, 0.24) + 0.52 * smoothstep(-altitude, 0.035, 0.35);
     this.directional.color.copy(altitude >= 0 ? morningLight : moonlight);
     if (altitude >= 0) this.directional.color.lerp(daylight, smoothstep(altitude, 0.02, 0.57));

@@ -3,7 +3,7 @@ import * as THREE from "three";
 import type RAPIER from "@dimforge/rapier3d-compat";
 interface Resident {
   root: THREE.Group;
-  animate(seconds: number, speed: number): void;
+  animate(seconds: number, speed: number, speaking?: boolean): void;
   dispose(): void;
 }
 
@@ -64,7 +64,7 @@ export class ResidentMotion {
       this.turn(this.homeYaw, delta * 5);
       this.speed = 0;
     }
-    this.character.animate(delta, this.speed);
+    this.character.animate(delta, this.speed, this.talkingFor > 0);
   }
 
   public dispose(): void {

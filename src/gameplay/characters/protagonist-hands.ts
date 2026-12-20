@@ -1,8 +1,8 @@
 import { AnimationClip, Euler, Quaternion, QuaternionKeyframeTrack, Vector3 } from "three";
 import { handSides } from "./humanoid-rig";
 import type { FingerName, HandSide, HumanoidRig, JointDefinition } from "./humanoid-rig";
-import { sharedLocomotion } from "./locomotion";
-import type { Gait } from "./locomotion";
+import { gestures, sharedLocomotion } from "./locomotion";
+import type { Gait, Gesture } from "./locomotion";
 import bindings from "./ual-hand-bindings.json";
 
 const fingers = Object.keys(bindings.fingers) as FingerName[];
@@ -58,8 +58,8 @@ function fingerTracks(times: number[], curls: number[]) {
   }));
 }
 
-function withHands(gait: Gait, curls: number[]) {
-  const base = sharedLocomotion[gait];
+function withHands(gait: Gait | Gesture, curls: number[]) {
+  const base = { ...sharedLocomotion, ...gestures }[gait];
   const times = curls.map((_, index) => index * base.duration / (curls.length - 1));
   return new AnimationClip(base.name, base.duration, [...base.tracks, ...fingerTracks(times, curls)]);
 }
@@ -70,6 +70,17 @@ export const protagonistLocomotion = {
   Run: withHands("Run", [0.73, 0.66, 0.73]),
   Jump: withHands("Jump", [0.32, 0.05, 0.24]),
 } satisfies Record<Gait, AnimationClip>;
+
+export const protagonistGestures = {
+  Talk: withHands("Talk", [0.24, 0.09, 0.36, 0.17, 0.24]),
+  Fold: withHands("Fold", [0.35, 0.38, 0.35]),
+  Nod: withHands("Nod", [0.21, 0.32, 0.21]),
+  Reach: withHands("Reach", [0.16, 0.05, 0.76, 0.16]),
+  Sit: withHands("Sit", [0.34, 0.31, 0.34]),
+  Stroll: withHands("Stroll", [0.28, 0.35, 0.28]),
+  Formal: withHands("Formal", [0.37, 0.4, 0.37]),
+  Carry: withHands("Carry", [0.48, 0.5, 0.48]),
+} satisfies Record<Gesture, AnimationClip>;
 
 export const handArticulation = new AnimationClip("Hand articulation", 3.2, [
   ...fingerTracks([0, 0.65, 1.5, 2.1, 2.75, 3.2], [0.05, 0.05, 1.21, 1.21, 0.05, 0.05]),
