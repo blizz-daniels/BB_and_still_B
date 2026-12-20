@@ -1,5 +1,11 @@
 # Changelog
 
+## Kalagun · Chapter One
+
+Adopted the owner's V2.0 master and the Kings of Kala title. Added a creator-pack converter, Tyron engine modules and six contact cues. Connected the New Haven compound, grocer, repair shop, dispatch counter, shuttle and compact through normal menu entry. Added independent chapter saves, two wallets, dispatch, outdoor electricity, the supper exchange, local player launcher and browser replay tools.
+
+[First-day field report and resume point](KALAGUN_DAY_ONE.md)
+
 ## Phase 09
 
 - Added drivable compact and van, vehicle entry and exit, a chase camera, and per-protagonist vehicle registration.

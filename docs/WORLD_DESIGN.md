@@ -1,5 +1,11 @@
 # World design
 
+## Kalagun · Chapter One
+
+New Haven is the playable opening block of Kalagun. The flat opens south into the compound, then to Road 8. The grocer is southwest, repair southeast, dispatch northeast. Keep the grid and the flat’s backup circuit separate. The upper landing stays accessible while unfinished. The legacy Market Quarter is reached from Explore Kalagos.
+
+[First-day field report and resume point](KALAGUN_DAY_ONE.md)
+
 Kala State is a fictional Nigerian state. The state title is The State of Opportunity and its slogan is “as far say you dey active, way dey”. Its emblem is an angular, symmetrical white lion head on green. [Master specification §§5–7](../MASTER_DEV_PROMPT.txt)
 
 | Working name | Development direction |

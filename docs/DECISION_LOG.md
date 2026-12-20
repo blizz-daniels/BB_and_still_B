@@ -1,5 +1,11 @@
 # Decision log
 
+## Kalagun · Chapter One
+
+Adopt V2.0 in place at the owner's request. Keep the prior master in Git at `478544b`. Extend the shared KoK runtime with Tyron components and local media. Leave the legacy preview and its saves isolated. A separate v1 chapter archive and revision checks avoid accidental conversion or lost updates. Use integer kobo and a single recorded completion per delivery and supper. Provisional items include prices, Bisi, dialogue, Flite guide voices, power duration, route, supporting buildings and interior dressing. Preserve the finished source property in the creator pack.
+
+[First-day field report and resume point](KALAGUN_DAY_ONE.md)
+
 ## Phase 01
 
 - Start with the browser host and the approved TypeScript, Vite, React, Zustand, Vitest, and Playwright stack. Introduce later dependencies when their systems can run and be tested.

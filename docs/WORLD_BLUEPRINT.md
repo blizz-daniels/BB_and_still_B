@@ -1,5 +1,11 @@
 # World blueprint format
 
+## Kalagun · Chapter One
+
+The [lossless exported demo](kalagun.blueprint.json.gz) and compact `src/world/kalagun.json` are produced by `scripts/import-kalagun.mjs`. The active area covers x 212–334 and z 344–448 metres. World +X runs east and +Z south. Apply the negative exported rotation in radians once. Plots 0029, 0030, 0031 and road 0039 anchor home, groceries, repair and dispatch. The route is a playable subset. General editing and live streaming of the entire source city remain open.
+
+[First-day field report and resume point](KALAGUN_DAY_ONE.md)
+
 The World Editor imports and exports UTF-8 `.bbworld.json` files. A version 1 file has `format` set to `"bb-world"`, `version` set to `1`, a permanent `id`, a display `name`, a 32-bit unsigned `seed`, and the fields below. Files are limited to 1 MiB. [Runtime schema](../src/world/world-blueprint.ts)
 
 | Field | Version 1 representation |

@@ -1,5 +1,11 @@
 # Character bible
 
+## Kalagun · Chapter One
+
+Charles handles groceries and Reggie has Sodiq’s K17 ticket. Either can take Mommy Twins’ sealed lunch to Bisi at dispatch. The courier owns the parcel and receives the payment. Their knowledge is separate until they compare notes. Bisi, the delivery text and the two guide voices are provisional. The recap is the entry point for this assignment.
+
+[First-day field report and resume point](KALAGUN_DAY_ONE.md)
+
 **Charles** studied Business Administration. He is dramatic, sociable, persuasive, ambitious, and often extravagant. His family expects him to become financially independent. His father is provisionally known as Alhaji Pablo.
 
 **Reggie** studied Computer Science. He is calm, pragmatic, sarcastic, and technologically inclined. His relationship with his family is emotionally distant.

@@ -1,5 +1,11 @@
 # Asset registry
 
+## Kalagun · Chapter One
+
+[Immutable v1 source ledger](kalagun-pack.json) and [donor chain](TYRON_INTEGRATION.md). Retain original creator IDs `kalagun-demo`, `corner-grocer`, `fleet-08-minibus`, `fleet-01-hatchback` and companion metadata under `public/kalagun/`. Owner-created metre GLBs use runtime material batching. Building pivots are adapted in `src/world/kalagun.ts`. Vehicle pivots, markers, opening and wheel bindings remain in their JSON files. The compound has a Chapter One cutaway variant. The procedural garage, K17, pad and park are chapter geometry. Six donor contacts retain their original filenames. Regenerate provisional speech with Node 24 and FFmpeg Flite via `node scripts/guide-voices.mjs`. The generic studio inspector has no automatic chapter catalogue yet.
+
+[First-day field report and resume point](KALAGUN_DAY_ONE.md)
+
 Permanent IDs for the bundled menu images are recorded in [assets.json](assets.json). The Asset Library shows these images with their source information.
 
 | ID | Asset | Purpose and provenance |

@@ -1,5 +1,11 @@
 # Development roadmap
 
+## Kalagun · Chapter One
+
+The first chapter now connects Phase 09 to the first Phase 10 transactions. Banking, general work, pricing and the rest of the story remain future work. Profile the busy crossing on the minimum PC. The next bounded gameplay goal is a second optional walking delivery after supper. Prove that either actor can accept it, a saved parcel survives closing the tab, and only the completing courier is paid once.
+
+[First-day field report and resume point](KALAGUN_DAY_ONE.md)
+
 The requirements and acceptance guidance for each phase are in [master specification §§95–114](../MASTER_DEV_PROMPT.txt).
 
 | Phase | Scope |

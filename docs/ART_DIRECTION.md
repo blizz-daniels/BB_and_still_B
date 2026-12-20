@@ -1,5 +1,11 @@
 # Art direction
 
+## Kalagun · Chapter One
+
+Keep the state lion and forest-green menu. Use sunlit ochre ground, painted concrete, a half-built parapet, exposed reinforcement, roadside signs and a yellow shuttle. Cut the overhead layer when it obscures the actor. Interiors, local dressing, light falloff, vehicle poses and speech are first-pass work. Inspect both entry and return views.
+
+[First-day field report and resume point](KALAGUN_DAY_ONE.md)
+
 Use vibrant, expressive cartoon-stylized 3D forms, readable silhouettes, and selected cinematic lighting techniques. Ground the world in varied Nigerian architecture, street life, and clothing. Keep composition and lighting readable on lower performance settings. [Master specification §§5 and 8–9](../MASTER_DEV_PROMPT.txt)
 
 The menu uses a poster-like cream and lime wordmark, a forest-green menu rail, and original golden-hour artwork. The slim light border keeps interface text distinct from the busy city image. Phase 01 establishes a presentation direction for the menu. Character modelling, in-game materials, and environmental production follow their respective phases.

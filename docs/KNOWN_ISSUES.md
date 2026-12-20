@@ -1,8 +1,14 @@
 # Known issues and limits
 
+## Kalagun · Chapter One
+
+Temporary synthetic speech, stylised hand and foot placement, approximate trolley clearance and limited crowd schedules remain visible. The active neighbourhood has bounded geometry and dedicated adapters. Generic inspection, whole-city streaming and the full economy remain open. The 4 GB Windows hardware target is unverified. See the field report for measured software-renderer hitches and source test failures.
+
+[First-day field report and resume point](KALAGUN_DAY_ONE.md)
+
 | Area | Current status |
 | --- | --- |
-| New Game and Continue Game | The story and playable saves require later systems. Explore Kalagos opens the playable district independently. |
+| New Game and Continue Game | Chapter One slots are local to a browser profile and origin. Use Save & exit before closing. Explore Kalagos remains independent. |
 | Development studio | The Asset Library, World Editor, test yard and Charles & Reggie trial work in the development browser preview. |
 | Native Windows | The first runnable target is the browser. Tauri, SQLite, and a native Exit action are pending. The current host lacks Rust/MSVC build tools. [Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/) |
 | Browser settings | A browser profile and origin own their own settings. Blocked storage falls back to defaults and reports write errors. |

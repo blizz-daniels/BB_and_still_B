@@ -1,8 +1,8 @@
-# BB and Still B
+# Kings of Kala
 
-**Broke, Batchelors, and Stillboys** is an offline third-person life simulation following Charles and Reggie as they build lives in Kala State, a fictional Nigerian state.
+An offline, third-person life simulation about Charles and Reggie in the fictional Nigerian state of Kala. The original repository name, internal keys, Market Quarter and studio tools are preserved.
 
-The browser preview opens the main menu with Explore Kalagos, Settings and Credits. The development edition also offers the Asset Library, the World Editor, the Development Sandbox, and the Charles & Reggie trial. The main story and playable save slots remain pending.
+**New Game** opens Chapter One in New Haven, Kalagun. The opening recap leads straight into the playable day. Choose **Continue Game** to reopen the latest valid chapter slot. Each new day started from the menu has a separate slot. Other valid slots are accessible from the pause menu. Keep the same browser profile, host and port.
 
 ## Run locally
 
@@ -14,6 +14,21 @@ npm.cmd run dev
 ```
 
 Open [the local game menu](http://127.0.0.1:5173/). The preview uses locally bundled assets and keeps its settings in this browser profile and origin.
+
+## Play the chapter
+
+Click **Start the day**, then the scene. Use **WASD** to walk, **Shift** to run, **Space** to jump, mouse drag to look and **N** to face north. Press **Q** to switch, **E** for a door, gate or fixture, **T** to talk and **F** for transport. **M** opens the map, **J** the journal, **P** saves and **Esc** backs out or pauses. Use **Save & exit** before closing a tab.
+
+1. Take Charles to Mommy Twins. Buy rice and beans or earn the cost of a larger basket first. Accept the dispatch job and pick up the sealed order. Either friend can do that job.
+2. At Road 8 press **F** when the shuttle stops. Request the stop, then alight at the park. Walking works too. Take the order to Bisi under the sign and collect payment.
+3. Take Reggie to Sodiq. Pay or take credit, buy petrol if desired, collect K17 and wheel it through the gate. Use the outside pad to place and connect it. Fill and start it to power the flat during an outage.
+4. Bring both friends downstairs. Press **T** to compare notes. The scene responds to the day's transactions. Play continues after supper. You can start with Reggie instead.
+
+For a local player build run `npm run build:player` followed by `npm run preview -- --mode player --port 4174`. For the offline folder, put the contents of `scripts/player/` next to the entire `dist-player/` directory, then run `node play.mjs` from that folder. Use [the player address](http://127.0.0.1:4174/).
+
+[Chapter acceptance and replay instructions](docs/KALAGUN_DAY_ONE.md) · [Tyron integration](docs/TYRON_INTEGRATION.md) · [Current progress](docs/PROGRESS_TRACKER.md)
+
+## Market Quarter and development tools
 
 Choose **Explore Kalagos** or [open Market Quarter](http://127.0.0.1:5173/#kalagos). Click the 3D view to focus it. Walk with **WASD**, sprint with **Shift**, jump with **Space**, switch with **Q**, and drag the mouse or use the arrow keys to look. Choose a destination on the district map to follow a walking route, check the remaining distance or see when you arrive.
 

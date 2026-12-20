@@ -1,5 +1,11 @@
 # UI and UX guidelines
 
+## Kalagun · Chapter One
+
+Keep the opening recap skippable by starting the day. Retain cash and active friend, route guidance, time and circuit state in play. E acts, T speaks, F handles vehicles and Q switches. Provide clickable actions, simple subtitles, pause controls, slot recovery and visible save errors. Continue requires a readable current or previous checkpoint. The player menu must avoid studio and character-rendering dependencies.
+
+[First-day field report and resume point](KALAGUN_DAY_ONE.md)
+
 Keep status and actions legible. Use the Kala State green, strong typography, and the game's cultural identity. Build screens alongside the systems they operate. [Master specification §§87–92](../MASTER_DEV_PROMPT.txt)
 
 The Phase 01 menu uses semantic navigation, visibly unavailable destinations, and native modal panels. Verify keyboard navigation, Escape dismissal, visible focus, and focus return. Menu text size and reduced motion are persisted accessibility options. System reduced-motion preference also applies.

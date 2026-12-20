@@ -1,5 +1,11 @@
 # Engine architecture
 
+## Kalagun · Chapter One
+
+The menu lazy-loads the chapter. `createDistrictRuntime` owns core render, input, party, fixed time and physics services. Chapter `play` owns the visit. Update the tile union before simulation, then clock, building and resident state, driving intent, party and physics, vehicle sync and contact sound. Interpolate for camera, daylight, draw and HUD. Pause resets catch-up. Chapter events update an integer ledger and facts, then queue a snapshot. `Checkpoints` checks the previous revision inside a read-modify-write transaction. See [module transfers](TYRON_INTEGRATION.md).
+
+[First-day field report and resume point](KALAGUN_DAY_ONE.md)
+
 The master specification defines three layers. The core engine exposes reusable services. The life simulation will use those services to model people, careers, and the economy. Game content will define Kala State, its protagonists, and its authored stories. [Master specification §§67–71](../MASTER_DEV_PROMPT.txt)
 
 | Phase 01 path | Responsibility |

@@ -1,0 +1,314 @@
+[
+  {
+    "dir": "route4",
+    "elapsedSec": 365.079,
+    "frames": 2589,
+    "averageFPS": 8.42,
+    "medianMs": 100,
+    "p95Ms": 300,
+    "worstMs": 2583.2,
+    "where": [
+      240.53,
+      371.27
+    ],
+    "actor": "reggie",
+    "heapMiB": [
+      24.53,
+      57.96
+    ],
+    "lastHeapMiB": 41.48,
+    "calls": [
+      22,
+      119
+    ],
+    "triangles": [
+      10366,
+      130660
+    ],
+    "actors": [
+      5,
+      10
+    ],
+    "bodies": [
+      163,
+      180
+    ],
+    "tiles": [
+      25,
+      37
+    ],
+    "textures": [
+      18,
+      58
+    ],
+    "geometries": [
+      35,
+      130
+    ],
+    "nonzeroSaveMs": [
+      2.9,
+      268.7
+    ],
+    "last": "ledger"
+  },
+  {
+    "dir": "route5",
+    "elapsedSec": 262.178,
+    "frames": 2767,
+    "averageFPS": 11.71,
+    "medianMs": 66.6,
+    "p95Ms": 233.4,
+    "worstMs": 1950,
+    "where": [
+      258.09,
+      432.88
+    ],
+    "actor": "reggie",
+    "heapMiB": [
+      24.57,
+      71.35
+    ],
+    "lastHeapMiB": 51.66,
+    "calls": [
+      34,
+      116
+    ],
+    "triangles": [
+      28466,
+      127996
+    ],
+    "actors": [
+      5,
+      10
+    ],
+    "bodies": [
+      163,
+      181
+    ],
+    "tiles": [
+      25,
+      39
+    ],
+    "textures": [
+      16,
+      58
+    ],
+    "geometries": [
+      24,
+      127
+    ],
+    "nonzeroSaveMs": [
+      2,
+      473.7
+    ],
+    "last": "ledger"
+  },
+  {
+    "dir": "route6",
+    "elapsedSec": 332.992,
+    "frames": 2680,
+    "averageFPS": 10.47,
+    "medianMs": 83.3,
+    "p95Ms": 233.3,
+    "worstMs": 516.7,
+    "where": [
+      242.15,
+      369.68
+    ],
+    "actor": "charles",
+    "heapMiB": [
+      24.62,
+      66.24
+    ],
+    "lastHeapMiB": 41.2,
+    "calls": [
+      23,
+      119
+    ],
+    "triangles": [
+      10774,
+      129430
+    ],
+    "actors": [
+      5,
+      10
+    ],
+    "bodies": [
+      163,
+      180
+    ],
+    "tiles": [
+      25,
+      37
+    ],
+    "textures": [
+      18,
+      58
+    ],
+    "geometries": [
+      38,
+      130
+    ],
+    "nonzeroSaveMs": [
+      1.6,
+      385.7
+    ],
+    "last": "ledger"
+  },
+  {
+    "dir": "route9",
+    "elapsedSec": 327.528,
+    "frames": 2675,
+    "averageFPS": 10.69,
+    "medianMs": 83.3,
+    "p95Ms": 216.7,
+    "worstMs": 516.7,
+    "where": [
+      240.01,
+      371.22
+    ],
+    "actor": "reggie",
+    "heapMiB": [
+      25.83,
+      56.44
+    ],
+    "lastHeapMiB": 34.02,
+    "calls": [
+      23,
+      119
+    ],
+    "triangles": [
+      10774,
+      130948
+    ],
+    "actors": [
+      5,
+      10
+    ],
+    "bodies": [
+      163,
+      180
+    ],
+    "tiles": [
+      25,
+      37
+    ],
+    "textures": [
+      18,
+      58
+    ],
+    "geometries": [
+      38,
+      130
+    ],
+    "nonzeroSaveMs": [
+      1.2,
+      352.4
+    ],
+    "last": "ledger"
+  },
+  {
+    "dir": "foot",
+    "elapsedSec": 274.963,
+    "frames": 3342,
+    "averageFPS": 16.5,
+    "medianMs": 50,
+    "p95Ms": 150,
+    "worstMs": 2233.3,
+    "where": [
+      240.5,
+      371.28
+    ],
+    "actor": "reggie",
+    "heapMiB": [
+      25.42,
+      62.83
+    ],
+    "lastHeapMiB": 39.35,
+    "calls": [
+      40,
+      113
+    ],
+    "triangles": [
+      29610,
+      129830
+    ],
+    "actors": [
+      5,
+      10
+    ],
+    "bodies": [
+      163,
+      181
+    ],
+    "tiles": [
+      25,
+      40
+    ],
+    "textures": [
+      18,
+      58
+    ],
+    "geometries": [
+      38,
+      129
+    ],
+    "nonzeroSaveMs": [
+      2.5,
+      250.6
+    ],
+    "last": "ledger"
+  },
+  {
+    "dir": "inspect3",
+    "elapsedSec": 92.035,
+    "frames": 1067,
+    "averageFPS": 12.93,
+    "medianMs": 66.8,
+    "p95Ms": 183.3,
+    "worstMs": 333.3,
+    "where": [
+      242.22,
+      369.82
+    ],
+    "actor": "charles",
+    "heapMiB": [
+      25.87,
+      56.18
+    ],
+    "lastHeapMiB": 41.41,
+    "calls": [
+      43,
+      111
+    ],
+    "triangles": [
+      40252,
+      125306
+    ],
+    "actors": [
+      7,
+      8
+    ],
+    "bodies": [
+      165,
+      171
+    ],
+    "tiles": [
+      25,
+      31
+    ],
+    "textures": [
+      21,
+      47
+    ],
+    "geometries": [
+      38,
+      107
+    ],
+    "nonzeroSaveMs": [
+      2.1,
+      341.6
+    ],
+    "last": "dark-reload"
+  }
+]

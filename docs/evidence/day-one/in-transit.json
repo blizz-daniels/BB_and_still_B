@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "seed": 1073,
+  "minute": 721.3166666666382,
+  "active": "charles",
+  "wardrobe": {
+    "charles": {
+      "outfit": "signature",
+      "accessory": true
+    },
+    "reggie": {
+      "outfit": "signature",
+      "accessory": true
+    }
+  },
+  "people": {
+    "charles": {
+      "x": 264.61456298828125,
+      "z": 393.52789306640625,
+      "heading": -1.4618543698050308,
+      "y": 0.972780704498291,
+      "cash": 5000,
+      "bank": 0,
+      "items": [
+        "Rice & beans",
+        "Sealed order"
+      ],
+      "knows": [
+        "food",
+        "ticket",
+        "order",
+        "fare-0"
+      ]
+    },
+    "reggie": {
+      "x": 240.01025390625,
+      "z": 371.2187805175781,
+      "heading": 3.2812189937493397,
+      "y": 0.8500998616218567,
+      "cash": 70000,
+      "bank": 0,
+      "items": [],
+      "knows": []
+    }
+  },
+  "doors": {
+    "gate": true,
+    "door": true,
+    "store": true,
+    "repair": false
+  },
+  "grid": true,
+  "lamp": true,
+  "chair": false,
+  "food": "Rice & beans",
+  "generator": "workshop",
+  "debt": 0,
+  "fuel": 0,
+  "running": false,
+  "delivery": "carrying",
+  "courier": "charles",
+  "entries": [
+    {
+      "id": "food",
+      "actor": "charles",
+      "minute": 701.5749999999895,
+      "party": "Mommy Twins",
+      "amount": -65000,
+      "balance": 15000,
+      "reason": "Rice & beans",
+      "shared": true
+    },
+    {
+      "id": "ticket",
+      "actor": "charles",
+      "minute": 701.5749999999895,
+      "party": "Mommy Twins",
+      "amount": 0,
+      "balance": 15000,
+      "reason": "Accepted Bisi’s order",
+      "shared": false
+    },
+    {
+      "id": "order",
+      "actor": "charles",
+      "minute": 701.5749999999895,
+      "party": "Mommy Twins",
+      "amount": 0,
+      "balance": 15000,
+      "reason": "Collected sealed order",
+      "shared": false
+    },
+    {
+      "id": "fare-0",
+      "actor": "charles",
+      "minute": 713.9583333333115,
+      "party": "Conductor",
+      "amount": -10000,
+      "balance": 5000,
+      "reason": "Road 8 shuttle",
+      "shared": false
+    }
+  ],
+  "memories": [
+    {
+      "source": "Mommy Twins",
+      "actor": "charles",
+      "fact": "food",
+      "minute": 701.5749999999895
+    },
+    {
+      "source": "Mommy Twins",
+      "actor": "charles",
+      "fact": "ticket",
+      "minute": 701.5749999999895
+    },
+    {
+      "source": "Mommy Twins",
+      "actor": "charles",
+      "fact": "order",
+      "minute": 701.5749999999895
+    },
+    {
+      "source": "Conductor",
+      "actor": "charles",
+      "fact": "fare-0",
+      "minute": 713.9583333333115
+    }
+  ],
+  "bus": {
+    "distance": 36.375,
+    "wait": 0,
+    "returning": false,
+    "passenger": "charles",
+    "requested": true,
+    "trips": 0
+  },
+  "car": {
+    "x": 250,
+    "z": 382,
+    "yaw": 3.141592653589793,
+    "driver": null,
+    "fuel": 65,
+    "condition": {
+      "panels": {
+        "front": 0,
+        "rear": 0,
+        "left": 0,
+        "right": 0
+      },
+      "parts": {
+        "body": 0,
+        "glass": 0,
+        "lights": 0,
+        "doors": 0,
+        "tyres": 0,
+        "suspension": 0,
+        "engine": 0,
+        "radiator": 0,
+        "transmission": 0,
+        "fuelSystem": 0
+      }
+    }
+  },
+  "finished": false,
+  "recap": false,
+  "simple": false,
+  "volume": 0.72,
+  "fov": 64,
+  "sensitivity": 1,
+  "scale": 1
+}

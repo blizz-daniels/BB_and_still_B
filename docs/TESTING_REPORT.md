@@ -1,5 +1,11 @@
 # Testing report
 
+## Kalagun · Chapter One
+
+The browser chapter now has a repeatable keyboard and mouse route, a reverse route, a walking recovery and a ten-cycle inspection. See the field report for clean and failed runs, build versions, timings, sound and side-by-side defects. Use the committed pack and seed 1073. No general hardware certification is implied by the browser results.
+
+[First-day field report and resume point](KALAGUN_DAY_ONE.md)
+
 ## Phase 01 · Application foundation
 
 The objective was a launchable application with a working main menu, persistent settings, and documented interfaces for future systems. Acceptance follows [master specification §§95 and 121–122](../MASTER_DEV_PROMPT.txt).

@@ -1,5 +1,11 @@
 # Performance budgets
 
+## Kalagun · Chapter One
+
+Low uses a 0.85 render scale, 50 m view distance, culled street groups, nearby residents and no shadow map. The Linux software-rendered route falls below the 30 FPS target. JavaScript heap and live geometry counts only cover part of memory. Measure process and GPU memory, p95 frames, crossing hitches and repeated visits on a physical 4 GB Windows host before certification.
+
+[First-day field report and resume point](KALAGUN_DAY_ONE.md)
+
 The provisional target is 4 GB total system RAM on 64-bit Windows with WebGL 2 graphics, roughly 720p and 30 FPS gameplay, and approximately 1–1.5 GB game-process memory. Validate on a representative lower-spec PC. [Master specification §§72–76](../MASTER_DEV_PROMPT.txt)
 
 Phase 01 records the `bb:app-ready` browser performance entry from navigation start to the first committed menu effects.

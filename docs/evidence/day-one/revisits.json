@@ -1,0 +1,52 @@
+[
+  {
+    "loadMs": 2483,
+    "exitMs": 1262,
+    "heapMiB": 38.28
+  },
+  {
+    "loadMs": 1946,
+    "exitMs": 1056,
+    "heapMiB": 47.64
+  },
+  {
+    "loadMs": 2172,
+    "exitMs": 1497,
+    "heapMiB": 46.01
+  },
+  {
+    "loadMs": 2508,
+    "exitMs": 1142,
+    "heapMiB": 73.51
+  },
+  {
+    "loadMs": 1780,
+    "exitMs": 1142,
+    "heapMiB": 59.25
+  },
+  {
+    "loadMs": 2267,
+    "exitMs": 1427,
+    "heapMiB": 31.2
+  },
+  {
+    "loadMs": 2399,
+    "exitMs": 1960,
+    "heapMiB": 45.78
+  },
+  {
+    "loadMs": 2256,
+    "exitMs": 1031,
+    "heapMiB": 59.56
+  },
+  {
+    "loadMs": 2340,
+    "exitMs": 1123,
+    "heapMiB": 47.42
+  },
+  {
+    "loadMs": 2640,
+    "exitMs": 1128,
+    "heapMiB": 48.23
+  }
+]

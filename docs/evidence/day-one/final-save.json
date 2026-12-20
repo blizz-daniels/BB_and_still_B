@@ -1,0 +1,278 @@
+{
+  "version": 1,
+  "seed": 1073,
+  "minute": 776.0249999999218,
+  "active": "reggie",
+  "wardrobe": {
+    "charles": {
+      "outfit": "signature",
+      "accessory": true
+    },
+    "reggie": {
+      "outfit": "signature",
+      "accessory": true
+    }
+  },
+  "people": {
+    "charles": {
+      "x": 242.155029296875,
+      "z": 369.6868896484375,
+      "heading": 6.4721787277143195,
+      "y": 0.8500970005989075,
+      "cash": 125000,
+      "bank": 0,
+      "items": [
+        "Rice & beans"
+      ],
+      "knows": [
+        "food",
+        "ticket",
+        "order",
+        "fare-0",
+        "payout",
+        "install",
+        "supper"
+      ]
+    },
+    "reggie": {
+      "x": 240.37078857421875,
+      "z": 371.31109619140625,
+      "heading": 1.8520336865697702,
+      "y": 0.8500999212265015,
+      "cash": 0,
+      "bank": 0,
+      "items": [],
+      "knows": [
+        "repair",
+        "fuel-6",
+        "K17",
+        "install",
+        "supper",
+        "food",
+        "payout"
+      ]
+    }
+  },
+  "doors": {
+    "gate": true,
+    "door": true,
+    "store": true,
+    "repair": true
+  },
+  "grid": false,
+  "lamp": true,
+  "chair": false,
+  "food": "Rice & beans",
+  "generator": "connected",
+  "debt": 0,
+  "fuel": 35.3583333333336,
+  "running": true,
+  "delivery": "done",
+  "courier": "charles",
+  "entries": [
+    {
+      "id": "food",
+      "actor": "charles",
+      "minute": 701.741666666656,
+      "party": "Mommy Twins",
+      "amount": -65000,
+      "balance": 15000,
+      "reason": "Rice & beans",
+      "shared": true
+    },
+    {
+      "id": "ticket",
+      "actor": "charles",
+      "minute": 701.741666666656,
+      "party": "Mommy Twins",
+      "amount": 0,
+      "balance": 15000,
+      "reason": "Accepted Bisi’s order",
+      "shared": false
+    },
+    {
+      "id": "order",
+      "actor": "charles",
+      "minute": 701.741666666656,
+      "party": "Mommy Twins",
+      "amount": 0,
+      "balance": 15000,
+      "reason": "Collected sealed order",
+      "shared": false
+    },
+    {
+      "id": "fare-0",
+      "actor": "charles",
+      "minute": 713.9416666666449,
+      "party": "Conductor",
+      "amount": -10000,
+      "balance": 5000,
+      "reason": "Road 8 shuttle",
+      "shared": false
+    },
+    {
+      "id": "payout",
+      "actor": "charles",
+      "minute": 728.1583333332986,
+      "party": "Bisi",
+      "amount": 120000,
+      "balance": 125000,
+      "reason": "Signed delivery",
+      "shared": false
+    },
+    {
+      "id": "repair",
+      "actor": "reggie",
+      "minute": 759.8833333332698,
+      "party": "Sodiq",
+      "amount": -50000,
+      "balance": 20000,
+      "reason": "Generator repair",
+      "shared": true
+    },
+    {
+      "id": "fuel-6",
+      "actor": "reggie",
+      "minute": 759.8833333332698,
+      "party": "Sodiq",
+      "amount": -20000,
+      "balance": 0,
+      "reason": "Petrol can",
+      "shared": true
+    },
+    {
+      "id": "K17",
+      "actor": "reggie",
+      "minute": 759.8833333332698,
+      "party": "Sodiq",
+      "amount": 0,
+      "balance": 0,
+      "reason": "K17 on trolley",
+      "shared": false
+    },
+    {
+      "id": "install",
+      "actor": "reggie",
+      "minute": 771.3833333332593,
+      "party": "Household",
+      "amount": 0,
+      "balance": 0,
+      "reason": "Connected K17 outdoors",
+      "shared": true
+    },
+    {
+      "id": "supper",
+      "actor": "reggie",
+      "minute": 775.083333333256,
+      "party": "Household",
+      "amount": 0,
+      "balance": 0,
+      "reason": "Compared notes over supper",
+      "shared": true
+    }
+  ],
+  "memories": [
+    {
+      "source": "Mommy Twins",
+      "actor": "charles",
+      "fact": "food",
+      "minute": 701.741666666656
+    },
+    {
+      "source": "Mommy Twins",
+      "actor": "charles",
+      "fact": "ticket",
+      "minute": 701.741666666656
+    },
+    {
+      "source": "Mommy Twins",
+      "actor": "charles",
+      "fact": "order",
+      "minute": 701.741666666656
+    },
+    {
+      "source": "Conductor",
+      "actor": "charles",
+      "fact": "fare-0",
+      "minute": 713.9416666666449
+    },
+    {
+      "source": "Bisi",
+      "actor": "charles",
+      "fact": "payout",
+      "minute": 728.1583333332986
+    },
+    {
+      "source": "Sodiq",
+      "actor": "reggie",
+      "fact": "repair",
+      "minute": 759.8833333332698
+    },
+    {
+      "source": "Sodiq",
+      "actor": "reggie",
+      "fact": "fuel-6",
+      "minute": 759.8833333332698
+    },
+    {
+      "source": "Sodiq",
+      "actor": "reggie",
+      "fact": "K17",
+      "minute": 759.8833333332698
+    },
+    {
+      "source": "Household",
+      "actor": "reggie",
+      "fact": "install",
+      "minute": 771.3833333332593
+    },
+    {
+      "source": "Household",
+      "actor": "reggie",
+      "fact": "supper",
+      "minute": 775.083333333256
+    }
+  ],
+  "bus": {
+    "distance": 104.472492108917,
+    "wait": 8.6666666666666,
+    "returning": true,
+    "passenger": null,
+    "requested": false,
+    "trips": 1
+  },
+  "car": {
+    "x": 250,
+    "z": 382,
+    "yaw": 3.141592653589793,
+    "driver": null,
+    "fuel": 64.9999999999513,
+    "condition": {
+      "panels": {
+        "front": 0,
+        "rear": 0,
+        "left": 0,
+        "right": 0
+      },
+      "parts": {
+        "body": 0,
+        "glass": 0,
+        "lights": 0,
+        "doors": 0,
+        "tyres": 0,
+        "suspension": 0,
+        "engine": 0,
+        "radiator": 0,
+        "transmission": 0,
+        "fuelSystem": 0
+      }
+    }
+  },
+  "finished": true,
+  "recap": false,
+  "simple": false,
+  "volume": 0.72,
+  "fov": 64,
+  "sensitivity": 1,
+  "scale": 1
+}
