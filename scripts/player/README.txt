@@ -1,0 +1,23 @@
+KINGS OF KALA    /    CHAPTER ONE    /    NEW HAVEN
+
+Extract the entire folder. Use Node.js 22.12+ or 24 and a current browser
+with WebGL 2. No npm install, internet, editor or Tyron server is required.
+On Windows run Start.cmd. On any supported system run node play.mjs.
+Keep that window open. Open http://127.0.0.1:4174/ in the browser.
+
+Choose New Game and Start the day. Click the scene to focus it.
+WASD moves, Shift runs, Space jumps, mouse drag looks around. Q switches
+friends. E uses doors and fixtures, T talks and F boards or drives.
+W/S and A/D drive and steer. Hold Space to stop. F parks or alights.
+M opens the map, J the journal, P saves. Esc opens pause and Save & exit.
+Use the same browser profile and address to Continue Game. Clearing site
+data or using a temporary profile can lose your game. Leave sound on.
+
+At Mommy Twins, ask about the sealed dispatch and collect it. Take it
+to Bisi at the motor park by shuttle or on foot. Charles buys groceries.
+Reggie can pay Sodiq or put K17 on account. Petrol is a separate purchase.
+Wheel K17 through the gate to the outdoor pad, connect and fuel it.
+Bring both friends inside and compare notes. You can keep exploring.
+
+The actors' voices are temporary guides. The build targets desktop browsers.
+Performance on a physical 4 GB Windows machine still needs checking.

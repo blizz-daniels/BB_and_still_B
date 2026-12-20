@@ -24,7 +24,8 @@ test("drives and parks Charles's compact, then reloads the district", async ({ p
   await canvas.focus();
   await page.keyboard.down("KeyW");
   try {
-    await expect.poll(x, { timeout: 30_000 }).toBeGreaterThan(initial + 1.3);
+    // Brake within walking reach of the fixed Market Quarter spawn, even on a fast renderer.
+    await expect.poll(x, { timeout: 30_000, intervals: [40] }).toBeGreaterThan(initial + 1.3);
     await expect(exit).toBeDisabled();
   } finally {
     await page.keyboard.up("KeyW");

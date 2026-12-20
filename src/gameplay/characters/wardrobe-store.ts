@@ -1,6 +1,6 @@
 import type { IndexedDbDocumentStore } from "../../engine/persistence/indexed-db-document-store";
-import { defaultWardrobe, outfitChoices, protagonistIds } from "./protagonist-definitions";
-import type { Appearance, ProtagonistId, Wardrobe } from "./protagonist-definitions";
+import { defaultWardrobe, outfitChoices, protagonistIds } from "./wardrobe-schema";
+import type { Appearance, ProtagonistId, Wardrobe } from "./wardrobe-schema";
 
 const key = "protagonist-wardrobe";
 

@@ -20,6 +20,8 @@ for (const edition of [4173, 4174]) {
     await expect(canvas).toHaveAttribute("data-pose", /reggie/);
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Disconnect grid" }).click();
+    await expect(page.getByRole("button", { name: "Restore grid" })).toBeVisible();
+    await expect(page).toHaveURL(/#day\/[a-f0-9-]+$/);
     await page.getByRole("button", { name: /Save & exit/ }).click();
     await expect(page.getByRole("link", { name: /Continue Game/ })).toBeVisible();
     await page.close();

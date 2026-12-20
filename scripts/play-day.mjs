@@ -4,6 +4,7 @@ import { chromium } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const out = process.argv[2] || "test-results/kalagun";
+const onFoot = process.argv.includes("--on-foot");
 const reverse = process.argv.includes("--reverse");
 const width = Number(process.env.WIDTH || 800);
 const url = process.env.KALA_URL || "http://127.0.0.1:4174/";
@@ -67,6 +68,11 @@ async function launch(fresh = false) {
   if (fresh) await page.screenshot({ path: out + "/menu.jpg", quality: 90 });
   await page.getByRole("link", { name: fresh ? /New Game/ : /Continue Game/ }).click();
   await page.waitForSelector("canvas[data-pose]", { timeout: 30000 });
+  const loaded = await page.evaluate(() => ({
+    now: performance.now(),
+    requests: performance.getEntriesByType("resource").map((e) => [e.name.split("/").pop(), e.duration, e.transferSize]),
+  }));
+  writeFileSync(out + "/startup-" + marks.length + ".json", JSON.stringify(loaded));
   if (fresh) {
     await snap("recap");
     await click("Start the day");
@@ -89,7 +95,12 @@ const click = async (name) => {
 const key = async (k) => {
   const prior = k === "q" ? (await pos()).id : undefined;
   await page.keyboard.press(k);
-  if(prior) await page.waitForFunction(id => JSON.parse(document.querySelector("canvas").dataset.pose).id !== id,prior,{timeout:8000});
+  if (prior)
+    await page.waitForFunction(
+      (id) => JSON.parse(document.querySelector("canvas").dataset.pose).id !== id,
+      prior,
+      { timeout: 8000 },
+    );
 };
 const pos = async () => JSON.parse(await canvas.getAttribute("data-pose"));
 const text = async () => page.locator("body").innerText();
@@ -123,8 +134,10 @@ async function samples() {
 }
 async function reopen() {
   await key("Escape");
+  const exiting = Date.now();
   await click("Save & exit");
   await page.getByRole("link", { name: /Continue Game/ }).waitFor();
+  console.log('Exit to Continue (ms)', Date.now() - exiting);
   const last = await page.evaluate(
     async () =>
       new Promise((resolve, reject) => {
@@ -288,66 +301,91 @@ async function charles() {
   await click("Rice, tomatoes");
   await snap("short");
   assert.match(await text(), /Cash is short/);
-  await click("Rice & beans");
-  await key("t");
+  if (!onFoot) {
+    await click("Rice & beans");
+    await key("t");
+  } else {
+    await click("Decline for now");
+    await key("t");
+  }
   await click("Accept delivery");
   await click("Pick up");
   await walk(229, 407, 0.45);
-  await walk(228, 400, 0.55);
-  await snap("stop");
-  await page.waitForFunction(
-    () => {
-      const a = JSON.parse(document.querySelector("canvas").dataset.stats);
-      return !a.travel && a.waiting > 1;
-    },
-    {},
-    { timeout: 240000 },
-  );
-  await key("f");
-  await snap("board");
-  await page.waitForFunction(
-    () => JSON.parse(document.querySelector("canvas").dataset.stats).travel > 6,
-    {},
-    { timeout: 45000 },
-  );
-  await key("f");
-  await snap("ride");
-  await key("q");
-  await wait(550);
-  await snap("distant");
-  assert.equal((await pos()).id, "reggie");
-  await key("q");
-  await wait(550);
-  assert.equal((await pos()).id, "charles");
-  await reopen();
-  await snap("restored");
-  assert.match(await text(), /₦50\b/);
-  await page.waitForFunction(
-    () => {
-      const a = JSON.parse(document.querySelector("canvas").dataset.stats);
-      return a.travel > 85 && a.waiting > 0;
-    },
-    {},
-    { timeout: 130000 },
-  );
-  await key("f");
-  await snap("exit");
+  if (onFoot) {
+    await walk(244.93, 379.68, 0.46);
+    await walk(254, 379.7, 0.6);
+    await walk(255, 384.5, 0.6);
+    await walk(279, 384.5, 0.6);
+    await snap("crossing");
+    await walk(301, 381, 0.6);
+    await walk(317, 363, 0.6);
+  } else {
+    await walk(228, 400, 0.55);
+    await snap("stop");
+    await page.waitForFunction(
+      () => {
+        const a = JSON.parse(document.querySelector("canvas").dataset.stats);
+        return !a.travel && a.waiting > 1;
+      },
+      {},
+      { timeout: 240000 },
+    );
+    await key("f");
+    await snap("board");
+    await page.waitForFunction(
+      () => JSON.parse(document.querySelector("canvas").dataset.stats).travel > 6,
+      {},
+      { timeout: 45000 },
+    );
+    await key("f");
+    await snap("ride");
+    await key("q");
+    await wait(550);
+    await snap("distant");
+    assert.equal((await pos()).id, "reggie");
+    await key("q");
+    await wait(550);
+    assert.equal((await pos()).id, "charles");
+    await reopen();
+    await snap("restored");
+    assert.match(await text(), /₦50\b/);
+    await page.waitForFunction(
+      () => {
+        const a = JSON.parse(document.querySelector("canvas").dataset.stats);
+        return a.travel > 85 && a.waiting > 0;
+      },
+      {},
+      { timeout: 130000 },
+    );
+    await key("f");
+    await snap("exit");
+  }
   await walk(316, 356, 0.58);
   await snap("dispatch");
   await key("t");
   await click("Hand over");
   await snap("paid");
-  assert.match(await text(), /₦1,250/);
+  assert.match(await text(), onFoot ? /₦2,000/ : /₦1,250/);
   await key("t");
   await click("Hand over");
   await snap("duplicate");
-  assert.match(await text(), /₦1,250/);
+  assert.match(await text(), onFoot ? /₦2,000/ : /₦1,250/);
   await walk(317, 363, 0.6);
   await walk(301, 381, 0.6);
   await walk(279, 384.5, 0.6);
   await walk(255, 384.5, 0.6);
   await walk(254, 379.7, 0.6);
   await walk(244.93, 379.68, 0.46);
+  if (onFoot) {
+    await walk(228.94, 408.75, 0.48);
+    await walk(228.78, 411.66, 0.38);
+    await key("t");
+    await click("Rice, tomatoes");
+    await snap("recovered");
+    assert.match(await text(), /₦1,050/);
+    await walk(229, 407, 0.45);
+    await walk(244.93, 379.68, 0.46);
+  }
   await h(7.55, 10.6, 0.4);
   await enter();
   await h(6.2, 5.22);

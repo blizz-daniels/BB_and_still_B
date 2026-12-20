@@ -82,7 +82,13 @@ export function createDistrictRuntime(
     party.dispose();
     physics.dispose();
     renderer.dispose();
-    if (!context?.isContextLost()) renderer.forceContextLoss();
+    // All scene resources are released above. Shrink the detached drawing buffer
+    // and let the browser reclaim its context. Forcing WEBGL_lose_context here
+    // synchronously blocked the menu for over five seconds on software WebGL.
+    if (!canvas.isConnected) {
+      canvas.width = 1;
+      canvas.height = 1;
+    }
   }
   configure(initial);
   return { physics, party, input, camera, renderer, listeners, simulation, configure, dispose };

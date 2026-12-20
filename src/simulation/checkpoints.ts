@@ -1,6 +1,6 @@
 import { IndexedDbDocumentStore } from "../engine/persistence/indexed-db-document-store";
 import { readWardrobe } from "../gameplay/characters/wardrobe-store";
-import { protagonistIds } from "../gameplay/characters/protagonist-definitions";
+import { protagonistIds } from "../gameplay/characters/wardrobe-schema";
 import { impactZones, vehicleComponents } from "../gameplay/vehicles/vehicle-condition";
 import type { Day } from "./day";
 
