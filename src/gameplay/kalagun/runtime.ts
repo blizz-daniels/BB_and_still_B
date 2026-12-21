@@ -1,3 +1,4 @@
+import {lighting} from "./light";
 import {air} from "./air";import {richness} from "./streetscape";
 import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
@@ -66,7 +67,8 @@ export function play(
   const people = residents(scene, physics, d);
   const stream: TerrainStream = street(scene, physics);
   const district=dressDistrict(scene,options.preset,terraces,palms);
-  const weather=air(scene,sky,richness[options.preset]);
+  const optics=lighting(scene,renderer,camera.view,light,richness[options.preset],sky);
+  const weather=air(scene,sky,richness[options.preset],optics.csm);
   let disposed = false;
   function dispose() {
     if (disposed) return;
@@ -77,7 +79,7 @@ export function play(
     people.dispose();
     cars?.dispose();
     stream.dispose();
-    weather.dispose();
+    weather.dispose();optics.dispose();
     sky.dispose();
     disposeMeshScene(scene);
     runtime.dispose();
@@ -548,7 +550,7 @@ export function play(
     else if (trading && panel) frameSpeaker(panel);
     people.carry(party.roots);
     build.alignTrolley(party.roots[1]!);
-    renderer.render(scene, camera.view);
+    optics.render(seconds,indoor,options.reducedMotion);
     canvas.dataset.pose = JSON.stringify({ x: p.x, y: p.y, z: p.z, yaw: camera.yaw, id: d.active });
     if (now - report > 125 || (panel && panel !== "supper" && !trading)) {
       report = now;

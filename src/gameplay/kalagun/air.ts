@@ -1,16 +1,18 @@
+import type {CSM} from "three/addons/csm/CSM.js";
 import * as T from "three";
 import type {DayNight} from "../../engine/tyron/day-night";
 import {breeze} from "./breeze";
 import {streetLamps} from "./streetscape";
 import type {XZ} from "../../world/kalagun";
 
-export function air(scene:T.Scene,sky:DayNight,tier:number){
+export function air(scene:T.Scene,sky:DayNight,tier:number,csm:CSM|null){
  const moving=breeze(scene,tier);
  const haze={value:new T.Vector4()};
  const fixtures=Array.from({length:tier>1?3:tier},()=>new T.PointLight(0xffb24e,0,13,1.64));
  for(const lamp of fixtures)scene.add(lamp);
  const warm=new T.Color(0xffcc95),blue=new T.Color(0xb0cde1);
  const bind=(mat:T.Material)=>{
+   if(csm){csm.setupMaterial(mat);mat.addEventListener("dispose",()=>csm.shaders.delete(mat));}
    const street=mat.name==="Kalagun street materials";
    const original=mat.onBeforeCompile;
    const key=mat.customProgramCacheKey();
@@ -44,7 +46,7 @@ export function air(scene:T.Scene,sky:DayNight,tier:number){
  };
  const seen=new WeakSet<T.Material>();
  function add(o:T.Object3D){
-   if(!(o instanceof T.Mesh)||o instanceof T.InstancedMesh)return;
+   if(!(o instanceof T.Mesh))return;
    for(const m of Array.isArray(o.material)?o.material:[o.material]){
       if(seen.has(m)||!(m instanceof T.MeshLambertMaterial||m instanceof T.MeshStandardMaterial))continue;
       seen.add(m);bind(m);

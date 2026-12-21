@@ -43,9 +43,9 @@ await page.route('**/src/gameplay/kalagun/runtime.ts*',async route=>{
    camera.view.updateProjectionMatrix();
    camera.view.lookAt(...director.aim);
  }
- sky.setMinutes(d.minute,`).replace('renderer.render(scene, camera.view);',`
+ sky.setMinutes(d.minute,`).replace('optics.render(seconds, indoor, options.reducedMotion);',`
  if(director){ diamond.visible=false;party.roots[0].visible=false;prints[0].visible=false;}
- renderer.render(scene, camera.view);`);
+ optics.render(seconds, indoor, options.reducedMotion);`);
  if(!body.includes('window.review='))throw Error('Missing Vite entry');
  await route.fulfill({response,body});
 });
