@@ -1,3 +1,4 @@
+import {air} from "./air";import {richness} from "./streetscape";
 import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { createDistrictRuntime, type DistrictOptions } from "../district-runtime";
@@ -65,6 +66,7 @@ export function play(
   const people = residents(scene, physics, d);
   const stream: TerrainStream = street(scene, physics);
   const district=dressDistrict(scene,options.preset,terraces,palms);
+  const weather=air(scene,sky,richness[options.preset]);
   let disposed = false;
   function dispose() {
     if (disposed) return;
@@ -75,6 +77,7 @@ export function play(
     people.dispose();
     cars?.dispose();
     stream.dispose();
+    weather.dispose();
     sky.dispose();
     disposeMeshScene(scene);
     runtime.dispose();
@@ -521,7 +524,7 @@ export function play(
       camera.view.position,
       fixtures.filter((_, i) => (i === 0 ? powered(d) : d.grid)),
     );
-    if (scene.fog instanceof T.FogExp2) scene.fog.density = Math.max(scene.fog.density, 1.8 / camera.view.far);
+    weather.update(seconds,camera.view,d.grid,d.car,cars.speed,cars.busPosition,cars.busSpeed,options.reducedMotion);
     district.update(p,preset.viewDistance);
     build.cull(p, preset.viewDistance + 14);
     if (destination && route(d, destination).metres < 2.1) destination = undefined;

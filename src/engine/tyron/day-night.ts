@@ -9,7 +9,7 @@ const morningLight = new THREE.Color(0xffa26e);
 const daylight = new THREE.Color(0xffedcf);
 const clearFog = new THREE.Color(0xb8d8e4);
 const duskFog = new THREE.Color(0xc69392);
-const nightFog = new THREE.Color(0x151f38);
+const nightFog = new THREE.Color(0x233055);
 const nightGround = new THREE.Color(0x46536c);
 const dayGround = new THREE.Color(0x80866b);
 
@@ -43,11 +43,11 @@ export class DayNight {
   public time: number;
   public daylight = 0;
   public lanterns = 0;
-  private readonly sunDirection = new THREE.Vector3();
+  public readonly sunDirection = new THREE.Vector3();
   private readonly fog = new THREE.FogExp2(0xb8d8e4, 0.0042);
   private readonly hemisphere = new THREE.HemisphereLight(0xc4e5ff, 0x677467, 1.7);
   private readonly directional = new THREE.DirectionalLight(0xffedcf, 2.3);
-  private readonly texture = cloudCoverage();
+  public readonly texture = cloudCoverage();
   private readonly sky = new THREE.Mesh(
     new THREE.SphereGeometry(120, 32, 20),
     new THREE.ShaderMaterial({
@@ -82,12 +82,12 @@ export class DayNight {
         float sun = dot(ray, sunDirection);
         float facing = clamp(sun, 0.0, 1.0);
         vec3 night = mix(vec3(.032, .052, .10), vec3(.006, .014, .038), altitude);
-        vec3 sky = mix(night, mix(vec3(.62, .79, .86), vec3(.075, .37, .67), altitude), day);
-        sky = mix(sky, vec3(.84, .29, .13), twilight * pow(1.0 - altitude, 4.0) * (.18 + .72 * pow(facing, 3.0)));
+        vec3 sky = mix(night, mix(vec3(.62, .77, .90), vec3(.038, .25, .59), altitude), day);
+        sky = mix(sky, vec3(1.0, .28, .065), twilight * pow(1.0 - altitude, 4.0) * (.35 + .64 * pow(facing, 2.0)));
 
         float sunVisible = smoothstep(-.08, .025, sunDirection.y);
-        sky += vec3(.46, .26, .085) * pow(facing, 38.0) * sunVisible;
-        sky = mix(sky, vec3(1., .84, .48), smoothstep(.99922, .99969, sun) * sunVisible);
+        sky += vec3(.78, .36, .11) * pow(facing, 32.0) * sunVisible;
+        sky = mix(sky, vec3(6., 3.75, 1.42), smoothstep(.99922, .99969, sun) * sunVisible);
         float moon = dot(ray, -sunDirection);
         float moonVisible = smoothstep(-.04, .12, -sunDirection.y) * (1.0 - day);
         sky += vec3(.095, .135, .24) * pow(max(0.0, moon), 18.0) * moonVisible;
@@ -104,10 +104,10 @@ export class DayNight {
         float lower = texture2D(cloudMap, uv * .28 + wind).r;
         float upper = texture2D(cloudMap, uv * .51 + vec2(.43, .19) - wind * .7).r;
         float cloud = lower * .78 + upper * .22;
-        float cover = smoothstep(.45, .67, cloud) * smoothstep(.025, .235, ray.y);
+        float cover = smoothstep(.49, .72, cloud) * smoothstep(.025, .235, ray.y);
         vec3 cloudColor = mix(vec3(.075, .103, .159), mix(vec3(.62, .69, .77), vec3(.99, .96, .89), smoothstep(.46, .71, cloud)), day);
         cloudColor = mix(cloudColor, vec3(.83, .49, .44), twilight * (.22 + facing * .38));
-        gl_FragColor = vec4(mix(sky, cloudColor, cover), 1.0);
+        gl_FragColor = vec4(mix(sky, cloudColor, cover * (1. - .8 * pow(facing, 140.))), 1.0);
         #include <colorspace_fragment>
       }`,
     }),
@@ -168,7 +168,7 @@ export class DayNight {
       .lerp(clearFog, this.daylight)
       .lerp(duskFog, twilight * 0.32);
     this.fog.density = lerp(0.023, 0.018, this.daylight);
-    this.hemisphere.intensity = lerp(1.1, 2.03, this.daylight);
+    this.hemisphere.intensity = lerp(.79, 1.82, this.daylight);
     this.hemisphere.color.copy(moonlight).lerp(clearFog, this.daylight);
     this.hemisphere.groundColor.copy(nightGround).lerp(dayGround, this.daylight);
     if (closeup) {
@@ -176,7 +176,7 @@ export class DayNight {
       this.hemisphere.groundColor.lerp(daylight, .24);
       this.hemisphere.intensity += .58;
     }
-    this.directional.intensity = 2.38 * smoothstep(altitude, -0.025, 0.24) + 0.52 * smoothstep(-altitude, 0.035, 0.35);
+    this.directional.intensity = 3.24 * smoothstep(altitude, -0.025, 0.18) + 0.52 * smoothstep(-altitude, 0.035, 0.35);
     this.directional.color.copy(altitude >= 0 ? morningLight : moonlight);
     if (altitude >= 0) this.directional.color.lerp(daylight, smoothstep(altitude, 0.02, 0.57));
   }
