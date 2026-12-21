@@ -310,7 +310,8 @@ export function openVehicles(scene: Scene, physics: PhysicsWorld, compiled: Comp
     draw(alpha: number) {
       for (const car of cards) {
         car.view.body.position.lerpVectors(car.previous, car.at, alpha).y -= chassisHeight;
-        car.view.body.rotation.y = car.yaw;
+        car.view.body.quaternion.copy(car.motor.body.rotation());
+        car.view.roll(0,car.motor.telemetry.wheels,car.state.condition);
       }
       const car = selected();
       if (car) {

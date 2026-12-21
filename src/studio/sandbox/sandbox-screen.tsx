@@ -163,6 +163,7 @@ export default function SandboxScreen({ settingsService, characters = false }: {
     <main className={characters ? "sandbox character-trial" : "sandbox"} data-text-size={settings.textSize}>
       <header className="sandbox-header">
         <a className="yard-back" href="#">← Back to menu</a>
+        <a className="yard-back" href="#proving-ground">Vehicle testing</a>
         <div className="yard-brand">
           <img src={kalaLion} alt="" width="44" height="44" />
           <h1>{characters ? "Charles & Reggie" : "Development Sandbox"}</h1>

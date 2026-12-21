@@ -2,6 +2,7 @@ import { lazy, Suspense, useSyncExternalStore } from "react";
 import type { createSettingsService } from "./settings";
 import { MainMenu } from "../ui/main-menu";
 
+const Drive=lazy(()=>import("../gameplay/vehicles/drive-screen"));
 const Sandbox = import.meta.env.MODE !== "player" ? lazy(() => import("../studio/sandbox/sandbox-screen")) : undefined;
 const Library = import.meta.env.MODE !== "player" ? lazy(() => import("../studio/asset-library/asset-library-screen")) : undefined;
 const WorldEditor = import.meta.env.MODE !== "player" ? lazy(() => import("../studio/world-editor/world-editor-screen")) : undefined;
@@ -31,6 +32,7 @@ function DistrictLoadError() {
 
 export function App({ settingsService }: { settingsService: ReturnType<typeof createSettingsService> }) {
   const hash = useSyncExternalStore(watchHash, currentHash);
+  if(hash==="#drive"||(Sandbox&&hash==="#proving-ground"))return <Suspense fallback={null}><Drive key={hash} settingsService={settingsService} yard={hash==="#proving-ground"}/></Suspense>;
   if (hash === "#new" || hash.startsWith("#day/")) {
     return <Suspense fallback={<main className="route-loading">Opening New Haven…</main>}>
       <Chapter key={hash} slotId={hash.slice(5)} service={settingsService} />

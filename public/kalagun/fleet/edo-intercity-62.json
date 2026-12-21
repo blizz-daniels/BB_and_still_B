@@ -1,0 +1,3584 @@
+{
+  "format": "kok-vehicle",
+  "version": "1.0.0",
+  "vehicleId": "edo-intercity-62",
+  "name": "Edo Intercity Express",
+  "platform": "minibus",
+  "collection": "Kalagun commercial transport",
+  "dimensions": {
+    "length": 12.15,
+    "width": 2.54,
+    "height": 3.61,
+    "wheelbase": 6.3,
+    "groundClearance": 0.39,
+    "rideHeight": 0,
+    "frontTrack": 2.0294600000000003,
+    "rearTrack": 2.0294600000000003,
+    "frontOverhang": 2.65,
+    "rearOverhang": 3.2000000000000006,
+    "wheelSize": 1.045,
+    "wheelWidth": 0.31,
+    "tyreThickness": 0.3,
+    "wheelOffset": 0,
+    "cabinWidth": 2.286,
+    "cabinHeight": 1.6245
+  },
+  "appearance": {
+    "primaryColor": "#9f411c",
+    "secondaryColor": "#282d32",
+    "accentColor": "#e9b26c",
+    "rimColor": "#697178",
+    "seatColor": "#393330",
+    "stitchColor": "#ae885a",
+    "dashColor": "#252626",
+    "glassColor": "#456779",
+    "glassOpacity": 0.51,
+    "roughness": 0.37,
+    "metallic": 0.23,
+    "condition": 0,
+    "seatWear": 0,
+    "seatSlide": 0,
+    "seatAngle": 0,
+    "headrest": "Standard"
+  },
+  "components": {
+    "body": "Factory",
+    "front": "Standard",
+    "rear": "Standard",
+    "sides": "Painted",
+    "bonnet": "Flat",
+    "grille": "Mesh",
+    "frontBumper": "Factory",
+    "rearBumper": "Factory",
+    "fenders": "Smooth",
+    "skirts": "Standard",
+    "roof": "Factory",
+    "boot": "Factory",
+    "glass": "Clear",
+    "lights": "Rectangular",
+    "wheel": "Commercial",
+    "tyre": "Commercial",
+    "seat": "Fabric",
+    "dash": "Commercial",
+    "steering": "Commercial",
+    "shift": "Manual",
+    "finish": "Metallic"
+  },
+  "mechanical": {
+    "massKg": 11800,
+    "engineType": "Kala inline-four",
+    "enginePowerKw": 295,
+    "maxTorqueNm": 1700,
+    "drivetrain": "RWD",
+    "transmission": "automatic",
+    "gearCount": 6,
+    "maxSpeedKmh": 100,
+    "fuelCapacityLitres": 400,
+    "acceleration": 30,
+    "braking": 1,
+    "steeringLimit": 35,
+    "suspension": 1,
+    "tyreGrip": 1,
+    "durability": 85,
+    "cargoCapacity": 2500,
+    "vehicleClass": "intercity-coach",
+    "passengerCapacity": 36,
+    "centerOfMass": [
+      0,
+      0.97482,
+      -0.27500000000000036
+    ]
+  },
+  "seatCount": 37,
+  "rightHand": false,
+  "accessories": [],
+  "decals": [
+    {
+      "id": "route",
+      "text": "62  BENIN EXPRESS",
+      "surface": "front",
+      "colour": "#fbb55e",
+      "x": 0,
+      "y": 0,
+      "scale": 1.7,
+      "rotation": 0
+    },
+    {
+      "id": "operator_left",
+      "text": "EDO INTERCITY EXPRESS",
+      "surface": "left",
+      "colour": "#fff4d9",
+      "x": 0,
+      "y": 0,
+      "scale": 3.6,
+      "rotation": 0
+    },
+    {
+      "id": "operator_right",
+      "text": "EDO INTERCITY EXPRESS",
+      "surface": "right",
+      "colour": "#fff4d9",
+      "x": 0,
+      "y": 0,
+      "scale": 3.6,
+      "rotation": 0
+    }
+  ],
+  "markers": [],
+  "collisionProxies": [
+    {
+      "id": "chassis",
+      "shape": "box",
+      "target": "exterior_body",
+      "center": [
+        0,
+        2.05,
+        -0.27500000000000036
+      ],
+      "size": [
+        2.4892,
+        3.09,
+        11.97
+      ]
+    },
+    {
+      "id": "wheel_front_left",
+      "shape": "cylinder",
+      "target": "wheel_front_left",
+      "center": [
+        -1.0147300000000001,
+        0.5225,
+        3.15
+      ],
+      "size": [
+        0.31,
+        1.045,
+        1.045
+      ]
+    },
+    {
+      "id": "wheel_front_right",
+      "shape": "cylinder",
+      "target": "wheel_front_right",
+      "center": [
+        1.0147300000000001,
+        0.5225,
+        3.15
+      ],
+      "size": [
+        0.31,
+        1.045,
+        1.045
+      ]
+    },
+    {
+      "id": "wheel_rear_left",
+      "shape": "cylinder",
+      "target": "wheel_rear_left",
+      "center": [
+        -1.0147300000000001,
+        0.5225,
+        -3.15
+      ],
+      "size": [
+        0.31,
+        1.045,
+        1.045
+      ]
+    },
+    {
+      "id": "wheel_rear_right",
+      "shape": "cylinder",
+      "target": "wheel_rear_right",
+      "center": [
+        1.0147300000000001,
+        0.5225,
+        -3.15
+      ],
+      "size": [
+        0.31,
+        1.045,
+        1.045
+      ]
+    }
+  ],
+  "imports": [],
+  "quality": "hero",
+  "seed": "edo-intercity-62",
+  "model": {
+    "uri": "edo-intercity-62.glb",
+    "units": "meters",
+    "upAxis": "Y",
+    "forwardAxis": "+Z"
+  },
+  "wheels": [
+    {
+      "id": "wheel_front_left",
+      "nodeName": "wheel_front_left",
+      "position": [
+        -1.0147300000000001,
+        0.5225,
+        3.15
+      ],
+      "radius": 0.5225,
+      "width": 0.31,
+      "steerable": true,
+      "driven": false,
+      "brakeEnabled": true,
+      "rotationAxis": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wheel_front_right",
+      "nodeName": "wheel_front_right",
+      "position": [
+        1.0147300000000001,
+        0.5225,
+        3.15
+      ],
+      "radius": 0.5225,
+      "width": 0.31,
+      "steerable": true,
+      "driven": false,
+      "brakeEnabled": true,
+      "rotationAxis": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wheel_rear_left",
+      "nodeName": "wheel_rear_left",
+      "position": [
+        -1.0147300000000001,
+        0.5225,
+        -3.15
+      ],
+      "radius": 0.5225,
+      "width": 0.31,
+      "steerable": false,
+      "driven": true,
+      "brakeEnabled": true,
+      "rotationAxis": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wheel_rear_right",
+      "nodeName": "wheel_rear_right",
+      "position": [
+        1.0147300000000001,
+        0.5225,
+        -3.15
+      ],
+      "radius": 0.5225,
+      "width": 0.31,
+      "steerable": false,
+      "driven": true,
+      "brakeEnabled": true,
+      "rotationAxis": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "door-front-left",
+      "nodeName": "door_front_left",
+      "position": [
+        -1.3046,
+        0.79,
+        5.41
+      ],
+      "movementType": "hinged",
+      "rotationAxis": [
+        0,
+        1,
+        0
+      ],
+      "openAngleDegrees": 67,
+      "openDistance": 0,
+      "associatedSeatId": "seat-driver",
+      "pivot": [
+        -1.3046,
+        0.79,
+        5.41
+      ],
+      "closedTransform": {
+        "position": [
+          -1.3046,
+          0.79,
+          5.41
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ]
+      },
+      "openTransform": {
+        "position": [
+          -1.3046,
+          0.79,
+          5.41
+        ],
+        "rotationDegrees": [
+          0,
+          67,
+          0
+        ]
+      },
+      "interactionPointId": "door-front-left-interaction"
+    },
+    {
+      "id": "door-front-right",
+      "nodeName": "door_front_right",
+      "position": [
+        1.3046,
+        0.79,
+        5.41
+      ],
+      "movementType": "hinged",
+      "rotationAxis": [
+        0,
+        1,
+        0
+      ],
+      "openAngleDegrees": -67,
+      "openDistance": 0,
+      "associatedSeatId": "seat-passenger-1",
+      "pivot": [
+        1.3046,
+        0.79,
+        5.41
+      ],
+      "closedTransform": {
+        "position": [
+          1.3046,
+          0.79,
+          5.41
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ]
+      },
+      "openTransform": {
+        "position": [
+          1.3046,
+          0.79,
+          5.41
+        ],
+        "rotationDegrees": [
+          0,
+          -67,
+          0
+        ]
+      },
+      "interactionPointId": "door-front-right-interaction"
+    },
+    {
+      "id": "door-rear-right",
+      "nodeName": "door_rear_right",
+      "position": [
+        1.3046,
+        0.79,
+        -2.5800000000000005
+      ],
+      "movementType": "sliding",
+      "rotationAxis": [
+        0,
+        0,
+        1
+      ],
+      "openAngleDegrees": -62,
+      "openDistance": -0.99,
+      "associatedSeatId": "seat-passenger-2",
+      "pivot": [
+        1.3046,
+        0.79,
+        -2.5800000000000005
+      ],
+      "closedTransform": {
+        "position": [
+          1.3046,
+          0.79,
+          -2.5800000000000005
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ]
+      },
+      "openTransform": {
+        "position": [
+          1.3046,
+          0.79,
+          -3.5700000000000003
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          -62
+        ]
+      },
+      "interactionPointId": "door-rear-right-interaction"
+    },
+    {
+      "id": "bonnet",
+      "nodeName": "bonnet",
+      "position": [
+        0,
+        1.02,
+        5.811
+      ],
+      "movementType": "hinged",
+      "rotationAxis": [
+        1,
+        0,
+        0
+      ],
+      "openAngleDegrees": -60.16056848873644,
+      "openDistance": 0,
+      "pivot": [
+        0,
+        1.02,
+        5.811
+      ],
+      "closedTransform": {
+        "position": [
+          0,
+          1.02,
+          5.811
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ]
+      },
+      "openTransform": {
+        "position": [
+          0,
+          1.02,
+          5.811
+        ],
+        "rotationDegrees": [
+          -60.16056848873644,
+          0,
+          0
+        ]
+      },
+      "interactionPointId": "bonnet-interaction"
+    },
+    {
+      "id": "boot",
+      "nodeName": "boot",
+      "position": [
+        0,
+        1.08,
+        -6.363
+      ],
+      "movementType": "hinged",
+      "rotationAxis": [
+        1,
+        0,
+        0
+      ],
+      "openAngleDegrees": 59.58761069360562,
+      "openDistance": 0,
+      "pivot": [
+        0,
+        1.08,
+        -6.363
+      ],
+      "closedTransform": {
+        "position": [
+          0,
+          1.08,
+          -6.363
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ]
+      },
+      "openTransform": {
+        "position": [
+          0,
+          1.08,
+          -6.363
+        ],
+        "rotationDegrees": [
+          59.58761069360562,
+          0,
+          0
+        ]
+      },
+      "interactionPointId": "boot-interaction"
+    }
+  ],
+  "seats": [
+    {
+      "id": "seat-driver",
+      "nodeName": "seat_driver",
+      "position": [
+        -0.6187440000000001,
+        1.4496,
+        4.193360995850623
+      ],
+      "role": "driver",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.6187440000000001,
+        1.5496,
+        4.193360995850623
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-driver",
+      "cameraAnchorId": "camera-driver",
+      "associatedEntrance": "door-front-left",
+      "hipPosition": [
+        -0.6187440000000001,
+        1.5496,
+        4.193360995850623
+      ],
+      "headClearance": 2.0604,
+      "legPosition": [
+        -0.6187440000000001,
+        0.58,
+        4.513360995850623
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-1",
+      "nodeName": "seat_passenger_1",
+      "position": [
+        -0.9398,
+        1.29,
+        3.005
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.9398,
+        1.3900000000000001,
+        3.005
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-1",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.9398,
+        1.3900000000000001,
+        3.005
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.9398,
+        0.97,
+        3.3249999999999997
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-2",
+      "nodeName": "seat_passenger_2",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        3.005
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        3.005
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-2",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        3.005
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.44195999999999996,
+        0.97,
+        3.3249999999999997
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-3",
+      "nodeName": "seat_passenger_3",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        3.005
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        3.005
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-3",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        3.005
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.44195999999999996,
+        0.97,
+        3.3249999999999997
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-4",
+      "nodeName": "seat_passenger_4",
+      "position": [
+        0.9398,
+        1.29,
+        3.005
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.9398,
+        1.3900000000000001,
+        3.005
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-4",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.9398,
+        1.3900000000000001,
+        3.005
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.9398,
+        0.97,
+        3.3249999999999997
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-5",
+      "nodeName": "seat_passenger_5",
+      "position": [
+        -0.9398,
+        1.29,
+        2.038333333333333
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.9398,
+        1.3900000000000001,
+        2.038333333333333
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-5",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.9398,
+        1.3900000000000001,
+        2.038333333333333
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.9398,
+        0.97,
+        2.358333333333333
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-6",
+      "nodeName": "seat_passenger_6",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        2.038333333333333
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        2.038333333333333
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-6",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        2.038333333333333
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.44195999999999996,
+        0.97,
+        2.358333333333333
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-7",
+      "nodeName": "seat_passenger_7",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        2.038333333333333
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        2.038333333333333
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-7",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        2.038333333333333
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.44195999999999996,
+        0.97,
+        2.358333333333333
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-8",
+      "nodeName": "seat_passenger_8",
+      "position": [
+        0.9398,
+        1.29,
+        2.038333333333333
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.9398,
+        1.3900000000000001,
+        2.038333333333333
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-8",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.9398,
+        1.3900000000000001,
+        2.038333333333333
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.9398,
+        0.97,
+        2.358333333333333
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-9",
+      "nodeName": "seat_passenger_9",
+      "position": [
+        -0.9398,
+        1.29,
+        1.0716666666666668
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.9398,
+        1.3900000000000001,
+        1.0716666666666668
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-9",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.9398,
+        1.3900000000000001,
+        1.0716666666666668
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.9398,
+        0.97,
+        1.3916666666666668
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-10",
+      "nodeName": "seat_passenger_10",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        1.0716666666666668
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        1.0716666666666668
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-10",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        1.0716666666666668
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.44195999999999996,
+        0.97,
+        1.3916666666666668
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-11",
+      "nodeName": "seat_passenger_11",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        1.0716666666666668
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        1.0716666666666668
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-11",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        1.0716666666666668
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.44195999999999996,
+        0.97,
+        1.3916666666666668
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-12",
+      "nodeName": "seat_passenger_12",
+      "position": [
+        0.9398,
+        1.29,
+        1.0716666666666668
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.9398,
+        1.3900000000000001,
+        1.0716666666666668
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-12",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.9398,
+        1.3900000000000001,
+        1.0716666666666668
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.9398,
+        0.97,
+        1.3916666666666668
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-13",
+      "nodeName": "seat_passenger_13",
+      "position": [
+        -0.9398,
+        1.29,
+        0.10499999999999998
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.9398,
+        1.3900000000000001,
+        0.10499999999999998
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-13",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.9398,
+        1.3900000000000001,
+        0.10499999999999998
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.9398,
+        0.97,
+        0.425
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-14",
+      "nodeName": "seat_passenger_14",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        0.10499999999999998
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        0.10499999999999998
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-14",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        0.10499999999999998
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.44195999999999996,
+        0.97,
+        0.425
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-15",
+      "nodeName": "seat_passenger_15",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        0.10499999999999998
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        0.10499999999999998
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-15",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        0.10499999999999998
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.44195999999999996,
+        0.97,
+        0.425
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-16",
+      "nodeName": "seat_passenger_16",
+      "position": [
+        0.9398,
+        1.29,
+        0.10499999999999998
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.9398,
+        1.3900000000000001,
+        0.10499999999999998
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-16",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.9398,
+        1.3900000000000001,
+        0.10499999999999998
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.9398,
+        0.97,
+        0.425
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-17",
+      "nodeName": "seat_passenger_17",
+      "position": [
+        -0.9398,
+        1.29,
+        -0.8616666666666668
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.9398,
+        1.3900000000000001,
+        -0.8616666666666668
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-17",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.9398,
+        1.3900000000000001,
+        -0.8616666666666668
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.9398,
+        0.97,
+        -0.5416666666666667
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-18",
+      "nodeName": "seat_passenger_18",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        -0.8616666666666668
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        -0.8616666666666668
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-18",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        -0.8616666666666668
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.44195999999999996,
+        0.97,
+        -0.5416666666666667
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-19",
+      "nodeName": "seat_passenger_19",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        -0.8616666666666668
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        -0.8616666666666668
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-19",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        -0.8616666666666668
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.44195999999999996,
+        0.97,
+        -0.5416666666666667
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-20",
+      "nodeName": "seat_passenger_20",
+      "position": [
+        0.9398,
+        1.29,
+        -0.8616666666666668
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.9398,
+        1.3900000000000001,
+        -0.8616666666666668
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-20",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.9398,
+        1.3900000000000001,
+        -0.8616666666666668
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.9398,
+        0.97,
+        -0.5416666666666667
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-21",
+      "nodeName": "seat_passenger_21",
+      "position": [
+        -0.9398,
+        1.29,
+        -1.8283333333333336
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.9398,
+        1.3900000000000001,
+        -1.8283333333333336
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-21",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.9398,
+        1.3900000000000001,
+        -1.8283333333333336
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.9398,
+        0.97,
+        -1.5083333333333335
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-22",
+      "nodeName": "seat_passenger_22",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        -1.8283333333333336
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        -1.8283333333333336
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-22",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        -1.8283333333333336
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.44195999999999996,
+        0.97,
+        -1.5083333333333335
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-23",
+      "nodeName": "seat_passenger_23",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        -1.8283333333333336
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        -1.8283333333333336
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-23",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        -1.8283333333333336
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.44195999999999996,
+        0.97,
+        -1.5083333333333335
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-24",
+      "nodeName": "seat_passenger_24",
+      "position": [
+        0.9398,
+        1.29,
+        -1.8283333333333336
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.9398,
+        1.3900000000000001,
+        -1.8283333333333336
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-24",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.9398,
+        1.3900000000000001,
+        -1.8283333333333336
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.9398,
+        0.97,
+        -1.5083333333333335
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-25",
+      "nodeName": "seat_passenger_25",
+      "position": [
+        -0.9398,
+        1.29,
+        -2.7949999999999995
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.9398,
+        1.3900000000000001,
+        -2.7949999999999995
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-25",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.9398,
+        1.3900000000000001,
+        -2.7949999999999995
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.9398,
+        0.97,
+        -2.4749999999999996
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-26",
+      "nodeName": "seat_passenger_26",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        -2.7949999999999995
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        -2.7949999999999995
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-26",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        -2.7949999999999995
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.44195999999999996,
+        0.97,
+        -2.4749999999999996
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-27",
+      "nodeName": "seat_passenger_27",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        -2.7949999999999995
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        -2.7949999999999995
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-27",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        -2.7949999999999995
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.44195999999999996,
+        0.97,
+        -2.4749999999999996
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-28",
+      "nodeName": "seat_passenger_28",
+      "position": [
+        0.9398,
+        1.29,
+        -2.7949999999999995
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.9398,
+        1.3900000000000001,
+        -2.7949999999999995
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-28",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.9398,
+        1.3900000000000001,
+        -2.7949999999999995
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.9398,
+        0.97,
+        -2.4749999999999996
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-29",
+      "nodeName": "seat_passenger_29",
+      "position": [
+        -0.9398,
+        1.29,
+        -3.7616666666666663
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.9398,
+        1.3900000000000001,
+        -3.7616666666666663
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-29",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.9398,
+        1.3900000000000001,
+        -3.7616666666666663
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.9398,
+        0.97,
+        -3.4416666666666664
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-30",
+      "nodeName": "seat_passenger_30",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        -3.7616666666666663
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        -3.7616666666666663
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-30",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        -3.7616666666666663
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.44195999999999996,
+        0.97,
+        -3.4416666666666664
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-31",
+      "nodeName": "seat_passenger_31",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        -3.7616666666666663
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        -3.7616666666666663
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-31",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        -3.7616666666666663
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.44195999999999996,
+        0.97,
+        -3.4416666666666664
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-32",
+      "nodeName": "seat_passenger_32",
+      "position": [
+        0.9398,
+        1.29,
+        -3.7616666666666663
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.9398,
+        1.3900000000000001,
+        -3.7616666666666663
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-32",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.9398,
+        1.3900000000000001,
+        -3.7616666666666663
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.9398,
+        0.97,
+        -3.4416666666666664
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-33",
+      "nodeName": "seat_passenger_33",
+      "position": [
+        -0.9398,
+        1.29,
+        -4.7283333333333335
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.9398,
+        1.3900000000000001,
+        -4.7283333333333335
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-33",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.9398,
+        1.3900000000000001,
+        -4.7283333333333335
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.9398,
+        0.97,
+        -4.408333333333333
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-34",
+      "nodeName": "seat_passenger_34",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        -4.7283333333333335
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        -4.7283333333333335
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-34",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        -0.44195999999999996,
+        1.3900000000000001,
+        -4.7283333333333335
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        -0.44195999999999996,
+        0.97,
+        -4.408333333333333
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-35",
+      "nodeName": "seat_passenger_35",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        -4.7283333333333335
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        -4.7283333333333335
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-35",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.44195999999999996,
+        1.3900000000000001,
+        -4.7283333333333335
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.44195999999999996,
+        0.97,
+        -4.408333333333333
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-36",
+      "nodeName": "seat_passenger_36",
+      "position": [
+        0.9398,
+        1.29,
+        -4.7283333333333335
+      ],
+      "role": "passenger",
+      "seatType": "Fabric",
+      "occupantPosition": [
+        0.9398,
+        1.3900000000000001,
+        -4.7283333333333335
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-36",
+      "associatedEntrance": "door-front-right",
+      "hipPosition": [
+        0.9398,
+        1.3900000000000001,
+        -4.7283333333333335
+      ],
+      "headClearance": 2.19,
+      "legPosition": [
+        0.9398,
+        0.97,
+        -4.408333333333333
+      ],
+      "posture": "seated"
+    }
+  ],
+  "lights": [
+    {
+      "id": "light-headlights-left",
+      "nodeName": "light_headlights_left",
+      "position": [
+        -0.9906,
+        0.69,
+        5.801
+      ],
+      "kind": "headlights",
+      "side": -1
+    },
+    {
+      "id": "light-headlights-right",
+      "nodeName": "light_headlights_right",
+      "position": [
+        0.9906,
+        0.69,
+        5.801
+      ],
+      "kind": "headlights",
+      "side": 1
+    },
+    {
+      "id": "light-high-beams-left",
+      "nodeName": "light_high_beams_left",
+      "position": [
+        -0.9271,
+        1.5996,
+        5.818
+      ],
+      "kind": "high-beams",
+      "side": -1
+    },
+    {
+      "id": "light-high-beams-right",
+      "nodeName": "light_high_beams_right",
+      "position": [
+        0.9271,
+        1.5996,
+        5.818
+      ],
+      "kind": "high-beams",
+      "side": 1
+    },
+    {
+      "id": "light-drl-left",
+      "nodeName": "light_drl_left",
+      "position": [
+        -0.9906,
+        0.82,
+        5.801
+      ],
+      "kind": "drl",
+      "side": -1
+    },
+    {
+      "id": "light-drl-right",
+      "nodeName": "light_drl_right",
+      "position": [
+        0.9906,
+        0.82,
+        5.801
+      ],
+      "kind": "drl",
+      "side": 1
+    },
+    {
+      "id": "light-fog-left",
+      "nodeName": "light_fog_left",
+      "position": [
+        -0.9271,
+        0.51,
+        5.818
+      ],
+      "kind": "fog",
+      "side": -1
+    },
+    {
+      "id": "light-fog-right",
+      "nodeName": "light_fog_right",
+      "position": [
+        0.9271,
+        0.51,
+        5.818
+      ],
+      "kind": "fog",
+      "side": 1
+    },
+    {
+      "id": "light-front-indicators-left",
+      "nodeName": "light_front_indicators_left",
+      "position": [
+        -0.9271,
+        1.5996,
+        5.818
+      ],
+      "kind": "front-indicators",
+      "side": -1
+    },
+    {
+      "id": "light-front-indicators-right",
+      "nodeName": "light_front_indicators_right",
+      "position": [
+        0.9271,
+        1.5996,
+        5.818
+      ],
+      "kind": "front-indicators",
+      "side": 1
+    },
+    {
+      "id": "light-taillights-left",
+      "nodeName": "light_taillights_left",
+      "position": [
+        -0.9906,
+        0.88,
+        -6.415000000000001
+      ],
+      "kind": "taillights",
+      "side": -1
+    },
+    {
+      "id": "light-taillights-right",
+      "nodeName": "light_taillights_right",
+      "position": [
+        0.9906,
+        0.88,
+        -6.415000000000001
+      ],
+      "kind": "taillights",
+      "side": 1
+    },
+    {
+      "id": "light-brake-left",
+      "nodeName": "light_brake_left",
+      "position": [
+        -0.9906,
+        0.88,
+        -6.415000000000001
+      ],
+      "kind": "brake",
+      "side": -1
+    },
+    {
+      "id": "light-brake-right",
+      "nodeName": "light_brake_right",
+      "position": [
+        0.9906,
+        0.88,
+        -6.415000000000001
+      ],
+      "kind": "brake",
+      "side": 1
+    },
+    {
+      "id": "light-reverse-left",
+      "nodeName": "light_reverse_left",
+      "position": [
+        -0.9906,
+        0.63,
+        -6.415000000000001
+      ],
+      "kind": "reverse",
+      "side": -1
+    },
+    {
+      "id": "light-reverse-right",
+      "nodeName": "light_reverse_right",
+      "position": [
+        0.9906,
+        0.63,
+        -6.415000000000001
+      ],
+      "kind": "reverse",
+      "side": 1
+    },
+    {
+      "id": "light-rear-indicators-left",
+      "nodeName": "light_rear_indicators_left",
+      "position": [
+        -0.9271,
+        1.5996,
+        -6.368
+      ],
+      "kind": "rear-indicators",
+      "side": -1
+    },
+    {
+      "id": "light-rear-indicators-right",
+      "nodeName": "light_rear_indicators_right",
+      "position": [
+        0.9271,
+        1.5996,
+        -6.368
+      ],
+      "kind": "rear-indicators",
+      "side": 1
+    },
+    {
+      "id": "light-cabin",
+      "nodeName": "light_cabin",
+      "position": [
+        0,
+        3.57,
+        4.7833609958506225
+      ],
+      "kind": "cabin",
+      "side": 0
+    },
+    {
+      "id": "light-dashboard",
+      "nodeName": "light_dashboard",
+      "position": [
+        0,
+        1.6896,
+        4.7833609958506225
+      ],
+      "kind": "dashboard",
+      "side": 0
+    }
+  ],
+  "attachments": [
+    {
+      "id": "front-bumper",
+      "nodeName": "front_bumper",
+      "position": [
+        0,
+        0.54,
+        5.8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "rear-bumper",
+      "nodeName": "rear_bumper",
+      "position": [
+        0,
+        0.54,
+        -6.3500000000000005
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-wheel_front_left",
+      "nodeName": "attach_wheel_front_left",
+      "position": [
+        -1.0147300000000001,
+        0.5225,
+        3.15
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-wheel_front_right",
+      "nodeName": "attach_wheel_front_right",
+      "position": [
+        1.0147300000000001,
+        0.5225,
+        3.15
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-wheel_rear_left",
+      "nodeName": "attach_wheel_rear_left",
+      "position": [
+        -1.0147300000000001,
+        0.5225,
+        -3.15
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-wheel_rear_right",
+      "nodeName": "attach_wheel_rear_right",
+      "position": [
+        1.0147300000000001,
+        0.5225,
+        -3.15
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-door-front-left",
+      "nodeName": "attach_door_front_left",
+      "position": [
+        -1.3046,
+        0.79,
+        5.41
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-door-front-right",
+      "nodeName": "attach_door_front_right",
+      "position": [
+        1.3046,
+        0.79,
+        5.41
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-door-rear-right",
+      "nodeName": "attach_door_rear_right",
+      "position": [
+        1.3046,
+        0.79,
+        -2.5800000000000005
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-bonnet",
+      "nodeName": "attach_bonnet",
+      "position": [
+        0,
+        1.02,
+        5.811
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-boot",
+      "nodeName": "attach_boot",
+      "position": [
+        0,
+        1.08,
+        -6.363
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-driver",
+      "nodeName": "attach_seat_driver",
+      "position": [
+        -0.6187440000000001,
+        1.4496,
+        4.193360995850623
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-1",
+      "nodeName": "attach_seat_passenger_1",
+      "position": [
+        -0.9398,
+        1.29,
+        3.005
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-2",
+      "nodeName": "attach_seat_passenger_2",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        3.005
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-3",
+      "nodeName": "attach_seat_passenger_3",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        3.005
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-4",
+      "nodeName": "attach_seat_passenger_4",
+      "position": [
+        0.9398,
+        1.29,
+        3.005
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-5",
+      "nodeName": "attach_seat_passenger_5",
+      "position": [
+        -0.9398,
+        1.29,
+        2.038333333333333
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-6",
+      "nodeName": "attach_seat_passenger_6",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        2.038333333333333
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-7",
+      "nodeName": "attach_seat_passenger_7",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        2.038333333333333
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-8",
+      "nodeName": "attach_seat_passenger_8",
+      "position": [
+        0.9398,
+        1.29,
+        2.038333333333333
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-9",
+      "nodeName": "attach_seat_passenger_9",
+      "position": [
+        -0.9398,
+        1.29,
+        1.0716666666666668
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-10",
+      "nodeName": "attach_seat_passenger_10",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        1.0716666666666668
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "steering-wheel",
+      "nodeName": "steering_wheel",
+      "position": [
+        -0.6187440000000001,
+        1.6496,
+        4.6133609958506225
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "dashboard",
+      "nodeName": "dashboard",
+      "position": [
+        -0.6187440000000001,
+        1.6896,
+        4.8633609958506225
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "accessory",
+      "nodeName": "accessory",
+      "position": [
+        0,
+        1.6896,
+        -0.27500000000000036
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "licence-plate",
+      "nodeName": "licence_plate",
+      "position": [
+        0,
+        0.5700000000000001,
+        -6.3500000000000005
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "front-light",
+      "nodeName": "front_light",
+      "position": [
+        0,
+        1.6096,
+        5.8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "exhaust",
+      "nodeName": "exhaust",
+      "position": [
+        0.7874,
+        0.39,
+        -6.3500000000000005
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "roof-accessory",
+      "nodeName": "roof_accessory",
+      "position": [
+        0,
+        3.61,
+        -0.2834445020746892
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cargo-attachment",
+      "nodeName": "cargo_attachment",
+      "position": [
+        0,
+        0.54,
+        -5.920000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-11",
+      "nodeName": "attach_seat_passenger_11",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        1.0716666666666668
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-12",
+      "nodeName": "attach_seat_passenger_12",
+      "position": [
+        0.9398,
+        1.29,
+        1.0716666666666668
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-13",
+      "nodeName": "attach_seat_passenger_13",
+      "position": [
+        -0.9398,
+        1.29,
+        0.10499999999999998
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-14",
+      "nodeName": "attach_seat_passenger_14",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        0.10499999999999998
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-15",
+      "nodeName": "attach_seat_passenger_15",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        0.10499999999999998
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-16",
+      "nodeName": "attach_seat_passenger_16",
+      "position": [
+        0.9398,
+        1.29,
+        0.10499999999999998
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-17",
+      "nodeName": "attach_seat_passenger_17",
+      "position": [
+        -0.9398,
+        1.29,
+        -0.8616666666666668
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-18",
+      "nodeName": "attach_seat_passenger_18",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        -0.8616666666666668
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-19",
+      "nodeName": "attach_seat_passenger_19",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        -0.8616666666666668
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-20",
+      "nodeName": "attach_seat_passenger_20",
+      "position": [
+        0.9398,
+        1.29,
+        -0.8616666666666668
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-21",
+      "nodeName": "attach_seat_passenger_21",
+      "position": [
+        -0.9398,
+        1.29,
+        -1.8283333333333336
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-22",
+      "nodeName": "attach_seat_passenger_22",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        -1.8283333333333336
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-23",
+      "nodeName": "attach_seat_passenger_23",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        -1.8283333333333336
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-24",
+      "nodeName": "attach_seat_passenger_24",
+      "position": [
+        0.9398,
+        1.29,
+        -1.8283333333333336
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-25",
+      "nodeName": "attach_seat_passenger_25",
+      "position": [
+        -0.9398,
+        1.29,
+        -2.7949999999999995
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-26",
+      "nodeName": "attach_seat_passenger_26",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        -2.7949999999999995
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-27",
+      "nodeName": "attach_seat_passenger_27",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        -2.7949999999999995
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-28",
+      "nodeName": "attach_seat_passenger_28",
+      "position": [
+        0.9398,
+        1.29,
+        -2.7949999999999995
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-29",
+      "nodeName": "attach_seat_passenger_29",
+      "position": [
+        -0.9398,
+        1.29,
+        -3.7616666666666663
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-30",
+      "nodeName": "attach_seat_passenger_30",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        -3.7616666666666663
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-31",
+      "nodeName": "attach_seat_passenger_31",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        -3.7616666666666663
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-32",
+      "nodeName": "attach_seat_passenger_32",
+      "position": [
+        0.9398,
+        1.29,
+        -3.7616666666666663
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-33",
+      "nodeName": "attach_seat_passenger_33",
+      "position": [
+        -0.9398,
+        1.29,
+        -4.7283333333333335
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-34",
+      "nodeName": "attach_seat_passenger_34",
+      "position": [
+        -0.44195999999999996,
+        1.29,
+        -4.7283333333333335
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-35",
+      "nodeName": "attach_seat_passenger_35",
+      "position": [
+        0.44195999999999996,
+        1.29,
+        -4.7283333333333335
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-36",
+      "nodeName": "attach_seat_passenger_36",
+      "position": [
+        0.9398,
+        1.29,
+        -4.7283333333333335
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "interactionPoints": [
+    {
+      "id": "entry-driver",
+      "nodeName": "entry_driver",
+      "position": [
+        -1.55,
+        0.06,
+        4.443360995850623
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-1",
+      "nodeName": "entry_passenger_1",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-2",
+      "nodeName": "entry_passenger_2",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-3",
+      "nodeName": "entry_passenger_3",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-4",
+      "nodeName": "entry_passenger_4",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-5",
+      "nodeName": "entry_passenger_5",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-6",
+      "nodeName": "entry_passenger_6",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-7",
+      "nodeName": "entry_passenger_7",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-8",
+      "nodeName": "entry_passenger_8",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-9",
+      "nodeName": "entry_passenger_9",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-10",
+      "nodeName": "entry_passenger_10",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "exit-driver",
+      "nodeName": "exit_driver",
+      "position": [
+        -1.7779999999999998,
+        0.1,
+        4.193360995850623
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "fueling",
+      "nodeName": "fueling",
+      "position": [
+        1.3208,
+        1.6896,
+        -5.960000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "steering-hand-left",
+      "nodeName": "steering_hand_left",
+      "position": [
+        -0.7287440000000001,
+        1.6896,
+        4.563360995850623
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "steering-hand-right",
+      "nodeName": "steering_hand_right",
+      "position": [
+        -0.5087440000000001,
+        1.6896,
+        4.563360995850623
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "pedal-foot",
+      "nodeName": "pedal_foot",
+      "position": [
+        -0.6187440000000001,
+        0.58,
+        4.693360995850623
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "center-of-mass",
+      "nodeName": "center_of_mass",
+      "position": [
+        0,
+        0.97482,
+        -0.27500000000000036
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "collision-reference",
+      "nodeName": "collision_reference",
+      "position": [
+        0,
+        0.39,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "door-front-left-interaction",
+      "nodeName": "door_front_left_interaction",
+      "position": [
+        -1.5546,
+        0.08,
+        4.95
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "door-front-right-interaction",
+      "nodeName": "door_front_right_interaction",
+      "position": [
+        1.5546,
+        0.08,
+        4.95
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "door-rear-right-interaction",
+      "nodeName": "door_rear_right_interaction",
+      "position": [
+        1.5546,
+        0.08,
+        -3.0400000000000005
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "bonnet-interaction",
+      "nodeName": "bonnet_interaction",
+      "position": [
+        0,
+        0.12,
+        6.141
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "boot-interaction",
+      "nodeName": "boot_interaction",
+      "position": [
+        0,
+        0.12,
+        -6.6930000000000005
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cargo-loading",
+      "nodeName": "cargo_loading",
+      "position": [
+        0,
+        0.53,
+        -6.550000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-11",
+      "nodeName": "entry_passenger_11",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-12",
+      "nodeName": "entry_passenger_12",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-13",
+      "nodeName": "entry_passenger_13",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-14",
+      "nodeName": "entry_passenger_14",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-15",
+      "nodeName": "entry_passenger_15",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-16",
+      "nodeName": "entry_passenger_16",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-17",
+      "nodeName": "entry_passenger_17",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-18",
+      "nodeName": "entry_passenger_18",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-19",
+      "nodeName": "entry_passenger_19",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-20",
+      "nodeName": "entry_passenger_20",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-21",
+      "nodeName": "entry_passenger_21",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-22",
+      "nodeName": "entry_passenger_22",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-23",
+      "nodeName": "entry_passenger_23",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-24",
+      "nodeName": "entry_passenger_24",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-25",
+      "nodeName": "entry_passenger_25",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-26",
+      "nodeName": "entry_passenger_26",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-27",
+      "nodeName": "entry_passenger_27",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-28",
+      "nodeName": "entry_passenger_28",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-29",
+      "nodeName": "entry_passenger_29",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-30",
+      "nodeName": "entry_passenger_30",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-31",
+      "nodeName": "entry_passenger_31",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-32",
+      "nodeName": "entry_passenger_32",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-33",
+      "nodeName": "entry_passenger_33",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-34",
+      "nodeName": "entry_passenger_34",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-35",
+      "nodeName": "entry_passenger_35",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-36",
+      "nodeName": "entry_passenger_36",
+      "position": [
+        1.5846,
+        0.08,
+        4.890000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "camera-driver",
+      "nodeName": "camera_driver",
+      "position": [
+        -0.6187440000000001,
+        1.9896,
+        4.273360995850623
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "camera-third-person",
+      "nodeName": "camera_third_person",
+      "position": [
+        0,
+        5.2345,
+        -15.341000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "metadata": {
+    "vehicleClass": "intercity-coach",
+    "district": "kalagun",
+    "quality": "hero",
+    "registrationConvention": "fictional",
+    "automaticCollision": false,
+    "assetReferences": [],
+    "referencePictures": [
+      "https://commons.wikimedia.org/wiki/File:Volvo_9700_6x2_-_Front_and_right_side_IAA_2018.jpg"
+    ],
+    "customGeometry": "coach",
+    "customSeatLayout": true,
+    "modelledSeatCount": 37
+  }
+}

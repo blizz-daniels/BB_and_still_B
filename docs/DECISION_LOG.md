@@ -1,5 +1,9 @@
 # Decision log
 
+## Free Drive · Kalagun
+
+Keep the existing Rapier world and 60 Hz clock. Apply spring, tyre and drivetrain forces at independently sampled contacts and render their motion directly. Keep scheduled services on their authored routes. The Kalagun road graph, Tyron-derived actors and the 28 Vehicle Creator exports supply Free Drive. It uses a temporary day and per-model garage data, preserving chapter saves. See [the controller decision](DRIVING.md).
+
 ## Kalagun street edition
 
 Preserve the v1 chapter and use optional per-protagonist greeting history. Keep the original Tyron character and motion transfers. Derive shifts from the campaign clock and spend rig updates by proximity. Preserve WebGL 2 with a baked ground light field, filtered probe, selective screen reflections and an optional HDR pass. Keep the camera rig in development tooling. [Implementation and evidence](LIVING_KALAGUN.md)

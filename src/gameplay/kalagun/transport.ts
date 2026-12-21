@@ -1,3 +1,6 @@
+import {fromExport} from "../vehicles/handling";
+import {kalagunRoad} from "../vehicles/roads";
+import type {Motor} from "../vehicles/vehicle-physics";
 import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { road8Driver } from "./people";
@@ -141,15 +144,18 @@ function assemble(scene: T.Scene, model: T.Group, data: VehicleData, passenger: 
   frame.add(contact);
   for (const { wheel } of wheels) batch(wheel);
 
+  const rest=wheels.map(item=>item.steer.position.y);
   const z = panel.position.z;
   let amount = 0;
-  function animate(dt: number, speed: number, steering: number, open: boolean) {
+  function animate(dt: number, speed: number, steering: number, open: boolean, motor?:Motor) {
     amount = T.MathUtils.damp(amount, Number(open), 13, dt);
     if (passenger) panel.position.z = z + door.openDistance * amount;
     else panel.rotation.y = (amount * door.openAngleDegrees * Math.PI) / 180;
-    for (const { wheel, steer, w } of wheels) {
-      if (w.steerable) steer.rotation.y = steering;
-      wheel.rotation.x += (speed * dt) / w.radius;
+    for (const [i,{ wheel, steer, w }] of wheels.entries()) {
+      const state=motor?.telemetry.wheels[i];
+      if (w.steerable) steer.rotation.y = state?.steer??steering;
+      steer.position.y=rest[i]!+(state?.compression??0);
+      wheel.rotation.x=state?.spin??wheel.rotation.x+(speed*dt)/w.radius;
     }
   }
   return { frame, animate, night, point: (p: [number, number, number]) => model.localToWorld(new T.Vector3(...p)) };
@@ -162,16 +168,12 @@ export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, par
   const [x, y, z] = pack.busData.seats[0]!.occupantPosition;
   driver.root.position.set(-x, y - 0.87, -z);
   van.frame.add(driver.root);
-  const profile = {
-    ...vehicleModels.compact,
-    width: pack.carData.dimensions.width,
-    length: pack.carData.dimensions.length,
-  };
+  const profile = fromExport(pack.carData);
   const chassis = createVehiclePhysics(
     physics.world,
     profile,
     { x: car.x, z: car.z, y: elevation(car.x, car.z) + chassisHeight + 0.01 },
-    car.yaw,
+    car.yaw,false,kalagunRoad,
   );
   const pose = shuttle(bus.distance);
   const service = createVehiclePhysics(
@@ -228,9 +230,9 @@ export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, par
     const hit = chassis.impact();
     if (hit) car.condition = applyImpact(car.condition, hit);
     car.fuel = Math.max(0, car.fuel - chassis.speed() * dt * 0.023);
-    compact.frame.position.set(p.x, p.y - chassisHeight, p.z);
-    compact.frame.rotation.y = car.yaw;
-    compact.animate(dt, chassis.speed(), steer, openFor > 0);
+    compact.frame.quaternion.copy(chassis.body.rotation());
+    compact.frame.position.copy(p).add(new T.Vector3(0,-chassisHeight,0).applyQuaternion(compact.frame.quaternion));
+    compact.animate(dt, chassis.speed(), steer, openFor > 0,chassis);
     const q = shuttle(bus.distance);
     van.frame.position.set(q.x, elevation(q.x, q.z), q.z);
     van.frame.rotation.y = q.yaw;
@@ -301,6 +303,7 @@ export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, par
       van.night(power);
       compact.night(car.driver ? power : 0);
     },
+    telemetry: chassis.telemetry,
     busPosition: van.frame.position,
     get speed() {
       return chassis.speed();

@@ -506,14 +506,14 @@ export function play(
       camera.frame(p.heading, rider ? 0.32 : 0.21, rider ? 7.8 : 4.2);
     }
     if (rider) {
-      const yaw = d.car.driver === d.active ? d.car.yaw : actor().heading;
+      const yaw = d.car.driver === d.active ? d.car.yaw + (options.reducedMotion ? 0 : cars.telemetry.steer*.38-cars.telemetry.slip*.24) : actor().heading;
       if ((d.car.driver === d.active && cars.speed > 0.5) || d.bus.passenger === d.active) {
         camera.yaw += Math.atan2(Math.sin(yaw - camera.yaw), Math.cos(yaw - camera.yaw)) * (1 - Math.exp(-seconds * 4));
       }
       subject.y += 1.2;
     }
     camera.view.far = preset.viewDistance + 102;
-    camera.view.fov = d.fov;
+    camera.view.fov = d.fov+(d.car.driver===d.active&&!options.reducedMotion? Math.min(11,cars.speed*.42):0);
     camera.view.near = 0.065;
     camera.view.updateProjectionMatrix();
     camera.place(

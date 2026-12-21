@@ -38,6 +38,7 @@ export function createTrafficView(scene: Scene, compiled: CompiledWorld, physics
   let dwell = 13;
   let nextStop = 1;
   let passenger = false;
+  let viewer:Point=[0,0];
 
   return {
     step(seconds: number, walkers: readonly Point[]) {
@@ -57,21 +58,21 @@ export function createTrafficView(scene: Scene, compiled: CompiledWorld, physics
         }
         car.at = lanePosition(car.entry.lane, car.state.distance);
         const [x, z] = car.at;
-        const active = Math.abs(x) < 43.3 && Math.abs(z) < 35.3;
+        const active = distanceBetween(viewer,car.at)<32 && Math.abs(x) < 43.3 && Math.abs(z) < 35.3;
         const proxy = car.proxy.body;
         const target = { x, y: compiled.heightAt(car.at) + chassisHeight, z };
         if (active !== proxy.isEnabled()) {
           proxy.setTranslation(target, false);
           proxy.setEnabled(active);
         }
-        proxy.setNextKinematicTranslation(target);
+        if(active)proxy.setNextKinematicTranslation(target);
       }
     },
     draw(observer: Point) {
+      viewer=observer;
       for (const car of vehicles) {
         car.body.visible = distanceBetween(car.at, observer) < 47;
-        const at = car.proxy.body.translation();
-        if (car.body.visible) car.body.position.set(car.at[0], at.y - chassisHeight + 0.025, car.at[1]);
+        if (car.body.visible){car.body.position.set(car.at[0], compiled.heightAt(car.at)+.025, car.at[1]);car.roll(car.state.distance/.32);}
       }
     },
     shuttle() {

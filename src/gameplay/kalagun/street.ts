@@ -1,3 +1,4 @@
+import {holes,road8} from "../vehicles/roads";
 import * as T from "three";
 import type { PhysicsWorld } from "../../engine/physics/physics-world";
 import { TerrainStream } from "../../engine/tyron/terrain-stream";
@@ -188,12 +189,16 @@ function paint(cx: number, cz: number, resolution: number) {
     ctx.fillStyle = "#311e1752";
     ctx.fillRect(x - 5.85, z - 4.4, 11.7, 8.8);
   }
+  for(const [x,z] of holes){
+    ctx.fillStyle="#2a2220";ctx.beginPath();ctx.ellipse(x,road8(x)+z,.61,.38,-.109,0,7);ctx.fill();
+  }
+  ctx.fillStyle="#90a9acbd";ctx.beginPath();ctx.ellipse(247,road8(247)+1.46,2.2,.91,-.109,0,7);ctx.fill();
   const map = new T.CanvasTexture(tile);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
   return map;
 }
-export function street(scene: T.Scene, physics: PhysicsWorld, tier = 2) {
+export function street(scene: T.Scene, physics: PhysicsWorld, tier = 2, openRoads=false) {
   const apron = new T.Mesh(
     new T.PlaneGeometry(560, 560).rotateX(-Math.PI / 2),
     new T.MeshLambertMaterial({ color: 0x97734e }),
@@ -231,6 +236,7 @@ export function street(scene: T.Scene, physics: PhysicsWorld, tier = 2) {
     box(g, 0xf2c68f, x, 1.2, z, w + 0.04, 0.12, d + 0.04);
     solid(physics, { x, z }, 1.6, w, 3.2, d);
   }
+  if(!openRoads){
   for (const x of [west, east]) barrier(x, 396, 0.26, 104);
   for (const z of [north, south]) barrier(273, z, 122, 0.26);
   for (let i = 0; i < 40; i++) {
@@ -242,6 +248,7 @@ export function street(scene: T.Scene, physics: PhysicsWorld, tier = 2) {
     box(g, [0xc78652, 0xeecc90, 0xa9bdac, 0xaf6951][i % 4]!, a, h / 2, b, 9, h, 9);
     box(g, 0x774135, a, h, b, 10, 0.54, 10);
     for (let j = 0; j < 3; j++) box(g, 0x284843, a - 3 + j * 3, h - 1.5, b + 4.52, 1.6, 1.7, 0.12);
+  }
   }
   for (const [i, [x, z, direction]] of terraces.entries()) {
     const y = elevation(x, z),

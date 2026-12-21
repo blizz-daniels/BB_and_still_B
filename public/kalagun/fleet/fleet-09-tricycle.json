@@ -1,0 +1,868 @@
+{
+  "format": "kok-vehicle",
+  "version": "1.0.0",
+  "vehicleId": "fleet-09-tricycle",
+  "name": "Taxi Keke 18",
+  "platform": "tricycle",
+  "collection": "Kalagun commercial transport",
+  "dimensions": {
+    "length": 2.64,
+    "width": 1.38,
+    "height": 1.75,
+    "wheelbase": 1.77,
+    "groundClearance": 0.19,
+    "rideHeight": 0,
+    "frontTrack": 1.1453999999999998,
+    "rearTrack": 1.1453999999999998,
+    "frontOverhang": 0.43500000000000005,
+    "rearOverhang": 0.43500000000000005,
+    "wheelSize": 0.52,
+    "wheelWidth": 0.1586,
+    "tyreThickness": 0.3,
+    "wheelOffset": 0,
+    "cabinWidth": 1.1591999999999998,
+    "cabinHeight": 0.7525
+  },
+  "appearance": {
+    "primaryColor": "#d3812f",
+    "secondaryColor": "#272a2c",
+    "accentColor": "#d9aa62",
+    "rimColor": "#697178",
+    "seatColor": "#24282a",
+    "stitchColor": "#ae885a",
+    "dashColor": "#252626",
+    "glassColor": "#526776",
+    "glassOpacity": 0.38,
+    "roughness": 0.37,
+    "metallic": 0.4,
+    "condition": 3,
+    "seatWear": 0,
+    "seatSlide": 0,
+    "seatAngle": 0,
+    "headrest": "Standard"
+  },
+  "components": {
+    "body": "Street",
+    "front": "Split",
+    "rear": "Standard",
+    "sides": "Painted",
+    "bonnet": "Flat",
+    "grille": "Horizontal",
+    "frontBumper": "Sport lip",
+    "rearBumper": "Factory",
+    "fenders": "Wide flare",
+    "skirts": "Standard",
+    "roof": "Factory",
+    "boot": "Factory",
+    "glass": "Clear",
+    "lights": "Round",
+    "wheel": "Mesh",
+    "tyre": "Sport",
+    "seat": "Folding",
+    "dash": "Analogue",
+    "steering": "Sport",
+    "shift": "Manual",
+    "finish": "Metallic"
+  },
+  "mechanical": {
+    "massKg": 240,
+    "engineType": "Kala inline-four",
+    "enginePowerKw": 9,
+    "maxTorqueNm": 25,
+    "drivetrain": "RWD",
+    "transmission": "manual",
+    "gearCount": 5,
+    "maxSpeedKmh": 95,
+    "fuelCapacityLitres": 12,
+    "acceleration": 10,
+    "braking": 1,
+    "steeringLimit": 35,
+    "suspension": 1,
+    "tyreGrip": 1,
+    "durability": 85,
+    "cargoCapacity": 100,
+    "vehicleClass": "civilian",
+    "passengerCapacity": 2,
+    "centerOfMass": [
+      0,
+      0.4735000000000001,
+      0
+    ]
+  },
+  "seatCount": 3,
+  "rightHand": false,
+  "accessories": [
+    "Floor mats"
+  ],
+  "decals": [
+    {
+      "id": "route",
+      "text": "KALA TRANSIT",
+      "surface": "left",
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "scale": 0.55,
+      "colour": "#181a1a"
+    }
+  ],
+  "markers": [],
+  "collisionProxies": [
+    {
+      "id": "chassis",
+      "shape": "box",
+      "target": "exterior_body",
+      "center": [
+        0,
+        0.505,
+        0
+      ],
+      "size": [
+        1.242,
+        0.6300000000000001,
+        2.3760000000000003
+      ]
+    },
+    {
+      "id": "wheel_front",
+      "shape": "cylinder",
+      "target": "wheel_front",
+      "center": [
+        0,
+        0.26,
+        0.885
+      ],
+      "size": [
+        0.1586,
+        0.52,
+        0.52
+      ]
+    },
+    {
+      "id": "wheel_rear_left",
+      "shape": "cylinder",
+      "target": "wheel_rear_left",
+      "center": [
+        -0.5726999999999999,
+        0.26,
+        -0.885
+      ],
+      "size": [
+        0.1586,
+        0.52,
+        0.52
+      ]
+    },
+    {
+      "id": "wheel_rear_right",
+      "shape": "cylinder",
+      "target": "wheel_rear_right",
+      "center": [
+        0.5726999999999999,
+        0.26,
+        -0.885
+      ],
+      "size": [
+        0.1586,
+        0.52,
+        0.52
+      ]
+    }
+  ],
+  "imports": [],
+  "quality": "standard",
+  "seed": "kala-fleet-2026-09",
+  "model": {
+    "uri": "fleet-09-tricycle.glb",
+    "units": "meters",
+    "upAxis": "Y",
+    "forwardAxis": "+Z"
+  },
+  "wheels": [
+    {
+      "id": "wheel_front",
+      "nodeName": "wheel_front",
+      "position": [
+        0,
+        0.26,
+        0.885
+      ],
+      "radius": 0.26,
+      "width": 0.1586,
+      "steerable": true,
+      "driven": false,
+      "brakeEnabled": true,
+      "rotationAxis": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wheel_rear_left",
+      "nodeName": "wheel_rear_left",
+      "position": [
+        -0.5726999999999999,
+        0.26,
+        -0.885
+      ],
+      "radius": 0.26,
+      "width": 0.1586,
+      "steerable": false,
+      "driven": true,
+      "brakeEnabled": true,
+      "rotationAxis": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wheel_rear_right",
+      "nodeName": "wheel_rear_right",
+      "position": [
+        0.5726999999999999,
+        0.26,
+        -0.885
+      ],
+      "radius": 0.26,
+      "width": 0.1586,
+      "steerable": false,
+      "driven": true,
+      "brakeEnabled": true,
+      "rotationAxis": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "doors": [],
+  "seats": [
+    {
+      "id": "seat-driver",
+      "nodeName": "seat_driver",
+      "position": [
+        0,
+        0.45,
+        0.32
+      ],
+      "role": "driver",
+      "seatType": "Folding",
+      "occupantPosition": [
+        0,
+        0.55,
+        0.32
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-driver",
+      "cameraAnchorId": "camera-driver",
+      "associatedEntrance": "entry-driver",
+      "hipPosition": [
+        0,
+        0.55,
+        0.32
+      ],
+      "headClearance": 1.2,
+      "legPosition": [
+        0,
+        0.38,
+        0.64
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-1",
+      "nodeName": "seat_passenger_1",
+      "position": [
+        -0.29,
+        0.45,
+        -0.57
+      ],
+      "role": "passenger",
+      "seatType": "Passenger bench",
+      "occupantPosition": [
+        -0.29,
+        0.55,
+        -0.57
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-1",
+      "associatedEntrance": "entry-passenger-1",
+      "hipPosition": [
+        -0.29,
+        0.55,
+        -0.57
+      ],
+      "headClearance": 1.2,
+      "legPosition": [
+        -0.29,
+        0.38,
+        -0.24999999999999994
+      ],
+      "posture": "seated"
+    },
+    {
+      "id": "seat-passenger-2",
+      "nodeName": "seat_passenger_2",
+      "position": [
+        0.29,
+        0.45,
+        -0.57
+      ],
+      "role": "passenger",
+      "seatType": "Passenger bench",
+      "occupantPosition": [
+        0.29,
+        0.55,
+        -0.57
+      ],
+      "occupantRotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "entryPointId": "entry-passenger-2",
+      "associatedEntrance": "entry-passenger-2",
+      "hipPosition": [
+        0.29,
+        0.55,
+        -0.57
+      ],
+      "headClearance": 1.2,
+      "legPosition": [
+        0.29,
+        0.38,
+        -0.24999999999999994
+      ],
+      "posture": "seated"
+    }
+  ],
+  "lights": [
+    {
+      "id": "light-headlights",
+      "nodeName": "light_headlights",
+      "position": [
+        0,
+        0.7300000000000001,
+        1.338
+      ],
+      "kind": "headlights",
+      "side": 0
+    },
+    {
+      "id": "light-high-beams",
+      "nodeName": "light_high_beams",
+      "position": [
+        0,
+        0.7300000000000001,
+        1.338
+      ],
+      "kind": "high-beams",
+      "side": 0
+    },
+    {
+      "id": "light-drl",
+      "nodeName": "light_drl",
+      "position": [
+        0,
+        0.7300000000000001,
+        1.338
+      ],
+      "kind": "drl",
+      "side": 0
+    },
+    {
+      "id": "light-fog",
+      "nodeName": "light_fog",
+      "position": [
+        0,
+        0.31,
+        1.338
+      ],
+      "kind": "fog",
+      "side": 0
+    },
+    {
+      "id": "light-front-indicators",
+      "nodeName": "light_front_indicators",
+      "position": [
+        0,
+        0.7300000000000001,
+        1.338
+      ],
+      "kind": "front-indicators",
+      "side": 0
+    },
+    {
+      "id": "light-taillights",
+      "nodeName": "light_taillights",
+      "position": [
+        0,
+        0.7300000000000001,
+        -1.338
+      ],
+      "kind": "taillights",
+      "side": 0
+    },
+    {
+      "id": "light-brake",
+      "nodeName": "light_brake",
+      "position": [
+        0,
+        0.7300000000000001,
+        -1.338
+      ],
+      "kind": "brake",
+      "side": 0
+    },
+    {
+      "id": "light-reverse",
+      "nodeName": "light_reverse",
+      "position": [
+        0,
+        0.7300000000000001,
+        -1.338
+      ],
+      "kind": "reverse",
+      "side": 0
+    },
+    {
+      "id": "light-rear-indicators",
+      "nodeName": "light_rear_indicators",
+      "position": [
+        0,
+        0.7300000000000001,
+        -1.338
+      ],
+      "kind": "rear-indicators",
+      "side": 0
+    },
+    {
+      "id": "light-cabin",
+      "nodeName": "light_cabin",
+      "position": [
+        0,
+        1.71,
+        0.8500000000000001
+      ],
+      "kind": "cabin",
+      "side": 0
+    },
+    {
+      "id": "light-dashboard",
+      "nodeName": "light_dashboard",
+      "position": [
+        0,
+        0.8200000000000001,
+        0.8500000000000001
+      ],
+      "kind": "dashboard",
+      "side": 0
+    }
+  ],
+  "attachments": [
+    {
+      "id": "attach-wheel_front",
+      "nodeName": "attach_wheel_front",
+      "position": [
+        0,
+        0.26,
+        0.885
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-wheel_rear_left",
+      "nodeName": "attach_wheel_rear_left",
+      "position": [
+        -0.5726999999999999,
+        0.26,
+        -0.885
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-wheel_rear_right",
+      "nodeName": "attach_wheel_rear_right",
+      "position": [
+        0.5726999999999999,
+        0.26,
+        -0.885
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-driver",
+      "nodeName": "attach_seat_driver",
+      "position": [
+        0,
+        0.45,
+        0.32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-1",
+      "nodeName": "attach_seat_passenger_1",
+      "position": [
+        -0.29,
+        0.45,
+        -0.57
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "attach-seat-passenger-2",
+      "nodeName": "attach_seat_passenger_2",
+      "position": [
+        0.29,
+        0.45,
+        -0.57
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "steering-wheel",
+      "nodeName": "steering_wheel",
+      "position": [
+        0,
+        0.78,
+        0.74
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "dashboard",
+      "nodeName": "dashboard",
+      "position": [
+        0,
+        0.8200000000000001,
+        0.93
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "accessory",
+      "nodeName": "accessory",
+      "position": [
+        0,
+        0.8200000000000001,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "licence-plate",
+      "nodeName": "licence_plate",
+      "position": [
+        0,
+        0.37,
+        -1.32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "front-light",
+      "nodeName": "front_light",
+      "position": [
+        0,
+        0.7400000000000001,
+        1.32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "exhaust",
+      "nodeName": "exhaust",
+      "position": [
+        0.42779999999999996,
+        0.19,
+        -1.32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "roof-accessory",
+      "nodeName": "roof_accessory",
+      "position": [
+        0,
+        1.75,
+        -0.04420000000000002
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cargo-attachment",
+      "nodeName": "cargo_attachment",
+      "position": [
+        0,
+        0.33999999999999997,
+        -0.8900000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "interactionPoints": [
+    {
+      "id": "entry-driver",
+      "nodeName": "entry_driver",
+      "position": [
+        -0.97,
+        0.06,
+        0.5700000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-1",
+      "nodeName": "entry_passenger_1",
+      "position": [
+        -0.97,
+        0.06,
+        -0.31999999999999995
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "entry-passenger-2",
+      "nodeName": "entry_passenger_2",
+      "position": [
+        0.97,
+        0.06,
+        -0.31999999999999995
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "exit-driver",
+      "nodeName": "exit_driver",
+      "position": [
+        -0.9659999999999999,
+        0.1,
+        0.32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "fueling",
+      "nodeName": "fueling",
+      "position": [
+        0.7176,
+        0.8200000000000001,
+        -0.93
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "steering-hand-left",
+      "nodeName": "steering_hand_left",
+      "position": [
+        -0.11,
+        0.8200000000000001,
+        0.69
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "steering-hand-right",
+      "nodeName": "steering_hand_right",
+      "position": [
+        0.11,
+        0.8200000000000001,
+        0.69
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "pedal-foot",
+      "nodeName": "pedal_foot",
+      "position": [
+        0,
+        0.38,
+        0.8200000000000001
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "center-of-mass",
+      "nodeName": "center_of_mass",
+      "position": [
+        0,
+        0.4735000000000001,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "collision-reference",
+      "nodeName": "collision_reference",
+      "position": [
+        0,
+        0.19,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cargo-loading",
+      "nodeName": "cargo_loading",
+      "position": [
+        0,
+        0.33,
+        -1.52
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "cameraAnchors": [
+    {
+      "id": "camera-driver",
+      "nodeName": "camera_driver",
+      "position": [
+        0,
+        0.99,
+        0.4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "camera-third-person",
+      "nodeName": "camera_third_person",
+      "position": [
+        0,
+        2.5375,
+        -3.2736
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "metadata": {
+    "vehicleClass": "civilian",
+    "district": "kalagun",
+    "quality": "standard",
+    "registrationConvention": "fictional",
+    "automaticCollision": true,
+    "assetReferences": [],
+    "referencePictures": [],
+    "customGeometry": null,
+    "customSeatLayout": false,
+    "modelledSeatCount": 3
+  }
+}

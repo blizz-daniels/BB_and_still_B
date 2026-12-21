@@ -1,5 +1,9 @@
 # Testing report
 
+## Free Drive · Kalagun
+
+At seed 1073, `npm run check` passed 98 unit tests across 18 files. `npm run test:e2e` passed 34 browser tests after the new menu row initially caused 22 px of overflow at 1280 × 720. Both builds passed chapter reload. The garage tests started from a fresh profile and the Kalagos service test used the damaged compact fixture. Tested a loaded shuttle with eight passengers, station reset and saved tuning. A clean extraction of the offline player drove Reggie’s coupe and motorcycle and Charles’s SUV without missing files, external requests or page errors. The [driving report](DRIVING.md) records the measured braking and route results. This was a Linux software WebGL test.
+
 ## Kalagun street edition
 
 The release passed 73 unit tests and a 32-test browser rerun. Review includes a keyboard and pointer Day One replay, clean archive launch, synchronous WebGL sampling on five presets and four matched times. SwiftShader averaged 7.00 FPS in the normal packaged opening scene at a 720p viewport on Potato. [Implementation and evidence](LIVING_KALAGUN.md)

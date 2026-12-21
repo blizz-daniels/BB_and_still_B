@@ -139,6 +139,14 @@ it("repairs a disabled car at the service bay, seats the driver and finds a clea
     expect(garage.riding).toBe(false);
     expect(party.activeMotor.body.isEnabled()).toBe(true);
     expect(Math.abs(party.sample().actors.charles.z - z)).toBeGreaterThan(1.3);
+    for(let cycle=0;cycle<7;cycle++){
+      garage.action();
+      expect(garage.riding).toBe(true);
+      expect(party.activeMotor.body.isEnabled()).toBe(false);
+      garage.action();
+      expect(garage.riding).toBe(false);
+      expect(party.activeMotor.body.isEnabled()).toBe(true);
+    }
   } finally {
     garage.dispose();
     traffic.dispose();

@@ -27,3 +27,12 @@ Use T near a neighbour to talk. Each friend remembers whom they have met.
 Graphics quality goes from Potato to Ultra. Start with Potato on older
 hardware. The game can lower its internal resolution to keep input responsive.
 Street lighting follows grid power. Vehicle lights are independent.
+
+FREE DRIVE  /  KALAGUN
+
+From the main menu, choose Free Drive, a driver and one of 28 vehicles.
+Take the wheel. W accelerates. S brakes, then engages reverse. A/D steer.
+Space brakes, X pulls the handbrake and C cycles five camera angles.
+Drag to look around. Stop before pressing R to recover on the route.
+Repair & refuel appears when stopped if needed. Esc returns to the garage.
+This mode stores vehicle wear locally and leaves your story slots alone.

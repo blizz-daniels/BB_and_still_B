@@ -90,5 +90,15 @@ export function buildVehicle(type: "Bus" | "Car" | "Van", paint: number) {
     }
     wheels.instanceMatrix.needsUpdate = true;
   }
-  return { body, length, wear };
+  const spinMatrix=new Matrix4();
+  function roll(spin:number,states?:import("./vehicle-physics").Motor["telemetry"]["wheels"],damage?:Condition){
+    for(const [i,{x,z,side}] of axles.entries()){
+      const w=states?.[i],flat=damage?damage.parts.tyres*damage.panels[side]:0;
+      matrix.makeRotationY(w?.steer??0).multiply(spinMatrix.makeRotationX(-(w?.spin??spin)))
+        .multiply(spinMatrix.makeScale(1+flat*.12,1-flat*.24,1-flat*.24)).setPosition(x,.32+(w?.compression??0)-flat*.076,z);
+      wheels.setMatrixAt(i,matrix);
+    }
+    wheels.instanceMatrix.needsUpdate=true;
+  }
+  return { body, length, wear, roll };
 }

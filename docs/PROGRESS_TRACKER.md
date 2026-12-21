@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Free Drive · Kalagun
+
+Free Drive opens a story-independent Kalagun loop from the main menu. Reggie and Charles can use 28 vehicles with adjustable load. The [driving report](DRIVING.md) covers the new handling, the Development Sandbox proving ground, the controlled capture and repeatable tests. The previous chapter, cast and showcase remain available. The next validation is a physical low-memory Windows run.
+
 ## Kalagun street edition
 
 New Haven now has 50 additional persistent residents and a five-tier street renderer. The delivery, generator, power failure, save and supper rehearsal passed. Validation on physical 4 GB hardware is outstanding. [Implementation and evidence](LIVING_KALAGUN.md)

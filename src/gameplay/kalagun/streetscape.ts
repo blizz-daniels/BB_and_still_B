@@ -47,7 +47,7 @@ export function dressDistrict(
   scene: T.Scene,
   preset: GraphicsPresetName,
   terraces: readonly (readonly [number, number, number])[],
-  palms: readonly (readonly number[])[],
+  palms: readonly (readonly number[])[], openRoads=false,
 ) {
   const tier = richness[preset];
   const rnd = new SeededRandom(seed + 102),
@@ -615,6 +615,7 @@ export function dressDistrict(
     const z = i % 2 ? (i % 4 === 1 ? roll(464, 497) : roll(292, 326)) : roll(302, 495);
     const h = roll(7, 15) + (i % 7 === 0 ? 15 : 0),
       w = roll(6, 12);
+    if(openRoads&&[-6,0,6].some(dx=>[-6,0,6].some(dz=>roadSurface({x:x+dx,z:z+dz}))))continue;
     block([0x978378, 0x968a7d, 0xbfc1b6, 0x778790, 0xb58062][i % 5]!, x, h * 0.5, z, w, h, 8);
     block(steel, x, h + 0.18, z, w + 0.46, 0.43, 8.4);
     for (let j = 3; j < h; j += 2.9)

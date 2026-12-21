@@ -1,0 +1,198 @@
+[
+  {
+    "id": "fleet-01-hatchback",
+    "name": "Creekside Runabout",
+    "platform": "hatchback",
+    "capacity": 4,
+    "root": ""
+  },
+  {
+    "id": "fleet-02-sedan",
+    "name": "Market Street Sedan",
+    "platform": "sedan",
+    "capacity": 4,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-03-luxury-sedan",
+    "name": "Marina Executive",
+    "platform": "luxury-sedan",
+    "capacity": 4,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-04-suv",
+    "name": "Highland Cruiser",
+    "platform": "suv",
+    "capacity": 4,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-05-pickup",
+    "name": "Laterite Crew Cab",
+    "platform": "pickup",
+    "capacity": 4,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-06-coupe",
+    "name": "Nightshift Coupe",
+    "platform": "coupe",
+    "capacity": 3,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-07-wagon",
+    "name": "Sunday Estate",
+    "platform": "wagon",
+    "capacity": 4,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-08-minibus",
+    "name": "Ring Road Shuttle",
+    "platform": "minibus",
+    "capacity": 10,
+    "root": ""
+  },
+  {
+    "id": "fleet-09-tricycle",
+    "name": "Taxi Keke 18",
+    "platform": "tricycle",
+    "capacity": 2,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-10-motorcycle",
+    "name": "Junction Dispatch",
+    "platform": "motorcycle",
+    "capacity": 1,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-11-van",
+    "name": "Harbour Courier",
+    "platform": "van",
+    "capacity": 1,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-12-truck",
+    "name": "Quarry Flatbed",
+    "platform": "truck",
+    "capacity": 1,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-13-hatchback",
+    "name": "Traffic Sprint",
+    "platform": "hatchback",
+    "capacity": 4,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-14-sedan",
+    "name": "District Service Sedan",
+    "platform": "sedan",
+    "capacity": 4,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-15-suv",
+    "name": "Field Survey 4x4",
+    "platform": "suv",
+    "capacity": 4,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-16-pickup",
+    "name": "Warehouse Runner",
+    "platform": "pickup",
+    "capacity": 4,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-17-coupe",
+    "name": "Coastal Sprint",
+    "platform": "coupe",
+    "capacity": 3,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-18-minibus",
+    "name": "Ketu Route 09",
+    "platform": "minibus",
+    "capacity": 10,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-19-motorcycle",
+    "name": "Depot Messenger",
+    "platform": "motorcycle",
+    "capacity": 1,
+    "root": "fleet/"
+  },
+  {
+    "id": "fleet-20-wagon",
+    "name": "Lagoon Estate",
+    "platform": "wagon",
+    "capacity": 4,
+    "root": "fleet/"
+  },
+  {
+    "id": "osho-route-city-01",
+    "name": "Oshomole City Bus",
+    "platform": "minibus",
+    "capacity": 28,
+    "root": "fleet/"
+  },
+  {
+    "id": "osho-route-blue-14",
+    "name": "Oshomole BRT 14",
+    "platform": "minibus",
+    "capacity": 28,
+    "root": "fleet/"
+  },
+  {
+    "id": "edo-intercity-62",
+    "name": "Edo Intercity Express",
+    "platform": "minibus",
+    "capacity": 36,
+    "root": "fleet/"
+  },
+  {
+    "id": "lagoon-zr",
+    "name": "Lagoon ZR Street Coupe",
+    "platform": "coupe",
+    "capacity": 1,
+    "root": "fleet/"
+  },
+  {
+    "id": "orin-gt-r",
+    "name": "Orin GT-R Track Coupe",
+    "platform": "coupe",
+    "capacity": 1,
+    "root": "fleet/"
+  },
+  {
+    "id": "iwaju-scrambler",
+    "name": "Iwájú Rally Scrambler",
+    "platform": "hatchback",
+    "capacity": 4,
+    "root": "fleet/"
+  },
+  {
+    "id": "okomu-field-carrier",
+    "name": "Okomu Field Carrier",
+    "platform": "pickup",
+    "capacity": 4,
+    "root": "fleet/"
+  },
+  {
+    "id": "new-benin-keke",
+    "name": "New Benin Keke",
+    "platform": "tricycle",
+    "capacity": 2,
+    "root": "fleet/"
+  }
+]

@@ -1,113 +1,459 @@
 import RAPIER from "@dimforge/rapier3d-compat";
 import type { RigidBody, Vector } from "@dimforge/rapier3d-compat";
-import { MathUtils } from "three";
+import { Vector3 as V, Quaternion, MathUtils } from "three";
 import { canDrive, impactZone } from "./vehicle-condition";
 import type { Condition, Impact } from "./vehicle-condition";
-
-export interface DriveProfile {
-  width: number;
-  length: number;
-  mass: number;
-  acceleration: number;
-  speed: number;
-  steering: number;
-  grip: number;
+import { calibration, surfaces, type DriveProfile, type Road, type Surface, type Tune } from "./handling";
+export type { DriveProfile } from "./handling";
+export interface DriveInput {
+  forward: number;
+  strafe: number;
+  brake: boolean;
+  handbrake?: boolean;
 }
-export interface DriveInput { forward: number; strafe: number; brake: boolean }
 export const parked: DriveInput = { forward: 0, strafe: 0, brake: true };
 export const chassisHeight = 0.51;
-
-export function vehicleYaw(body: RigidBody): number {
+export function vehicleYaw(body: RigidBody) {
   const q = body.rotation();
-  return Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.z * q.z));
+  return Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x));
 }
-
 export function chassisRotation(yaw: number) {
   return { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
 }
+const { clamp, damp } = MathUtils;
+const dry: Road = () => ({ surface: "asphalt" });
+const axes = { x: 0, y: 0, z: 0, w: 1 };
+const vec = (v: Vector) => new V(v.x, v.y, v.z);
+const torqueBand = (rpm: number) =>
+  rpm < 3000 ? 0.66 + (0.34 * rpm) / 3000 : rpm < 4650 ? 1 : clamp(1 - (rpm - 4650) / 4300, 0.18, 1);
+export function createVehiclePhysics(
+  world: RAPIER.World,
+  p: DriveProfile,
+  at: Vector,
+  yaw: number,
+  kinematic = false,
+  road: Road = dry,
+) {
+  const desc = kinematic
+    ? RAPIER.RigidBodyDesc.kinematicPositionBased()
+    : RAPIER.RigidBodyDesc.dynamic().setCcdEnabled(true).setAngularDamping(0.26);
+  const body = world.createRigidBody(desc.setTranslation(at.x, at.y, at.z).setRotation(chassisRotation(yaw)));
+  const tune = calibration(p),
+    t: Tune = tune;
+  const drive = p.drivetrain ?? "FWD",
+    ratio = p.ratios ?? [3.53, 2.18, 1.5, 1.12, 0.88];
+  const clearance = clamp(p.clearance ?? 0.17, 0.12, 0.31);
+  const collider = world.createCollider(
+    RAPIER.ColliderDesc.cuboid(p.width * 0.481, 0.51 - clearance / 2, p.length * 0.486)
+      .setTranslation(0, clearance / 2, 0)
+      .setFriction(0.34)
+      .setRestitution(0.085)
+      .setMass(0),
+    body,
+  );
+  const arrangement =
+    p.wheels ??
+    [-1, 1].flatMap((s) =>
+      [-1, 1].map((e) => ({
+        x: s * p.width * 0.43,
+        z: e * p.length * 0.31,
+        radius: 0.32,
+        width: 0.19,
+        steerable: e < 0,
+      })),
+    );
+  const wheels = arrangement.map((spec) => ({
+    ...spec,
+    front: spec.z < 0,
+    normal: new V(0, 1, 0),
+    point: new V(),
+    force: new V(),
+    load: 0,
+    angle: 0,
+    spin: 0,
+    omega: 0,
+    slip: 0,
+    ratio: 0,
+    steer: 0,
+    compression: 0,
+    friction: 1,
+    traction: 0,
+    brake: 0,
+    ground: false,
+    surface: "asphalt" as Surface,
+    rolling: 0,
+    stroke: 0,
+    previous: 0,
+    tyreSpeed: 0,
+  }));
+  const front = wheels.filter((w) => w.front),
+    rear = wheels.filter((w) => !w.front),
+    axles = [front, rear];
+  const wheelbase = rear[0]!.z - front[0]!.z;
+  const powered = wheels.filter((w) => (drive === "FWD" ? w.front : drive === "RWD" ? !w.front : true));
+  const paired = wheels.length === 2;
+  let mass = p.mass,
+    passengers = 0,
+    cargo = 0,
+    baseHeight = 0,
+    frontWeight = 0,
+    cooldown = 0,
+    quiet = 0;
+  const com = new V(),
+    q = new Quaternion(),
+    up = new V(),
+    right = new V(),
+    nose = new V(),
+    before = new V(),
+    prior = new V();
+  const h = {
+    rpm: 875,
+    gear: 1,
+    steer: 0,
+    roll: 0,
+    pitch: 0,
+    slip: 0,
+    speed: 0,
+    along: 0,
+    acceleration: 0,
+    braking: 0,
+    shifting: 0,
+    impact: 0,
+    shock: 0,
+    throttle: 0,
+    mass,
+    com,
+    wheels,
+    ms: 0,
+    tc: false,
+    abs: false,
+  };
+  function rebalance(riders = passengers, kg = cargo) {
+    passengers = clamp(riders, 0, 60);
+    cargo = clamp(kg, 0, p.mass);
+    mass = p.mass + passengers * 76 + cargo;
+    h.mass = mass;
+    baseHeight = (p.mass * t.height + passengers * 76 * (t.height + 0.35) + cargo * (t.height + 0.22)) / mass;
+    frontWeight = (p.mass * t.front + passengers * 76 * 0.435 + cargo * 0.195) / mass;
+    com.set(0, baseHeight - chassisHeight, rear[0]!.z - wheelbase * frontWeight);
+    body.setAdditionalMassProperties(
+      mass,
+      com,
+      {
+        x: mass * (p.length ** 2 / 13 + 0.13),
+        y: (mass * (p.width ** 2 + p.length ** 2)) / 13,
+        z: mass * (p.width ** 2 / 11 + 0.113),
+      },
+      axes,
+      true,
+    );
+    body.recomputeMassPropertiesFromColliders();
+    quiet = 0;
+  }
+  rebalance();
+  const speed = () => {
+    const v = body.linvel();
+    return Math.hypot(v.x, v.z);
+  };
+  const pulse = (f: V, pt: V, dt: number) => body.applyImpulseAtPoint(f.multiplyScalar(dt), pt, true);
+  function prepare(dt: number, input: DriveInput, condition: Condition, fuel: number) {
+    if (kinematic || !body.isEnabled() || !(dt > 0)) return;
+    if (body.isSleeping() && input.brake && !input.forward) {
+      h.impact = h.shock = h.braking = h.speed = h.along = h.ms = 0;
+      return;
+    }
+    const start = performance.now(),
+      v = vec(body.linvel()),
+      origin = vec(body.translation()),
+      parts = condition.parts;
+    q.copy(body.rotation());
+    up.set(0, 1, 0).applyQuaternion(q);
+    nose.set(0, 0, -1).applyQuaternion(q);
+    right.set(1, 0, 0).applyQuaternion(q);
+    const longitudinal = v.dot(nose),
+      lateral = v.dot(right),
+      s = Math.abs(longitudinal);
+    h.speed = speed();
+    h.along = longitudinal;
+    h.roll = Math.atan2(right.y, up.y);
+    h.pitch = Math.asin(clamp(nose.y, -1, 1));
+    h.slip = Math.atan2(lateral, Math.max(1, s));
+    h.acceleration = damp(h.acceleration, clamp((longitudinal - prior.dot(nose)) / dt, -20, 15), 12, dt);
+    prior.copy(v);
+    cooldown = Math.max(0, cooldown - dt);
+    h.impact *= Math.exp(-dt * 8);
+    h.shock *= Math.exp(-dt * 12);
+    h.steer = damp(
+      h.steer,
+      ((-clamp(input.strafe, -1, 1) * Math.min(0.62, p.steering * 0.372)) / (1 + 0.00355 * s * s)) *
+        (1 - parts.suspension * 0.32),
+      input.strafe ? 8 : 10,
+      dt,
+    );
+    const opposed = input.forward * longitudinal < -0.2;
+    const brake = input.brake || opposed;
+    h.throttle = damp(h.throttle, brake || !canDrive(condition, fuel) ? 0 : Math.abs(input.forward), 13, dt);
+    let gear = h.gear;
+    h.shifting = Math.max(0, h.shifting - dt);
+    if (!opposed && s < 0.55 && input.forward !== 0) gear = input.forward < 0 ? -1 : 1;
+    const averageOmega = powered.reduce((sum, w) => sum + Math.abs(w.omega), 0) / powered.length;
+    const gearing = (g: number) => (g < 0 ? -3.24 : ratio[g - 1]!) * t.finalDrive;
+    const coupled = averageOmega * Math.abs(gearing(gear)) * 9.5493;
+    h.rpm = damp(h.rpm, clamp(Math.max(865 + h.throttle * 790, coupled), 820, 7060), h.shifting ? 7 : 16, dt);
+    if (gear > 0 && h.shifting === 0) {
+      if (h.rpm > 5820 && gear < ratio.length && (s * gearing(gear) * 9.55) / powered[0]!.radius > 4650) gear++;
+      else if (h.rpm < 2100 && gear > 1) gear--;
+    }
+    if (gear !== h.gear) {
+      h.gear = gear;
+      h.shifting = 0.22;
+    }
+    const torque =
+      (p.torque ?? p.mass * p.acceleration * 0.031) *
+      t.torqueScale *
+      torqueBand(h.rpm) *
+      (1 - 0.67 * Math.max(parts.engine, parts.radiator * 0.6, parts.transmission));
+    const cutoff = clamp(((gear < 0 ? 8 : p.speed) - s) / 2.5, 0, 1);
+    const engine =
+      h.shifting > 0 || h.rpm > 6900 || brake || !canDrive(condition, fuel)
+        ? 0
+        : torque * gearing(gear) * h.throttle * 0.87 * cutoff;
+    h.braking = 0;
+    h.abs = h.tc = false;
+    const down = up.clone().negate();
+    // Wheel hub offset is measured in the chassis frame. Static preload supports
+    // the empty car. Payload therefore changes sag as well as inertia.
+    for (const w of wheels) {
+      const mount = new V(w.x, w.radius + t.rest - chassisHeight, w.z).applyQuaternion(q).add(origin);
+      const max = w.radius + t.rest + t.travel;
+      const hit =
+        up.y > 0.16
+          ? world.castRayAndGetNormal(
+              new RAPIER.Ray(mount, down),
+              max + 0.15,
+              true,
+              RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+              undefined,
+              undefined,
+              body,
+            )
+          : null;
+      const prev = w.ground;
+      w.ground = false;
+      w.load = 0;
+      w.traction = 0;
+      w.slip = 0;
+      w.angle = 0;
+      w.ratio = 0;
+      w.brake = 0;
+      w.compression = -t.travel;
+      w.steer = w.steerable ? h.steer : 0;
+      if (!hit || hit.normal.y < 0.35) continue;
+      const data = road(mount.x, mount.z),
+        lift = data.lift ?? 0;
+      const gap = hit.timeOfImpact - lift;
+      if (gap > max) continue;
+      w.ground = true;
+      w.surface = data.surface;
+      w.normal.copy(hit.normal).normalize();
+      w.point.copy(mount).addScaledVector(down, gap);
+      w.compression = clamp(w.radius + t.rest - gap, -t.travel, t.travel);
+      const contactV = vec(body.velocityAtPoint(w.point));
+      w.stroke = clamp(-contactV.dot(w.normal) + (prev ? (lift - w.previous) / dt : 0), -3.9, 4.6);
+      w.previous = lift;
+      const count = w.front ? front.length : rear.length;
+      const staticLoad = (p.mass * 9.81 * (w.front ? t.front : 1 - t.front)) / count;
+      const damping = w.stroke > 0 ? t.compression : t.rebound;
+      const stop = Math.max(0, w.compression - t.travel * 0.78) * t.spring * 2.4;
+      w.load = clamp(
+        staticLoad +
+          w.compression * t.spring * (1 - 0.22 * parts.suspension) +
+          damping * w.stroke * (1 - 0.5 * parts.suspension) +
+          stop,
+        0,
+        staticLoad * 6.8,
+      );
+      h.shock = Math.max(h.shock, Math.abs(w.stroke));
+      const [grip, rolling] = surfaces[w.surface];
+      w.rolling = rolling;
+      w.friction =
+        grip *
+        clamp(p.grip / 10, 0.78, 1.22) *
+        (1 - 0.49 * parts.tyres) *
+        (1 - 0.38 * (data.wetness ?? 0)) *
+        clamp((w.width / 0.19) ** 0.14, 0.78, 1.18) *
+        clamp(1.09 - (0.09 * w.load) / staticLoad, 0.77, 1.1);
+    }
+    for (const pair of axles)
+      if (pair.length === 2) {
+        const a = pair[0]!,
+          b = pair[1]!;
+        if (a.ground && b.ground) {
+          const delta = clamp((a.compression - b.compression) * t.antiRoll, -a.load, b.load);
+          a.load += delta;
+          b.load -= delta;
+        }
+      }
+    for (const w of wheels) {
+      const driven = powered.includes(w),
+        locked = !w.front && input.handbrake;
+      const inertia = 0.61 * t.wheelMass * w.radius * w.radius,
+        eq = inertia / (w.radius * w.radius);
+      const bias = drive === "AWD" ? (w.front ? 0.41 : 0.59) : 0.5;
+      let axle = driven ? (engine * (drive === "AWD" ? bias * 2 : 1)) / powered.length : 0;
+      // Limited-slip torque exchange on a driven axle. The lock is tighter on 4WD.
+      const other = (w.front ? front : rear).find((a) => a !== w);
+      if (driven && other)
+        axle += clamp(
+          (other.omega - w.omega) * (drive === "4WD" ? 14 : 4),
+          -Math.abs(engine) * 0.095,
+          Math.abs(engine) * 0.095,
+        );
+      if (!w.ground || w.load < 1) {
+        w.omega = brake || locked ? 0 : clamp(w.omega + (axle * dt) / inertia, -200, 270) * 0.997;
+        w.spin += w.omega * dt;
+        continue;
+      }
+      const fwd = nose.clone().applyAxisAngle(up, w.steer).projectOnPlane(w.normal).normalize();
+      const side = fwd.clone().cross(w.normal),
+        velocity = vec(body.velocityAtPoint(w.point));
+      const u = velocity.dot(fwd),
+        lat = velocity.dot(side),
+        ref = Math.max(2.35, Math.abs(u));
+      w.angle = Math.atan2(lat, ref);
+      w.ratio = (w.omega * w.radius - u) / ref;
+      const capacity = w.load * w.friction;
+      if (t.tc && Math.abs(w.ratio) > 0.16 && Math.sign(w.ratio) === Math.sign(axle)) {
+        axle *= clamp(0.15 / Math.abs(w.ratio), 0.18, 1);
+        h.tc = true;
+      }
+      const axleBias = w.front ? clamp(frontWeight + 0.116, 0.49, 0.73) : 1 - clamp(frontWeight + 0.116, 0.49, 0.73);
+      const demand = brake ? (mass * t.brake * axleBias) / (w.front ? front.length : rear.length) : 0;
+      const engineBrake = driven ? ((1 - h.throttle) * mass * (0.19 + 0.000118 * h.rpm)) / powered.length : 0;
+      let stopping = demand + engineBrake + w.rolling * w.load;
+      if (t.abs && demand > 0 && Math.abs(u) > 1.5 && stopping > capacity * 0.96) {
+        stopping = capacity * 0.96;
+        h.abs = true;
+      }
+      const brakeForce = clamp((u * (mass / wheels.length) * 0.72) / dt, -stopping, stopping);
 
-export function createVehiclePhysics(world: RAPIER.World, profile: DriveProfile, at: Vector, yaw: number, kinematic = false) {
-  const description = kinematic ? RAPIER.RigidBodyDesc.kinematicPositionBased() : RAPIER.RigidBodyDesc.dynamic()
-    .enabledRotations(false, true, false).setCcdEnabled(true);
-  const body = world.createRigidBody(description.setTranslation(at.x, at.y, at.z).setRotation(chassisRotation(yaw)));
-  const collider = world.createCollider(RAPIER.ColliderDesc.cuboid(profile.width * 0.49, chassisHeight, profile.length * 0.49)
-    .setFriction(0.11).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min)
-    .setRestitution(0.10).setMass(profile.mass), body);
-  let beforeX = 0;
-  let beforeZ = 0;
-  let cooldown = 0;
-
+      // Backward Euler tyre patch. Integrate spin against the actual force that
+      // fits inside the friction ellipse, leaving excess engine torque as wheelspin.
+      const patch = (t.tyre * w.load * 1.46) / ref;
+      let longitudinalForce =
+        (axle / w.radius - brakeForce + ((w.omega * w.radius - u) * eq) / dt) / (1 + eq / (dt * patch));
+      let lateralForce = -w.load * t.tyre * w.angle * (1 - 0.22 * parts.suspension);
+      if (locked) {
+        longitudinalForce = -capacity * Math.tanh(u * 2);
+        lateralForce *= 0.14;
+      }
+      const requested = Math.hypot(longitudinalForce, lateralForce);
+      const limit = capacity * (1 - 0.19 * clamp((requested / capacity - 1) * 0.36, 0, 1));
+      const scale = Math.min(1, limit / Math.max(0.01, requested));
+      const fx = longitudinalForce * scale,
+        fy = lateralForce * scale;
+      w.brake = brake || locked ? Math.max(0, -Math.sign(u) * fx) : 0;
+      h.braking += w.brake;
+      w.traction = Math.hypot(fx, fy) / capacity;
+      w.slip = Math.max(Math.abs(w.ratio), Math.abs(w.angle));
+      const next = w.omega + ((axle - (fx + brakeForce) * w.radius) * dt) / inertia;
+      w.omega = locked ? 0 : brake && next * u < 0 ? 0 : clamp(next, -160, 270);
+      w.tyreSpeed = w.radius * w.omega;
+      w.spin += dt * w.omega;
+      w.force.copy(w.normal).multiplyScalar(w.load).addScaledVector(fwd, fx).addScaledVector(side, fy);
+    }
+    for (const w of wheels) if (w.ground && w.load >= 1) pulse(w.force, w.point, dt);
+    const air = 0.39 * p.width * (p.mass > 1700 ? 1.75 : 1.14);
+    body.applyImpulse(v.clone().multiplyScalar(-air * v.length() * dt), true);
+    if (paired && wheels.some((w) => w.ground) && up.y > 0.2) {
+      // A rider balances about the tyre line. Lean is a torque target, never a pose.
+      const rate = vec(body.angvel()).dot(nose);
+      const target = clamp(Math.atan((s * s * Math.tan(h.steer)) / (wheelbase * 9.81)), -0.76, 0.76);
+      body.applyTorqueImpulse(nose.clone().multiplyScalar(mass * ((h.roll - target) * 18 - rate * 3.5) * dt), true);
+    }
+    before.copy(body.linvel());
+    if (
+      input.brake &&
+      !input.forward &&
+      speed() < 0.027 &&
+      Math.abs(v.y) < 0.085 &&
+      vec(body.angvel()).length() < 0.04 &&
+      wheels.every((w) => w.ground)
+    ) {
+      quiet += dt;
+      if (quiet > 0.65) body.sleep();
+    } else quiet = 0;
+    h.ms = performance.now() - start;
+  }
+  function impact(): Impact | undefined {
+    if (cooldown || body.isSleeping()) return;
+    const change = before.clone().sub(vec(body.linvel()));
+    const amount = Math.hypot(change.x, change.z);
+    if (amount < 1.7) return;
+    let strongest: Impact | undefined;
+    world.contactPairsWith(collider, (other) =>
+      world.contactPair(collider, other, (m, flipped) => {
+        const n = m.normal();
+        if (Math.abs(n.y) > 0.65) return;
+        let impulse = 0;
+        for (let i = 0; i < m.numContacts(); i++) impulse += m.contactImpulse(i);
+        const sign = flipped ? -1 : 1,
+          dx = n.x * sign,
+          dz = n.z * sign;
+        const delta = Math.max(impulse / mass, Math.abs(change.x * dx + change.z * dz));
+        const severity = Math.min(amount, delta) * (1 + clamp(other.friction() - 0.5, -0.4, 0.5) * 0.16);
+        if (severity > 1.7 && severity > (strongest?.speed ?? 0))
+          strongest = { speed: severity, zone: impactZone(dx, dz, vehicleYaw(body)) };
+      }),
+    );
+    if (!strongest && amount > 2.1)
+      strongest = { speed: amount, zone: impactZone(change.x, change.z, vehicleYaw(body)) };
+    if (strongest) {
+      cooldown = 0.32;
+      h.impact = strongest.speed;
+    }
+    return strongest;
+  }
   return {
     body,
-    speed() { const v = body.linvel(); return Math.hypot(v.x, v.z); },
-    prepare(seconds: number, input: DriveInput, condition: Condition, fuel: number) {
-      cooldown = Math.max(0, cooldown - seconds);
-      const yaw = vehicleYaw(body);
-      const sin = Math.sin(yaw), cos = Math.cos(yaw);
-      const velocity = body.linvel();
-      const forward = -sin * velocity.x - cos * velocity.z;
-      const sideways = cos * velocity.x - sin * velocity.z;
-      if (input.forward === 0 && Math.hypot(forward, sideways) < 0.07) {
-        beforeX = velocity.x;
-        beforeZ = velocity.z;
-        return;
-      }
-      const { parts } = condition;
-      const powered = canDrive(condition, fuel);
-      const performance = 1 - 0.58 * Math.max(parts.engine, parts.transmission, parts.radiator * 0.68);
-      const target = input.brake || !powered ? 0 : input.forward >= 0
-        ? input.forward * profile.speed * performance : input.forward * 4.2;
-      const opposing = target * forward < 0 && Math.abs(forward) > 0.32;
-      const deceleration = input.brake ? 15 : opposing ? 11 : target === 0 ? 2.5 : profile.acceleration * performance;
-      const next = forward + MathUtils.clamp(target - forward, -seconds * deceleration, seconds * deceleration);
-      const grip = profile.grip * (1 - 0.72 * Math.max(parts.tyres, parts.suspension));
-      const slide = sideways * Math.exp(-grip * seconds);
-      beforeX = -sin * next + cos * slide;
-      beforeZ = -cos * next - sin * slide;
-      body.setLinvel({ x: beforeX, y: velocity.y, z: beforeZ }, true);
-      const steer = -input.strafe * profile.steering * MathUtils.clamp(next / 3.2, -0.75, 1)
-        * (1 - Math.abs(next) / (profile.speed * 2.2)) * (1 - parts.suspension * 0.5);
-      body.setAngvel({ x: 0, y: steer, z: 0 }, true);
-    },
-    impact(): Impact | undefined {
-      if (cooldown || body.isSleeping()) return;
-      const yaw = vehicleYaw(body);
-      const velocity = body.linvel();
-      const changeX = beforeX - velocity.x;
-      const changeZ = beforeZ - velocity.z;
-      const change = Math.hypot(changeX, changeZ);
-      if (change < 1.7) return;
-      let strongest: Impact | undefined;
-      world.contactPairsWith(collider, (other) => {
-        world.contactPair(collider, other, (manifold, flipped) => {
-          const normal = manifold.normal();
-          if (Math.abs(normal.y) > 0.65) return;
-          let impulse = 0;
-          for (let i = 0; i < manifold.numContacts(); i++) impulse += manifold.contactImpulse(i);
-          const sign = flipped ? -1 : 1;
-          const x = normal.x * sign, z = normal.z * sign;
-          const projected = x * changeX + z * changeZ;
-          const speed = Math.min(change, Math.max(projected, impulse / profile.mass));
-          if (speed > 1.7 && speed > (strongest?.speed ?? 0)) {
-            strongest = { zone: impactZone(projected >= 0 ? x : -x, projected >= 0 ? z : -z, yaw), speed };
-          }
-        });
-      });
-      // A CCD impact can stop the chassis before a resting manifold is available.
-      strongest ??= { zone: impactZone(changeX, changeZ, yaw), speed: change };
-      if (strongest) cooldown = 0.38;
-      return strongest;
-    },
-    parkAt(at: Vector, yaw: number): boolean {
+    speed,
+    prepare,
+    impact,
+    tune,
+    telemetry: h,
+    rebalance,
+    parkAt(at: Vector, yaw: number) {
       const rotation = chassisRotation(yaw);
-      if (world.intersectionWithShape(at, rotation, collider.shape, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
-        undefined, collider, body)) return false;
+      if (
+        world.intersectionWithShape(
+          { ...at, y: at.y + clearance / 2 },
+          rotation,
+          collider.shape,
+          RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+          undefined,
+          collider,
+          body,
+        )
+      )
+        return false;
       body.setTranslation(at, true);
       body.setRotation(rotation, true);
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      wheels.forEach((w) => {
+        w.omega = 0;
+        w.ground = false;
+      });
+      quiet = 0;
+      h.steer = 0;
+      h.gear = 1;
+      h.rpm = 865;
+      h.shifting = 0;
       return true;
     },
-    dispose() { world.removeRigidBody(body); },
+    dispose() {
+      world.removeRigidBody(body);
+    },
   };
 }
+export type Motor = ReturnType<typeof createVehiclePhysics>;

@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Free Drive · Kalagun
+
+The 4 GB Windows hardware floor and real-time frame rate remain unverified. The 20 fps film uses a controlled simulation clock on Linux software WebGL. Scheduled boarding services are kinematic. Free Drive and the proving ground run the dynamic minibus. High-capacity buses draw up to ten riders while simulating the full load. Large impacts use rigid-body and component damage. Distant roads have sparse scenery. Small roadside props and foliage can briefly occlude exterior cameras. See [driving notes](DRIVING.md).
+
 ## Kalagun street edition
 
 The physical 4 GB and 30/60 FPS targets remain open. No hardware ray tracing or WebGPU adapter was available. The crowd uses short routes and authored greetings. Small props and foliage may clip. Lighting, probe reflections and ground bounce are approximations. The existing temporary voices remain. [Implementation and evidence](LIVING_KALAGUN.md)

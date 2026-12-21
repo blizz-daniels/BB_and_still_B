@@ -2,6 +2,8 @@
 
 An offline, third-person life simulation about Charles and Reggie in the fictional Nigerian state of Kala. The original repository name, internal keys, Market Quarter and studio tools are preserved.
 
+**Free Drive** puts Reggie or Charles behind the wheel in Kalagun without starting a mission. Choose a vehicle, then **Take the wheel**. [Watch Reggie drive](showcase/drive/Kings-of-Kala-Free-Drive.mp4) · [Driving controls and tests](docs/DRIVING.md) · [Download the updated player](showcase/drive/Kings-of-Kala-Free-Drive-Player.zip)
+
 **New Game** opens Chapter One in New Haven, Kalagun. The opening recap leads straight into the playable day. Choose **Continue Game** to reopen the latest valid chapter slot. Each new day started from the menu has a separate slot. Other valid slots are accessible from the pause menu. Keep the same browser profile, host and port.
 
 [City film](showcase/city/Kings-of-Kala-City.mp4) · [Gameplay video](showcase/city/Kings-of-Kala-City-Gameplay.mp4) · [Offline player](showcase/city/Kings-of-Kala-City-Player.zip) · [All videos, downloads and screenshots](showcase/README.md)

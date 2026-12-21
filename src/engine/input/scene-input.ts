@@ -1,5 +1,5 @@
 const sceneKeys = new Set([
-  "KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight", "Space",
+  "KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight", "Space","KeyX",
   "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Equal", "Minus",
 ]);
 
@@ -63,7 +63,7 @@ export class SceneInput {
       forward: this.axis("KeyW", "KeyS"),
       sprint: this.keys.has("ShiftLeft") || this.keys.has("ShiftRight"),
       jump: this.jump,
-      brake: this.keys.has("Space"),
+      brake: this.keys.has("Space"),handbrake:this.keys.has("KeyX"),
     };
     this.jump = false;
     return intent;

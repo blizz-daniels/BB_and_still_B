@@ -1,5 +1,9 @@
 # Changelog
 
+## Free Drive · Kalagun
+
+Added Free Drive with two protagonists, 28 vehicles, five camera views, live traffic, separately stored wear and a vehicle testing section in Development Sandbox. Replaced the constrained handling of player-driven cars with per-wheel suspension, grip and braking forces. Added a [driving guide and measurements](DRIVING.md).
+
 ## Kalagun street edition
 
 Added 50 residents, conversation memory, street dressing, moving vegetation and litter, dawn and evening light, window and vehicle finishes, adaptive resolution and Ultra quality. Existing saves remain on chapter format v1. [Implementation and evidence](LIVING_KALAGUN.md)

@@ -114,7 +114,7 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     const intent = input.movement();
     const movement = buildings.freezesMovement || society.talking || vehicles.riding
       ? { x: 0, z: 0, jump: false } : cameraRelativeMovement(intent, camera.yaw, 2.7, 5.3);
-    const driving = { forward: intent.forward, strafe: intent.strafe, brake: intent.brake };
+    const driving = { forward: intent.forward, strafe: intent.strafe, brake: intent.brake,handbrake:intent.handbrake };
     const outside = Object.entries(sample.actors).flatMap(([id, actor]): Point[] =>
       vehicles.riding && id === sample.active ? [] : [[actor.x, actor.z]]);
     traffic.step(seconds, [...walkers, ...outside]);
@@ -150,6 +150,8 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
     walkers = society.walkers();
     traffic.draw([active.x, active.z]);
     const room = indoors ? building.indoors?.site : undefined;
+    camera.view.fov=65+(vehicle&&!options.reducedMotion?Math.min(10,vehicles.speed*.44):0);
+    camera.view.updateProjectionMatrix();
     camera.place(subject, seconds, vehicle ? 0 : indoors ? 0.35 : 0.61, options.reducedMotion, (origin, direction, distance) => {
       const hit = obstruction(origin, direction, distance);
       const limit = room && interiorCameraLimit(room, origin, direction, distance);

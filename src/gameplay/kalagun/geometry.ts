@@ -1,3 +1,4 @@
+import type { VehicleSpec } from "../vehicles/handling";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { disposeMeshScene } from "../../engine/rendering/dispose-scene";
@@ -164,9 +165,7 @@ export function batch(root: T.Object3D, keepSource = false) {
   root.add(mesh);
   return mesh;
 }
-export interface VehicleData {
-  dimensions: { width: number; length: number; height: number };
-  wheels: { nodeName: string; radius: number; steerable: boolean }[];
+export interface VehicleData extends VehicleSpec {
   doors: { nodeName: string; openAngleDegrees: number; openDistance: number }[];
   seats: { occupantPosition: [number, number, number] }[];
   interactionPoints: { position: [number, number, number] }[];

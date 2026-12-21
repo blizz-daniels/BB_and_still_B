@@ -1,5 +1,9 @@
 # Asset registry
 
+## Free Drive · Kalagun
+
+The [fleet catalog](../src/gameplay/vehicles/fleet.json) maps stable IDs, names, passenger capacities, vehicle classes and asset paths. The original Kalagun hatchback and Ring Road Shuttle stay in place. The remaining 26 exports are in `public/kalagun/fleet` as matched GLB and metadata files. Source is Kok-Vehicle-Creator at 9e93a6f. The existing Tyron-derived protagonists and animation set are reused. No external service is required to load the vehicles.
+
 ## Kalagun street edition
 
 CHR-KALAGUN-101 through CHR-KALAGUN-150 are permanent resident IDs. Each has a bundled model, rig, role and revision in the Asset Library. Never reuse retired numbers. Street dressing lives in streetscape.ts. The generated irradiance.webp is derived from local world data. The two film scores are original, with the same locally licensed Tyron footfall samples. [Implementation and evidence](LIVING_KALAGUN.md)

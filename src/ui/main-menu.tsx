@@ -178,6 +178,7 @@ export function MainMenu({ settingsService }: { settingsService: SettingsService
             <a className="menu-row play-link" href="#new">New Game <small>Chapter One</small></a>
             {slots.length ? <a href={"#day/"+slots[0]!.id} className="menu-row">Continue Game <Arrow /></a>
               : <Unavailable name="Continue Game" reason="No saved day" />}
+            <a className="menu-row preview-link" href="#drive">Free Drive <small>Kalagun</small></a>
             <a className="menu-row preview-link" href="#kalagos">Explore Kalagos <small>Market preview</small></a>
             <button type="button" className="menu-row" onClick={() => setPanel("settings")}>
               Settings <Arrow />
