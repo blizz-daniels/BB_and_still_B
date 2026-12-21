@@ -1,3 +1,4 @@
+import {grit,finish} from "./surfaces";
 import type {CSM} from "three/addons/csm/CSM.js";
 import * as T from "three";
 import type {DayNight} from "../../engine/tyron/day-night";
@@ -7,6 +8,9 @@ import type {XZ} from "../../world/kalagun";
 
 export function air(scene:T.Scene,sky:DayNight,tier:number,csm:CSM|null){
  const moving=breeze(scene,tier);
+ const grain=grit(),indirect=new T.TextureLoader().load("./kalagun/irradiance.webp");
+ indirect.flipY=false;
+ const signs=new Set<T.MeshBasicMaterial>();
  const haze={value:new T.Vector4()};
  const fixtures=Array.from({length:tier>1?3:tier},()=>new T.PointLight(0xffb24e,0,13,1.64));
  for(const lamp of fixtures)scene.add(lamp);
@@ -16,10 +20,10 @@ export function air(scene:T.Scene,sky:DayNight,tier:number,csm:CSM|null){
    const street=mat.name==="Kalagun street materials";
    const original=mat.onBeforeCompile;
    const key=mat.customProgramCacheKey();
-   mat.customProgramCacheKey=()=>key+"-kala-"+street+tier;
+   mat.customProgramCacheKey=()=>key+"-kala-"+(street||mat.name==="Masonry"||mat.name==="Laterite"?mat.name:"base")+tier;
    mat.onBeforeCompile=function(shader,r){
     original.call(this,shader,r);
-    Object.assign(shader.uniforms,{kWind:moving.wind,kAir:haze,kCloud:{value:sky.texture}});
+    Object.assign(shader.uniforms,{kGrit:{value:grain},kBounce:{value:indirect},kWind:moving.wind,kAir:haze,kCloud:{value:sky.texture}});
     const prefix="uniform vec4 kWind,kAir;varying vec3 kWorld;"+(street?"varying float kFinish;":"");
     shader.vertexShader=prefix+(street?"attribute vec2 response;":"")+"\n"+shader.vertexShader
     .replace("#include <begin_vertex>",`#include <begin_vertex>
@@ -39,6 +43,7 @@ export function air(scene:T.Scene,sky:DayNight,tier:number,csm:CSM|null){
        float mistK=(1.-exp(-kd*kd))+.15*kAir.x*exp(-.48*max(kWorld.y,0.))*smoothstep(5.,40.,vFogDepth);
        gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,clamp(mistK,0.,1.));
      #endif`);
+    shader.fragmentShader=finish(shader.fragmentShader,mat.name,tier);
     if(street)shader.fragmentShader=shader.fragmentShader.replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
        if(kFinish>2.5&&kFinish<3.5)totalEmissiveRadiance+=vec3(3.1,1.54,.38)*kAir.z;
        if(kFinish>1.5&&kFinish<2.5)totalEmissiveRadiance+=vec3(.68,.32,.085)*kAir.z*step(.18,fract(sin(floor(kWorld.x*.4)+floor(kWorld.z*.14))*564.5));`);
@@ -48,6 +53,7 @@ export function air(scene:T.Scene,sky:DayNight,tier:number,csm:CSM|null){
  function add(o:T.Object3D){
    if(!(o instanceof T.Mesh))return;
    for(const m of Array.isArray(o.material)?o.material:[o.material]){
+      if(m.name==="Enamel sign")signs.add(m);
       if(seen.has(m)||!(m instanceof T.MeshLambertMaterial||m instanceof T.MeshStandardMaterial))continue;
       seen.add(m);bind(m);
    }
@@ -56,14 +62,15 @@ export function air(scene:T.Scene,sky:DayNight,tier:number,csm:CSM|null){
  const visit=(e:{child:T.Object3D})=>e.child.traverse(add);
  scene.addEventListener("childadded",visit);
  const fog=scene.fog as T.FogExp2;
- return {dispose(){scene.removeEventListener("childadded",visit);moving.dispose()},
+ return {dispose(){scene.removeEventListener("childadded",visit);moving.dispose();grain.dispose();indirect.dispose()},
  update(dt:number,camera:T.PerspectiveCamera,grid:boolean,car:XZ,speed:number,bus:T.Vector3,busSpeed:number,reduced:boolean){
    const eye=camera.position,minute=sky.time*1440,day=sky.daylight;
    const morning=Math.exp(-(((minute-390)/93)**2));
    const harmattan=(.48+.36*Math.sin(minute*.017+eye.x*.021)+.15*Math.sin(eye.z*.12+minute*.038))*day;
    const gold=1-T.MathUtils.smoothstep(Math.abs(sky.sunDirection.y),.025,.32);
-   fog.density=(.68+.24*morning+.19*harmattan+.11*(1-day))/camera.far;
+   fog.density=(.68+.24*morning+.19*harmattan+.11*(1-day))/(camera.far-88);
    fog.color.lerp(blue,.19*day).lerp(warm,(.32*harmattan+.5*gold)*day);
+   for(const m of signs)m.color.setScalar(.28+.68*day+(grid?sky.lanterns*.95:0));
    haze.value.set(morning,day,grid?sky.lanterns:0,minute*2);
    moving.update(dt,eye,day,car,speed,bus,busSpeed,reduced);
    const nearby=grid&&sky.lanterns>0?[...streetLamps].sort((a,b)=>eye.distanceToSquared(a)-eye.distanceToSquared(b)):[];

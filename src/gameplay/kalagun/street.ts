@@ -123,6 +123,30 @@ function paint(cx: number, cz: number) {
     path(road.points, 0.095, "#ecd8a6");
     ctx.setLineDash([]);
   }
+  // Use the same seed across every tile so fractures and ruts join at chunk boundaries.
+  const wear=new SeededRandom(937);
+  const curb=(x:number)=>399-(x-210)*9/82;
+  for(const track of [-1.98,-.67,.65,1.99])for(let j=0;j<3;j++){
+     const v=track+j*.084;
+     path([[212,curb(212)+v],[254,curb(254)+v+.12],[291,curb(291)+v]],.085,"#3127263f");
+  }
+  for(let i=0;i<90;i++){
+    const x=wear.range(212,291),z=curb(x)+wear.range(-2.45,2.45);
+    if(i%8===0){
+      ctx.fillStyle=i%16?"#312f307a":"#88776863";ctx.fillRect(x,z,wear.range(.56,2.2),.62);
+    }
+    let u=x,v=z;
+    for(let k=0;k<7;k++){
+      const a=u+wear.range(.06,.23),b=v+wear.range(-.19,.19);
+      path([[u,v],[a,b]],.043,"#281d1a80");u=a;v=b;
+    }
+    if(i%9===1){
+      for(let j=0;j<4;j++){
+        ctx.fillStyle=j?"#3427219c":"#c9a07896";ctx.beginPath();
+        ctx.ellipse(x+j*.03,z,.41-j*.04,.31-j*.035,i,0,7);ctx.fill();
+      }
+    }
+  }
   for (let i = 0; i < 8; i++) ((ctx.fillStyle = "#dfd6bb"), ctx.fillRect(242, 393.1 + i * 0.59, 2.6, 0.31));
   for (let i = 0; i < 650; i++) {
     ctx.fillStyle = i % 2 ? "#ffffff1c" : "#38241029";
@@ -146,6 +170,8 @@ function paint(cx: number, cz: number) {
   return map;
 }
 export function street(scene: T.Scene, physics: PhysicsWorld) {
+  const apron=new T.Mesh(new T.PlaneGeometry(560,560).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:0x97734e}));
+  apron.position.set(270,-.17,395);scene.add(apron);
   const stream = new TerrainStream(size, (cx, cz) => {
     const { vertices, uv, indices } = terrainTile(cx, cz);
     const g = new T.BufferGeometry();
@@ -153,8 +179,8 @@ export function street(scene: T.Scene, physics: PhysicsWorld) {
     g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
     g.setIndex(new T.BufferAttribute(indices, 1));
     g.computeVertexNormals();
-    const surface = new T.Mesh(g, new T.MeshLambertMaterial({ map: paint(cx, cz) }));
-    surface.receiveShadow = true;
+    const surface = new T.Mesh(g, new T.MeshStandardMaterial({ map: paint(cx, cz),roughness:.91 }));
+    surface.receiveShadow = true;surface.material.name="Laterite";
     surface.name = "terrain:" + cx + ":" + cz;
     scene.add(surface);
     const body = physics.addTerrain(vertices, indices);

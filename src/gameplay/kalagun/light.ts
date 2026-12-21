@@ -1,3 +1,4 @@
+import {wet} from "./surfaces";
 import * as T from "three";
 import {CSM} from "three/addons/csm/CSM.js";
 import type {DayNight} from "../../engine/tyron/day-night";
@@ -35,7 +36,7 @@ export function lighting(scene:T.Scene,renderer:T.WebGLRenderer,camera:T.Perspec
  const screen=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
  const uniforms={colour:{value:target?.texture},depthBuf:{value:target?.depthTexture},pixel:{value:new T.Vector2()},
    light:{value:new T.Vector3()},nearFar:{value:new T.Vector2()},heat:{value:new T.Vector2()},sunset:{value:0},
-   invProj:{value:camera.projectionMatrixInverse},cameraWorld:{value:camera.matrixWorld}};
+   vp:{value:new T.Matrix4()},invProj:{value:camera.projectionMatrixInverse},cameraWorld:{value:camera.matrixWorld}};
  const post=new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,
  vertexShader:`varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`
@@ -44,7 +45,8 @@ export function lighting(scene:T.Scene,renderer:T.WebGLRenderer,camera:T.Perspec
  uniform vec2 pixel,nearFar,heat;
  uniform vec3 light;
  uniform float sunset;
- uniform mat4 invProj,cameraWorld;
+ uniform mat4 invProj,cameraWorld,vp;
+ ${wet}
  float zAt(vec2 uv){
    float d=texture2D(depthBuf,uv).x;
    return nearFar.x*nearFar.y/(nearFar.y+d*(nearFar.x-nearFar.y));
@@ -59,6 +61,25 @@ export function lighting(scene:T.Scene,renderer:T.WebGLRenderer,camera:T.Perspec
     uv.x+=.0017*heat.y*sin(uv.y*491.+heat.x*6.)*smoothstep(12.,39.,z)*(1.-smoothstep(.2,2.,p.y))*(1.-smoothstep(2.8,5.,road));
    }
    vec3 base=texture2D(colour,uv).rgb;
+   if(z<48.){
+     vec4 pv=invProj*vec4(st*2.-1.,1.,1.);
+     vec3 p=(cameraWorld*vec4(pv.xyz*(-z/pv.z),1.)).xyz;
+     float water=waterAt(p);
+     float floorY=max(0.,1.-abs(p.x-272.)/12.)*.36;
+     if(water>.02&&abs(p.y-floorY)<.05){
+       vec3 ray=reflect(normalize(p-cameraWorld[3].xyz),vec3(0.,1.,0.));
+       for(int j=1;j<=${tier>2?24:12};j++){
+         float distK=.078*float(j*j);
+         vec4 clip=vp*vec4(p+ray*distK,1.);
+         vec2 pos=clip.xy/clip.w*.5+.5;
+         if(min(pos.x,pos.y)<.01||max(pos.x,pos.y)>.99)break;
+         float hit=clip.w-zAt(pos);
+         if(hit>0.&&hit<.34+.17*distK){
+           base=mix(base,texture2D(colour,pos).rgb,water*.56);break;
+         }
+       }
+     }
+   }
    float ao=0.;vec3 glow=vec3(0.);
    for(int i=0;i<${tier>2?8:5};i++){
      float a=float(i)*2.39996;
@@ -113,6 +134,7 @@ export function lighting(scene:T.Scene,renderer:T.WebGLRenderer,camera:T.Perspec
    const forward=camera.getWorldDirection(dir).dot(sky.sunDirection);
    screenSun.copy(camera.position).addScaledVector(sky.sunDirection,30).project(camera);
    uniforms.light.value.set(.5+.5*screenSun.x,.5+.5*screenSun.y,reduce||forward<.3||Math.abs(screenSun.x)>1.06||Math.abs(screenSun.y)>1.06?0:sky.daylight);
+   uniforms.vp.value.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
    uniforms.nearFar.value.set(camera.near,camera.far);
    uniforms.sunset.value=1-Math.min(1,Math.abs(sky.sunDirection.y)*2);
    uniforms.pixel.value.set(1/width,1/height);

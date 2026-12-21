@@ -499,7 +499,7 @@ export function play(
       }
       subject.y += 1.2;
     }
-    camera.view.far = preset.viewDistance + 14;
+    camera.view.far = preset.viewDistance + 102;
     camera.view.fov = d.fov;
     camera.view.near = 0.065;
     camera.view.updateProjectionMatrix();
@@ -526,6 +526,7 @@ export function play(
       camera.view.position,
       fixtures.filter((_, i) => (i === 0 ? powered(d) : d.grid)),
     );
+    cars.night(sky.lanterns);
     weather.update(seconds,camera.view,d.grid,d.car,cars.speed,cars.busPosition,cars.busSpeed,options.reducedMotion);
     district.update(p,preset.viewDistance);
     build.cull(p, preset.viewDistance + 14);

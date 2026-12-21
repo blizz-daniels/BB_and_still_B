@@ -75,9 +75,47 @@ function assemble(scene: T.Scene, model: T.Group, data: VehicleData, passenger: 
   model.add(body);
   for (const ch of [...model.children])
     if (ch !== panel && ch !== body && !wheels.some((w) => w.steer === ch)) body.attach(ch);
-  batch(body);
+  // Keep the donor's transparent window geometry, including the moving door panes.
+  const glass=new T.MeshStandardMaterial({color:0x83b6c7,opacity:.235,transparent:true,roughness:.105,metalness:.19,depthWrite:false,envMapIntensity:2.6,side:T.DoubleSide});
+  const paint=new T.MeshStandardMaterial({vertexColors:true,metalness:.24,roughness:.29,side:T.DoubleSide,envMapIntensity:1.65});
+  for(const part of [body,panel]){
+    const windows:T.Mesh[]=[];
+    part.traverse(o=>{
+      if(o instanceof T.Mesh&&o.material.transparent&&o.material.opacity<.45)windows.push(o);
+    });
+    const panes=new T.Group();
+    part.add(panes);
+    for(const o of windows)panes.attach(o);
+    part.remove(panes);
+    if(windows.length){
+      for(const o of windows)o.material=new T.MeshLambertMaterial({color:0xffffff});
+      const windowMesh=batch(panes);
+      windowMesh.material.dispose();(windowMesh as T.Mesh).material=glass;
+      windowMesh.castShadow=false;
+    }
+    const shell=batch(part);
+    shell.material.dispose();(shell as T.Mesh).material=paint;
+    if(windows.length)part.add(panes);
+  }
+  const bulbs=new T.MeshBasicMaterial({color:0xffe8ae});
+  const emissive=new T.Group();
+  const len=data.dimensions.length;
+  for(const s of [-1,1]){
+     const lens=new T.Mesh(new T.BoxGeometry(.23,.105,.048),bulbs);
+     lens.position.set(s*(passenger?.697:.621),passenger?.958:.61,-len/2-.093);emissive.add(lens);
+  }
+  const beam=new T.SpotLight(0xffdf9e,0,17,.45,.63,1.62);
+  beam.position.set(0,.85,-len/2-.14);beam.target.position.set(0,.05,-10);
+  frame.add(beam,beam.target,emissive);
+  function night(power:number){
+    emissive.visible=power>.05;
+    bulbs.color.setRGB(power*6,power*4.1,power*2);
+    beam.intensity=power*(passenger?105:65);
+  }
+  const contact=new T.Mesh(new T.CircleGeometry(1,20).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x180e0b,transparent:true,opacity:.42,depthWrite:false}));
+  contact.scale.set(data.dimensions.width*.58,1,len*.51);contact.position.y=.038;frame.add(contact);
   for (const { wheel } of wheels) batch(wheel);
-  batch(panel);
+
   const z = panel.position.z;
   let amount = 0;
   function animate(dt: number, speed: number, steering: number, open: boolean) {
@@ -89,7 +127,7 @@ function assemble(scene: T.Scene, model: T.Group, data: VehicleData, passenger: 
       wheel.rotation.x += (speed * dt) / w.radius;
     }
   }
-  return { frame, animate, point: (p: [number, number, number]) => model.localToWorld(new T.Vector3(...p)) };
+  return { frame, animate, night, point: (p: [number, number, number]) => model.localToWorld(new T.Vector3(...p)) };
 }
 export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, party: ProtagonistParty, d: Day) {
   const { car, bus } = d;
@@ -234,6 +272,7 @@ export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, par
     riding,
     obstacle,
     dispose: driver.dispose,
+    night(power:number){van.night(power);compact.night(car.driver?power:0)},
     busPosition: van.frame.position,
     get speed() {
       return chassis.speed();

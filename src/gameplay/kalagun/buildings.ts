@@ -242,9 +242,9 @@ export function buildings(scene: T.Scene, physics: PhysicsWorld, pack: Pack, d: 
   for (let i = 0; i < 7; i++) box(garage, i % 2 ? 0xc86b32 : 0x194c42, i - 3, 1.15, 2.55, 0.7, 0.43, 0.54);
   sign(scene, "SODIQ & SONS", "GENERATOR REPAIRS    •    PETROL", 258, 3.06, 431.44, 6.7, Math.PI, "#993f22");
   door("repair", works, 0, -4, 2.4, 2.5, 0xa45325, 1);
-  batch(house);
-  batch(market);
-  batch(garage);
+  batch(house).material.name="Masonry";
+  batch(market).material.name="Masonry";
+  batch(garage).material.name="Masonry";
   const gen = group(scene, sites.pad);
   box(gen, 0x222526, 0, 0.19, 0, 0.72, 0.28, 0.54);
   box(gen, 0xbf4426, 0, 0.47, 0, 0.78, 0.24, 0.56);

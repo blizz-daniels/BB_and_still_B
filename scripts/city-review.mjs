@@ -1,3 +1,4 @@
+import {shoot} from "./kalagun-film.mjs";
 // Development capture rig. Playwright instruments the Vite response in memory only.
 // The shipped game contains neither a camera override nor a test route.
 import {chromium} from '@playwright/test';
@@ -9,6 +10,7 @@ const width=Number(process.env.WIDTH||960);
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-precise-memory-info']});
 const page=await browser.newPage({viewport:{width,height:Math.round(width*9/16)}});
 const logs=[],errors=[];
+await page.routeWebSocket("**/*",()=>{});
 page.on('console',m=>{if(m.type()==='error'||m.type()==='warning'){console.log(m.text().slice(0,700));if(m.type()==='error')errors.push(m.text().slice(0,800))}});
 page.on('pageerror',e=>{console.log(e.message); errors.push(e.message)});
 await page.route('**/src/gameplay/kalagun/runtime.ts*',async route=>{
@@ -73,7 +75,9 @@ async function frame(label,shot,dt=1/24,reset=false,grab=true){
  logs.push({label,...s,ms:Date.now()-t});
  if(reset)console.log(label,s.size,s.stats?.draws,s.stats?.actors);
 }
-for(const [name,[focus,eye,aim,time,bus]] of Object.entries(shots)){
+if(process.argv.includes("--scout")||process.argv.includes("--film")){
+ await shoot(frame,process.argv.includes("--scout"));
+}else for(const [name,[focus,eye,aim,time,bus]] of Object.entries(shots)){
  if(process.env.SHOTS&&!process.env.SHOTS.split(',').includes(name))continue;
  for(const m of process.env.TIMES?.split(',').map(Number)||[time]){
  const shot={focus,eye,aim,time:m,bus};
