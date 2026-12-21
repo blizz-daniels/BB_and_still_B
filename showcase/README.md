@@ -6,6 +6,12 @@
 
 On GitHub, open a file and select **Download raw file** if you don't see a player. Download the HTML comparisons and open them locally. The images are embedded.
 
+## Reggie · Free Drive
+
+[Watch the drive](drive/Kings-of-Kala-Free-Drive.mp4) · [Gameplay still](drive/Kings-of-Kala-Free-Drive.jpg) · [Player](drive/Kings-of-Kala-Free-Drive-Player.zip) · [Source at aff026f](drive/Kings-of-Kala-Free-Drive-Source.zip)
+
+Reggie drives a red Nightshift Coupe from Road 8 around Kalagun in Free Drive. The game simulation responds to steering, throttle and brake inputs at 60 Hz. The film uses a controlled clock and a stereo mix made from the [recorded telemetry](drive/Nightshift-telemetry.json). See the [driving guide](../docs/DRIVING.md) for controls, measurements and capture details. The source snapshot excludes the showcase directory.
+
 ## Kalagun street edition
 
 | File | What you'll see |
