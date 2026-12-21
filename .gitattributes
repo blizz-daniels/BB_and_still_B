@@ -3,3 +3,10 @@
 *.webp binary
 *.woff2 binary
 
+showcase/**/*.mp4 binary
+showcase/**/*.webm binary
+showcase/**/*.ogg binary
+showcase/**/*.jpg binary
+showcase/**/*.zip binary
+showcase/**/*.bundle binary
+showcase/**/*.html -text -diff
