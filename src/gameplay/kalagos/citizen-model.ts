@@ -17,7 +17,7 @@ export function createCitizen(person: Pick<CitizenDefinition, "name" | "appearan
   const wrapped = a.style === "headwrap",
     cropped = a.style === "crop";
   const variant = [...name].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 997, 7);
-  const width = mommy ? 1.13 : mechanic ? 1.16 : dispatch ? 0.96 : wrapped ? 0.91 : 0.94 + (variant % 14) / 100;
+  const width = a.build ?? (mommy ? 1.13 : mechanic ? 1.16 : dispatch ? 0.96 : wrapped ? 0.91 : 0.94 + (variant % 14) / 100);
   const rig = createHumanoidRig(width);
   const skin = new SkinBuilder(rig);
   const surface = new MeshStandardMaterial({ vertexColors: true, roughness: 0.83 });
@@ -108,7 +108,7 @@ export function createCitizen(person: Pick<CitizenDefinition, "name" | "appearan
   oval([0, 1.599, -0.125], [0.026, 0.011, 0.015], face, "head");
   piping(
     [
-      [-0.031, 1.572, -0.105],
+      [-0.031, 1.572 + (a.smile??0), -0.105],
       [0, 1.567, -0.116],
       [0.031, 1.573, -0.105],
     ],
@@ -116,7 +116,7 @@ export function createCitizen(person: Pick<CitizenDefinition, "name" | "appearan
     wrapped ? 0x85363a : shadow,
     "head",
   );
-  if (mechanic || (cropped && variant % 2)) {
+  if (mechanic || (a.kit==="elder" && cropped) || (cropped && variant % 2)) {
     loft(
       [
         [1.49, 0.042, 0.046, -0.052],
@@ -242,7 +242,7 @@ export function createCitizen(person: Pick<CitizenDefinition, "name" | "appearan
         [0.086, 0.068, 0.111, -0.035, dx],
         [0.14, 0.058, 0.074, 0.007, dx],
       ],
-      mechanic ? 0x5b3725 : 0x272932,
+      a.shoes ?? (mechanic ? 0x5b3725 : 0x272932),
       `foot${side}`,
       9,
     );
@@ -419,6 +419,44 @@ export function createCitizen(person: Pick<CitizenDefinition, "name" | "appearan
     }
   }
 
+  if(a.kit){
+    const k=a.kit;
+    if(k==="office"||k==="elder"||k==="books"&&variant%2){
+      for(const s of [-1,1]){
+        const cx=s*.046;
+        piping([[cx-.036,1.667,-.121],[cx+.035,1.667,-.121],[cx+.03,1.635,-.122],[cx-.029,1.635,-.122],[cx-.036,1.667,-.121]],.0037,ink,"head");
+        piping([[s*.079,1.662,-.12],[s*.112,1.659,-.042],[s*.115,1.643,.001]],.003,ink,"head");
+      }
+      piping([[-.013,1.66,-.122],[.013,1.66,-.122]],.004,ink,"head");
+    }
+    if(k==="books"||k==="ride"){
+      oval([0,1.19,.144],[.164,.196,.081],pants,"chest");
+      oval([0,1.145,.201],[.121,.097,.05],trim,"chest");
+      for (const s of [-1,1])piping([[s*.125,1.18,.17],[s*.124,1.409,.064],[s*.116,1.415,-.076],[s*.147,1.236,-.125],[s*.137,1.112,-.08]],.02,pants,torsoWeights);
+    }
+    if(k==="site"||k==="sport"||k==="tools"||k==="artist"){
+      for(const y of [1.063,1.125,1.302]){
+        const w=(y>1.25?.213: .168)*width;
+        const z=y>1.25?.147:.128;
+        loft([[y,w,z],[y+(k==="site"?.045:.021),w+.002,z]],k==="site"?0xffed73:trim,torsoWeights);
+      }
+      if(k==="site")oval([0,1.76,0],[.146,.106,.15],hair,"head");
+      if(k==="tools")oval([.098,.966,-.111],[.075,.068,.046],0x934b30,"pelvis");
+    }
+    if(k==="basket"||k==="trade"){
+      for(const y of [1.19,1.28,1.35]){
+        if(!wrapped && y<1)continue;
+        for(let j=-2;j<=2;j++){
+          const z=(y<1?.191:.155)-.016*j*j;
+          oval([j*.061,y,-z],[.014,.019,.008],trim,y<1?"pelvis":"chest",5);
+        }
+      }
+    }
+    if(k==="office"||k==="artist"){
+      piping([[-.127,1.398,-.085],[0,1.203,-.164],[.148,1.003,-.09]],.016,pants,torsoWeights);
+      oval([.163,.92,-.086],[.108,.105,.061],0x603727,"pelvis");
+    }
+  }
   const root = new Group();
   root.name = name;
   const { geometry } = skin.finish();
@@ -443,10 +481,10 @@ export function createCitizen(person: Pick<CitizenDefinition, "name" | "appearan
       : speaking
         ? "Talk"
         : pace > 0.11
-          ? name === "John" || name === "Fati Danladi"
+          ? a.kit==="office" || a.kit==="elder" || name === "John" || name === "Fati Danladi"
             ? "Formal"
             : "Stroll"
-          : mechanic || dispatch
+          : mechanic || dispatch || a.kit==="tools" || a.kit==="site" || a.kit==="books"
             ? "Fold"
             : undefined;
     hands?.release();

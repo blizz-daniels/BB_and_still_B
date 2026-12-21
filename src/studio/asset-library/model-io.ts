@@ -23,6 +23,21 @@ export async function loadModel(content: AssetData["content"], detail: Detail): 
     return { ...model, metrics: inspectModel(model.root, model.animations) };
   }
   if (content.kind === "bundled-model") {
+    if(content.modelId.startsWith("CHR-KALAGUN-")){
+      const [{neighbours},{createCitizen},{sharedLocomotion,gestures}]=await Promise.all([
+        import("../../gameplay/kalagun/neighbours"),import("../../gameplay/kalagos/citizen-model"),
+        import("../../gameplay/characters/locomotion")
+      ]);
+      const n=neighbours.find(n=>n.assetId===content.modelId);
+      if(!n) throw Error("Missing resident");
+      const actor=createCitizen(n,0);
+      actor.dispose();
+      const root=actor.root;
+      root.userData.assetId=n.assetId;
+      root.updateMatrixWorld(true);
+      const animations=Object.values({...sharedLocomotion,...gestures});
+      return {root,animations,colliders:[],metrics:inspectModel(root,animations)};
+    }
     const vehicle = Object.values(vehicleModels).find((entry) => entry.assetId === content.modelId);
     if (vehicle) {
       const { buildVehicle } = await import("../../gameplay/vehicles/vehicle-model");

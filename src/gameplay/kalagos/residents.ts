@@ -5,6 +5,10 @@ export const citizenCategories = ["ambient", "persistent", "significant", "major
 export type CitizenCategory = typeof citizenCategories[number];
 
 export interface CitizenAppearance {
+  kit?: import("../kalagun/neighbours").Kit;
+  build?: number;
+  smile?: number;
+  shoes?: number;
   skin: number;
   hair: number;
   shirt: number;

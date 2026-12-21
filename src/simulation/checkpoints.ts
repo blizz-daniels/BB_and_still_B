@@ -24,6 +24,8 @@ export function validDay(value: unknown): value is Day {
       !Number.isFinite(d.minute) ||
       d.minute < 0 ||
       !Array.isArray(d.entries) ||
+      (d.greetings !== undefined && (!d.greetings || typeof d.greetings !== "object" || Array.isArray(d.greetings) ||
+        Object.entries(d.greetings).some(([id,minute])=>!/^(charles|reggie)-1(0[1-9]|[1-4][0-9]|50)$/.test(id)||!validAmount(minute)))) ||
       !Array.isArray(d.memories)
     )
       return false;

@@ -8,7 +8,8 @@ it("validates document versions and fields", () => {
   expect(decodeSettings({ version: 1, data: oldSettings })).toEqual(largeText);
   expect(decodeSettings({ version: 2, data: { ...largeText, graphicsPreset: "High" } }))
     .toEqual({ ...largeText, graphicsPreset: "High" });
-  expect(decodeSettings({ version: 2, data: { ...largeText, graphicsPreset: "Ultra" } })).toBeUndefined();
+  expect(decodeSettings({ version: 2, data: { ...largeText, graphicsPreset: "Ultra" } })).toEqual({ ...largeText, graphicsPreset: "Ultra" });
+  expect(decodeSettings({ version: 2, data: { ...largeText, graphicsPreset: "Extreme" } })).toBeUndefined();
   expect(decodeSettings({ version: 1, data: { ...largeText, reduceMotion: "false" } })).toBeUndefined();
 });
 

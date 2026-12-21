@@ -1,3 +1,4 @@
+import { graphicsPresetNames, isGraphicsPresetName } from "../engine/rendering/graphics-presets";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { useStore } from "zustand";
@@ -96,6 +97,15 @@ function SettingsPanel({ service, close }: { service: SettingsService; close: ()
             </select>
           </label>
           <label className="setting-row">
+            Graphics quality
+            <select value={draft.graphicsPreset} onChange={event=>{
+              const graphicsPreset=event.target.value;
+              if(isGraphicsPresetName(graphicsPreset)) setEdited({...draft,graphicsPreset});
+            }}>
+              {graphicsPresetNames.map(name=><option key={name}>{name}</option>)}
+            </select>
+          </label>
+          <label className="setting-row">
             Reduce menu motion
             <input type="checkbox" checked={draft.reduceMotion} onChange={(event) => {
               setEdited({ ...draft, reduceMotion: event.target.checked });
@@ -103,7 +113,7 @@ function SettingsPanel({ service, close }: { service: SettingsService; close: ()
           </label>
           <div className="panel-actions">
             <button className="secondary" type="button" onClick={() => setEdited({
-              ...draft, textSize: defaultSettings.textSize, reduceMotion: defaultSettings.reduceMotion,
+              ...defaultSettings,
             })}>
               Restore defaults
             </button>

@@ -11,12 +11,13 @@ import { exportGlb, readGlb, validateFullModel } from "./model-io";
 import { ModelPreview } from "./model-preview";
 import { starterAssets } from "../../assets/starter-assets";
 import { kalagosAssets } from "../../assets/kalagos-assets";
+import { neighbourAssets } from "../../gameplay/kalagun/neighbours";
 import { protagonistAssets } from "../../assets/protagonist-assets";
 import { vehicleAssets } from "../../assets/vehicle-assets";
 import "./asset-library.css";
 
 const registry = new AssetRegistry(
-  new IndexedDbDocumentStore("bb-and-still-b"), [...starterAssets, ...kalagosAssets, ...protagonistAssets, ...vehicleAssets],
+  new IndexedDbDocumentStore("bb-and-still-b"), [...starterAssets, ...kalagosAssets, ...protagonistAssets, ...vehicleAssets, ...neighbourAssets],
   new Set(registeredImages.map((image) => image.id)),
 );
 const initialId = starterAssets[0]!.id;

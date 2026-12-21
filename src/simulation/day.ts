@@ -84,6 +84,7 @@ export function newDay(wardrobe: Wardrobe = defaultWardrobe) {
     delivery: "available" as "available" | "accepted" | "carrying" | "done",
     courier: null as Actor | null,
     entries: [] as Entry[],
+    greetings: {} as Record<string, number> | undefined,
     memories: [] as { actor: Actor; source: Contact; fact: string; minute: number }[],
     bus: { distance: 0, wait: 9, returning: false, passenger: null as Actor | null, requested: false, trips: 0 },
     car: { ...sites.car, yaw: Math.PI, driver: null as Actor | null, fuel: 65, condition: freshCondition() },

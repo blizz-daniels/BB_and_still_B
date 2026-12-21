@@ -404,6 +404,7 @@ function Hud({ view, game }: { view: View; game: Game }) {
             <div className="k-prompts">
               {error && <p role="alert">{error}</p>}
               {notice && <p role="status">{notice}</p>}
+              {view.neighbour && !actions.some(t=>t.key==="T") && <button onClick={game.greet}><kbd>T</kbd> Greet {view.neighbour}</button>}
               {actions.map((t) => (
                 <button key={t.label} onClick={() => game.choose(t)}>
                   <kbd>{t.key}</kbd> {t.label}

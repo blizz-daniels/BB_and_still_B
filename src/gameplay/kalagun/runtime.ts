@@ -15,6 +15,7 @@ import { lines, supper } from "../../simulation/supper";
 import { atFlat, atHome, distance, home, local, roadSurface, sites, type XZ } from "../../world/kalagun";
 import { buildings } from "./buildings";
 import { street } from "./street";
+import {streetLife} from "./crowd";
 import { residents } from "./people";
 import { transport } from "./transport";
 import type { Pack } from "./geometry";
@@ -26,6 +27,7 @@ export type View = {
   error: string;
   panel?: Panel;
   line: number;
+  neighbour?: string;
   heading: number;
   destination?: Destination;
   bus: XZ;
@@ -58,6 +60,7 @@ export function play(
   light.shadow.mapSize.setScalar(preset.shadowSize || 512);
   const sound = new StreetSound();
   const clock = new FootfallClock();
+  const crowd = streetLife(scene,d,options.preset);
   const people = residents(scene, physics, d);
   const stream: TerrainStream = street(scene, physics);
   let disposed = false;
@@ -66,6 +69,7 @@ export function play(
     disposed = true;
     renderer.setAnimationLoop(null);
     sound.dispose();
+    crowd.dispose();
     people.dispose();
     cars?.dispose();
     stream.dispose();
@@ -118,6 +122,7 @@ export function play(
     if (!disposed)
       publish({
         day: d,
+        neighbour: cars.riding(d.active) ? undefined : crowd.closest,
         notice,
         error,
         panel,
@@ -209,6 +214,11 @@ export function play(
     }
     canvas.focus();
   }
+  function greet() {
+    if(panel||cars.riding(d.active))return;
+    const greeting=crowd.greet();
+    if(greeting){tell(greeting);canvas.focus();void save(true);}
+  }
   function swap() {
     if (panel) return;
     if (d.car.driver === d.active && cars.speed > 0.65) {
@@ -287,6 +297,7 @@ export function play(
         case "KeyT": {
           const t = targets(d).find((t) => t.key === e.code.slice(-1));
           if (t) choose(t);
+          else if (e.code==="KeyT" && crowd.closest && !cars.riding(d.active)) greet();
           else
             tell(
               e.code === "KeyF"
@@ -461,6 +472,7 @@ export function play(
     ]);
     camera.orbit(input.orbit(seconds), d.sensitivity);
     const alpha = panel ? 1 : simulation.advance(elapsed, step);
+    if(!panel)crowd.update(seconds,p);
     const rider = cars.riding(d.active),
       indoor = atFlat(p) || inStore(p) || inGarage(p);
     if (trading && panel) people.speak(panel, seconds);
@@ -540,7 +552,8 @@ export function play(
         geometries: renderer.info.memory.geometries,
         textures: renderer.info.memory.textures,
         bodies: physics.world.bodies.len(),
-        actors: people.walkers().length + 2,
+        actors: people.walkers().length + 2 + crowd.count,
+        neighbours: crowd.count,
         motions: party.roots.map((r) => r.userData.motion),
         speaker: panel && trading ? people.pose(panel) : undefined,
         chunks: stream.keys,
@@ -571,6 +584,7 @@ export function play(
     open,
     change,
     choose,
+    greet,
     swap,
     save,
     begin,
