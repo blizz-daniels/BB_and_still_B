@@ -61,7 +61,10 @@ export function play(
   const sky = new DayNight(scene, d.minute / 1440);
   const preset = graphicsPresets[options.preset];
   const light = scene.children.find((n) => n instanceof T.DirectionalLight) as T.DirectionalLight;
-  light.shadow.mapSize.setScalar(preset.shadowSize || 512);
+  // Scope the new sun budget to Kalagun. Other districts retain their existing shadow costs.
+  const shadowSize = { Potato: 0, Low: 512, Medium: 1024, High: 1536, Ultra: 2048 }[options.preset];
+  renderer.shadowMap.enabled = shadowSize > 0;
+  light.shadow.mapSize.setScalar(shadowSize || 512);
   const sound = new StreetSound();
   const clock = new FootfallClock();
   const crowd = streetLife(scene, d, options.preset);

@@ -35,9 +35,10 @@ await page.route("**/src/gameplay/kalagun/runtime.ts*", async (route) => {
   body = body.replace(
     "renderer.setAnimationLoop(render);",
     `
+ const pixelCheck=new Uint8Array(4);
  let director=0,drawScene=true;
  let now=1;
- window.review=(shot,dt,reset,grab=true,draw=true)=>{
+ window.review=(shot,dt,reset,grab=true,draw=true,sync=false)=>{
    director=shot;drawScene=draw;
    if(shot && reset){
     const [x,z]=shot.focus;
@@ -52,6 +53,7 @@ await page.route("**/src/gameplay/kalagun/runtime.ts*", async (route) => {
    now+=dt*1000;
    render(now);
    const gl=renderer.getContext();
+   if(sync)gl.readPixels(1,1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixelCheck);
    const dbg=gl.getExtension("WEBGL_debug_renderer_info");
    return {file:grab ? canvas.toDataURL("image/jpeg",.94).split(',')[1] : null,stats:JSON.parse(canvas.dataset.stats||'{}'),heap:performance.memory.usedJSHeapSize,pose:JSON.parse(canvas.dataset.pose),renderer:dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):'',size:[canvas.width,canvas.height]};
  };
@@ -104,7 +106,43 @@ try {
     logs.push({ label, ...s, ms: Date.now() - t });
     if (reset) console.log(label, s.size, s.stats?.draws, s.stats?.actors);
   }
-  if (process.argv.includes("--gameplay")) await playthrough(page, out);
+  if (process.argv.includes("--bench")) {
+    const [focus, eye, aim, time, bus] = shots.road;
+    const shot = { focus, eye, aim, time, bus };
+    const n = Number(process.env.SAMPLES || 12);
+    const report = await page.evaluate(
+      ({ shot, n }) => {
+        const sample = (reset) => window.review(shot, 1 / 30, reset, false, true, true);
+        sample(true);
+        sample(false);
+        sample(false);
+        sample(false);
+        const times = [],
+          heaps = [];
+        let latest;
+        for (let i = 0; i < n; i++) {
+          const start = performance.now();
+          latest = sample(false);
+          times.push(performance.now() - start);
+          heaps.push(latest.heap / 1048576);
+        }
+        times.sort((a, b) => a - b);
+        return {
+          fps: (1000 * n) / times.reduce((a, b) => a + b, 0),
+          n,
+          median: times[Math.floor(n / 2)],
+          p95: times[Math.floor(n * 0.95)],
+          heap: [Math.min(...heaps), Math.max(...heaps)],
+          latest,
+        };
+      },
+      { shot, n },
+    );
+    logs.push(report);
+    console.log(preset, report.latest.size, report.fps, report.heap, report.latest.stats.draws);
+    const snap = await page.evaluate((shot) => window.review(shot, 0.033, false), shot);
+    writeFileSync(join(out, preset + ".jpg"), Buffer.from(snap.file, "base64"));
+  } else if (process.argv.includes("--gameplay")) await playthrough(page, out);
   else if (process.argv.includes("--scout") || process.argv.includes("--film")) {
     await shoot(frame, process.argv.includes("--scout"));
   } else

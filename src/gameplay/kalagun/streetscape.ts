@@ -26,7 +26,7 @@ export const sitesInProgress = [
 export const pitches = [
   [217, 404.7, red],
   [224, 405, 0xf29c22],
-  [235, 401, 0x147c6e],
+  [239.4, 402.2, 0x147c6e],
   [248.9, 403, red],
   [258, 403.8, blue],
   [272, 381.2, red],
@@ -108,7 +108,7 @@ export function dressDistrict(
       b.n.push(v.x, v.y, v.z);
       const shade = 0.9 + 0.16 * a.getY(i);
       b.c.push(tint.r * shade, tint.g * shade, tint.b * shade);
-      b.k.push(bend * (0.65 + a.getY(i) * 0.69), finish);
+      b.k.push(bend < 0 ? -bend * (0.5 - a.getY(i)) : bend * (0.65 + a.getY(i) * 0.69), finish);
     }
     const idx = g.getIndex();
     for (let i = 0; i < (idx ? idx.count : a.count); i++) b.indices.push(off + (idx ? idx.getX(i) : i));
@@ -256,13 +256,13 @@ export function dressDistrict(
     [261.2, 385],
     [273, 403],
     [290, 381],
-    [310.6, 368],
+    [314, 370.6],
     [259, 419],
     [231, 421],
     [249, 359],
     [216, 360],
     [265, 365],
-    [304, 359],
+    [303, 350],
     [329, 395],
     [284, 415],
     [227, 443],
@@ -412,7 +412,7 @@ export function dressDistrict(
       metal(0x202e35, x, y + 4.86, F + s * 1.12, 10, 0.08, 0.092);
       block(black, x, y + 5.54, F + s * 0.74, 8.2, 0.029, 0.03);
       for (let j = -4; j <= 4; j++)
-        block(tones[(j + 5 + i) % 6]!, x + j * 0.79, y + 5.19, F + s * 0.74, 0.58, 0.71, 0.037, 0, 0.07 * j, 0, 0.165);
+        block(tones[(j + 5 + i) % 6]!, x + j * 0.79, y + 5.19, F + s * 0.74, 0.58, 0.71, 0.037, 0, 0.07 * j, 0, -0.165);
     }
     for (const off of [-3, 0, 3]) {
       block(i % 2 ? 0xedc676 : 0xf0a562, x + off, y + 2.47, F + 0.08 * s, 0.89, 0.086, 0.14, 0, 0, 0, 0, 3);
@@ -508,6 +508,32 @@ export function dressDistrict(
   generator(232, 415);
   generator(265, 437);
   generator(258, 402);
+  // Pin the hoist at the pole and match bend weights at strip boundaries.
+  for (const [x, z] of [
+    [313.1, 355.3],
+    [254.8, 370.2],
+    [217.5, 400.6],
+  ] as const) {
+    const y = elevation(x, z);
+    metal(steel, x, y + 2.55, z, 0.058, 5.1, 0.058);
+    const b = bin(x, z);
+    for (let j = 0; j < 12; j++) {
+      tint.setHex(j >= 4 && j < 8 ? 0xfff6e0 : 0x02844e);
+      const base = b.p.length / 3;
+      for (const [t, h] of [
+        [j, 0],
+        [j + 1, 0],
+        [j + 1, 1],
+        [j, 1],
+      ] as const) {
+        b.p.push(x + 0.118 * t, y + 4.21 + 0.71 * h - 0.003 * t, z + 0.039 * Math.sin(t * 0.68));
+        b.n.push(0, 0, 1);
+        b.c.push(tint.r, tint.g, tint.b);
+        b.k.push(0.023 * t, 0);
+      }
+      b.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+  }
   // Road 8 gutters and utility hardware. Preserve all crossing and gate openings.
   for (let i = 0; i < 76; i++) {
     const x = 214 + i,
