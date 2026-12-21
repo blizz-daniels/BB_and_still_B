@@ -9,7 +9,7 @@ import { batch, box, group, sign, solid } from "./geometry";
 const size = 24,
   segments = 12;
 // Neighbouring shuttered units. These are scenery, with no shop or quest prompts.
-const terraces = [
+export const terraces = [
   [222, 367, 1],
   [233, 354, 1],
   [251, 354, 1],
@@ -219,49 +219,7 @@ export function street(scene: T.Scene, physics: PhysicsWorld) {
       box(g, 0x36566a, x + 2.4, y + h * 0.5, z + 3.89, 0.11, h + 2, 0.11);
     }
   }
-  function palm(x: number, z: number, h: number) {
-    const y = elevation(x, z);
-    box(g, 0x82583b, x, y + h / 2, z, 0.3, h, 0.3);
-    solid(physics, { x, z }, h / 2, 0.3, h, 0.3);
-    for (let i = 0; i < 10; i++) {
-      const a = i * 2.4;
-      const leaf = box(
-        g,
-        [0x46743b, 0x738b36, 0x37654a][i % 3]!,
-        x + Math.sin(a) * 1.08,
-        h + y + i * 0.05,
-        z + Math.cos(a) * 1.08,
-        0.69,
-        0.15,
-        2.9,
-        a,
-      );
-      leaf.rotateX(0.45 - i * 0.085);
-    }
-    for (let i = 0; i < 12; i++)
-      box(g, 0x657638, x + rng.range(-1.5, 1.5), y + 0.16, z + rng.range(-1, 1), 0.21, 0.45, 0.27, i).rotateZ(
-        rng.range(-0.8, 0.8),
-      );
-  }
-  for (const [x, z] of [
-    [216, 374],
-    [226, 382],
-    [264, 377],
-    [270, 399],
-    [276, 414],
-    [282, 369],
-    [301, 368],
-    [324, 381],
-    [218, 433],
-    [240, 424],
-    [268, 441],
-    [231, 354],
-    [313, 439],
-    [323, 406],
-    [265, 350],
-    [235, 405],
-  ] as const)
-    palm(x, z, rng.range(4, 7.6));
+  for(const [x,z] of palms) solid(physics,{x,z},2.6,.31,5.2,.31);
   for (let i = 0; i < 9; i++) {
     const x = 218 + i * 13,
       z = 392.8 - i * 1.38;
@@ -313,7 +271,26 @@ export function street(scene: T.Scene, physics: PhysicsWorld) {
     if (!pieces.has(key)) pieces.set(key, group(scene, { x: 0, z: 0 }));
     pieces.get(key)!.add(obj);
   }
-  for (const part of pieces.values()) batch(part);
+  for (const part of pieces.values()) batch(part).material.name="Masonry";
   scene.remove(g);
   return stream;
 }
+
+export const palms = [
+    [216, 374],
+    [226, 382],
+    [264, 377],
+    [270, 399],
+    [276, 414],
+    [282, 369],
+    [301, 368],
+    [324, 381],
+    [218, 433],
+    [240, 424],
+    [268, 441],
+    [243, 355],
+    [313, 439],
+    [323, 406],
+    [265, 350],
+    [237, 407],
+  ] as const;

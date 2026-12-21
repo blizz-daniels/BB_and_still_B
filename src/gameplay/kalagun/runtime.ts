@@ -14,7 +14,8 @@ import { Checkpoints } from "../../simulation/checkpoints";
 import { lines, supper } from "../../simulation/supper";
 import { atFlat, atHome, distance, home, local, roadSurface, sites, type XZ } from "../../world/kalagun";
 import { buildings } from "./buildings";
-import { street } from "./street";
+import {dressDistrict} from "./streetscape";
+import { street,terraces,palms } from "./street";
 import {streetLife} from "./crowd";
 import { residents } from "./people";
 import { transport } from "./transport";
@@ -63,6 +64,7 @@ export function play(
   const crowd = streetLife(scene,d,options.preset);
   const people = residents(scene, physics, d);
   const stream: TerrainStream = street(scene, physics);
+  const district=dressDistrict(scene,options.preset,terraces,palms);
   let disposed = false;
   function dispose() {
     if (disposed) return;
@@ -520,6 +522,7 @@ export function play(
       fixtures.filter((_, i) => (i === 0 ? powered(d) : d.grid)),
     );
     if (scene.fog instanceof T.FogExp2) scene.fog.density = Math.max(scene.fog.density, 1.8 / camera.view.far);
+    district.update(p,preset.viewDistance);
     build.cull(p, preset.viewDistance + 14);
     if (destination && route(d, destination).metres < 2.1) destination = undefined;
     const waypoint = route(d, destination).path[0]!;

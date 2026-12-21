@@ -88,9 +88,9 @@ export function sign(
   color = "#08644b",
 ) {
   const c = document.createElement("canvas");
-  c.width = 768;
-  c.height = 180;
-  const ctx = c.getContext("2d")!;
+  c.width = width < 4.5 ? 384 : 768;
+  c.height = c.width*180/768;
+  const ctx = c.getContext("2d")!;ctx.scale(c.width/768,c.width/768);
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, 768, 180);
   ctx.strokeStyle = "#f6d176";
@@ -110,7 +110,7 @@ export function sign(
     new T.PlaneGeometry(width, (width * 180) / 768),
     new T.MeshBasicMaterial({ map, toneMapped: false }),
   );
-  mesh.position.set(x, y, z);
+  mesh.material.name="Enamel sign";mesh.position.set(x, y, z);
   mesh.rotation.y = yaw;
   parent.add(mesh);
   return mesh;
