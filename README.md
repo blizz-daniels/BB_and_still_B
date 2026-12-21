@@ -4,6 +4,8 @@ An offline, third-person life simulation about Charles and Reggie in the fiction
 
 **New Game** opens Chapter One in New Haven, Kalagun. The opening recap leads straight into the playable day. Choose **Continue Game** to reopen the latest valid chapter slot. Each new day started from the menu has a separate slot. Other valid slots are accessible from the pause menu. Keep the same browser profile, host and port.
 
+[City film](showcase/city/Kings-of-Kala-City.mp4) · [Gameplay video](showcase/city/Kings-of-Kala-City-Gameplay.mp4) · [Offline player](showcase/city/Kings-of-Kala-City-Player.zip) · [All videos, downloads and screenshots](showcase/README.md)
+
 ## Run locally
 
 Use Node.js 22.12+ in the 22.x line, Node.js 24.x, or Node.js 26+ with npm. On Windows PowerShell, use `npm.cmd` to work with the standard script execution policy.
