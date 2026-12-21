@@ -21,3 +21,9 @@ Bring both friends inside and compare notes. You can keep exploring.
 
 The actors' voices are temporary guides. The build targets desktop browsers.
 Performance on a physical 4 GB Windows machine still needs checking.
+
+KALAGUN STREET EDITION
+Use T near a neighbour to talk. Each friend remembers whom they have met.
+Graphics quality goes from Potato to Ultra. Start with Potato on older
+hardware. The game can lower its internal resolution to keep input responsive.
+Street lighting follows grid power. Vehicle lights are independent.

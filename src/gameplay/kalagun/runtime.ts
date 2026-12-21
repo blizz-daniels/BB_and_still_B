@@ -1,5 +1,6 @@
-import {lighting} from "./light";
-import {air} from "./air";import {richness} from "./streetscape";
+import { lighting } from "./light";
+import { air } from "./air";
+import { richness, pitches, sitesInProgress } from "./streetscape";
 import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { createDistrictRuntime, type DistrictOptions } from "../district-runtime";
@@ -14,14 +15,14 @@ import type { PoseCue } from "../characters/protagonist-party";
 import { advance, other, transact, powered, type Actor, type Action, type Day } from "../../simulation/day";
 import { Checkpoints } from "../../simulation/checkpoints";
 import { lines, supper } from "../../simulation/supper";
-import { atFlat, atHome, distance, home, local, roadSurface, sites, type XZ } from "../../world/kalagun";
+import { atFlat, atHome, distance, elevation, home, local, roadSurface, sites, type XZ } from "../../world/kalagun";
 import { buildings } from "./buildings";
-import {dressDistrict} from "./streetscape";
-import { street,terraces,palms } from "./street";
-import {streetLife} from "./crowd";
+import { dressDistrict } from "./streetscape";
+import { street, terraces, palms } from "./street";
+import { streetLife } from "./crowd";
 import { residents } from "./people";
 import { transport } from "./transport";
-import type { Pack } from "./geometry";
+import { solid, type Pack } from "./geometry";
 import { inGarage, inStore, route, targets, type Destination, type Panel, type Target } from "./journey";
 
 export type View = {
@@ -63,12 +64,12 @@ export function play(
   light.shadow.mapSize.setScalar(preset.shadowSize || 512);
   const sound = new StreetSound();
   const clock = new FootfallClock();
-  const crowd = streetLife(scene,d,options.preset);
+  const crowd = streetLife(scene, d, options.preset);
   const people = residents(scene, physics, d);
-  const stream: TerrainStream = street(scene, physics);
-  const district=dressDistrict(scene,options.preset,terraces,palms);
-  const optics=lighting(scene,renderer,camera.view,light,richness[options.preset],sky);
-  const weather=air(scene,sky,richness[options.preset],optics.csm);
+  const stream: TerrainStream = street(scene, physics, richness[options.preset]);
+  const district = dressDistrict(scene, options.preset, terraces, palms);
+  const optics = lighting(scene, renderer, camera.view, light, richness[options.preset], sky);
+  const weather = air(scene, sky, richness[options.preset], optics.csm);
   let disposed = false;
   function dispose() {
     if (disposed) return;
@@ -79,7 +80,8 @@ export function play(
     people.dispose();
     cars?.dispose();
     stream.dispose();
-    weather.dispose();optics.dispose();
+    weather.dispose();
+    optics.dispose();
     sky.dispose();
     disposeMeshScene(scene);
     runtime.dispose();
@@ -93,6 +95,9 @@ export function play(
     stream.update([a, b, d.car]);
     build = buildings(scene, physics, pack, d);
     cars = transport(scene, physics, pack, party, d);
+    for (const [x, z] of pitches) solid(physics, { x, z }, elevation(x, z) + 0.46, 2.28, 0.92, 1.1);
+    for (const [x, z] of sitesInProgress) solid(physics, { x, z }, elevation(x, z) + 1.76, 7.1, 3.52, 5.24);
+    weather.refresh();
   } catch (err) {
     dispose();
     throw err;
@@ -222,9 +227,13 @@ export function play(
     canvas.focus();
   }
   function greet() {
-    if(panel||cars.riding(d.active))return;
-    const greeting=crowd.greet();
-    if(greeting){tell(greeting);canvas.focus();void save(true);}
+    if (panel || cars.riding(d.active)) return;
+    const greeting = crowd.greet();
+    if (greeting) {
+      tell(greeting);
+      canvas.focus();
+      void save(true);
+    }
   }
   function swap() {
     if (panel) return;
@@ -304,7 +313,7 @@ export function play(
         case "KeyT": {
           const t = targets(d).find((t) => t.key === e.code.slice(-1));
           if (t) choose(t);
-          else if (e.code==="KeyT" && crowd.closest && !cars.riding(d.active)) greet();
+          else if (e.code === "KeyT" && crowd.closest && !cars.riding(d.active)) greet();
           else
             tell(
               e.code === "KeyF"
@@ -469,6 +478,7 @@ export function play(
     dirty = false;
     const elapsed = last ? (now - last) / 1000 : 1 / 60,
       seconds = Math.min(0.1, elapsed);
+    if (!panel && last) runtime.adapt(elapsed);
     last = now;
     const p = actor();
     stream.update([
@@ -479,7 +489,7 @@ export function play(
     ]);
     camera.orbit(input.orbit(seconds), d.sensitivity);
     const alpha = panel ? 1 : simulation.advance(elapsed, step);
-    if(!panel)crowd.update(seconds,p);
+    if (!panel) crowd.update(seconds, p);
     const rider = cars.riding(d.active),
       indoor = atFlat(p) || inStore(p) || inGarage(p);
     if (trading && panel) people.speak(panel, seconds);
@@ -527,8 +537,17 @@ export function play(
       fixtures.filter((_, i) => (i === 0 ? powered(d) : d.grid)),
     );
     cars.night(sky.lanterns);
-    weather.update(seconds,camera.view,d.grid,d.car,cars.speed,cars.busPosition,cars.busSpeed,options.reducedMotion);
-    district.update(p,preset.viewDistance);
+    weather.update(
+      seconds,
+      camera.view,
+      d.grid,
+      d.car,
+      cars.speed,
+      cars.busPosition,
+      cars.busSpeed,
+      options.reducedMotion,
+    );
+    district.update(p, preset.viewDistance);
     build.cull(p, preset.viewDistance + 14);
     if (destination && route(d, destination).metres < 2.1) destination = undefined;
     const waypoint = route(d, destination).path[0]!;
@@ -551,7 +570,7 @@ export function play(
     else if (trading && panel) frameSpeaker(panel);
     people.carry(party.roots);
     build.alignTrolley(party.roots[1]!);
-    optics.render(seconds,indoor,options.reducedMotion);
+    optics.render(seconds, indoor, options.reducedMotion);
     canvas.dataset.pose = JSON.stringify({ x: p.x, y: p.y, z: p.z, yaw: camera.yaw, id: d.active });
     if (now - report > 125 || (panel && panel !== "supper" && !trading)) {
       report = now;

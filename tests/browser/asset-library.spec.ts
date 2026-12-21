@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { glb, riggedTriangle } from "../fixtures/glb";
 
-test.use({ actionTimeout: 12_000, launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } });
+test.use({
+  actionTimeout: 12_000,
+  launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+});
 test.describe.configure({ timeout: 60_000 });
 
 test("creates and edits an asset, reloads it and restores a revision without changing its ID", async ({ page }) => {
@@ -16,7 +19,8 @@ test("creates and edits an asset, reloads it and restores a revision without cha
   await page.getByRole("button", { name: "Add box" }).click();
   await page.getByLabel("Component name").fill("Round post");
   await page.getByRole("combobox", { name: "Shape", exact: true }).selectOption("Cylinder");
-  await expect.poll(async () => Number((await page.getByTestId("asset-triangles").textContent())?.replaceAll(",", "")))
+  await expect
+    .poll(async () => Number((await page.getByTestId("asset-triangles").textContent())?.replaceAll(",", "")))
     .toBeGreaterThan(24);
   await save.click();
   await expect(page.getByText("Saved revision 1.", { exact: true })).toBeVisible();
@@ -62,7 +66,8 @@ test("inspects the stall's LOD, collision and textures and previews the barrier 
 test("round-trips a blueprint and a textured GLB and keeps the imported model after reload", async ({ page }, info) => {
   const requests: string[] = [];
   page.on("request", (request) => {
-    if (!request.url().startsWith("http://127.0.0.1:") && !request.url().startsWith("blob:")) requests.push(request.url());
+    if (!request.url().startsWith("http://127.0.0.1:") && !request.url().startsWith("blob:"))
+      requests.push(request.url());
   });
   await page.goto("/#assets");
   const file = page.getByTestId("asset-import");
@@ -101,17 +106,26 @@ test("inspects an imported skeleton and flags an external GLB reference", async 
   await page.goto("/#assets");
   await expect(page.getByLabel("Asset ID")).toBeVisible();
   const file = page.getByTestId("asset-import");
-  await file.setInputFiles({ name: "rig-fixture.glb", mimeType: "model/gltf-binary", buffer: Buffer.from(riggedTriangle()) });
+  await file.setInputFiles({
+    name: "rig-fixture.glb",
+    mimeType: "model/gltf-binary",
+    buffer: Buffer.from(riggedTriangle()),
+  });
   await expect(page.getByRole("heading", { name: "rig-fixture" })).toBeVisible();
   await expect(page.getByTestId("asset-triangles")).toHaveText("1");
   await page.getByLabel("Skeleton", { exact: true }).check();
   const skeletonSummary = page.getByText("Skeleton · 2 bones", { exact: true });
   await skeletonSummary.click();
-  await expect(page.locator("details").filter({ has: skeletonSummary }).getByText("Tip", { exact: true })).toBeVisible();
+  await expect(
+    page.locator("details").filter({ has: skeletonSummary }).getByText("Tip", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("combobox", { name: "Animation", exact: true }).selectOption({ label: "Tip swing (1.00 s)" });
   await file.setInputFiles({
-    name: "external-reference.glb", mimeType: "model/gltf-binary",
-    buffer: Buffer.from(glb({ asset: { version: "2.0" }, scenes: [{}], buffers: [{ byteLength: 0, uri: "outside.bin" }] })),
+    name: "external-reference.glb",
+    mimeType: "model/gltf-binary",
+    buffer: Buffer.from(
+      glb({ asset: { version: "2.0" }, scenes: [{}], buffers: [{ byteLength: 0, uri: "outside.bin" }] }),
+    ),
   });
   await expect(page.getByRole("alert")).toContainText("GLB buffers must be embedded.");
   await expect(page.getByRole("heading", { name: "rig-fixture" })).toBeVisible();
@@ -151,4 +165,18 @@ test("inspects the playable characters and round-trips the articulated GLB", asy
   await animation.selectOption({ label: "Talk (2.93 s)" });
   await animation.selectOption({ label: "Sit (1.67 s)" });
   await animation.selectOption({ label: "Carry (0.78 s)" });
+});
+
+test("opens the new registered residents at both ends of the ID range", async ({ page }) => {
+  await page.goto("/#assets");
+  for (const [name, id] of [
+    ["Ifeoma Okorie", "101"],
+    ["Ijeoma Chukwu", "150"],
+  ] as const) {
+    await page.getByRole("button", { name: new RegExp(name) }).click();
+    await expect(page.getByLabel("Asset ID")).toHaveValue("CHR-KALAGUN-" + id);
+    await expect
+      .poll(async () => Number((await page.getByTestId("asset-triangles").innerText()).replaceAll(",", "")))
+      .toBeGreaterThan(100);
+  }
 });

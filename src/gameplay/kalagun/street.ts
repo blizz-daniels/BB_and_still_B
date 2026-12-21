@@ -54,14 +54,14 @@ export const busPath = [
   [292, 390],
   [228, 397],
 ] as const;
-function paint(cx: number, cz: number) {
+function paint(cx: number, cz: number, resolution: number) {
   const random = new SeededRandom(hashCoordinates(seed, cx, cz));
   const tile = document.createElement("canvas");
-  tile.width = tile.height = 384;
+  tile.width = tile.height = resolution;
   const ctx = tile.getContext("2d")!;
   ctx.fillStyle = "#b68654";
   ctx.fillRect(0, 0, 384, 384);
-  ctx.scale(16, 16);
+  ctx.scale(resolution / 24, resolution / 24);
   ctx.translate(-cx * size, -cz * size);
   for (let i = 0; i < 270; i++) {
     ctx.beginPath();
@@ -124,26 +124,50 @@ function paint(cx: number, cz: number) {
     ctx.setLineDash([]);
   }
   // Use the same seed across every tile so fractures and ruts join at chunk boundaries.
-  const wear=new SeededRandom(937);
-  const curb=(x:number)=>399-(x-210)*9/82;
-  for(const track of [-1.98,-.67,.65,1.99])for(let j=0;j<3;j++){
-     const v=track+j*.084;
-     path([[212,curb(212)+v],[254,curb(254)+v+.12],[291,curb(291)+v]],.085,"#3127263f");
-  }
-  for(let i=0;i<90;i++){
-    const x=wear.range(212,291),z=curb(x)+wear.range(-2.45,2.45);
-    if(i%8===0){
-      ctx.fillStyle=i%16?"#312f307a":"#88776863";ctx.fillRect(x,z,wear.range(.56,2.2),.62);
+  const wear = new SeededRandom(937);
+  const curb = (x: number) => 399 - ((x - 210) * 9) / 82;
+  for (const track of [-1.98, -0.67, 0.65, 1.99])
+    for (let j = 0; j < 3; j++) {
+      const v = track + j * 0.084;
+      path(
+        [
+          [212, curb(212) + v],
+          [254, curb(254) + v + 0.12],
+          [291, curb(291) + v],
+        ],
+        0.085,
+        "#3127263f",
+      );
     }
-    let u=x,v=z;
-    for(let k=0;k<7;k++){
-      const a=u+wear.range(.06,.23),b=v+wear.range(-.19,.19);
-      path([[u,v],[a,b]],.043,"#281d1a80");u=a;v=b;
+  for (let i = 0; i < 90; i++) {
+    const x = wear.range(212, 291),
+      z = curb(x) + wear.range(-2.45, 2.45);
+    if (i % 8 === 0) {
+      ctx.fillStyle = i % 16 ? "#312f307a" : "#88776863";
+      ctx.fillRect(x, z, wear.range(0.56, 2.2), 0.62);
     }
-    if(i%9===1){
-      for(let j=0;j<4;j++){
-        ctx.fillStyle=j?"#3427219c":"#c9a07896";ctx.beginPath();
-        ctx.ellipse(x+j*.03,z,.41-j*.04,.31-j*.035,i,0,7);ctx.fill();
+    let u = x,
+      v = z;
+    for (let k = 0; k < 7; k++) {
+      const a = u + wear.range(0.06, 0.23),
+        b = v + wear.range(-0.19, 0.19);
+      path(
+        [
+          [u, v],
+          [a, b],
+        ],
+        0.043,
+        "#281d1a80",
+      );
+      u = a;
+      v = b;
+    }
+    if (i % 9 === 1) {
+      for (let j = 0; j < 4; j++) {
+        ctx.fillStyle = j ? "#3427219c" : "#c9a07896";
+        ctx.beginPath();
+        ctx.ellipse(x + j * 0.03, z, 0.41 - j * 0.04, 0.31 - j * 0.035, i, 0, 7);
+        ctx.fill();
       }
     }
   }
@@ -169,9 +193,13 @@ function paint(cx: number, cz: number) {
   map.anisotropy = 4;
   return map;
 }
-export function street(scene: T.Scene, physics: PhysicsWorld) {
-  const apron=new T.Mesh(new T.PlaneGeometry(560,560).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:0x97734e}));
-  apron.position.set(270,-.17,395);scene.add(apron);
+export function street(scene: T.Scene, physics: PhysicsWorld, tier = 2) {
+  const apron = new T.Mesh(
+    new T.PlaneGeometry(560, 560).rotateX(-Math.PI / 2),
+    new T.MeshLambertMaterial({ color: 0x97734e }),
+  );
+  apron.position.set(270, -0.17, 395);
+  scene.add(apron);
   const stream = new TerrainStream(size, (cx, cz) => {
     const { vertices, uv, indices } = terrainTile(cx, cz);
     const g = new T.BufferGeometry();
@@ -179,8 +207,13 @@ export function street(scene: T.Scene, physics: PhysicsWorld) {
     g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
     g.setIndex(new T.BufferAttribute(indices, 1));
     g.computeVertexNormals();
-    const surface = new T.Mesh(g, new T.MeshStandardMaterial({ map: paint(cx, cz),roughness:.91 }));
-    surface.receiveShadow = true;surface.material.name="Laterite";
+    const map = paint(cx, cz, tier === 0 ? 192 : tier === 1 ? 256 : 384);
+    const surface = new T.Mesh(
+      g,
+      tier > 0 ? new T.MeshStandardMaterial({ map, roughness: 0.91 }) : new T.MeshLambertMaterial({ map }),
+    );
+    surface.receiveShadow = true;
+    surface.material.name = "Laterite";
     surface.name = "terrain:" + cx + ":" + cz;
     scene.add(surface);
     const body = physics.addTerrain(vertices, indices);
@@ -245,7 +278,7 @@ export function street(scene: T.Scene, physics: PhysicsWorld) {
       box(g, 0x36566a, x + 2.4, y + h * 0.5, z + 3.89, 0.11, h + 2, 0.11);
     }
   }
-  for(const [x,z] of palms) solid(physics,{x,z},2.6,.31,5.2,.31);
+  for (const [x, z] of palms) solid(physics, { x, z }, 2.6, 0.31, 5.2, 0.31);
   for (let i = 0; i < 9; i++) {
     const x = 218 + i * 13,
       z = 392.8 - i * 1.38;
@@ -297,26 +330,26 @@ export function street(scene: T.Scene, physics: PhysicsWorld) {
     if (!pieces.has(key)) pieces.set(key, group(scene, { x: 0, z: 0 }));
     pieces.get(key)!.add(obj);
   }
-  for (const part of pieces.values()) batch(part).material.name="Masonry";
+  for (const part of pieces.values()) batch(part).material.name = "Masonry";
   scene.remove(g);
   return stream;
 }
 
 export const palms = [
-    [216, 374],
-    [226, 382],
-    [264, 377],
-    [270, 399],
-    [276, 414],
-    [282, 369],
-    [301, 368],
-    [324, 381],
-    [218, 433],
-    [240, 424],
-    [268, 441],
-    [243, 355],
-    [313, 439],
-    [323, 406],
-    [265, 350],
-    [237, 407],
-  ] as const;
+  [216, 374],
+  [226, 382],
+  [264, 377],
+  [270, 399],
+  [276, 414],
+  [282, 369],
+  [301, 368],
+  [324, 381],
+  [218, 433],
+  [240, 424],
+  [268, 441],
+  [243, 355],
+  [313, 439],
+  [323, 406],
+  [265, 350],
+  [237, 407],
+] as const;

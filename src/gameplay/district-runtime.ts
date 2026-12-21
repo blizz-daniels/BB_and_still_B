@@ -1,3 +1,4 @@
+import { AdaptiveScale } from "../engine/rendering/adaptive-scale";
 import { ACESFilmicToneMapping, PCFShadowMap, Vector3, WebGLRenderer } from "three";
 import { FixedStep } from "../engine/core/fixed-step";
 import { SceneInput } from "../engine/input/scene-input";
@@ -47,11 +48,15 @@ export function createDistrictRuntime(
   let options = initial;
   let disposed = false;
   canvas.dataset.district = definition.id;
+  const adaptive = new AdaptiveScale(initial.preset === "High" || initial.preset === "Ultra" ? 60 : 30);
+  function adapt(seconds: number) {
+    if (adaptive.sample(seconds)) resize();
+  }
   function resize() {
     const width = Math.max(1, canvas.clientWidth);
     const height = Math.max(1, canvas.clientHeight);
     const preset = graphicsPresets[options.preset];
-    const scale = Math.min(preset.scale, preset.maxHeight / height);
+    const scale = Math.min(preset.scale, preset.maxHeight / height) * adaptive.scale;
     renderer.setSize(Math.round(width * scale), Math.round(height * scale), false);
     camera.view.aspect = width / height;
     camera.view.updateProjectionMatrix();
@@ -91,5 +96,5 @@ export function createDistrictRuntime(
     }
   }
   configure(initial);
-  return { physics, party, input, camera, renderer, listeners, simulation, configure, dispose };
+  return { physics, party, input, camera, renderer, listeners, simulation, configure, adapt, dispose };
 }
