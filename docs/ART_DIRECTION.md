@@ -1,5 +1,9 @@
 # Art direction
 
+## Kalagun street edition
+
+The street palette pairs painted shutters, enamel business signs, laterite, striped shades, produce, ribbed metal roofs and green and white flags. Preserve the readable silhouettes of residents and the clean approach to signs, shop doors and the danfo boarding point. [Implementation and evidence](LIVING_KALAGUN.md)
+
 ## Street cast
 
 Build each outfit over a fitted body with shaped cross-sections. Cut pockets, trim, collars and hems as separate surfaces, then combine them for skinning. Keep the silhouette readable from behind in the street camera. Use the same role colours and accessories in the shop or garage close-ups. [Cast sheet](evidence/cast/studio.jpg) · [Construction and review](CAST_AND_MOTION.md)

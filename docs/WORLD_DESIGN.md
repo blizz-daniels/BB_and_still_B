@@ -1,5 +1,9 @@
 # World design
 
+## Kalagun street edition
+
+The bounded opening district has market pitches, yards under construction, repair stock, planted courtyards, roadside drains, street lamps and a distant skyline. The added background storefronts are scenery. The four original playable destinations retain their roles. [Implementation and evidence](LIVING_KALAGUN.md)
+
 ## Kalagun · Chapter One
 
 New Haven is the playable opening block of Kalagun. The flat opens south into the compound, then to Road 8. The grocer is southwest, repair southeast, dispatch northeast. Keep the grid and the flat’s backup circuit separate. The upper landing stays accessible while unfinished. The legacy Market Quarter is reached from Explore Kalagos.

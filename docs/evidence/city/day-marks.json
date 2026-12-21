@@ -1,0 +1,302 @@
+[
+  {
+    "index": 10,
+    "name": "flat",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦800\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n11:30　·　Grid on\nENJOYMENT DON FINISH\nMommy Twins　47 m\n○ Food　○ Power○ Job\nQ Reggie\nJ Journal\nP Save",
+    "pose": {
+      "x": 242.21678161621094,
+      "y": 0.8500909805297852,
+      "z": 369.81805419921875,
+      "yaw": 3.2812189937493397,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 24,
+    "name": "reggie",
+    "text": "KALAGUN　 /　 DAY 1\nReggie　₦700\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n11:30　·　Grid on\nENJOYMENT DON FINISH\nSodiq • K17　67 m\n○ Food　○ Power○ Job\n\nNow playing • Reggie\n\nQ Charles\nJ Journal\nP Save",
+    "pose": {
+      "x": 240.01025390625,
+      "y": 0.8500998616218567,
+      "z": 371.2187805175781,
+      "yaw": 3.2812189937493397,
+      "id": "reggie"
+    }
+  },
+  {
+    "index": 95,
+    "name": "gate",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦800\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n11:33　·　Grid on\nENJOYMENT DON FINISH\nMommy Twins　41 m\n○ Food　○ Power○ Job\n\nOpened\n\nE Open gate\nQ Reggie\nJ Journal\nP Save",
+    "pose": {
+      "x": 244.28140258789062,
+      "y": 0.8500999212265015,
+      "z": 375.167236328125,
+      "yaw": 4.073218993749341,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 128,
+    "name": "road",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦800\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n11:34　·　Grid on\nENJOYMENT DON FINISH\nMommy Twins　37 m\n○ Food　○ Power○ Job\n\nOpened\n\nE Close gate\nQ Reggie\nJ Journal\nP Save",
+    "pose": {
+      "x": 244.89642333984375,
+      "y": 0.8500999808311462,
+      "z": 379.36224365234375,
+      "yaw": 3.2872189937493435,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 229,
+    "name": "store",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦800\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n11:37　·　Grid on\nENJOYMENT DON FINISH\nMommy Twins　4 m\n○ Food　○ Power○ Job\nE Open shop\nQ Reggie\nJ Journal\nP Save",
+    "pose": {
+      "x": 229.07904052734375,
+      "y": 0.8500999808311462,
+      "z": 408.5638732910156,
+      "yaw": 2.6452189937493458,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 266,
+    "name": "counter",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦800\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n11:38　·　Grid on\nENJOYMENT DON FINISH\nMommy Twins　2 m\n○ Food　○ Power○ Job\n\nOpened\n\nT Mommy Twins\nE Close shop\nQ Reggie\nJ Journal\nP Save",
+    "pose": {
+      "x": 228.7906036376953,
+      "y": 0.8500996232032776,
+      "z": 411.6103210449219,
+      "yaw": 3.047218993749345,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 282,
+    "name": "menu",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦800\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n11:38　·　Grid on\nENJOYMENT DON FINISH\nMommy Twins　2 m\n○ Food　○ Power○ Job\nQ Reggie\nJ Journal\nP Save\nCharles / ₦800 / 11:38\nMommy Twins\n\nUna welcome. Bisi dey wait for lunch at the park. Who fit carry am?\n\nRice & beans\n₦650\nRice, tomatoes & eggs\n₦950\nAccept delivery · earn\n₦1,200\nDecline for now\nBack to street\nEsc",
+    "pose": {
+      "x": 228.7906036376953,
+      "y": 0.8500996232032776,
+      "z": 411.6103210449219,
+      "yaw": 3.047218993749345,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 307,
+    "name": "courier",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦150\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n11:39　·　Grid on\nENJOYMENT DON FINISH\nMommy Twins • Work　2 m\n✓ Food　○ Power○ Job\nQ Reggie\nJ Journal\nP Save\nCharles / ₦150 / 11:39\nMommy Twins\n\nBack again, Charles?\n\nShopping paid • Rice & beans\n\nPick up sealed order\n\nPick up the sealed order here. Bisi runs motor park dispatch.\n\nBack to street\nEsc",
+    "pose": {
+      "x": 228.7906036376953,
+      "y": 0.8500996232032776,
+      "z": 411.6103210449219,
+      "yaw": 3.047218993749345,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 377,
+    "name": "queue",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦150\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n11:41　·　Grid on\nENJOYMENT DON FINISH\nBisi • Motor park　105 m\n✓ Food　○ Power○ Job\n\nOnly Bisi at dispatch can sign for this. Follow the gold route.\n\nT Greet Yakubu Dala\nF Board shuttle • ₦100\nQ Reggie\nJ Journal\nP Save",
+    "pose": {
+      "x": 231.2598114013672,
+      "y": 0.8500998020172119,
+      "z": 401.82208251953125,
+      "yaw": 5.892404300928931,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 397,
+    "name": "hello",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦150\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n11:41　·　Grid on\nENJOYMENT DON FINISH\nBisi • Motor park　105 m\n✓ Food　○ Power○ Job\n\nYakubu Dala · Tea vendor — Tea with ginger? I keep the good batch for the morning crowd.\n\nT Greet Yakubu Dala\nF Board shuttle • ₦100\nQ Reggie\nJ Journal\nP Save",
+    "pose": {
+      "x": 231.2598114013672,
+      "y": 0.8500998020172119,
+      "z": 401.82208251953125,
+      "yaw": 5.892404300928931,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 412,
+    "name": "friend",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦150\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n11:42　·　Grid on\nENJOYMENT DON FINISH\nBisi • Motor park　105 m\n✓ Food　○ Power○ Job\n\nYakubu Dala · Tea vendor — Good to see you again! Tea with ginger? I keep the good batch for the morning crowd.\n\nT Greet Yakubu Dala\nF Board shuttle • ₦100\nQ Reggie\nJ Journal\nP Save",
+    "pose": {
+      "x": 231.2598114013672,
+      "y": 0.8500998020172119,
+      "z": 401.82208251953125,
+      "yaw": 5.892404300928931,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 442,
+    "name": "stop",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦150\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n11:43　·　Grid on\nENJOYMENT DON FINISH\nBisi • Motor park　108 m\n✓ Food　○ Power○ Job\n\nYakubu Dala · Tea vendor — Good to see you again! Tea with ginger? I keep the good batch for the morning crowd.\n\nF Board shuttle • ₦100\nQ Reggie\nJ Journal\nP Save",
+    "pose": {
+      "x": 228.11773681640625,
+      "y": 0.8501005172729492,
+      "z": 400.0666809082031,
+      "yaw": 1.0612189937493444,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 463,
+    "name": "board",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦50\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n11:54　·　Grid on\nENJOYMENT DON FINISH\nF • Request stop　92 m\n✓ Food　○ Power○ Job\n\nFare paid. F requests the next stop.\n\nF Alight\nQ Reggie\nJ Journal\nP Save",
+    "pose": {
+      "x": 228.4552001953125,
+      "y": 0.8479999899864197,
+      "z": 397.4828186035156,
+      "yaw": 4.8213309373745545,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 517,
+    "name": "ride",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦50\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n12:00　·　Grid on\nENJOYMENT DON FINISH\nAlight at the stop　65 m\n✓ Food　○ Power○ Job\n\nStop requested. Press F again when the shuttle stops.\n\nF Request stop\nQ Reggie\nJ Journal\nP Save",
+    "pose": {
+      "x": 256.7862243652344,
+      "y": 0.8479999899864197,
+      "z": 394.3841247558594,
+      "yaw": 4.8213309373745545,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 577,
+    "name": "exit",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦50\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n12:06　·　Grid on\nENJOYMENT DON FINISH\nBisi • Motor park　3 m\n✓ Food　○ Power○ Job\n\nAlighted safely. Fare recorded.\n\nF Board shuttle • ₦100\nQ Reggie\nJ Journal\nP Save",
+    "pose": {
+      "x": 313.96783447265625,
+      "y": 0.8501437306404114,
+      "z": 356.4751892089844,
+      "yaw": 4.514993420534809,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 594,
+    "name": "dispatch",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦50\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n12:06　·　Grid on\nENJOYMENT DON FINISH\nBisi • Motor park　1 m\n✓ Food　○ Power○ Job\n\nAlighted safely. Fare recorded.\n\nT Bisi • Dispatch\nQ Reggie\nJ Journal\nP Save",
+    "pose": {
+      "x": 315.8960876464844,
+      "y": 0.8501148223876953,
+      "z": 356.0267333984375,
+      "yaw": 4.940993420534809,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 643,
+    "name": "paid",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦1,250\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n12:07　·　Grid on\nENJOYMENT DON FINISH\nBack to the flat　81 m\n✓ Food　○ Power✓ Job\n\nBisi • Correct! The drivers can eat now. +₦1,200\n\nT Bisi • Dispatch\nQ Reggie\nJ Journal\nP Save",
+    "pose": {
+      "x": 315.8960876464844,
+      "y": 0.8501222133636475,
+      "z": 356.0267333984375,
+      "yaw": 4.940993420534809,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 644,
+    "name": "Charles home",
+    "text": "KALAGUN　 /　 DAY 1\nCharles　₦1,250\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n12:27　·　Grid on\nENJOYMENT DON FINISH\nSwitch friends · Q　1 m\n✓ Food　○ Power✓ Job\nQ Reggie\nJ Journal\nP Save",
+    "pose": {
+      "x": 242.1907958984375,
+      "y": 0.8500999808311462,
+      "z": 369.86480712890625,
+      "yaw": 0.18899342053367452,
+      "id": "charles"
+    }
+  },
+  {
+    "index": 644,
+    "name": "landing",
+    "text": "KALAGUN　 /　 DAY 1\nReggie　₦700\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n12:30　·　Grid on\nENJOYMENT DON FINISH\nSodiq • K17　71 m\n✓ Food　○ Power✓ Job\nQ Charles\nJ Journal\nP Save",
+    "pose": {
+      "x": 243.5623016357422,
+      "y": 3.98009991645813,
+      "z": 366.8619384765625,
+      "yaw": 0.14203368656975357,
+      "id": "reggie"
+    }
+  },
+  {
+    "index": 644,
+    "name": "workshop",
+    "text": "KALAGUN　 /　 DAY 1\nReggie　₦700\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n12:39　·　Grid on\nENJOYMENT DON FINISH\nSodiq • K17　5 m\n✓ Food　○ Power✓ Job\nE Open workshop\nQ Charles\nJ Journal\nP Save",
+    "pose": {
+      "x": 258.0008544921875,
+      "y": 0.8500999808311462,
+      "z": 430.2446594238281,
+      "yaw": 3.394033686569749,
+      "id": "reggie"
+    }
+  },
+  {
+    "index": 644,
+    "name": "trolley",
+    "text": "KALAGUN　 /　 DAY 1\nReggie　₦0\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n12:41　·　Grid on\nENJOYMENT DON FINISH\nConnect K17 outside　63 m\n✓ Food　○ Power✓ Job\n\nWalk K17 to the outside pad inside your gate.\n\nT Sodiq • Repair desk\nE Close workshop\nQ Charles\nJ Journal\nP Save",
+    "pose": {
+      "x": 258.0040283203125,
+      "y": 0.8501192331314087,
+      "z": 433.8456115722656,
+      "yaw": 3.14203368656975,
+      "id": "reggie"
+    }
+  },
+  {
+    "index": 644,
+    "name": "power",
+    "text": "KALAGUN　 /　 DAY 1\nReggie　₦0\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n12:51　·　Backup\nENJOYMENT DON FINISH\nBack to the flat　5 m\n✓ Food　✓ Power✓ Job\nQ Charles\nJ Journal\nP Save\nReggie / ₦0 / 12:51\nOutdoor power\n\nK17 · connected　/　Tank · 40 min\n\nStop generator\nRestore grid\n\nK17 is running. Only your flat is connected.\n\nBack to street\nEsc",
+    "pose": {
+      "x": 241.77166748046875,
+      "y": 0.8500997424125671,
+      "z": 375.3903503417969,
+      "yaw": 1.7020336865697452,
+      "id": "reggie"
+    }
+  },
+  {
+    "index": 644,
+    "name": "reunion",
+    "text": "KALAGUN　 /　 DAY 1\nReggie　₦0\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n12:54　·　Backup\nENJOYMENT DON FINISH\nCompare notes　1 m\n✓ Food　✓ Power✓ Job\n\nK17 is running. Only your flat is connected.\n\nT Compare notes\nQ Charles\nJ Journal\nP Save",
+    "pose": {
+      "x": 240.43939208984375,
+      "y": 0.8500609397888184,
+      "z": 371.30169677734375,
+      "yaw": 1.7980336865697435,
+      "id": "reggie"
+    }
+  },
+  {
+    "index": 644,
+    "name": "supper",
+    "text": "KALAGUN　 /　 DAY 1\nReggie　₦0\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n12:54　·　Backup\nDAY ONE COMPLETE\nFree roam　1 m\n\nDay one complete • Explore New Haven or save your game.\n\nQ Charles\nJ Journal\nP Save",
+    "pose": {
+      "x": 240.43939208984375,
+      "y": 0.8500609397888184,
+      "z": 371.30169677734375,
+      "yaw": 1.7980336865697435,
+      "id": "reggie"
+    }
+  },
+  {
+    "index": 644,
+    "name": "ledger",
+    "text": "KALAGUN　 /　 DAY 1\nReggie　₦0\nⅡ\nRelationship\nWealth\nReputation\n1\n2\n3\n4\n5\nN\n12:54　·　Backup\nDAY ONE COMPLETE\nFree roam　1 m\nQ Charles\nJ Journal\nP Save\nReggie / ₦0 / 12:54\nLife journal\n\nReggie · Empty pockets\nCash ₦0 · Bank ₦0\n\nKitchen · Rice & beans\nK17 · connected · Owed ₦0\nOrder · done / Charles\n\nCompact · 100% condition · 64% fuel\n\nGive Charles\n₦100\n\n12:54 • Reggie · Compared notes over supper ₦0\n\n12:51 • Reggie · Connected K17 outdoors ₦0\n\n12:41 • Reggie · K17 on trolley ₦0\n\n12:41 • Reggie · Petrol can ₦-200\n\n12:41 • Reggie · Generator repair ₦-500\n\n11:38 • Charles · Rice & beans ₦-650\n\nDay one complete • Explore New Haven or save your game.\n\nBack to street\nEsc",
+    "pose": {
+      "x": 240.43939208984375,
+      "y": 0.8500609397888184,
+      "z": 371.30169677734375,
+      "yaw": 1.7980336865697435,
+      "id": "reggie"
+    }
+  }
+]

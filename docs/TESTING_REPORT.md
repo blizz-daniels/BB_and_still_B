@@ -1,5 +1,9 @@
 # Testing report
 
+## Kalagun street edition
+
+The release passed 73 unit tests and a 32-test browser rerun. Review includes a keyboard and pointer Day One replay, clean archive launch, synchronous WebGL sampling on five presets and four matched times. SwiftShader averaged 7.00 FPS in the normal packaged opening scene at a 720p viewport on Potato. [Implementation and evidence](LIVING_KALAGUN.md)
+
 ## Tyron character pass
 
 The [cast checkpoint](CAST_AND_MOTION.md) uses seed 1073, local code `2d9832a` and donor `14a5022`. On Linux with Node 24 and software WebGL, `npm run check` passed type checking and 68 unit tests. `npm run test:e2e` built both editions and passed all 31 browser tests. The Reggie GLB returned to the editor with 47 bones and selectable Walk, Talk, Sit and Carry clips. A separate studio export loaded all 14 files again, counted their joints, sampled every clip and checked for finite head transforms. A clean second import reproduced the motion pack, provenance file and licence byte for byte.

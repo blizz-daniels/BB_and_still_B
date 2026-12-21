@@ -1,5 +1,9 @@
 # Character bible
 
+## Kalagun street edition
+
+Fifty neighbours have permanent occupations, clock-based routes, individual presentation and greetings. Both leads keep their existing fitted wardrobe and Tyron motions. Charles and Reggie remember meetings separately. [Implementation and evidence](LIVING_KALAGUN.md)
+
 ## New Haven cast
 
 Charles wears his diamond print and watch. Reggie keeps the open overshirt and glasses. During supper the speaker gestures while the other listens. At the shop, look for Mommy Twins' gold headwrap, earrings and green apron. Sodiq wears a mechanic's bib and cap, and Bisi wears a dispatch badge on a gold lanyard. The Road 8 driver sits in uniform at the wheel. Ada, Yemi, Segun, Joy, Nneka, John, Dayo and Ola share the same clothing and motion system. [Cast sheet](evidence/cast/studio.jpg) · [In play](CAST_AND_MOTION.md)

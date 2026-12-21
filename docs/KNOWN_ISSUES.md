@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Kalagun street edition
+
+The physical 4 GB and 30/60 FPS targets remain open. No hardware ray tracing or WebGPU adapter was available. The crowd uses short routes and authored greetings. Small props and foliage may clip. Lighting, probe reflections and ground bounce are approximations. The existing temporary voices remain. [Implementation and evidence](LIVING_KALAGUN.md)
+
 ## Cast and motion
 
 The game sets wrist targets after it samples animations. Finger contact, forearm overlap and the apron hem can vary through a stride. The exported GLBs omit live hand targeting and prop transforms. Actors gesture to the dialogue cues with fixed facial expressions. Foot placement uses the rest floor and character motor. Terrain-aware foot placement and a physical 4 GB Windows test remain open. [Review](CAST_AND_MOTION.md)

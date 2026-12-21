@@ -1,5 +1,9 @@
 # Asset registry
 
+## Kalagun street edition
+
+CHR-KALAGUN-101 through CHR-KALAGUN-150 are permanent resident IDs. Each has a bundled model, rig, role and revision in the Asset Library. Never reuse retired numbers. Street dressing lives in streetscape.ts. The generated irradiance.webp is derived from local world data. The two film scores are original, with the same locally licensed Tyron footfall samples. [Implementation and evidence](LIVING_KALAGUN.md)
+
 ## Kalagun · Chapter One
 
 [Immutable v1 source ledger](kalagun-pack.json) and [donor chain](TYRON_INTEGRATION.md). Retain original creator IDs `kalagun-demo`, `corner-grocer`, `fleet-08-minibus`, `fleet-01-hatchback` and companion metadata under `public/kalagun/`. Owner-created metre GLBs use runtime material batching. Building pivots are adapted in `src/world/kalagun.ts`. Vehicle pivots, markers, opening and wheel bindings remain in their JSON files. The compound has a Chapter One cutaway variant. The procedural garage, K17, pad and park are chapter geometry. Six donor contacts retain their original filenames. Regenerate provisional speech with Node 24 and FFmpeg Flite via `node scripts/guide-voices.mjs`. The generic studio inspector has no automatic chapter catalogue yet.

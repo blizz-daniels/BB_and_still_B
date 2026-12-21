@@ -1,5 +1,9 @@
 # Changelog
 
+## Kalagun street edition
+
+Added 50 residents, conversation memory, street dressing, moving vegetation and litter, dawn and evening light, window and vehicle finishes, adaptive resolution and Ultra quality. Existing saves remain on chapter format v1. [Implementation and evidence](LIVING_KALAGUN.md)
+
 ## Cast and motion
 
 Added twelve movements from the Tyron character files, fitted clothing for both friends and role-specific street clothes. Traders turn and gesture in close-up. Charles and Reggie can hold a sealed order, sit in transit, reach for doors and respond to each other at supper. Reggie holds the trolley as he pulls it. Asset Library GLBs now carry all 12 movements and the finger demonstration. [Cast review](CAST_AND_MOTION.md)

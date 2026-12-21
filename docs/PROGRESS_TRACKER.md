@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Kalagun street edition
+
+New Haven now has 50 additional persistent residents and a five-tier street renderer. The delivery, generator, power failure, save and supper rehearsal passed. Validation on physical 4 GB hardware is outstanding. [Implementation and evidence](LIVING_KALAGUN.md)
+
 ## Cast and motion
 
 The requested Tyron character pass builds on Day One at `4a72e49`. Local code checkpoint `2d9832a` adds 12 source clips, two fitted lead outfits, shared NPC construction and live dialogue, carry and seat poses. Seed 1073. Both checks passed with 68 unit tests and 31 browser tests. The campaign slot format, wardrobe keys, permanent IDs and previous builds remain intact. [Cast review and reproduction](CAST_AND_MOTION.md)

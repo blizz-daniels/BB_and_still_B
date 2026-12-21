@@ -1,5 +1,9 @@
 # Decision log
 
+## Kalagun street edition
+
+Preserve the v1 chapter and use optional per-protagonist greeting history. Keep the original Tyron character and motion transfers. Derive shifts from the campaign clock and spend rig updates by proximity. Preserve WebGL 2 with a baked ground light field, filtered probe, selective screen reflections and an optional HDR pass. Keep the camera rig in development tooling. [Implementation and evidence](LIVING_KALAGUN.md)
+
 ## Cast and motion
 
 The owner requested Tyron animation assets and the character design method for both leads and NPCs. Adapt the clothing and skinning techniques and retarget the in-place movements from five GLBs. Preserve Kala's facial features, jobs, palettes and playable skeletons. Keep the extra hand joints on the two leads. Use a single vertex-coloured material on each resident. Bake motion offline and share the clips in memory. Run prop contact after the mixer and keep that transient state out of saves. [Source mapping and evidence](CAST_AND_MOTION.md)
