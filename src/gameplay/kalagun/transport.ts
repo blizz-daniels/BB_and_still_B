@@ -201,7 +201,9 @@ export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, par
   let steer = 0,
     openFor = 0,
     busSpeed = 0;
+  let incoming = chassis.body.linvel();
   function before(dt: number, input: DriveInput, walkers: XZ[]) {
+    incoming=chassis.body.linvel();
     const p = d.people[d.active];
     compact.frame.visible = distance(p, car) < 46;
     van.frame.visible = distance(p, van.frame.position) < 46;
@@ -227,6 +229,18 @@ export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, par
     car.x = p.x;
     car.z = p.z;
     car.yaw = vehicleYaw(chassis.body);
+    // Use pre-solver closing speed: by this point a stopped bumper can read zero.
+    if(Math.hypot(incoming.x,incoming.z)>2.4) {
+      for(const id of ["charles","reggie"] as const) {
+        if(riding(id))continue;
+        const actor=party.motor(id).body;
+        const at=actor.translation();
+        if((at.x-p.x)*incoming.x+(at.z-p.z)*incoming.z<=0)continue;
+        physics.world.contactPairsWith(actor.collider(0),other=>{
+          if(other.parent()?.handle===chassis.body.handle)party.strike(id,incoming.x,incoming.z);
+        });
+      }
+    }
     const hit = chassis.impact();
     if (hit) car.condition = applyImpact(car.condition, hit);
     car.fuel = Math.max(0, car.fuel - chassis.speed() * dt * 0.023);

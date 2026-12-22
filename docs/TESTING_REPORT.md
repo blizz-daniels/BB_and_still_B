@@ -1,5 +1,13 @@
 # Testing report
 
+## Creator cast · Road 8
+
+On seed 1073, `npm run check` passed 103 tests in 19 files with the private performance pack and again from a separate clean source copy without it. Tests cover all 50 skins, weights, wardrobe changes, crowd contact cleanup, braking, vehicle recoil, recovery, seating and switching.
+
+The first `npm run test:e2e -- --workers=2` run passed 33 of 34 checks. On the legacy Market Quarter shop approach the player overshot the second eastbound waypoint. A standalone rerun of `tests/browser/kalagos-buildings.spec.ts:117` passed without changing the test. Both builds were then rebuilt and the six Free Drive and Kalagun tests passed, including a check for both KoK-22 rigs. The extracted player opened on localhost with no outside requests or page errors. New Game loaded both leads at home and Q switched to Reggie.
+
+The film fixture starts the friends next to the Road 8 stop at 15:33. The camera follows Charles past the danfo sign, then follows Reggie and returns to the game camera. A separate run puts Charles in the compact and Reggie on the road. The car reached 8.72 m/s just before contact. The initial take showed Reggie rotating into the car. Aligning his heading with the approaching vehicle during recoil and matching the ground poses fixed the direction. Reggie moved about 1.34 m, fell and returned to idle. These are fixed-clock Linux WebGL observations. The 24 fps video does not measure interactive frame rate.
+
 ## Free Drive · Kalagun
 
 At seed 1073, `npm run check` passed 98 unit tests across 18 files. `npm run test:e2e` passed 34 browser tests after the new menu row initially caused 22 px of overflow at 1280 × 720. Both builds passed chapter reload. The garage tests started from a fresh profile and the Kalagos service test used the damaged compact fixture. Tested a loaded shuttle with eight passengers, station reset and saved tuning. A clean extraction of the offline player drove Reggie’s coupe and motorcycle and Charles’s SUV without missing files, external requests or page errors. The [driving report](DRIVING.md) records the measured braking and route results. This was a Linux software WebGL test.

@@ -114,8 +114,8 @@ export class PhysicsWorld {
     return terrain;
   }
 
-  step(seconds: number, motion: CharacterMotion, active = this.primary): void {
-    for (const character of this.characters) character.prepareStep(seconds, character === active ? motion : idle);
+  step(seconds: number, motion: CharacterMotion, active = this.primary, companion = idle): void {
+    for (const character of this.characters) character.prepareStep(seconds, character === active ? motion : companion);
     this.world.step();
   }
 

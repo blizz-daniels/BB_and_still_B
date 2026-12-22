@@ -1,5 +1,8 @@
 import * as T from "three";
-import { createCitizen } from "../kalagos/citizen-model";
+import RAPIER from "@dimforge/rapier3d-compat";
+import type { PhysicsWorld } from "../../engine/physics/physics-world";
+import { createSkin, neighbourRecipe } from "./cast/model";
+import { perform } from "./cast/performance";
 import { neighbours, routine, type Neighbour } from "./neighbours";
 import { distance, elevation, type XZ } from "../../world/kalagun";
 import { disposeMeshScene } from "../../engine/rendering/dispose-scene";
@@ -13,10 +16,26 @@ export const crowdRange = {
   High: [29, 54, 24],
   Ultra: [37, 70, 50],
 } as const;
-export function streetLife(scene: T.Scene, d: Day, preset: GraphicsPresetName) {
+function walker(n: Neighbour) {
+  const { root } = createSkin(neighbourRecipe(n), n.name);
+  const animation = perform(root, n.offset * 0.176);
+  animation.reset();
+  return { root, animation };
+}
+export function streetLife(scene: T.Scene, d: Day, preset: GraphicsPresetName, physics?: PhysicsWorld) {
   const [near, far, limit] = crowdRange[preset];
-  const active = new Map<number, { model: ReturnType<typeof createCitizen>; elapsed: number }>();
-  // One draw for distant walkers. Only actors in speaking range require a full skeleton.
+  const active = new Map<
+    number,
+    {
+      model: ReturnType<typeof walker>;
+      elapsed: number;
+      body?: RAPIER.RigidBody;
+      cooldown: number;
+      dx: number;
+      dz: number;
+    }
+  >();
+  // One draw for distant walkers. Only the near set uses articulated bodies.
   const proxies = new T.InstancedMesh(
     new T.CylinderGeometry(0.83, 1, 1, 6),
     new T.MeshLambertMaterial(),
@@ -42,7 +61,8 @@ export function streetLife(scene: T.Scene, d: Day, preset: GraphicsPresetName) {
   function retire(id: number) {
     const item = active.get(id)!;
     scene.remove(item.model.root);
-    item.model.dispose();
+    item.model.animation.dispose();
+    if (item.body) physics!.world.removeRigidBody(item.body);
     disposeMeshScene(item.model.root);
     active.delete(id);
   }
@@ -84,19 +104,55 @@ export function streetLife(scene: T.Scene, d: Day, preset: GraphicsPresetName) {
       feet.setMatrixAt(feet.count++, matrix.makeScale(0.33, 0.33, 0.23).setPosition(x, y + 0.024, z));
       if (detailed) {
         if (!item) {
-          const model = createCitizen(n, n.offset * 0.176);
+          const model = walker(n);
+          model.root.rotation.y = yaw;
           model.root.userData.assetId = n.assetId;
           scene.add(model.root);
-          item = { model, elapsed: 0 };
+          item = { model, elapsed: 0, cooldown: 0, dx: 0, dz: 0 };
           active.set(n.number, item);
         }
         const root = item.model.root;
-        root.position.set(x, y, z);
+        const dx = x - p.x,
+          dz = z - p.z;
+        const onFoot =
+          d.car.driver !== d.active &&
+          d.bus.passenger !== d.active &&
+          Math.abs(d.people[d.active].y - y - 0.85) < 0.8;
+        item.cooldown = Math.max(0, item.cooldown - dt);
+        const nearPlayer = onFoot && dist < 0.8 && dist > 0.001;
+        // Give way at close range. Relax back to the scheduled route after passing.
+        const weight = 1 - Math.exp(-dt * (nearPlayer ? 10 : 4));
+        item.dx += ((nearPlayer ? (dx / dist) * (0.8 - dist) : 0) - item.dx) * weight;
+        item.dz += ((nearPlayer ? (dz / dist) * (0.8 - dist) : 0) - item.dz) * weight;
+        root.position.set(x + item.dx, y, z + item.dz);
+        if (physics && dist < 6 && !item.body) {
+          item.body = physics.world.createRigidBody(
+            RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y + 0.86 * h, z),
+          );
+          physics.world.createCollider(RAPIER.ColliderDesc.capsule(0.52 * h, 0.28 * h), item.body);
+        }
+        if (item.body && dist > 7) {
+          physics!.world.removeRigidBody(item.body);
+          item.body = undefined;
+        }
+        if (item.body) {
+          item.body.setNextKinematicTranslation({ x: root.position.x, y: y + 0.86 * h, z: root.position.z });
+          if (nearPlayer && item.cooldown === 0 && !exchange && dist < 0.67) {
+            item.model.animation.react("Flinch");
+            item.cooldown = 1.8;
+          }
+        }
         const a = yaw - root.rotation.y;
         root.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 10);
         item.elapsed += dt;
         if (dist < 10 || item.elapsed > (dist < 18 ? 0.065 : 0.15)) {
-          item.model.animate(item.elapsed, pace, exchange?.id === n.number);
+          const talking = exchange?.id === n.number;
+          item.model.animation.update(
+            item.elapsed,
+            pace,
+            true,
+            talking ? "Talk" : pace > 0 && item.cooldown < 1.24 ? "Stroll" : undefined,
+          );
           item.elapsed = 0;
         }
       } else {

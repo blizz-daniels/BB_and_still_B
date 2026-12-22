@@ -1,4 +1,4 @@
-import { Quaternion, Vector3 } from "three";
+import { Quaternion, Vector3, type Bone } from "three";
 import { handSides, type HumanoidRig } from "./humanoid-rig";
 
 export type Grip = "parcel" | "wheel" | "cart";
@@ -20,16 +20,20 @@ const targets = {
   ],
 } as const;
 
-export function createGripSolver(rig: HumanoidRig) {
-  const pelvis = rig.root,
-    spine = rig.joint("spine"),
-    chest = rig.joint("chest");
+export function createGripSolver(rig: Pick<HumanoidRig, "root" | "joint">) {
+  // Walk the actual parent chain. Creator shoulders have an extra clavicle and spine joint.
+  function ancestors(shoulder: Bone) {
+    const chain: Bone[] = [];
+    for (let b = shoulder.parent; b && b !== rig.root.parent; b = b.parent) chain.unshift(b as Bone);
+    return chain;
+  }
   const arms = handSides.map((side) => {
     const shoulder = rig.joint(`shoulder${side}`),
       elbow = rig.joint(`elbow${side}`),
       hand = rig.joint(`hand${side}`);
     return {
       sign: side === "L" ? -1 : 1,
+      chain: ancestors(shoulder),
       shoulder,
       elbow,
       hand,
@@ -61,12 +65,16 @@ export function createGripSolver(rig: HumanoidRig) {
     for (const { bone, q } of originals) q.copy(bone.quaternion);
     applied = true;
     const [[x, y, z], aim] = targets[grip];
-    origin.copy(spine.position).applyQuaternion(pelvis.quaternion).add(pelvis.position);
-    chestQ.copy(pelvis.quaternion).multiply(spine.quaternion);
-    origin.add(joint.copy(chest.position).applyQuaternion(chestQ));
-    chestQ.multiply(chest.quaternion);
+
     wristQ.setFromUnitVectors(down, axis.fromArray(aim).normalize());
-    for (const { sign, shoulder, elbow, hand, upper, lower, a, b } of arms) {
+    for (const { chain, sign, shoulder, elbow, hand, upper, lower, a, b } of arms) {
+      origin.set(0, 0, 0);
+      if (rig.root.parent?.name === "sway") origin.copy(rig.root.parent.position);
+      chestQ.identity();
+      for (const bone of chain) {
+        origin.add(joint.copy(bone.position).applyQuaternion(chestQ));
+        chestQ.multiply(bone.quaternion);
+      }
       joint.copy(shoulder.position).applyQuaternion(chestQ).add(origin);
       axis.set(sign * x, y, z).sub(joint);
       const d = Math.max(Math.abs(a - b) + 0.001, Math.min(a + b - 0.001, axis.length()));

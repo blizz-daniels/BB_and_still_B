@@ -36,3 +36,12 @@ Space brakes, X pulls the handbrake and C cycles five camera angles.
 Drag to look around. Stop before pressing R to recover on the route.
 Repair & refuel appears when stopped if needed. Esc returns to the garage.
 This mode stores vehicle wear locally and leaves your story slots alone.
+
+CREATOR CAST  /  ROAD 8
+
+Charles wears his dark shirt with gold buttons, cream trousers and loafers.
+Reggie wears the open overshirt, cargo trousers and headphones.
+These are the signature outfits. Existing saves keep their wardrobe choices.
+Run and let go to brake. Jump with Space, then switch with Q. Try T beside
+a neighbour at the Road 8 stop. Sharp turns and abrupt impacts affect the pose.
+No internet or external animation service is needed during play.

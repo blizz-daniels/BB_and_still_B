@@ -1,5 +1,35 @@
 # Cast and movement in Kalagun
 
+## Creator cast · Road 8
+
+The 2026-12-22 build starts from `blizz-daniels/BB_and_still_B` at `104333dac5a8b79fd9bcfc900df8f99316908f9e`. The geometry subset and recipe data come from the local KoK Character Creator 1.5.0 at `ee08f18d943d71b017acb2b0f3ad8d9326e89a0e`. Its source blobs are `06e7cc41ae3afba304c1ac07a0aebf922447ff9d` for kala.js and `2920a7c0be4c8d8f946ac1fbc9ec38de091d3fd1` for motion.js. The earlier cast notes below describe the retained gallery, district and mission rigs.
+
+Charles uses the Onyx top and Bone trousers over the lean Charles preset. Reggie keeps the open overshirt, cargos and headphones. The detailed characters use the 22-joint rig in [cast/model.ts](../src/gameplay/kalagun/cast/model.ts). The shoulder solver follows the extra spine and clavicle transforms. Rapier moves the characters and the mixer samples in-place motion. Near neighbours retain their original IDs, jobs, greetings and schedules. The more distant crowd stays instanced.
+
+### Build the private motion edition
+
+The public game runs with the existing adapted Tyron clips and authored reaction poses. To reproduce the private playtest, extract the owner's KoK_Mixamo_35 archive outside the game repository and point the importer at its numbered FBX files and the Creator motion.js. Use a Node version supported by package.json.
+
+```sh
+npm ci
+node scripts/bake-kalagun-cast.mjs ../KoK_Mixamo_35 ../KoK-Character-Creator/motion.js
+npm run check
+npm run build:player
+```
+
+The importer crops and retargets 16 takes. These cover two idles, walking, jogging, running, two pivots, two running turns, braking, bracing, jumping, landing, flinching, falling backwards and getting up. It writes the ignored performance.local.json in the cast directory. Restart Vite after changing that file. Keep the private bake and source files out of public commits. The resulting local player includes the performance in its code bundle.
+
+### Reproduce the camera takes
+
+Use a Playwright Chromium installation with WebGL 2. The review script starts a local development server, places the actors at the starting marks, sends keyboard events and captures JPEG frames and a JSON trace. Its camera overrides and clock are absent from the shipped player.
+
+```sh
+WIDTH=1280 FPS=24 node scripts/kalagun-takes.mjs test-results/road
+IMPACT=1 WIDTH=1152 FPS=24 node scripts/kalagun-takes.mjs test-results/contact
+```
+
+### Earlier Tyron pass
+
 Charles and Reggie keep their faces, wardrobe options and saves. Their clothes now use the same construction method as the street cast. The two friends, the three traders, eight pedestrians and the Road 8 driver share a set of 12 movements from Tyron. The same character builders also serve the Market Quarter and the studio.
 
 ![Charles, Reggie, Mommy Twins, Sodiq and Bisi in the development lighting rig](evidence/cast/studio.jpg)

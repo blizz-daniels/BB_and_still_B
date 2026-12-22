@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Creator cast · Road 8
+
+The public checkout needs the private inputs described in [Cast and movement](CAST_AND_MOTION.md) to match the motion-capture playtest. Knockdown and recovery use clips with a swept upright capsule. Full ragdoll, slope-specific foot planting and health consequences are outside this checkpoint. The car strike handler covers the two protagonists and the Day One compact. It does not simulate knockdowns across the crowd. Shopkeepers, the original eight route walkers, shuttle staff, the older district and development gallery retain their previous art. The detailed street cast increases triangle count. Hardware validation on a 4 GB Windows PC is outstanding.
+
 ## Free Drive · Kalagun
 
 The 4 GB Windows hardware floor and real-time frame rate remain unverified. The 20 fps film uses a controlled simulation clock on Linux software WebGL. Scheduled boarding services are kinematic. Free Drive and the proving ground run the dynamic minibus. High-capacity buses draw up to ten riders while simulating the full load. Large impacts use rigid-body and component damage. Distant roads have sparse scenery. Small roadside props and foliage can briefly occlude exterior cameras. See [driving notes](DRIVING.md).

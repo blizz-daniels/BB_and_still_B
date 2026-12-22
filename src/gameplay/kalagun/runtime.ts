@@ -67,7 +67,7 @@ export function play(
   light.shadow.mapSize.setScalar(shadowSize || 512);
   const sound = new StreetSound();
   const clock = new FootfallClock();
-  const crowd = streetLife(scene, d, options.preset);
+  const crowd = streetLife(scene, d, options.preset, physics);
   const people = residents(scene, physics, d);
   const stream: TerrainStream = street(scene, physics, richness[options.preset]);
   const district = dressDistrict(scene, options.preset, terraces, palms);
@@ -585,6 +585,7 @@ export function play(
         bodies: physics.world.bodies.len(),
         actors: people.walkers().length + 2 + crowd.count,
         neighbours: crowd.count,
+        rigs: party.roots.map((r)=>r.userData.rig),
         motions: party.roots.map((r) => r.userData.motion),
         speaker: panel && trading ? people.pose(panel) : undefined,
         chunks: stream.keys,

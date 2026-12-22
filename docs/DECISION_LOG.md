@@ -1,5 +1,9 @@
 # Decision log
 
+## Creator cast · Road 8
+
+Keep the seed, character IDs, wardrobe slots and Day One save schema. Generate a single vertex-coloured skinned mesh per detailed actor. Use the existing street schedules and distant instances. Give close pedestrians Rapier capsules with a separate release distance. Drive movement at 60 Hz and apply ground reactions from resolved displacement and car contacts. Keep the optional privately supplied motion bake outside version control and build a complete offline player locally. Clean source builds use adapted Tyron loops and authored reactions.
+
 ## Free Drive · Kalagun
 
 Keep the existing Rapier world and 60 Hz clock. Apply spring, tyre and drivetrain forces at independently sampled contacts and render their motion directly. Keep scheduled services on their authored routes. The Kalagun road graph, Tyron-derived actors and the 28 Vehicle Creator exports supply Free Drive. It uses a temporary day and per-model garage data, preserving chapter saves. See [the controller decision](DRIVING.md).

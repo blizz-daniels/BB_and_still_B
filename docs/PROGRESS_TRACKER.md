@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Creator cast · Road 8
+
+The playable Day One and Free Drive leads use the KoK Character Creator rig. The 50 scheduled neighbours now have deterministic outfits, articulated near models and nearby capsule collisions. See [the cast build](CAST_AND_MOTION.md) and [checks](TESTING_REPORT.md). The next validation target is busy Road 8 gameplay on a physical 4 GB Windows PC.
+
 ## Free Drive · Kalagun
 
 Free Drive opens a story-independent Kalagun loop from the main menu. Reggie and Charles can use 28 vehicles with adjustable load. The [driving report](DRIVING.md) covers the new handling, the Development Sandbox proving ground, the controlled capture and repeatable tests. The previous chapter, cast and showcase remain available. The next validation is a physical low-memory Windows run.

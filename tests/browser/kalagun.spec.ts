@@ -16,6 +16,7 @@ for (const edition of [4173, 4174]) {
     await page.getByRole("button", { name: /Start the day/ }).click();
     const canvas = page.locator("canvas[data-district=kalagun]");
     await expect(canvas).toHaveAttribute("data-pose", /charles/);
+    await expect(canvas).toHaveAttribute("data-stats", /"rigs":\["KoK-22","KoK-22"\]/);
     await page.keyboard.press("q");
     await expect(canvas).toHaveAttribute("data-pose", /reggie/);
     await page.keyboard.press("Escape");
