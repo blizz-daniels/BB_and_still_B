@@ -1,5 +1,9 @@
 # Testing report
 
+## Public Kalagun release · 22 December 2026
+
+The source-only checkout started with no new audio directory, recording inputs, private footsteps or motion bake. Both builds included 49 distinct non-silent mono PCM cues at 24 kHz, totalling 3,304,076 bytes. The WAVs in each output matched the generated files byte for byte. TypeScript and 116 unit tests passed. Use `npm run test:e2e -- --workers=2 --retries=1` to exercise the two builds in Chromium. Physical 4 GB hardware remains untested.
+
 ## Creator cast · Road 8
 
 On seed 1073, `npm run check` passed 103 tests in 19 files with the private performance pack and again from a separate clean source copy without it. Tests cover all 50 skins, weights, wardrobe changes, crowd contact cleanup, braking, vehicle recoil, recovery, seating and switching.

@@ -3,7 +3,9 @@ import { SeededRandom } from "../../engine/tyron/random";
 import { elevation, seed, roadSurface, sites, inYard, distance } from "../../world/kalagun";
 import { neighbours } from "./neighbours";
 import { inStore, inGarage } from "./journey";
-import { sign } from "./geometry";
+import type { PhysicsWorld } from "../../engine/physics/physics-world";
+import { greens as plantings, plots } from "../../world/kalagun";
+import { sign, solid } from "./geometry";
 import type { GraphicsPresetName } from "../../engine/rendering/graphics-presets";
 
 export const richness = { Potato: 0, Low: 1, Medium: 2, High: 3, Ultra: 4 } as const;
@@ -47,8 +49,15 @@ export function dressDistrict(
   scene: T.Scene,
   preset: GraphicsPresetName,
   terraces: readonly (readonly [number, number, number])[],
-  palms: readonly (readonly number[])[], openRoads=false,
+  palms: readonly (readonly number[])[],
+  openRoads = false,
+  physics?: PhysicsWorld,
 ) {
+  function wall(x: number, z: number, w: number, h: number, d: number, y = elevation(x, z)) {
+    if (physics) solid(physics, { x, z }, y + h / 2, w, h, d);
+  }
+  const lot = (x: number, z: number) =>
+    !openRoads && plots.some((b) => Math.abs(b.x - x) < b.w / 2 + 0.8 && Math.abs(b.z - z) < b.d / 2 + 1);
   const tier = richness[preset];
   const rnd = new SeededRandom(seed + 102),
     roll = (a: number, b: number) => rnd.range(a, b);
@@ -148,6 +157,8 @@ export function dressDistrict(
     s.indices.push(off, off + 1, off + 2, off, off + 2, off + 3);
   }
   function palm(x: number, z: number, h: number) {
+    if (lot(x, z)) return;
+    wall(x, z, 0.33, h, 0.33);
     const y = elevation(x, z);
     place("tube", 0x855437, x, y + h * 0.49, z, 0.32, h, 0.32, 0, 0, 0.023);
     for (let j = 1; j < 13; j++)
@@ -208,10 +219,12 @@ export function dressDistrict(
     [239, 359],
     [218, 389],
     [222, 428],
-    [294, 408],
+    [298, 411],
   ] as const)
     palm(x, z, roll(5.4, 9));
   function tree(x: number, z: number, h: number) {
+    if (lot(x, z)) return;
+    wall(x, z, 0.46, h * 0.78, 0.46);
     const y = elevation(x, z);
     place("tube", 0x624120, x, y + h * 0.38, z, 0.46, h * 0.79, 0.48);
     for (let i = 0; i < 7; i++) {
@@ -304,9 +317,56 @@ export function dressDistrict(
         );
     }
   }
+  if (!openRoads)
+    for (const { x, z, h, kind } of plantings) {
+      const y = elevation(x, z);
+      if (kind === "palm") palm(x, z, h);
+      else if (kind === "acacia" || kind === "mango") {
+        const spread = kind === "acacia" ? 3.6 : 2.6;
+        place("tube", wood, x, y + h * 0.37, z, 0.41, h * 0.74, 0.41);
+        wall(x, z, 0.42, h * 0.74, 0.42);
+        for (let i = 0; i < 6; i++) {
+          const a = i * 2.4;
+          place(
+            "orb",
+            greens[i]!,
+            x + Math.cos(a) * 1.2,
+            y + h * 0.77 + Math.sin(i * 3.6) * 0.56,
+            z + Math.sin(a) * 1.2,
+            spread,
+            kind === "acacia" ? 1.85 : 2.95,
+            spread,
+          );
+        }
+      } else if (kind === "bench") {
+        for (const u of [-0.68, 0.68]) block(steel, x + u, y + 0.23, z, 0.13, 0.46, 0.49);
+        for (const u of [-1, 0, 1]) block(wood, x, y + 0.48, z + u * 0.17, 1.75, 0.07, 0.156);
+        for (const u of [0.66, 0.84]) block(wood, x, y + u, z - 0.24, 1.75, 0.16, 0.096);
+        wall(x, z, 1.75, 0.91, 0.55);
+      } else if (kind === "bin" || kind === "barrel") {
+        const shape = kind === "bin" ? "box" : "tube";
+        place(shape, kind === "bin" ? 0x296852 : 0x914026, x, y + 0.44, z, 0.65, 0.88, 0.65);
+        for (const u of [0.19, 0.7, 0.89]) place(shape, steel, x, y + u, z, 0.68, 0.06, 0.68);
+        wall(x, z, 0.66, 0.91, 0.66);
+      } else {
+        for (let i = 0; i < 5; i++)
+          place(
+            "orb",
+            greens[i]!,
+            x + Math.cos(i * 2.4) * 0.35,
+            y + 0.42,
+            z + Math.sin(i * 2.4) * 0.34,
+            0.88,
+            0.9,
+            0.82,
+          );
+        wall(x, z, 1, 0.76, 1);
+      }
+    }
   const keepClear = (x: number, z: number) => {
     const p = { x, z };
     return (
+      lot(x, z) ||
       roadSurface(p) ||
       inYard(p) ||
       inStore(p) ||
@@ -452,6 +512,7 @@ export function dressDistrict(
   }
   for (const [x, z, c] of pitches) produce(x, z, c);
   function chair(x: number, z: number, c: number) {
+    wall(x, z, 0.49, 1, 0.51);
     const y = elevation(x, z);
     block(c, x, y + 0.44, z, 0.49, 0.084, 0.48);
     for (const s of [-1, 1])
@@ -464,13 +525,17 @@ export function dressDistrict(
   // Unfinished block, rebar, sand, cement stock and scaffolding.
   for (const [x, z] of sitesInProgress) {
     const y = elevation(x, z);
-    block(0xa5977e, x, y + 0.21, z, 7.25, 0.44, 5.4);
+    block(0xa5977e, x, y + 0.07, z, 7.25, 0.14, 5.4);
+    wall(x, z, 7.25, 0.14, 5.4);
     for (const dx of [-3.2, 0, 3.2])
       for (const dz of [-2.37, 2.37]) {
+        wall(x + dx, z + dz, 0.41, 4.29, 0.41, y);
         block(0xb8a387, x + dx, y + 2.14, z + dz, 0.41, 4.29, 0.41);
         for (const u of [-0.13, 0.13]) metal(0x753423, x + dx + u, y + 4.62, z + dz, 0.031, 1.43, 0.031);
       }
-    block(0xac9c85, x, y + 3.39, z, 7, 0.32, 5.21);
+    wall(x - 1.5, z - 2.35, 2.9, 1.74, 0.29, y);
+    wall(x - 2.04, z + 3.4, 2.4, 1.34, 0.24, y);
+    wall(x + 2, z + 3.6, 2.4, 0.8, 2.05, y);
     for (let i = 0; i < 5; i++)
       block(i % 2 ? 0xab9980 : 0x9a907a, x - 1.5, y + 0.58 + i * 0.26, z - 2.35, 2.9, 0.235, 0.29);
     for (let j = 0; j < 26; j++)
@@ -479,6 +544,10 @@ export function dressDistrict(
     for (let j = 0; j < 14; j++) plants(x - 3 + roll(-1, 1), z + roll(-3, 3), roll(0.4, 1.12), j % 2);
   }
   function salvage(x: number, z: number) {
+    if (lot(x, z)) return;
+    wall(x, z, 0.87, 1.3, 0.87);
+    wall(x + 1.32, z, 1.42, 1, 0.98);
+    wall(x - 1.23, z, 1.35, 0.91, 0.1);
     const y = elevation(x, z);
     for (let i = 0; i < 4; i++) place("ring", 0x2b2826, x, y + 0.12 + i * 0.218, z, 0.84, 0.84, 0.84, 0, 1.57);
     for (let j = 0; j < 7; j++) block(wood, x + 1.3, y + 0.16, z - 0.5 + j * 0.16, 1.42, 0.13, 0.128);
@@ -499,6 +568,8 @@ export function dressDistrict(
   ] as const)
     salvage(x, z);
   function generator(x: number, z: number) {
+    if (lot(x, z)) return;
+    wall(x, z, 1.02, 0.68, 0.56);
     const y = elevation(x, z);
     block(black, x, y + 0.34, z, 0.9, 0.56, 0.49);
     metal(red, x, y + 0.57, z, 0.91, 0.21, 0.54);
@@ -515,6 +586,7 @@ export function dressDistrict(
     [217.5, 400.6],
   ] as const) {
     const y = elevation(x, z);
+    wall(x, z, 0.08, 5.1, 0.08);
     metal(steel, x, y + 2.55, z, 0.058, 5.1, 0.058);
     const b = bin(x, z);
     for (let j = 0; j < 12; j++) {
@@ -542,6 +614,7 @@ export function dressDistrict(
       const z = center + s * 3.08,
         y = elevation(x, z);
       if (Math.abs(x - 244) < 2 || Math.abs(x - 228) < 2 || Math.abs(x - 254) < 1.5) continue;
+      if (physics) solid(physics, { x, z }, y + 0.064, 1, 0.128, 0.48, 0.109);
       block(0x493d34, x, y + 0.032, z, 1.02, 0.067, 0.46, 0.109);
       for (const q of [-1, 1]) block(0xbdab91, x, y + 0.064, z + q * 0.22, 1, 0.13, 0.086, 0.109);
       if (i % 5 !== 0) block(i % 7 ? 0xa6a195 : 0x857e6a, x, y + 0.118, z, 0.94, 0.055, 0.41, 0.109);
@@ -570,10 +643,16 @@ export function dressDistrict(
     [286, 377],
   ] as const) {
     const y = elevation(x, z);
+    if (lot(x, z)) continue;
+    wall(x, z, 0.8, 1.1, 0.8);
     place("tube", 0x165443, x, y + 0.53, z, 0.76, 1.06, 0.76);
     place("tube", 0x19352e, x, y + 1.062, z, 0.82, 0.097, 0.82);
-    for (let k = 0; k < 4; k++)
-      place("orb", k % 2 ? 0x332e28 : 0x595548, x + 0.33 + k * 0.27, y + 0.18, z + roll(-0.31, 0.31), 0.48, 0.45, 0.45);
+    for (let k = 0; k < 4; k++) {
+      const xx = x + 0.33 + k * 0.27,
+        zz = z + roll(-0.31, 0.31);
+      place("orb", k % 2 ? 0x332e28 : 0x595548, xx, y + 0.18, zz, 0.48, 0.45, 0.45);
+      wall(xx, zz, 0.41, 0.4, 0.4, y);
+    }
   }
   // A few hand-painted local businesses along the principal pedestrian route.
   for (const [x, z, text, line] of [
@@ -610,20 +689,22 @@ export function dressDistrict(
   }
   // A layered silhouette beyond the district walls, with illuminated windows at dusk.
   close = false;
-  for (let i = 0; i < 56; i++) {
-    const x = i % 2 ? roll(156, 390) : i % 4 ? roll(349, 394) : roll(146, 195);
-    const z = i % 2 ? (i % 4 === 1 ? roll(464, 497) : roll(292, 326)) : roll(302, 495);
-    const h = roll(7, 15) + (i % 7 === 0 ? 15 : 0),
-      w = roll(6, 12);
-    if(openRoads&&[-6,0,6].some(dx=>[-6,0,6].some(dz=>roadSurface({x:x+dx,z:z+dz}))))continue;
-    block([0x978378, 0x968a7d, 0xbfc1b6, 0x778790, 0xb58062][i % 5]!, x, h * 0.5, z, w, h, 8);
-    block(steel, x, h + 0.18, z, w + 0.46, 0.43, 8.4);
-    for (let j = 3; j < h; j += 2.9)
-      for (const s of [-1, 1]) {
-        block(0x435461, x, j, z + s * 4.02, w * 0.8, 1.28, 0.12, 0, 0, 0, 0, 2);
-        block(0x516370, x + s * (w / 2 + 0.02), j, z, 0.12, 1.28, 6.8, 0, 0, 0, 0, 2);
-      }
-  }
+  if (openRoads)
+    for (let i = 0; i < 56; i++) {
+      const x = i % 2 ? roll(156, 390) : i % 4 ? roll(349, 394) : roll(146, 195);
+      const z = i % 2 ? (i % 4 === 1 ? roll(464, 497) : roll(292, 326)) : roll(302, 495);
+      const h = roll(7, 15) + (i % 7 === 0 ? 15 : 0),
+        w = roll(6, 12);
+      if (openRoads && [-6, 0, 6].some((dx) => [-6, 0, 6].some((dz) => roadSurface({ x: x + dx, z: z + dz }))))
+        continue;
+      block([0x978378, 0x968a7d, 0xbfc1b6, 0x778790, 0xb58062][i % 5]!, x, h * 0.5, z, w, h, 8);
+      block(steel, x, h + 0.18, z, w + 0.46, 0.43, 8.4);
+      for (let j = 3; j < h; j += 2.9)
+        for (const s of [-1, 1]) {
+          block(0x435461, x, j, z + s * 4.02, w * 0.8, 1.28, 0.12, 0, 0, 0, 0, 2);
+          block(0x516370, x + s * (w / 2 + 0.02), j, z, 0.12, 1.28, 6.8, 0, 0, 0, 0, 2);
+        }
+    }
   const parts: Array<{ mesh: T.Mesh; near: boolean; x: number; z: number }> = [];
   for (const [key, b] of batches) {
     const [x, z, n] = key.split(",").map(Number);

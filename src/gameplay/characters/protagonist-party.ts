@@ -4,11 +4,8 @@ import { stride } from "../kalagun/cast/stride";
 import { MathUtils, Vector3 } from "three";
 import { characterFootOffset } from "../../engine/physics/physics-world";
 import type { CharacterMotion, PhysicsWorld } from "../../engine/physics/physics-world";
-import { animateProtagonist } from "./locomotion";
 import { createGripSolver, type Grip } from "./grips";
-import { protagonistLocomotion, protagonistGestures } from "./protagonist-hands";
 import type { Gait, Gesture } from "./locomotion";
-import { createProtagonistModel } from "./protagonist-model";
 import { protagonistIds } from "./protagonist-definitions";
 import type { ProtagonistId, Wardrobe } from "./protagonist-definitions";
 
@@ -16,6 +13,7 @@ export interface PoseCue {
   gesture?: Gesture;
   grip?: Grip;
   phase?: number;
+  jogging?: boolean;
 }
 export interface ProtagonistSample {
   active: ProtagonistId;
@@ -29,7 +27,7 @@ export function createProtagonistParty(
   layout?: {
     secondSpawn: Vector3;
     heading: number;
-    creator?: boolean;
+    momentum?: boolean;
   },
 ) {
   const secondSpawn = layout?.secondSpawn ?? firstSpawn.clone().add(new Vector3(1.35, 0, -0.42));
@@ -40,12 +38,9 @@ export function createProtagonistParty(
   let transition = 1;
 
   function makeActor(id: ProtagonistId, spawn: Vector3) {
-    const model = layout?.creator ? createLead(id, wardrobe[id]) : createProtagonistModel(id, wardrobe[id]);
-    const performance = layout?.creator ? perform(model.root, id === "charles" ? 0.22 : 1.54) : undefined;
-    const inertia = performance && stride(performance.react);
-    const animation =
-      performance ??
-      animateProtagonist(model.root, id === "charles" ? 0.22 : 1.54, protagonistLocomotion, protagonistGestures);
+    const model = createLead(id, wardrobe[id]);
+    const animation = perform(model.root, id === "charles" ? 0.22 : 1.54);
+    const inertia = layout?.momentum ? stride(animation.react) : undefined;
     const hands = createGripSolver(model.rig);
     const previous = spawn.clone();
     const position = spawn.clone();
@@ -86,11 +81,7 @@ export function createProtagonistParty(
         const at = motor.body.translation();
         position.set(at.x, at.y, at.z);
         if (!motor.isSeated)
-          inertia?.resolved(
-            (position.x - previous.x) / seconds,
-            (position.z - previous.z) / seconds,
-            motor.isGrounded,
-          );
+          inertia?.resolved((position.x - previous.x) / seconds, (position.z - previous.z) / seconds, motor.isGrounded);
         const movement = Math.hypot(position.x - previous.x, position.z - previous.z) / seconds;
         speed = MathUtils.damp(speed, movement, movement === 0 ? 23 : 17, seconds);
         if (motion && (motion.x || motion.z) && movement > 0.06)
@@ -111,6 +102,7 @@ export function createProtagonistParty(
           grounded || motor.isSeated,
           posture === "Carry" && (!grounded || speed < 0.19 || speed >= 3.9) ? undefined : posture,
           cue?.phase,
+          cue?.jogging,
         );
         if (cue?.grip) hands.apply(cue.grip);
       },
@@ -176,8 +168,7 @@ export function createProtagonistParty(
       for (const id of protagonistIds) actors[id].draw(alpha, seconds, reducedMotion, cues?.[id]);
       transition = reducedMotion ? 1 : Math.min(1, transition + seconds / 0.42);
       const eased = MathUtils.smoothstep(transition, 0, 1);
-      cameraSubject.lerpVectors(transitionStart, actors[active].root.position, eased).y +=
-        characterFootOffset * eased;
+      cameraSubject.lerpVectors(transitionStart, actors[active].root.position, eased).y += characterFootOffset * eased;
       return cameraSubject;
     },
     sample(): ProtagonistSample {

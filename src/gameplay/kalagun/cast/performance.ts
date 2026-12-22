@@ -10,7 +10,7 @@ export const hasPerformance = !!local;
 const library = new Map<string, T.AnimationClip>();
 // Tyron gestures retain the existing mission clock. Remove the rest height from the
 // translation track so different leg lengths can use the same motion.
-function adapt(clip: T.AnimationClip) {
+export function adapt(clip: T.AnimationClip) {
   const result = clip.clone();
   for (const t of result.tracks) {
     const v = t.values;
@@ -68,8 +68,7 @@ if (local) {
   }
 }
 reactionPoses(library);
-export type Reaction =
-  "Stop" | "Land" | "Flinch" | "Brace" | "Down" | "Rise" | "TurnL" | "TurnR" | "BankL" | "BankR";
+export type Reaction = "Stop" | "Land" | "Flinch" | "Brace" | "Down" | "Rise" | "TurnL" | "TurnR" | "BankL" | "BankR";
 export function perform(root: T.Group, start: number) {
   const mixer = new T.AnimationMixer(root);
   let current: Gait = "Idle",
@@ -103,11 +102,7 @@ export function perform(root: T.Group, start: number) {
       .play();
     action.clampWhenFinished = once;
     if (prev && prev !== action && prev.enabled && !cut && name !== "Sit" && root.userData.motion !== "Sit")
-      action.crossFadeFrom(
-        prev,
-        name === "Jump" || name === "Land" ? 0.085 : prev.isRunning() ? 0.14 : 0.12,
-        false,
-      );
+      action.crossFadeFrom(prev, name === "Jump" || name === "Land" ? 0.085 : prev.isRunning() ? 0.14 : 0.12, false);
     if (name === idle || name === "Stroll") action.time = start % clip.duration;
     root.userData.motion = name;
     active = action;
@@ -126,7 +121,7 @@ export function perform(root: T.Group, start: number) {
       play(idle, true);
       mixer.update(0);
     },
-    update(dt: number, speed: number, ground: boolean, gesture?: Gesture, contact?: number) {
+    update(dt: number, speed: number, ground: boolean, gesture?: Gesture, contact?: number, jogging = false) {
       cooldown = Math.max(0, cooldown - dt);
       if (transient && (remaining -= dt) <= 0) {
         const down = transient === "Down";
@@ -148,6 +143,7 @@ export function perform(root: T.Group, start: number) {
       )
         transient = undefined;
       current = gaitFor(speed, ground);
+      if (ground && speed > 2.16 && speed < 2.69 && contact !== undefined && jogging) current = "Run";
       const name =
         transient === "Down" || transient === "Rise"
           ? transient

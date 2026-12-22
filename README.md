@@ -8,6 +8,10 @@ An offline, third-person life simulation about Charles and Reggie in the fiction
 
 [City film](showcase/city/Kings-of-Kala-City.mp4) · [Gameplay video](showcase/city/Kings-of-Kala-City-Gameplay.mp4) · [Offline player](showcase/city/Kings-of-Kala-City-Player.zip) · [All videos, downloads and screenshots](showcase/README.md)
 
+## Kalagun update
+
+Start a day and press **M** to open the isometric map. Select a spot and choose **Follow route** to set directions. **Q** switches characters and restores that friend’s route. Walk indoors or hold Shift to jog. The public edition generates its own effects at build time. [Audio and optional private imports](docs/KALAGUN_AUDIO.md) · [Creator characters and motion](docs/CAST_AND_MOTION.md)
+
 ## Run locally
 
 Use Node.js 22.12+ in the 22.x line, Node.js 24.x, or Node.js 26+ with npm. On Windows PowerShell, use `npm.cmd` to work with the standard script execution policy.

@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { Appearance, ProtagonistId } from "../../characters/wardrobe-schema";
 import type { Neighbour } from "../neighbours";
+import type { CitizenAppearance } from "../../kalagos/residents";
 import { protagonists } from "../../characters/protagonist-definitions";
 import Kala from "./creator.js";
 
@@ -49,19 +50,44 @@ export function signature(id: ProtagonistId, look: Appearance): Recipe {
   return p;
 }
 const hex = (value: number) => "#" + value.toString(16).padStart(6, "0");
-export function neighbourRecipe(n: Neighbour) {
+export type ResidentLook = {
+  name: string;
+  appearance: CitizenAppearance;
+  number?: number;
+  assetId?: string;
+  id?: string;
+  kit?: Neighbour["kit"];
+};
+export function citizenRecipe(person: ResidentLook) {
+  const seed = person.assetId ?? person.id ?? "kalagun:" + person.name;
+  const variant = [...seed].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 997, 7);
+  const n = {
+    number: person.number ?? variant,
+    assetId: seed,
+    kit: person.kit ?? person.appearance.kit,
+    appearance: person.appearance,
+  };
+
   const a = n.appearance,
     p = Kala.npc(n.assetId);
   const wrapped = a.style === "headwrap" || a.style === "twists";
   const office = n.kit === "office",
     work = n.kit === "site" || n.kit === "tools";
   Object.assign(p, {
-    height: Math.round(a.height * 177),
+    // Scheduled residents scale at the root so the capsule follows the same factor.
+    height: person.number === undefined ? 178 : Math.round(a.height * 177),
+    head: Math.min(1.14, Math.max(1.035, Number(p.head))),
+    eyeSize: Math.max(0.99, Number(p.eyeSize ?? 1)),
+    shoulders: a.build ?? Number(p.shoulders),
+    arms: Math.min(1.14, Number(p.arms)),
+    forearms: Math.min(1.1, Number(p.forearms)),
+    smile: a.smile ?? p.smile,
     frame: Number(wrapped),
     stance: 18,
     legLength: 1,
     fabric: hex(a.shirt),
     trim: hex(a.trim),
+    collarDye: hex(a.shirt),
     detail: hex(a.trim),
     shoeDye: hex(a.shoes ?? 0x402816),
     trouserDye: hex(a.trousers),
@@ -86,7 +112,69 @@ export function neighbourRecipe(n: Neighbour) {
   else if (work) Object.assign(Kala.cut(p, 0), { shirt: 8, sleeve: 2, bag: 1 });
   else if (n.kit === "books") Object.assign(p, { bag: 2, shirt: 4, sleeve: 1 });
   else if (Number(p.shirt) >= 6) Object.assign(p, { shirt: n.number % 5, sleeve: n.number % 3 });
+  if (a.style === "cap" || a.style === "headwrap") {
+    Object.assign(p, { hair: 3, headwear: a.style, headwearDye: hex(a.hair), audio: 0 });
+  }
+  if (person.name === "mommy")
+    Object.assign(Kala.cut(p, 3), {
+      shirt: 4,
+      sleeve: 1,
+      waist: 1.19,
+      belly: 1.16,
+      chest: 1.1,
+      hips: 1.18,
+      earrings: 2,
+      necklace: 1,
+      trouserDye: "#185345",
+      audio: 0,
+      glasses: 0,
+      bag: 0,
+      badge: 0,
+      smile: 0.05,
+      eyeStyle: 1,
+    });
+  if (person.name === "sodiq")
+    Object.assign(Kala.cut(p, 0), {
+      shirt: 8,
+      sleeve: 3,
+      shoulders: 1.1,
+      chest: 1.12,
+      beard: 6,
+      stache: 1,
+      beardDye: "#261915",
+      beltStyle: 1,
+      lining: "#ffbb41",
+      trouserDye: "#183c4b",
+      glasses: 0,
+      bag: 0,
+      necklace: 0,
+    });
+  if (person.name === "dispatch")
+    Object.assign(Kala.cut(p, 1), {
+      shirt: 5,
+      sleeve: 3,
+      badge: 1,
+      hair: 22,
+      beard: 0,
+      stache: 0,
+      glasses: 1,
+      bag: 0,
+      audio: 0,
+    });
+  if (person.name === "Road 8 driver")
+    Object.assign(Kala.cut(p, 0), {
+      shirt: 4,
+      sleeve: 0,
+      bag: 0,
+      glasses: 0,
+      necklace: 0,
+      badge: 0,
+      beard: 2,
+    });
   return p;
+}
+export function neighbourRecipe(n: Neighbour) {
+  return citizenRecipe(n);
 }
 
 // One material and one draw per detailed actor. Indexed positions stay shared within a panel.
@@ -140,7 +228,7 @@ export function createSkin(p: Recipe, name: string) {
     const [x, y, z] = j.pos;
     const [u, v, w] = model.joints[j.parent]?.pos ?? [0, 0, 0];
     const b = new T.Bone();
-    b.name = boneNames[i]!;
+    b.name = boneNames[i] ?? j.name;
     b.position.set(u - x, y - v, w - z);
     (bones[j.parent] ?? body).add(b);
     bones.push(b);
@@ -155,16 +243,27 @@ export function createSkin(p: Recipe, name: string) {
   body.boundingSphere = geometry.boundingSphere!.clone();
   body.boundingSphere.radius += 0.8;
   body.castShadow = true;
-  root.userData.rig = "KoK-22";
-  return { root, rig: { root: bones[0]!, joint: (key: string) => byName.get(key)! }, body };
+  root.userData.rig = p.fingerRig ? "KoK-22 + hands" : "KoK-22";
+  root.userData.characterSource = "KoK Character Creator";
+  return {
+    root,
+    rig: {
+      root: bones[0]!,
+      skeleton: body.skeleton,
+      index: new Map(bones.map((b, i) => [b.name, i])),
+      joint: (key: string) => byName.get(key)!,
+    },
+    body,
+  };
 }
-export function createLead(id: ProtagonistId, look: Appearance) {
-  const model = createSkin(signature(id, look), protagonists[id].name);
+export function createLead(id: ProtagonistId, look: Appearance, fingerRig = false) {
+  const recipe = (a: Appearance) => ({ ...signature(id, a), fingerRig: Number(fingerRig) });
+  const model = createSkin(recipe(look), protagonists[id].name);
   model.root.userData.assetId = protagonists[id].assetId;
   let current = { ...look };
   function dress(next: Appearance) {
     if (next.accessory === current.accessory && next.outfit === current.outfit) return;
-    const replacement = createSkin(signature(id, next), model.root.name);
+    const replacement = createSkin(recipe(next), model.root.name);
     model.body.geometry.dispose();
     model.body.geometry = replacement.body.geometry;
     replacement.body.material.dispose();

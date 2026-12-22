@@ -316,7 +316,7 @@ export default function DriveScreen({
           </button>
           <footer>
             W / S &nbsp; Drive &amp; reverse · A / D &nbsp; Steer · Space &nbsp; Brake
-            <br />X &nbsp; Handbrake · C &nbsp; Camera · R &nbsp; Recover · Esc &nbsp; Garage
+            <br />X &nbsp; Handbrake · H &nbsp; Horn · C &nbsp; Camera · R &nbsp; Recover · Esc &nbsp; Garage
           </footer>
         </section>
       ) : (

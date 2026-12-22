@@ -1,25 +1,74 @@
 // Actor-specific stage and target selection adapted from Tyron MissingShipment (14a5022).
 import { atFlat, distance, home, inYard, inside, local, shop, sites, works, type XZ } from "../../world/kalagun";
-import { ready, trading, type Day, type Door } from "../../simulation/day";
+import { ready, trading, type Day } from "../../simulation/day";
 export type Panel =
-  | "recap"
-  | "mommy"
-  | "sodiq"
-  | "dispatch"
-  | "power"
-  | "pause"
-  | "journal"
-  | "map"
-  | "supper"
-  | "friend";
-export type Destination = "Home" | "Groceries" | "Workshop" | "Dispatch" | "Shuttle";
+  "recap" | "mommy" | "sodiq" | "dispatch" | "power" | "pause" | "journal" | "map" | "supper" | "friend";
+export type Pin = XZ & { label: string };
+export const MAX_STOPS = 6;
+export function validPins(value: unknown): value is Pin[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= MAX_STOPS &&
+    value.every(
+      (q) =>
+        q &&
+        Number.isFinite(q.x) &&
+        q.x >= 138 &&
+        q.x <= 400 &&
+        Number.isFinite(q.z) &&
+        q.z >= 267 &&
+        q.z <= 510 &&
+        typeof q.label === "string" &&
+        q.label.length > 0 &&
+        q.label.length <= 64,
+    )
+  );
+}
+export function remaining(route: Pin[], position: XZ) {
+  let i = 0;
+  while (i < route.length && distance(position, route[i]!) < 2.1) i++;
+  return i ? route.slice(i) : route;
+}
+export type Destination = Pin[] | "Home" | "Groceries" | "Workshop" | "Dispatch" | "Shuttle";
 export const inGarage = (p: XZ) => Math.abs(p.x - works.x) < 5 && Math.abs(p.z - works.z) < 4;
 export const inStore = (p: XZ) => inside(shop, p, 10.75, 8);
+export const workRoute = [
+  { x: 244, z: 399.6 },
+  { x: 294, z: 394.5 },
+  { x: 294, z: 452 },
+  { x: 294, z: 466 },
+  { x: 352, z: 466 },
+];
+// Project onto the nearest leg. Keep the next bend until the player reaches it.
+function repairTurns(p: XZ, reverse = false) {
+  const pts = [sites.gate, ...workRoute, sites.repair];
+  if (reverse) pts.reverse();
+  let best = Infinity,
+    leg = 0;
+  for (let j = 0; j < pts.length - 1; j++) {
+    const a = pts[j]!,
+      b = pts[j + 1]!,
+      u = b.x - a.x,
+      v = b.z - a.z;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * u + (p.z - a.z) * v) / (u * u + v * v)));
+    const d = Math.hypot(p.x - a.x - u * t, p.z - a.z - v * t);
+    if (d < best) {
+      leg = j;
+      best = d;
+    }
+  }
+  return pts.slice(leg + 1, -1).filter((v) => distance(p, v) > 2.3);
+}
 export function route(d: Day, override?: Destination) {
   const { active: id } = d,
     p = d.people[id];
+  if (Array.isArray(override) && override.length) {
+    const path = override;
+    const metres = path.reduce((m, q, i) => m + distance(q, path[i - 1] ?? p), 0);
+    return { path, metres, hint: path[0]!.label, next: "Waypoint" };
+  }
   const next: Destination =
-    override ??
+    (typeof override === "string" ? override : undefined) ??
     (d.courier === id && d.delivery === "carrying"
       ? "Dispatch"
       : d.courier === id && d.delivery === "accepted"
@@ -43,6 +92,7 @@ export function route(d: Day, override?: Destination) {
   if (next !== "Workshop" && inGarage(p)) path.push(sites.repair);
   switch (next) {
     case "Home":
+      if (!inYard(p) && id === "reggie" && d.generator === "trolley") path.push(...repairTurns(p, true));
       if (!inYard(p)) path.push(sites.gate);
       if (d.generator === "trolley" && id === "reggie") {
         if (inHouse) path.push(sites.door);
@@ -75,7 +125,7 @@ export function route(d: Day, override?: Destination) {
       hint = d.food ? "Mommy Twins • Work" : "Mommy Twins";
       break;
     case "Workshop":
-      if (!inGarage(p)) path.push(sites.repair);
+      if (!inGarage(p)) path.push(...repairTurns(p), sites.repair);
       path.push(sites.sodiq);
       hint = "Sodiq • K17";
       break;
@@ -87,7 +137,7 @@ export function route(d: Day, override?: Destination) {
   const metres = path.reduce((total, v, i) => total + distance(v, path[i - 1] ?? p), 0);
   return { path, metres, hint, next };
 }
-export type Target = { key: "E" | "T" | "F"; label: string; door?: Door; panel?: Panel; fixture?: "chair" | "lamp" };
+export type Target = { key: "E" | "T" | "F"; label: string; panel?: Panel; fixture?: "chair" | "lamp" };
 export function targets(d: Day): Target[] {
   const id = d.active,
     p = d.people[id],
@@ -107,10 +157,6 @@ export function targets(d: Day): Target[] {
   if (near(sites.pad, 2) && q.z > 8.55 && q.z < 12.48)
     options.push({ key: "E", label: "K17 • Generator bay", panel: "power" });
   if (atFlat(p) && near(sites.chair, 1.55)) options.push({ key: "E", label: "Move armchair", fixture: "chair" });
-  const labels = { gate: "gate", door: "flat", store: "shop", repair: "workshop" };
-  for (const door of ["door", "gate", "store", "repair"] as const)
-    if (near(sites[door], door === "gate" ? 2.8 : 2.12))
-      options.push({ key: "E", label: (d.doors[door] ? "Close " : "Open ") + labels[door], door });
   if (atFlat(p) && near(sites.lamp, 1.5)) options.push({ key: "E", label: "Toggle lamp", fixture: "lamp" });
   if (near(sites.stop, 5) || near(sites.park, 5)) options.push({ key: "F", label: "Board shuttle • ₦100" });
   if (near(d.car, 3.25)) options.push({ key: "F", label: "Enter compact" });

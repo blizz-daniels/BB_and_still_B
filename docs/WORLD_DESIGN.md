@@ -1,5 +1,9 @@
 # World design
 
+## Kalagun sound and movement · 22 December 2026
+
+Open the [interactive Kalagun atlas](Kalagun.html) for both routes from the compound, labelled addresses and project coordinates. The isometric renderer uses an orthographic projection of extruded footprints with stored floor counts, stylized roof details and sampled terrain. The 8,113 fixed box records include the 261 swinging leaves in their rest poses. See [controls and collision scope](KALAGUN_AUDIO.md).
+
 ## Kalagun street edition
 
 The bounded opening district has market pitches, yards under construction, repair stock, planted courtyards, roadside drains, street lamps and a distant skyline. The added background storefronts are scenery. The four original playable destinations retain their roles. [Implementation and evidence](LIVING_KALAGUN.md)

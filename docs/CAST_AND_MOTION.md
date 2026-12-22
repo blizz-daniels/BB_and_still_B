@@ -2,9 +2,9 @@
 
 ## Creator cast · Road 8
 
-The 2026-12-22 build starts from `blizz-daniels/BB_and_still_B` at `104333dac5a8b79fd9bcfc900df8f99316908f9e`. The geometry subset and recipe data come from the local KoK Character Creator 1.5.0 at `ee08f18d943d71b017acb2b0f3ad8d9326e89a0e`. Its source blobs are `06e7cc41ae3afba304c1ac07a0aebf922447ff9d` for kala.js and `2920a7c0be4c8d8f946ac1fbc9ec38de091d3fd1` for motion.js. The earlier cast notes below describe the retained gallery, district and mission rigs.
+The 2026-12-22 build starts from `blizz-daniels/BB_and_still_B` at `104333dac5a8b79fd9bcfc900df8f99316908f9e`. The geometry subset and recipe data come from the local KoK Character Creator 1.5.0 at `ee08f18d943d71b017acb2b0f3ad8d9326e89a0e`. Its source blobs are `06e7cc41ae3afba304c1ac07a0aebf922447ff9d` for kala.js and `2920a7c0be4c8d8f946ac1fbc9ec38de091d3fd1` for motion.js. The same mesh builder now serves all districts, vehicle occupants, building staff and the Asset Library.
 
-Charles uses the Onyx top and Bone trousers over the lean Charles preset. Reggie keeps the open overshirt, cargos and headphones. The detailed characters use the 22-joint rig in [cast/model.ts](../src/gameplay/kalagun/cast/model.ts). The shoulder solver follows the extra spine and clavicle transforms. Rapier moves the characters and the mixer samples in-place motion. Near neighbours retain their original IDs, jobs, greetings and schedules. The more distant crowd stays instanced.
+Charles uses the Onyx top and Bone trousers over the lean Charles preset. Reggie keeps the open overshirt, cargos and headphones. The detailed characters use the 22-joint rig in [cast/model.ts](../src/gameplay/kalagun/cast/model.ts). The shoulder solver follows the extra spine and clavicle transforms. Rapier moves the characters and the mixer samples in-place motion. Neighbours retain their original IDs, jobs, greetings and schedules. At distance the game reduces animation frequency and shadows, keeping the same character geometry.
 
 ### Build the private motion edition
 
@@ -28,28 +28,13 @@ WIDTH=1280 FPS=24 node scripts/kalagun-takes.mjs test-results/road
 IMPACT=1 WIDTH=1152 FPS=24 node scripts/kalagun-takes.mjs test-results/contact
 ```
 
-### Earlier Tyron pass
+### Check the cast
 
-Charles and Reggie keep their faces, wardrobe options and saves. Their clothes now use the same construction method as the street cast. The two friends, the three traders, eight pedestrians and the Road 8 driver share a set of 12 movements from Tyron. The same character builders also serve the Market Quarter and the studio.
+Use Q to switch between the leads. Visit Mommy Twins, Sodiq and Bisi, follow a pedestrian between the street and the far side of Road 8, then board the shuttle to see the driver. Check building staff and Free Drive passengers separately.
 
-![Charles, Reggie, Mommy Twins, Sodiq and Bisi in the development lighting rig](evidence/cast/studio.jpg)
+All runtime characters use the Creator’s 22-joint rig. In Studio the two lead exports add 30 finger joints for Hand articulation. NPC previews and exports have 22 joints. The gallery adapts public clips to the Creator shoulders and sway track. The motion importer keeps the original joint layout solely for conversion.
 
-## How to see it in play
-
-Start a day in New Haven with seed 1073. Switch with Q. Use T at Mommy Twins' counter, collect the sealed order and take it to Bisi. Travel on the shuttle to see the seated pose survive an exit and Continue. Switch to Reggie, visit Sodiq and collect K17. Pull the trolley back through the compound gate. Return both friends to the flat for supper and advance to the second line to see who speaks and who listens.
-
-[Shop](evidence/cast/mommy.jpg) · [Dispatch](evidence/cast/bisi.jpg) · [Workshop](evidence/cast/sodiq.jpg) · [Trolley](evidence/cast/trolley.jpg) · [Supper](evidence/cast/supper.jpg)
-
-The [character builder](../src/gameplay/characters/tailoring.ts) adapts the lofted sections, overlapping garment panels, piping, smooth torso weights and role palettes of Tyron's `tools/build-nexus-characters.mjs`. It generates fresh geometry in the Kala rest pose. The leads have separate accessory meshes and can change outfits. Each citizen has one skinned body with vertex colours and one material. The ground contact disc is a separate scene object.
-
-| Character | Visual cues | Rig | Triangles in exported outfit |
-| --- | --- | ---: | ---: |
-| Charles | Raised twists, short beard, coral diamond print, watch | 47 | 25,260 |
-| Reggie | Tapered crop, rectangular frames, khaki overshirt over a green tee | 47 | 19,106 |
-| Mommy Twins | Gold headwrap, earrings, coral blouse and green shop apron | 17 | 3,312 |
-| Sodiq | Work cap, beard, reinforced blue bib and boots | 17 | 3,020 |
-| Bisi | Long twists, gold piping and dispatch badge | 17 | 3,362 |
-| Road 8 driver | Cap, yellow shirt, contrast straps | 17 | 3,090 |
+Run `node scripts/atlas-film.mjs test-results/atlas` to capture the route. The script checks every skinned actor at each simulation step and records IDs in log.json. The crowd regression test checks mesh identity across distance changes on all five graphics presets. It also rejects any instanced crowd geometry other than the projected circular shadows.
 
 ## Motion sources
 
@@ -65,7 +50,7 @@ The owner's Tyron repository is pinned at `14a5022f3a5d696a3d00d6ca0d390d1bdc6f8
 
 [The importer](../scripts/retarget-tyron.mjs) samples the original in-place clips at 30 Hz. It maps joints by function, turns the donor to face negative Z, compensates for the T-pose and folds extra spine and clavicle transforms into world rotations before rebuilding local rotations. Each source starts from a new neutral rig. The pelvis keeps its local sway. Stationary gestures plant the feet, running preserves the airborne interval, and the character motor supplies world travel and jump height. Samples are signed 16-bit values in a 132,917-byte offline pack. The [mixer](../src/gameplay/characters/locomotion.ts) restores unit quaternions and shares immutable tracks between independent actors.
 
-The existing public action names Walk and Run match the jog and sprint footstep clocks at 0.78 and 0.59 seconds. The courier carries the box at normal pace and keeps their grip during sprint, jump and idle. [Two-link arm targeting](../src/gameplay/characters/grips.ts) adjusts the wrist positions after animation. The trolley follows the interpolated player heading. If Reggie has both the order and K17, the parcel rides on the trolley. Sit takes priority on board. The leads retain 30 finger joints and a separate Hand articulation preview. Exported files contain the animation and skin. Physics, object placement, grip corrections and camera framing run in the game.
+The existing public action names Walk and Run match the jog and sprint footstep clocks at 0.78 and 0.59 seconds. The courier carries the box at normal pace and keeps their grip during sprint, jump and idle. [Two-link arm targeting](../src/gameplay/characters/grips.ts) adjusts the wrist positions after animation. The trolley follows the interpolated player heading. If Reggie has both the order and K17, the parcel rides on the trolley. Sit takes priority on board. The Studio lead exports include 30 finger joints and a separate Hand articulation preview. Exported files contain the animation and skin. Physics, object placement, grip corrections and camera framing run in the game.
 
 ## Reproduction
 
@@ -97,6 +82,4 @@ WIDTH=960 node scripts/play-day.mjs test-results/reggie-first --on-foot --revers
 
 ## Visual checks
 
-The [first pass](evidence/cast/first-pass.jpg) showed the lifted knee coming through the apron and the mechanic's forearms meeting at the wrong angle. Shortening the concealed upper leg, reweighting the hem and isolating the bind pose for each donor fixed these cases in the [second walk review](evidence/cast/motion.jpg). The original carrying stance leaned back under a heavy load. A 0.26 radian upper-body correction suits the sealed order. The shopkeeper now faces the entrance, and conversation framing leaves space for the dialogue panel.
-
-The studio is a controlled view of the game models. Street shots come from actual gameplay. Facial lip sync, individual finger contact and terrain-aware foot placement remain outside this pass. The Windows 4 GB performance check remains open.
+The studio is a controlled view of the game models. The street camera records actual gameplay. Use the export check to verify the joints and clips after loading each generated GLB. Facial lip sync and terrain-aware foot planting remain outside this pass.

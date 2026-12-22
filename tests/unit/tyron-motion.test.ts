@@ -112,8 +112,9 @@ it("uses one skinned draw per resident and distinct silhouettes for shop, garage
   for (const a of actors) {
     const mesh = a.root.children[0] as SkinnedMesh;
     expect(mesh.isSkinnedMesh).toBe(true);
-    expect(mesh.skeleton.bones).toHaveLength(17);
-    expect(mesh.geometry.groups).toHaveLength(1);
+    expect(mesh.skeleton.bones).toHaveLength(22);
+    expect(a.root.userData.rig).toBe("KoK-22");
+    expect(mesh.geometry.groups).toHaveLength(0);
     expect(mesh.geometry.getAttribute("color").count).toBe(mesh.geometry.getAttribute("position").count);
     vertices.add(mesh.geometry.getAttribute("position").count);
     a.animate(0.25, 0, true);

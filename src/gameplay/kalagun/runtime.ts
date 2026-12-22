@@ -1,6 +1,9 @@
+import { canDrive } from "../vehicles/vehicle-condition";
+import { kalagunRoad } from "../vehicles/roads";
+import { inGarage } from "./journey";
 import { lighting } from "./light";
 import { air } from "./air";
-import { richness, pitches, sitesInProgress } from "./streetscape";
+import { richness, pitches } from "./streetscape";
 import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { createDistrictRuntime, type DistrictOptions } from "../district-runtime";
@@ -15,15 +18,16 @@ import type { PoseCue } from "../characters/protagonist-party";
 import { advance, other, transact, powered, type Actor, type Action, type Day } from "../../simulation/day";
 import { Checkpoints } from "../../simulation/checkpoints";
 import { lines, supper } from "../../simulation/supper";
-import { atFlat, atHome, distance, elevation, home, local, roadSurface, sites, type XZ } from "../../world/kalagun";
+import { atFlat, atHome, distance, elevation, home, local, sites, type XZ } from "../../world/kalagun";
 import { buildings } from "./buildings";
 import { dressDistrict } from "./streetscape";
-import { street, terraces, palms } from "./street";
+import { quarter, sheltered, mindful, restrained } from "./quarter";
+import { street, palms } from "./street";
 import { streetLife } from "./crowd";
 import { residents } from "./people";
 import { transport } from "./transport";
 import { solid, type Pack } from "./geometry";
-import { inGarage, inStore, route, targets, type Destination, type Panel, type Target } from "./journey";
+import { remaining, route, targets, type Destination, type Panel, type Target } from "./journey";
 
 export type View = {
   day: Day;
@@ -67,10 +71,11 @@ export function play(
   light.shadow.mapSize.setScalar(shadowSize || 512);
   const sound = new StreetSound();
   const clock = new FootfallClock();
-  const crowd = streetLife(scene, d, options.preset, physics);
+  const crowd = streetLife(scene, d, options.preset, physics, (...args) => sound.passerby(...args));
   const people = residents(scene, physics, d);
   const stream: TerrainStream = street(scene, physics, richness[options.preset]);
-  const district = dressDistrict(scene, options.preset, terraces, palms);
+  const district = dressDistrict(scene, options.preset, [], palms, false, physics);
+  const town = quarter(scene, physics, d);
   const optics = lighting(scene, renderer, camera.view, light, richness[options.preset], sky);
   const weather = air(scene, sky, richness[options.preset], optics.csm);
   let disposed = false;
@@ -79,6 +84,7 @@ export function play(
     disposed = true;
     renderer.setAnimationLoop(null);
     sound.dispose();
+    town.dispose();
     crowd.dispose();
     people.dispose();
     cars?.dispose();
@@ -91,15 +97,18 @@ export function play(
   }
   let build: ReturnType<typeof buildings>, cars: ReturnType<typeof transport>;
   try {
+    for (const id of ["charles", "reggie"] as const) party.motor(id).useStairRamps();
     party.seat("charles", false, vec(a), a.heading);
     party.seat("reggie", false, vec(b), b.heading);
     party.select(d.active);
     scene.add(...party.roots);
     stream.update([a, b, d.car]);
     build = buildings(scene, physics, pack, d);
+    for (const hinge of [...build.hinges, ...town.houses.flatMap((h) => h.doors)])
+      hinge.listen((...args) => sound.door(...args));
     cars = transport(scene, physics, pack, party, d);
     for (const [x, z] of pitches) solid(physics, { x, z }, elevation(x, z) + 0.46, 2.28, 0.92, 1.1);
-    for (const [x, z] of sitesInProgress) solid(physics, { x, z }, elevation(x, z) + 1.76, 7.1, 3.52, 5.24);
+
     weather.refresh();
   } catch (err) {
     dispose();
@@ -128,6 +137,7 @@ export function play(
     line = 0;
   let panel: Panel | undefined = d.recap ? "recap" : undefined;
   let destination: Destination | undefined;
+  const personal: Partial<Record<Actor, Destination>> = {};
   let savedAt = 0,
     dirty = true,
     lastSaveMs = 0,
@@ -188,7 +198,15 @@ export function play(
     emit();
   }
   function change(action: Action) {
+    const cash = d.entries.length,
+      delivery = d.delivery,
+      light = d.lamp,
+      chair = d.chair;
     const result = transact(d, action);
+    if (d.entries.length !== cash) sound.interact("cash");
+    else if (light !== d.lamp) sound.interact("switch");
+    else if (chair !== d.chair) sound.interact("land");
+    else if (delivery !== d.delivery) sound.interact("cloth");
     build.update(0);
     notice = result;
     age = 6;
@@ -214,16 +232,14 @@ export function play(
       open(t.panel);
       return;
     }
-    if (t.door) {
-      const before = d.doors[t.door];
-      tell(build.toggle(t.door));
-      if (before !== d.doors[t.door]) reach[d.active] = 0.82;
-      void save(true);
-    } else if (t.fixture) {
+    if (t.fixture) {
       reach[d.active] = 0.82;
       change(t.fixture);
     } else if (t.key === "F") {
+      const riding = cars.riding(d.active),
+        shuttle = d.bus.passenger === d.active;
       tell(cars.action());
+      if (riding !== cars.riding(d.active)) sound.board(shuttle || d.bus.passenger === d.active);
       copyActors();
       void save(true);
     }
@@ -245,11 +261,14 @@ export function play(
       return;
     }
     cut = distance(actor(), d.people[other(d.active)]) > 8;
+    personal[d.active] = destination;
     d.active = other(d.active);
     party.toggle();
-    destination = undefined;
+    destination = personal[d.active];
     camera.frame(actor().heading, 0.19, 4.15);
     clock.stop();
+    airtime = 0;
+    jogging = false;
     tell("Now playing • " + (d.active === "charles" ? "Charles" : "Reggie"));
     canvas.focus();
     void save(true);
@@ -287,6 +306,10 @@ export function play(
         return;
       }
       if (panel) {
+        if (panel === "map" && e.code === "KeyM") {
+          open();
+          return;
+        }
         if (e.code === "Enter" && document.activeElement?.tagName !== "BUTTON") {
           if (panel === "recap") begin();
           else if (panel === "supper") nextLine();
@@ -307,6 +330,9 @@ export function play(
           break;
         case "KeyP":
           void save();
+          break;
+        case "KeyH":
+          if (d.car.driver === d.active) sound.horn();
           break;
         case "KeyN":
           camera.frame(0, 0.2, 4.1);
@@ -350,6 +376,28 @@ export function play(
     },
     { signal },
   );
+  let airtime = 0,
+    jogging = false;
+  function groundAt(p: Day["people"]["charles"]) {
+    const q = local(home, p);
+    if (atFlat(p)) {
+      if (
+        (Math.abs(q.x - 4.9) < 1.425 && Math.abs(q.z - 6.44) < 1.115) ||
+        (Math.abs(q.x - 1.6) < 1.175 && Math.abs(q.z - 4.6) < 0.53)
+      )
+        return "soft";
+      if (Math.abs(q.x - 7.98) < 0.73 && q.z > 3.15 && q.z < 7.55) return "stone";
+      return q.z < 4 ? "board" : "tile";
+    }
+    if (Math.abs(q.x - 7.58) < 1.48 && Math.abs(q.z - 12.47) < 0.67) return "metal";
+    if (sheltered(p)) return inGarage(p) ? "stone" : "tile";
+    if (inYardGround(p)) return "stone";
+    const { surface } = kalagunRoad(p.x, p.z);
+    if (surface === "grass" || surface === "wet" || surface === "mud") return surface;
+    if (surface === "sand") return "sand";
+    if (surface === "broken" || surface === "gravel" || surface === "pothole") return "grit";
+    return "stone";
+  }
   function step(dt: number) {
     ticks++;
     for (const id of ["charles", "reggie"] as const) reach[id] = Math.max(0, reach[id] - dt);
@@ -360,6 +408,7 @@ export function play(
     if (event) tell(event);
     if (age > 0 && (age -= dt) <= 0) notice = "";
     build.update(dt);
+    town.step(dt);
     people.update(dt, vec(p));
     const intent = input.movement();
     const boarded = cars.riding(d.active),
@@ -368,16 +417,23 @@ export function play(
       ? { x: 0, z: 0, jump: false }
       : cameraRelativeMovement(intent, camera.yaw, 2.7, cart ? 3.5 : 5.3);
     if (cart) movement.jump = false;
+    jogging = !boarded && intent.sprint && restrained(p);
+    if (!boarded) mindful(p, physics, movement, intent.sprint);
     const outside = (["charles", "reggie"] as const).flatMap((id) => (cars.riding(id) ? [] : [d.people[id]]));
     cars.before(dt, intent, [...people.walkers(), ...outside]);
     party.step(dt, movement);
     cars.after(dt);
     copyActors();
     const speed = Math.hypot(oldX - p.x, oldZ - p.z) / dt;
+    if (!boarded && !party.activeMotor.isGrounded) airtime += dt;
+    else {
+      if (!boarded && airtime > 0.24) sound.land(airtime);
+      airtime = 0;
+    }
     if (!boarded && speed > 0.3 && party.activeMotor.isGrounded) {
-      const foot = clock.advance(speed > 3.9 ? "sprint" : "jog", dt, speed / (speed > 3.9 ? 5.3 : 2.7));
-      if (foot)
-        void sound.footstep(foot, !atFlat(p) && !inStore(p) && !inGarage(p) && !roadSurface(p) && !inYardGround(p));
+      const gait = speed > 3.9 ? "sprint" : speed < 1.99 ? "walk" : "jog";
+      const foot = clock.advance(gait, dt, speed / (gait === "sprint" ? 5.3 : gait === "walk" ? 1.5 : 2.7));
+      if (foot) sound.footstep(foot, groundAt(p));
     } else clock.stop();
   }
   function inYardGround(p: XZ) {
@@ -422,7 +478,7 @@ export function play(
     if (d.delivery === "carrying" && d.courier === id) return { gesture: "Carry", grip: "parcel", phase };
     if (conversation && id === d.active) return { gesture: "Nod" };
     if (reach[id] > 0) return { gesture: "Reach" };
-    return { phase };
+    return { phase, jogging: id === d.active && jogging };
   }
   function tableScene() {
     for (const [i, root] of party.roots.entries()) {
@@ -494,7 +550,7 @@ export function play(
     const alpha = panel ? 1 : simulation.advance(elapsed, step);
     if (!panel) crowd.update(seconds, p);
     const rider = cars.riding(d.active),
-      indoor = atFlat(p) || inStore(p) || inGarage(p);
+      indoor = atFlat(p) || sheltered(p);
     if (trading && panel) people.speak(panel, seconds);
     const subject = party.draw(alpha, seconds, options.reducedMotion || cut, {
       charles: cue("charles", trading),
@@ -506,14 +562,18 @@ export function play(
       camera.frame(p.heading, rider ? 0.32 : 0.21, rider ? 7.8 : 4.2);
     }
     if (rider) {
-      const yaw = d.car.driver === d.active ? d.car.yaw + (options.reducedMotion ? 0 : cars.telemetry.steer*.38-cars.telemetry.slip*.24) : actor().heading;
+      const yaw =
+        d.car.driver === d.active
+          ? d.car.yaw + (options.reducedMotion ? 0 : cars.telemetry.steer * 0.38 - cars.telemetry.slip * 0.24)
+          : actor().heading;
       if ((d.car.driver === d.active && cars.speed > 0.5) || d.bus.passenger === d.active) {
         camera.yaw += Math.atan2(Math.sin(yaw - camera.yaw), Math.cos(yaw - camera.yaw)) * (1 - Math.exp(-seconds * 4));
       }
       subject.y += 1.2;
     }
     camera.view.far = preset.viewDistance + 102;
-    camera.view.fov = d.fov+(d.car.driver===d.active&&!options.reducedMotion? Math.min(11,cars.speed*.42):0);
+    camera.view.fov =
+      d.fov + (d.car.driver === d.active && !options.reducedMotion ? Math.min(11, cars.speed * 0.42) : 0);
     camera.view.near = 0.065;
     camera.view.updateProjectionMatrix();
     camera.place(
@@ -550,11 +610,16 @@ export function play(
       cars.busSpeed,
       options.reducedMotion,
     );
+    town.display(p, seconds, preset.viewDistance);
     district.update(p, preset.viewDistance);
     build.cull(p, preset.viewDistance + 14);
-    if (destination && route(d, destination).metres < 2.1) destination = undefined;
+    if (Array.isArray(destination) && !panel) {
+      const left = remaining(destination, p);
+      if (left !== destination) tell(left.length ? "Next • " + left[0]!.label : "Route complete");
+      destination = left.length ? left : undefined;
+    } else if (typeof destination === "string" && route(d, destination).metres < 2.1) destination = undefined;
     const waypoint = route(d, destination).path[0]!;
-    diamond.position.set(waypoint.x, 1.95, waypoint.z);
+    diamond.position.set(waypoint.x, elevation(waypoint.x, waypoint.z) + 1.95, waypoint.z);
     diamond.visible = !rider && (!d.finished || !!destination) && distance(waypoint, p) > 2.1;
     diamond.scale.setScalar(Math.min(2, distance(waypoint, p) / 12 + 0.38));
     diamond.rotation.y = d.minute;
@@ -567,7 +632,11 @@ export function play(
       cars.busPosition,
       cars.busSpeed,
       d.car,
-      cars.speed,
+      cars.telemetry,
+      !!d.car.driver && canDrive(d.car.condition, d.car.fuel),
+      d.minute,
+      sites.mommy,
+      sites.sodiq,
     );
     if (panel === "supper") tableScene();
     else if (trading && panel) frameSpeaker(panel);
@@ -585,7 +654,7 @@ export function play(
         bodies: physics.world.bodies.len(),
         actors: people.walkers().length + 2 + crowd.count,
         neighbours: crowd.count,
-        rigs: party.roots.map((r)=>r.userData.rig),
+        rigs: party.roots.map((r) => r.userData.rig),
         motions: party.roots.map((r) => r.userData.motion),
         speaker: panel && trading ? people.pose(panel) : undefined,
         chunks: stream.keys,

@@ -49,6 +49,14 @@ export function stride(react: (name: Reaction) => void) {
       const f = Math.min(1, (force * dt) / Math.max(1e-6, Math.hypot(dx, dz)));
       x += dx * f;
       z += dz * f;
+      // Clear leftover sprint momentum as soon as the player enters a room.
+      if (command.limit !== undefined && ground && !lock) {
+        const size = Math.hypot(x, z);
+        if (size > command.limit) {
+          x *= command.limit / size;
+          z *= command.limit / size;
+        }
+      }
       return { x, z, jump: command.jump && !lock };
     },
     resolved(vx: number, vz: number, ground: boolean) {

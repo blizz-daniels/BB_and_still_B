@@ -110,7 +110,7 @@ it("moves both friends through Rapier and recovers an inactive character without
   const party = createProtagonistParty(world, pos, defaultWardrobe, {
     secondSpawn: new Vector3(2, 0.85, 4),
     heading: 0,
-    creator: true,
+    momentum: true,
   });
   const seen = new Set<string>();
   try {

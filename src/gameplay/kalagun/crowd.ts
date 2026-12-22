@@ -4,7 +4,7 @@ import type { PhysicsWorld } from "../../engine/physics/physics-world";
 import { createSkin, neighbourRecipe } from "./cast/model";
 import { perform } from "./cast/performance";
 import { neighbours, routine, type Neighbour } from "./neighbours";
-import { distance, elevation, type XZ } from "../../world/kalagun";
+import { distance, roadSurface, elevation, type XZ } from "../../world/kalagun";
 import { disposeMeshScene } from "../../engine/rendering/dispose-scene";
 import type { Day } from "../../simulation/day";
 import type { GraphicsPresetName } from "../../engine/rendering/graphics-presets";
@@ -17,44 +17,43 @@ export const crowdRange = {
   Ultra: [37, 70, 50],
 } as const;
 function walker(n: Neighbour) {
-  const { root } = createSkin(neighbourRecipe(n), n.name);
+  const { root, body } = createSkin(neighbourRecipe(n), n.name);
   const animation = perform(root, n.offset * 0.176);
   animation.reset();
-  return { root, animation };
+  return { root, body, animation };
 }
-export function streetLife(scene: T.Scene, d: Day, preset: GraphicsPresetName, physics?: PhysicsWorld) {
+export function streetLife(
+  scene: T.Scene,
+  d: Day,
+  preset: GraphicsPresetName,
+  physics?: PhysicsWorld,
+  footstep?: (p: XZ, index: number, grass: boolean) => void,
+) {
   const [near, far, limit] = crowdRange[preset];
   const active = new Map<
     number,
     {
       model: ReturnType<typeof walker>;
       elapsed: number;
+      stride: number;
+      foot: number;
       body?: RAPIER.RigidBody;
       cooldown: number;
       dx: number;
       dz: number;
     }
   >();
-  // One draw for distant walkers. Only the near set uses articulated bodies.
-  const proxies = new T.InstancedMesh(
-    new T.CylinderGeometry(0.83, 1, 1, 6),
-    new T.MeshLambertMaterial(),
-    neighbours.length * 7,
-  );
-  proxies.frustumCulled = false;
-  proxies.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  scene.add(proxies);
+  // Preserve each identity and its skin out to the streaming boundary.
+  // Only the animation frequency and shadows vary with distance.
   const feet = new T.InstancedMesh(
     new T.CircleGeometry(1, 10).rotateX(-Math.PI / 2),
     new T.MeshBasicMaterial({ color: 0x352219, transparent: true, opacity: 0.31, depthWrite: false }),
     neighbours.length,
   );
   feet.frustumCulled = false;
-  proxies.count = feet.count = 0;
+  feet.count = 0;
   scene.add(feet);
-  const matrix = new T.Matrix4(),
-    shape = new T.Object3D(),
-    dye = new T.Color();
+  const matrix = new T.Matrix4();
   let closest: Neighbour | undefined;
   let exchange: { id: number; until: number; x: number; z: number } | undefined;
   const states = neighbours.map((n) => ({ n, pose: routine(n, d.minute), next: 0, dist: Infinity }));
@@ -88,12 +87,14 @@ export function streetLife(scene: T.Scene, d: Day, preset: GraphicsPresetName, p
       state.dist = state.pose.active ? distance(p, state.pose) : Infinity;
     }
     states.sort((a, b) => a.dist - b.dist || a.n.number - b.n.number);
-    proxies.count = feet.count = 0;
+    feet.count = 0;
     for (const [i, { n, pose, dist }] of states.entries()) {
       let item = active.get(n.number);
-      const detailed = dist < 3 || (i < limit && dist < near + (item ? 2 : 0));
-      if (!detailed && item) retire(n.number);
-      if (dist > far) continue;
+      if (dist > far) {
+        if (item) retire(n.number);
+        continue;
+      }
+      const detailed = dist < 7 || (i < limit && dist < near);
       const { x, z, yaw, pace } = pose,
         y = elevation(x, z),
         h = n.appearance.height;
@@ -102,85 +103,68 @@ export function streetLife(scene: T.Scene, d: Day, preset: GraphicsPresetName, p
         closest = n;
       }
       feet.setMatrixAt(feet.count++, matrix.makeScale(0.33, 0.33, 0.23).setPosition(x, y + 0.024, z));
-      if (detailed) {
-        if (!item) {
-          const model = walker(n);
-          model.root.rotation.y = yaw;
-          model.root.userData.assetId = n.assetId;
-          scene.add(model.root);
-          item = { model, elapsed: 0, cooldown: 0, dx: 0, dz: 0 };
-          active.set(n.number, item);
-        }
-        const root = item.model.root;
-        const dx = x - p.x,
-          dz = z - p.z;
-        const onFoot =
-          d.car.driver !== d.active &&
-          d.bus.passenger !== d.active &&
-          Math.abs(d.people[d.active].y - y - 0.85) < 0.8;
-        item.cooldown = Math.max(0, item.cooldown - dt);
-        const nearPlayer = onFoot && dist < 0.8 && dist > 0.001;
-        // Give way at close range. Relax back to the scheduled route after passing.
-        const weight = 1 - Math.exp(-dt * (nearPlayer ? 10 : 4));
-        item.dx += ((nearPlayer ? (dx / dist) * (0.8 - dist) : 0) - item.dx) * weight;
-        item.dz += ((nearPlayer ? (dz / dist) * (0.8 - dist) : 0) - item.dz) * weight;
-        root.position.set(x + item.dx, y, z + item.dz);
-        if (physics && dist < 6 && !item.body) {
-          item.body = physics.world.createRigidBody(
-            RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y + 0.86 * h, z),
-          );
-          physics.world.createCollider(RAPIER.ColliderDesc.capsule(0.52 * h, 0.28 * h), item.body);
-        }
-        if (item.body && dist > 7) {
-          physics!.world.removeRigidBody(item.body);
-          item.body = undefined;
-        }
-        if (item.body) {
-          item.body.setNextKinematicTranslation({ x: root.position.x, y: y + 0.86 * h, z: root.position.z });
-          if (nearPlayer && item.cooldown === 0 && !exchange && dist < 0.67) {
-            item.model.animation.react("Flinch");
-            item.cooldown = 1.8;
-          }
-        }
-        const a = yaw - root.rotation.y;
-        root.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 10);
-        item.elapsed += dt;
-        if (dist < 10 || item.elapsed > (dist < 18 ? 0.065 : 0.15)) {
-          const talking = exchange?.id === n.number;
-          item.model.animation.update(
-            item.elapsed,
-            pace,
-            true,
-            talking ? "Talk" : pace > 0 && item.cooldown < 1.24 ? "Stroll" : undefined,
-          );
-          item.elapsed = 0;
-        }
-      } else {
-        const a = n.appearance;
-        const part = (dx: number, height: number, dz: number, w: number, l: number, c: number) => {
-          shape.position.set(
-            x + Math.cos(yaw) * dx + Math.sin(yaw) * dz,
-            y + height * h,
-            z + Math.cos(yaw) * dz - Math.sin(yaw) * dx,
-          );
-          shape.scale.set(w, h * l, w * 0.83);
-          shape.rotation.y = yaw;
-          shape.updateMatrix();
-          proxies.setMatrixAt(proxies.count, shape.matrix);
-          proxies.setColorAt(proxies.count++, dye.setHex(c));
-        };
-        part(0, 1.15, 0, 0.22, 0.58, a.shirt);
-        part(0, 1.6, 0, 0.117, 0.27, a.skin);
-        part(0, 1.76, 0, 0.14, 0.135, a.hair);
-        for (const side of [-1, 1]) {
-          const step = pace ? Math.sin(d.minute * 11 + n.offset) * 0.13 * side : 0;
-          part(0.094 * side, 0.455, step, 0.086, 0.89, a.trousers);
-          part(0.232 * side, 1.15, -step, 0.058, 0.47, a.skin);
+      if (!item) {
+        const model = walker(n);
+        model.root.rotation.y = yaw;
+        model.root.userData.assetId = n.assetId;
+        scene.add(model.root);
+        item = { model, stride: (n.number * 0.16) % 0.62, foot: n.number % 3, elapsed: 0, cooldown: 0, dx: 0, dz: 0 };
+        active.set(n.number, item);
+      }
+      item.model.body.castShadow = detailed;
+      const root = item.model.root;
+      const dx = x - p.x,
+        dz = z - p.z;
+      const onFoot =
+        d.car.driver !== d.active && d.bus.passenger !== d.active && Math.abs(d.people[d.active].y - y - 0.85) < 0.8;
+      item.cooldown = Math.max(0, item.cooldown - dt);
+      const nearPlayer = onFoot && dist < 0.8 && dist > 0.001;
+      // Give way at close range. Relax back to the scheduled route after passing.
+      const weight = 1 - Math.exp(-dt * (nearPlayer ? 10 : 4));
+      item.dx += ((nearPlayer ? (dx / dist) * (0.8 - dist) : 0) - item.dx) * weight;
+      item.dz += ((nearPlayer ? (dz / dist) * (0.8 - dist) : 0) - item.dz) * weight;
+      root.position.set(x + item.dx, y, z + item.dz);
+      if (physics && dist < 6 && !item.body) {
+        item.body = physics.world.createRigidBody(
+          RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y + 0.86 * h, z),
+        );
+        physics.world.createCollider(RAPIER.ColliderDesc.capsule(0.52 * h, 0.28 * h), item.body);
+      }
+      if (item.body && dist > 7) {
+        physics!.world.removeRigidBody(item.body);
+        item.body = undefined;
+      }
+      if (item.body) {
+        item.body.setNextKinematicTranslation({ x: root.position.x, y: y + 0.86 * h, z: root.position.z });
+        if (nearPlayer && item.cooldown === 0 && !exchange && dist < 0.67) {
+          item.model.animation.react("Flinch");
+          item.cooldown = 1.8;
         }
       }
+      const a = yaw - root.rotation.y;
+      root.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 10);
+      // Only the two nearest moving neighbours may add steps to the mix.
+      if (footstep && i < 2 && dist < 7 && onFoot && pace > 0 && item.cooldown < 1.25) {
+        item.stride += pace * dt;
+        if (item.stride >= 0.62) {
+          item.stride %= 0.62;
+          footstep(root.position, item.foot, !roadSurface(root.position));
+          item.foot = (item.foot + 1) % 3;
+        }
+      }
+      item.elapsed += dt;
+      if (dist < 10 || item.elapsed > (detailed ? 0.065 : 0.125)) {
+        const talking = exchange?.id === n.number;
+        item.model.animation.update(
+          item.elapsed,
+          pace,
+          true,
+          talking ? "Talk" : pace > 0 && item.cooldown < 1.24 ? "Stroll" : undefined,
+        );
+        item.elapsed = 0;
+      }
     }
-    feet.instanceMatrix.needsUpdate = proxies.instanceMatrix.needsUpdate = true;
-    if (proxies.instanceColor) proxies.instanceColor.needsUpdate = true;
+    feet.instanceMatrix.needsUpdate = true;
   }
   return {
     update,

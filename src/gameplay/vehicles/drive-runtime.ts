@@ -1,3 +1,4 @@
+import { canDrive } from "./vehicle-condition";
 import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -226,6 +227,7 @@ export function drive(
     (e) => {
       if (e.repeat) return;
       if (e.code === "KeyC") changeView();
+      if (e.code === "KeyH") audio?.horn();
       if (e.code === "KeyR") reset();
     },
     { signal: rt.listeners.signal },
@@ -360,7 +362,7 @@ export function drive(
       }
       effects(h, vehicle.frame, dt, profile.length);
       camera(dt);
-      audio?.update(h);
+      audio?.update(h, canDrive(wear.condition, wear.fuel));
       city?.update(p, low ? 50 : 86);
       crowd?.update(dt, p);
       sky.setMinutes(d.minute + duration * 0.12);

@@ -265,7 +265,7 @@ function tint(col,f){
  return '#'+[1,3,5].map(i=>Math.min(255,Math.round(parseInt(col.slice(i,i+2),16)*f)).toString(16).padStart(2,'0')).join('')
 }
 function build(q){
-const p=valid(q), parts=[],joints=[],ids={},I=x=>x
+const p=valid(q), parts=[],joints=[],ids={},digits=[],I=x=>x
 const color=colours(p),{fabric:cloth,trim:gold,detail:cream,trouserDye:pant,shoeDye:white}=color,sole=palettes[p.palette][6]
 const worn=gear(p),overshirt=p.shirt===8,suit=p.shirt===6||p.shirt===7,buttonUp=p.shirt===5,folded=p.collar===1||p.shirt>=4
 const groom=grooming(p),facial=groom.beardDye
@@ -714,6 +714,22 @@ if(!p.lipStyle){
  relief('Mouth seam',tint(burgundy,.51),profile.map(([x,y,z,k])=>[x,y-.126,y+.115,z+.11]),.24)
 }
 const hairStart=parts.length
+// District uniform pieces use the same face transform and head bone as the creator hair.
+if(/^#[0-9a-f]{6}$/i.test(q.headwearDye)){
+ const dye=q.headwearDye
+ if(q.headwear==="cap"){
+  loft('Uniform cap',dye,head,[[167,14.22,13.2,0],[170,14.46,13.4],[176,12.7,12.6],[179,6,6]],face,'accessories')
+  bevelBox('Cap peak',tint(dye,.81),head,0,167.5,14.2,22,1.48,10,face,'accessories')
+  box('Cap patch',gold,head,0,172,13.2,5.2,3.1,.61,face,'accessories')
+ }else if(q.headwear==="headwrap"){
+  loft('Head tie',dye,head,[[165,14.4,13.8,-1],[170,15.4,14],[176,15,14.9,-2],[182,12.3,13.4,-3],[184,8,9,-4]],face,'accessories')
+  for(let i=0;i<3;i++){
+   const tilt=([x,y,z])=>face([x,y+x*(i%2?.21:-.18),z])
+   bevelBox('Wrap fold '+i,tint(dye,.84+.09*i),head,0,168.4+i*3.5,11.2,27-i*2.5,4.6,6.6,tilt,'accessories')
+  }
+  bevelBox('Wrap knot',dye,head,8,182,-7,16,11,12,face,'accessories')
+ }
+}
 if(p.hair<5){
  const fade=tint(hair,1.55)
  loft('Hair / hairline',fade,head,[[166.2,12.98,11.87,-.11,0,.38],[170.5,12.4,11.35,-.4],[174.35,10.1,9.14,-.5],[175.7,6.2,5.7,-1]],face)
@@ -1249,8 +1265,30 @@ for(let s of [-1,1]){
  loft('Sleeve / inner edge'+tag,tint(color.sleeveDye,.45),at,[band(-L-.3,endR+.25),band(-L-.27,endR-.53),band(-L+2,endR-1)],arm,'shirt',0)
  const handScale=p.hands*(1+(p.forearms-1)*.48)
  const hand=([x,y,z])=>arm([x*handScale,(y+55)*handScale-55,z*handScale])
+ // Studio hand articulation extends the creator wrists. Append digits after both
+ // arms are built so indices 0–21 stay compatible with the gameplay motion library.
+ if(q.fingerRig){
+  loft('Palm'+tag,skin,wrist,[[-63.7,2.35,4.65,1.72],[-61,3.44,5.13,1.7],[-55,3.44,3.8,1.4]],hand)
+  digits.push(()=>{
+   const suffix=side[0]
+   for(const [i,name] of ['thumb','index','middle','ring','pinky'].entries()){
+    const thumb=i===0, len=[6.55,7.35,7.74,7.1,5.86][i], radius=thumb?1.5:1.04
+    const at=t=>[thumb?-s*(2.1+t*2.08):-s*(.24+t*.83),(thumb?-57.88:-62.86)-t*len,thumb?4.66+2.39*t:7.03-i*2.13]
+    let anchor=wrist
+    const section=(t,r,j)=>{const [x,y,z]=at(t);return [y,r,r,z,x,.34,j]}
+    const rows=[]
+    for(const [a,t] of [0,.40,.74].entries()){
+     anchor=bone(name+(a+1)+suffix,anchor,...hand(at(t)))
+     rows.unshift(section(t,radius*(1-a*.065),anchor))
+    }
+    rows.unshift(section(1,radius*.67,anchor))
+    loft(name+tag,skin,wrist,rows,hand)
+   }
+  })
+ }else{
  loft('Palm'+tag,skin,wrist,[[-70.6,2.68,3.95,1.09,-s*1.23],[-68,3.54,4.83,1.62,-s*.71],[-63,3.99,5.41,1.83],[-59,3.82,5,1.82],[-54.8,3.49,3.78,1.4]],hand)
  loft('Thumb'+tag,tint(skin,1.03),wrist,[[-65,1.39,1.59,6.86,-s*3.14],[-63,2.28,2,6.44,-s*2.56],[-59,2.27,2.57,4.96,-s*1.98],[-57,1.76,2.24,3.31,-s*1.14]],hand)
+ }
  if(L===35)loft('Rolled cuff'+tag,color.trim,fore,[band(-35.6,endR+.17),band(-34.8,endR+.81),band(-31.9,endR+.71),band(-31.37,endR+.13)],arm,'shirt')
  const slot=s===1?'leftWrist':'rightWrist',style=p[slot],d=worn[slot+'Dye']
  if(style){
@@ -1300,6 +1338,7 @@ for(let s of [-1,1]){
   box('Watch / face','#233239',fore,1.24,-53.42,2.61+wr*1.26,4.28,4.25,.71,arm,'accent')
  }
 }
+for(const buildDigits of digits)buildDigits()
 for(const {vs} of parts)for(const v of vs)for(let i=0;i<3;i++)v[i]*=S/100
 for(const {pos} of joints)for(let i=0;i<3;i++)pos[i]*=S/100
 return {parts,joints,p}

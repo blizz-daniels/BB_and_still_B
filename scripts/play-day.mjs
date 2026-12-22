@@ -217,20 +217,11 @@ const h = (x, z, t = 0.32) =>
     370 + Math.cos(0.139626) * (z - 5.5) - Math.sin(0.139626) * (x - 6),
     t,
   );
-const door = async (name) => {
-  if ((await text()).includes("Open " + name)) {
-    await key("e");
-    await page.waitForFunction((name) => document.body.innerText.includes("Close " + name), name, { timeout: 4500 });
-    await wait(800);
-  }
-};
 async function leave() {
   await h(6.26, 7.09);
-  await door("flat");
   await h(6.26, 9.75);
   await h(7.56, 10.95);
   await snap((await pos()).id + "-gate");
-  await door("gate");
   await h(7.58, 15.55, 0.48);
 }
 async function enter() {
@@ -252,17 +243,17 @@ async function reggie() {
   await snap("down");
   assert.ok((await pos()).y < 1.1);
   await leave();
-  await walk(258, 430.55, 0.49);
+  const workshopPath=[[244,399.6],[294,394.5],[294,452],[294,466],[352,466],[352,474.6]];
+  for(const [x,z] of workshopPath)await walk(x,z,.65);
   await snap("workshop");
-  await door("workshop");
-  await walk(258, 433.98, 0.4);
+  await walk(352,478.2,.4);
   await key("t");
   await snap("sodiq");
   await click(reverse ? "Put on account" : "Pay K17");
   if (!reverse) await click("Buy petrol");
   await click("Collect K17");
   await snap("trolley");
-  await walk(258, 428, 0.45);
+  for(const [x,z] of workshopPath.reverse())await walk(x,z,.65);
   await walk(244.94, 379.7, 0.46);
   await h(7.55, 10.55, 0.4);
   await h(4.9, 10.8, 0.39);
@@ -294,7 +285,6 @@ async function charles() {
   await snap("compound");
   await walk(228.94, 408.75, 0.48);
   await snap("grocer");
-  await door("shop");
   await walk(228.78, 411.66, 0.38);
   await snap("counter");
   await key("t");
@@ -395,7 +385,6 @@ async function charles() {
 }
 async function inspect() {
   await h(6.26, 7.09);
-  await door("flat");
   const cycles = [];
   for (let i = 0; i < 10; i++) {
     await h(6.26, 9.68, 0.4);

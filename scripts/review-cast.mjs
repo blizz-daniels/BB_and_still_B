@@ -18,11 +18,12 @@ try {
   await page.goto(new URL("cast-review.html", host).href);
   await page.evaluate(async () => {
     const load = (p) => import("/src/gameplay/" + p + ".ts");
-    const text = await (await fetch("/src/gameplay/characters/protagonist-model.ts")).text();
+    const text = await (await fetch("/src/gameplay/kalagun/cast/model.ts")).text();
     const T = await import(text.match(/from "([^"]*three.js[^"]*)"/)[1]);
     const { createProtagonistModel } = await load("characters/protagonist-model");
     const { protagonistLocomotion, protagonistGestures, handArticulation } = await load("characters/protagonist-hands");
     const { animateProtagonist, sharedLocomotion, gestures } = await load("characters/locomotion");
+    const { adapt } = await load("kalagun/cast/performance");
     const { createCitizen } = await load("kalagos/citizen-model");
     const { defs, streetIdentity, road8Driver } = await load("kalagun/people");
     const { createGripSolver } = await load("characters/grips");
@@ -43,7 +44,7 @@ try {
       let root, animations;
       if (i < 2) {
         root = createProtagonistModel(i ? "reggie" : "charles", { outfit: "signature", accessory: true }).root;
-        animations = [...Object.values(protagonistLocomotion), ...Object.values(protagonistGestures), handArticulation];
+        animations = [...Object.values(protagonistLocomotion), ...Object.values(protagonistGestures), handArticulation].map(adapt);
       } else {
         const plan = defs[i - 2];
         const actor = createCitizen(plan ? streetIdentity(plan[0], plan[2], plan[3]) : road8Driver, 0);
@@ -51,7 +52,7 @@ try {
         actor.dispose();
         root.children[0].skeleton.pose();
         delete root.userData.motion;
-        animations = [...Object.values(sharedLocomotion), ...Object.values(gestures)];
+        animations = [...Object.values(sharedLocomotion), ...Object.values(gestures)].map(adapt);
       }
       root.name = ids[i];
       root.updateMatrixWorld(true);
@@ -62,7 +63,7 @@ try {
       gltf.scene.traverse((o) => {
         if (o.isBone) bones++;
       });
-      if (bones !== (i < 2 ? 47 : 17)) throw Error("Missing joints");
+      if (bones !== (i < 2 ? 52 : 22)) throw Error("Missing joints");
       const mixer = new T.AnimationMixer(gltf.scene);
       for (const clip of gltf.animations) {
         mixer.clipAction(clip).play();
@@ -99,10 +100,12 @@ try {
     floor.rotation.x = -Math.PI * 0.5;
     floor.receiveShadow = true;
     scene.add(floor);
+    const adaptSet = (clips) => Object.fromEntries(Object.entries(clips).map(([name, clip]) => [name, adapt(clip)]));
+    const walk = adaptSet(protagonistLocomotion), actions = adaptSet(protagonistGestures);
     const actors = ["charles", "reggie"].map((id, i) => {
       const model = createProtagonistModel(id, { outfit: "signature", accessory: true });
       const hands = createGripSolver(model.rig);
-      const animation = animateProtagonist(model.root, i * 1.27, protagonistLocomotion, protagonistGestures);
+      const animation = animateProtagonist(model.root, i * 1.27, walk, actions);
       animation.reset();
       return {
         root: model.root,

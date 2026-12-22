@@ -1,5 +1,5 @@
 import {fromExport} from "../vehicles/handling";
-import {kalagunRoad} from "../vehicles/roads";
+import {pavedRoad} from "../vehicles/roads";
 import type {Motor} from "../vehicles/vehicle-physics";
 import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
@@ -173,7 +173,7 @@ export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, par
     physics.world,
     profile,
     { x: car.x, z: car.z, y: elevation(car.x, car.z) + chassisHeight + 0.01 },
-    car.yaw,false,kalagunRoad,
+    car.yaw,false,pavedRoad,
   );
   const pose = shuttle(bus.distance);
   const service = createVehiclePhysics(

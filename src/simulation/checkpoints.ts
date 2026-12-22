@@ -89,12 +89,12 @@ export function validDay(value: unknown): value is Day {
       const p = d.people[id];
       if (
         ![p.x, p.y, p.z, p.heading].every(Number.isFinite) ||
-        p.x < 206 ||
-        p.x > 340 ||
-        p.z < 338 ||
-        p.z > 455 ||
+        p.x < 132 ||
+        p.x > 406 ||
+        p.z < 261 ||
+        p.z > 516 ||
         p.y < 0 ||
-        p.y > 12 ||
+        p.y > 22 ||
         !validAmount(p.cash) ||
         !validAmount(p.bank) ||
         ![p.items, p.knows].every((a) => Array.isArray(a) && a.every((s) => typeof s === "string"))

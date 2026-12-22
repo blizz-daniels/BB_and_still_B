@@ -3,7 +3,7 @@ import { batch, type VehicleData } from "../kalagun/geometry";
 import type { Motor } from "./vehicle-physics";
 import { chassisHeight } from "./vehicle-physics";
 import { createCitizen } from "../kalagos/citizen-model";
-import { road8Driver } from "../kalagun/people";
+import { neighbours } from "../kalagun/neighbours";
 export function driverModel(scene: T.Scene, model: T.Group, spec: VehicleData, motor: Motor) {
   const frame = new T.Group();
   scene.add(frame);
@@ -83,11 +83,9 @@ export function driverModel(scene: T.Scene, model: T.Group, spec: VehicleData, m
     const count = Math.min(n, spec.seats.length - 1, 10);
     while (riders.length < count) {
       const r = createCitizen(
-        {
-          ...road8Driver,
-          appearance: { ...road8Driver.appearance, shirt: [0xc85330, 0x44666b, 0xab7824][riders.length % 3]! },
-        },
+        neighbours[(riders.length * 7 + 3) % neighbours.length]!,
         0.4 * riders.length,
+        "passenger",
       );
       riders.push(r);
       frame.add(r.root);

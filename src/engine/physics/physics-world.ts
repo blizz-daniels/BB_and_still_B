@@ -12,7 +12,7 @@ export function initializePhysics(): Promise<void> {
   return initialization;
 }
 
-export type CharacterMotion = { x: number; z: number; jump: boolean };
+export type CharacterMotion = { limit?:number; x: number; z: number; jump: boolean };
 const offset = 0.02;
 const probeRadius = 0.3;
 const probeHalfSegment = 0.53;
@@ -39,6 +39,14 @@ export class CharacterMotor {
     this.controller.enableSnapToGround(0.28);
   }
 
+  /** Allow resting on the 33–36 degree landings in New Haven without sliding downhill. */
+  private trackSlope=false;
+  useStairRamps(){
+    this.trackSlope=true;
+    this.controller.setMaxSlopeClimbAngle(.73);
+    this.controller.setMinSlopeSlideAngle(.75);
+  }
+
   get isGrounded(): boolean { return this.grounded; }
   get isSeated(): boolean { return this.seated; }
 
@@ -47,8 +55,19 @@ export class CharacterMotor {
     if (motion.jump && this.grounded) this.verticalSpeed = 5.2;
     this.verticalSpeed -= 15 * seconds;
     const position = this.body.translation();
+    let vy=this.verticalSpeed;
+    // Move along the actual walkable incline. Preserve gravity on falls and vertical faces.
+    if(this.trackSlope&&!motion.jump&&vy<=0&&vy>-2.5){
+      const ray=new RAPIER.Ray(position,{x:0,y:-1,z:0});
+      const n=this.world.castRayAndGetNormal(ray,1.04,false,RAPIER.QueryFilterFlags.ONLY_FIXED)?.normal;
+      if(n&&n.y>.745&&n.y<.94){
+        const along=-(n.x*motion.x+n.z*motion.z)/n.y;
+        vy=along-.035;
+        this.verticalSpeed=0;
+      }
+    }
     this.controller.computeColliderMovement(this.collider, {
-      x: motion.x * seconds, y: this.verticalSpeed * seconds, z: motion.z * seconds,
+      x: motion.x * seconds, y: vy * seconds, z: motion.z * seconds,
     });
     const actual = this.controller.computedMovement();
     this.grounded = this.controller.computedGrounded();

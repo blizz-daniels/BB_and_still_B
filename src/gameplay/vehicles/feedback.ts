@@ -1,57 +1,20 @@
 import * as T from "three";
 import type { Motor } from "./vehicle-physics";
 type State = Motor["telemetry"];
-const { clamp } = T.MathUtils;
+import { StreetSound } from "../../engine/tyron/sound";
 export function motorSound() {
-  const audio = new AudioContext();
-  const output = audio.createGain();
-  output.gain.value = 0.24;
-  output.connect(audio.destination);
-  function channel(wave: OscillatorType | "noise", frequency: number, shape: BiquadFilterType = "lowpass") {
-    const gain = audio.createGain(),
-      filter = audio.createBiquadFilter();
-    filter.type = shape;
-    filter.frequency.value = frequency;
-    gain.gain.value = 0;
-    gain.connect(filter).connect(output);
-    const source = wave === "noise" ? audio.createBufferSource() : audio.createOscillator();
-    if (source instanceof AudioBufferSourceNode) {
-      const buffer = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate),
-        values = buffer.getChannelData(0);
-      for (let i = 0; i < values.length; i++) values[i] = 2 * Math.random() - 1;
-      source.buffer = buffer;
-      source.loop = true;
-    } else source.type = wave as OscillatorType;
-    source.connect(gain);
-    source.start();
-    return (level: number, hz = 0) => {
-      gain.gain.setTargetAtTime(level, audio.currentTime, 0.037);
-      if (source instanceof OscillatorNode) source.frequency.setTargetAtTime(hz, audio.currentTime, 0.023);
-    };
-  }
-  const motor = channel("sawtooth", 490),
-    bass = channel("triangle", 300),
-    surface = channel("noise", 780),
-    wind = channel("noise", 1900, "bandpass"),
-    rub = channel("sine", 2300),
-    rattle = channel("noise", 164),
-    brake = channel("noise", 4340, "bandpass");
+  const engine = new StreetSound(true);
+  const focus = () => engine.pause(document.hidden);
+  document.addEventListener("visibilitychange", focus);
   return {
-    start: () => void audio.resume(),
-    dispose: () => void audio.close(),
-    update(h: State) {
-      const skid = Math.max(...h.wheels.map((w) => (w.ground ? w.slip : 0))),
-        grit = h.wheels.some((w) => w.rolling > 0.042);
-      const rpm = h.rpm / 30,
-        level = (0.17 + 0.33 * h.throttle) * (h.shifting ? 0.38 : 1),
-        v = Math.min(1, h.speed / 25);
-      motor(level, rpm);
-      bass(level * 1.46, rpm * 0.5);
-      surface(v * (grit ? 0.83 : 0.33));
-      wind(0.26 * v * v);
-      rub(0.17 * clamp((skid - 0.19) * 2.8, 0, 1) * Math.min(1, v * 3), 660 + Math.sin(skid) * 110);
-      rattle(Math.min(1, h.shock * 0.33 + h.impact * 0.34 + (h.shifting > 0.163 ? 0.36 : 0)));
-      brake(h.braking > 500 ? 0.13 * v : 0);
+    start: () => engine.unlock(),
+    dispose() {
+      document.removeEventListener("visibilitychange", focus);
+      engine.dispose();
+    },
+    horn: () => engine.horn(),
+    update(h: State, on = true) {
+      engine.drive(h, on);
     },
   };
 }

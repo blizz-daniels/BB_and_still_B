@@ -21,6 +21,7 @@ import { TerrainStream } from "../../src/engine/tyron/terrain-stream";
 import { ResidentMotion } from "../../src/engine/tyron/ResidentMotion";
 import { FootfallClock } from "../../src/engine/tyron/FootfallClock";
 import { PhysicsWorld, initializePhysics } from "../../src/engine/physics/physics-world";
+import { workRoute } from "../../src/gameplay/kalagun/journey";
 import { home, local, atHome, places, distance, elevation, sites } from "../../src/world/kalagun";
 import { route } from "../../src/gameplay/kalagun/journey";
 
@@ -171,12 +172,12 @@ describe("Chapter One", () => {
 describe("Tyron live services", () => {
   beforeAll(initializePhysics);
   it("resolves authored geometry, door normals and the gate before an errand", () => {
-    expect(distance(places.home, places.works)).toBeCloseTo(68.884, 1);
+    expect(distance(places.home, places.works)).toBeGreaterThan(distance(places.home,places.shop)*3);
     expect(local(home, atHome(8, 4)).x).toBeCloseTo(8);
     expect(sites.door.x).toBeGreaterThan(places.home.x);
     const d = newDay();
     d.active = "reggie";
-    expect(route(d).path).toEqual([sites.door, sites.gate, sites.repair, sites.sodiq]);
+    expect(route(d).path).toEqual([sites.door, sites.gate, ...workRoute, sites.repair, sites.sodiq]);
   });
   it("keeps one owner for a sloped terrain seam, switches, and releases bodies", () => {
     const physics = new PhysicsWorld({ x: 264, y: 1.1, z: 394 });

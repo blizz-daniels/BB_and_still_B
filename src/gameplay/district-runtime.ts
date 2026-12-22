@@ -38,7 +38,7 @@ export function createDistrictRuntime(
   const party = createProtagonistParty(physics, spawn.charles, wardrobe, {
     secondSpawn: spawn.reggie,
     heading: spawn.yaw,
-    creator: ['kalagun','drive','proving-ground'].includes(definition.id),
+    momentum: ['kalagun','drive','proving-ground'].includes(definition.id),
   });
   const input = new SceneInput(canvas);
   const camera = new FollowCamera();

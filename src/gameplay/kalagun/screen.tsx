@@ -9,10 +9,12 @@ import { defaultWardrobe } from "../characters/protagonist-definitions";
 import { listSlots, Checkpoints } from "../../simulation/checkpoints";
 import { clock, newDay, destiny, naira, names, other, prices, trading, type Action } from "../../simulation/day";
 import { lines, supper } from "../../simulation/supper";
-import { sites, roads, atFlat } from "../../world/kalagun";
+import { sites, roads, atFlat, plots, greens, places, works } from "../../world/kalagun";
 import { conditionScore } from "../vehicles/vehicle-condition";
+import { restrained } from "./quarter";
 import { play, type View } from "./runtime";
-import { route, targets, type Destination } from "./journey";
+import { Atlas } from "./Atlas";
+import { route, targets } from "./journey";
 import { loadPack } from "./geometry";
 import lion from "../../assets/kala-state-lion.svg";
 import "./screen.css";
@@ -31,9 +33,43 @@ function MapView({ view, large = false }: { view: View; large?: boolean }) {
     friend = d.people[other(d.active)],
     path = route(d, destination).path;
   return (
-    <svg className="k-map" viewBox="208 337 131 117" role="img" aria-label="New Haven street map, north up">
-      <rect width="131" height="117" x="208" y="337" fill="#152e29" />
-      <path d="M212 344H334V448H212Z" fill="#254338" stroke="#789073" strokeDasharray="2 2" strokeWidth=".45" />
+    <svg
+      className="k-map"
+      viewBox={large ? "132 261 274 255" : p.x - 64 + " " + (p.z - 57) + " 128 114"}
+      role="img"
+      aria-label="New Haven street map, north up"
+    >
+      <rect width="600" height="650" x="0" y="0" fill="#152e29" />
+      <path d="M138 267H400V510H138Z" fill="#254338" stroke="#789073" strokeDasharray="2 2" strokeWidth=".45" />
+      {large && greens.map((g, i) => <circle key={i} cx={g.x} cy={g.z} r="1.3" fill="#507752" />)}
+      {(
+        [
+          [places.home, 12, 8.5],
+          [places.shop, 10.75, 8],
+          [works, 10, 8],
+        ] as const
+      ).map(([point, w, h]) => (
+        <rect
+          key={point.x}
+          x={point.x - w / 2}
+          y={point.z - h / 2}
+          width={w}
+          height={h}
+          fill="#e1ac60"
+          transform={`rotate(${(-point.yaw * 180) / Math.PI} ${point.x} ${point.z})`}
+        />
+      ))}
+      {plots.map((b) => (
+        <rect
+          key={b.id}
+          x={b.x - b.w / 2}
+          y={b.z - b.d / 2}
+          width={b.w}
+          height={b.d}
+          rx=".6"
+          fill={b.n >= 3 ? "#ba9969" : b.retro ? "#9d6953" : "#809280"}
+        />
+      ))}
       {roads.map((r) => (
         <polyline
           key={r.id}
@@ -44,7 +80,7 @@ function MapView({ view, large = false }: { view: View; large?: boolean }) {
         />
       ))}
       <path
-        d="M244 376V395L242 410L258 432 M229 413L228 396 M292 390L318 364V357L309 357"
+        d="M244 376V395 M352 466V478 M229 413L228 396 M292 390L318 364V357L309 357"
         fill="none"
         stroke="#7f8d7e"
         strokeWidth="2"
@@ -69,6 +105,15 @@ function MapView({ view, large = false }: { view: View; large?: boolean }) {
           )}
         </g>
       ))}
+      {Array.isArray(destination) &&
+        destination.map((pin, i) => (
+          <g key={i} transform={`translate(${pin.x} ${pin.z})`}>
+            <circle r="4.1" fill="#ffc858" stroke="#0f3533" strokeWidth=".7" />
+            <text fontSize="5" y="1.8" textAnchor="middle" fill="#102c27" fontWeight="900">
+              {i + 1}
+            </text>
+          </g>
+        ))}
       <rect x={bus.x - 2} y={bus.z - 1.6} width="4" height="3" fill="#ffb93d" />
       <circle cx={friend.x} cy={friend.z} r="2.6" fill="#77caff" stroke="#112b27" strokeWidth=".65" />
       <path
@@ -78,7 +123,7 @@ function MapView({ view, large = false }: { view: View; large?: boolean }) {
         stroke="#102a24"
         strokeWidth=".7"
       />
-      <text x="330" y="344" fill="#f3efd8" fontSize="5" fontWeight="bold">
+      <text x={large ? 398 : p.x + 58} y={large ? 270 : p.z - 50} fill="#f3efd8" fontSize="5" fontWeight="bold">
         N
       </text>
     </svg>
@@ -105,6 +150,7 @@ function PanelView({ game, view }: { game: Game; view: View }) {
   const dinner = supper(d),
     cue = dinner[line],
     words = cue && lines[cue];
+  if (panel === "map") return <Atlas view={view} game={game} />;
   if (panel === "supper" && words)
     return (
       <div className="k-supper" role="dialog" aria-label="Supper">
@@ -135,15 +181,15 @@ function PanelView({ game, view }: { game: Game; view: View }) {
             </h1>
             <p>
               One pitch in a Kalos car park cost us our savings and our vehicle security invention. IK found us a
-              ground-floor flat in Kalagun. Upstairs, they’re still laying blocks.
+              ground-floor flat in Kalagun. Upstairs, they’re still laying blocks. Walk up to a door to open it.
             </p>
             <p>
               <strong>Charles · ₦800</strong>　Buy groceries from Mommy Twins. Her delivery job pays ₦1,200. Catch the
               Road 8 shuttle or walk.
             </p>
             <p>
-              <strong>Reggie · ₦700</strong>　Collect K17 at Sodiq’s. Connect it outside, then bring both friends home
-              for supper.
+              <strong>Reggie · ₦700</strong>　Collect K17 at Sodiq’s, beyond the south market. Connect it outside, then
+              bring both friends home for supper.
             </p>
             <button className="accent" onClick={game.begin}>
               Start the day <b>↗</b>
@@ -243,21 +289,6 @@ function PanelView({ game, view }: { game: Game; view: View }) {
               </>
             )}
             {act("grid", d.grid ? "Disconnect grid" : "Restore grid")}
-          </>
-        )}
-        {panel === "map" && (
-          <>
-            <h2>New Haven</h2>
-            <MapView view={view} large />
-            <p className="fine">
-              Gold marks your route. Blue marks your friend. The dashed line is the playable block.
-            </p>
-            {Object.keys(destinations).map((key, i) => (
-              <button key={key} onClick={() => game.navigate(key as Destination)}>
-                {i + 1}　{key} <b>↗</b>
-              </button>
-            ))}
-            <button onClick={() => game.navigate()}>Track current errand</button>
           </>
         )}
         {panel === "pause" && (
@@ -389,9 +420,13 @@ function Hud({ view, game }: { view: View; game: Game }) {
             </strong>
           </button>
           <div className="k-objective">
-            <small>{d.finished ? "DAY ONE COMPLETE" : view.destination ? "WAYPOINT" : "ENJOYMENT DON FINISH"}</small>
+            <small>{view.destination ? "WAYPOINT" : d.finished ? "DAY ONE COMPLETE" : "ENJOYMENT DON FINISH"}</small>
             <strong>
-              {r.hint}　{Math.round(r.metres)} m
+              {r.hint}　
+              {Math.round(
+                Array.isArray(view.destination) ? Math.hypot(p.x - r.path[0]!.x, p.z - r.path[0]!.z) : r.metres,
+              )}{" "}
+              m
             </strong>
             {!d.finished && (
               <span>
@@ -404,7 +439,11 @@ function Hud({ view, game }: { view: View; game: Game }) {
             <div className="k-prompts">
               {error && <p role="alert">{error}</p>}
               {notice && <p role="status">{notice}</p>}
-              {view.neighbour && !actions.some(t=>t.key==="T") && <button onClick={game.greet}><kbd>T</kbd> Greet {view.neighbour}</button>}
+              {view.neighbour && !actions.some((t) => t.key === "T") && (
+                <button onClick={game.greet}>
+                  <kbd>T</kbd> Greet {view.neighbour}
+                </button>
+              )}
               {actions.map((t) => (
                 <button key={t.label} onClick={() => game.choose(t)}>
                   <kbd>{t.key}</kbd> {t.label}
@@ -424,8 +463,10 @@ function Hud({ view, game }: { view: View; game: Game }) {
             </button>
             <span>
               {d.car.driver === id
-                ? "W/S Drive　 A/D Steer　 Space Brake"
-                : "WASD Move　 Shift Run　 Space Jump　 Drag Look　 M Map"}
+                ? "W/S Drive　 A/D Steer　 Space Brake　 H Horn"
+                : restrained(d.people[id])
+                  ? "WASD Walk　 Hold Shift to jog　 Drag Look　 M Map"
+                  : "WASD Move　 Shift Run　 Space Jump　 Drag Look　 M Map"}
             </span>
           </footer>
         </div>

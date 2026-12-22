@@ -1,5 +1,31 @@
 # Decision log
 
+## Public Kalagun build · 22 December 2026
+
+Keep the public game playable from a fresh checkout without adding recording libraries or private motion takes. Vite and Vitest generate missing sound effects from code. Existing local effects take precedence. Keep the two private import workflows documented for the project owner.
+
+## Creator characters throughout the game · 22 December 2026
+
+Use the same KoK Character Creator body builder everywhere a person is visible. Render the same mesh from close range to the edge of each preset’s crowd radius. Reduce distant pose updates and shadows to control cost. Only the circular ground contacts remain instanced. This preserves the resident’s face, clothing and animation state while the camera approaches.
+
+Names, asset IDs, occupations, routes and saves stay stable. The driver keeps the steering pose. Free Drive passengers now take different seated character designs from the existing roster. The physics test uses Charles above the original collision capsule. The mesh-free source skeleton remains available to retarget motion.
+
+## Isometric routes and shoe contacts · 22 December 2026
+
+M now pauses Chapter One and opens the existing isometric atlas. Clicking a building targets its frontage and a ground click uses the terrain height to invert the projection. Up to six ordered waypoints belong to the active friend for this session. Reaching within 2.1 m advances the queue. The story task stays intact. The HUD distances measure straight legs, so the player chooses a way round obstacles.
+
+The local player includes the supplied contacts and a new steel grate at the compound entrance. A checkout without that private bank uses the existing distributable steps. The three proposed Kalos buildings belong in Building Creator until a prologue integration pass.
+
+## Kalagun sound and movement · 22 December 2026
+
+Use explicit Shift for an indoor jog, clamp retained momentum, keep the wall sweep and disable stationary interior jumps. H sounds the car horn. The engine follows RPM and load, with wheel and impact effects coming from the solver. Preserve the master volume and save format. Use a local CC0 and synthesized effects bank for offline playback.
+
+## New Haven interiors · 22 December 2026
+
+Keep the occupied ground floor and exposed upper deck of the shared flat. Reggie has a longer route to collect the K17. Charles can reach the grocer on foot. The old state planning diagram stays separate from this local metre-scale district.
+
+Use the creator's exported dimensions, split walls, furniture and colours to make cached game geometry. Compact units take just the first floor. Runtime stairs pair visible steps with walkable ramps. In this district only, movement follows the contact normal on stairs. A forward sweep reduces speed near obstacles. Each door owns a rotating rigid body and opens away from an approaching protagonist. The door waits until both players clear its arc. Props and interiors draw only near the active character. World collision remains present beyond the draw range.
+
 ## Creator cast · Road 8
 
 Keep the seed, character IDs, wardrobe slots and Day One save schema. Generate a single vertex-coloured skinned mesh per detailed actor. Use the existing street schedules and distant instances. Give close pedestrians Rapier capsules with a separate release distance. Drive movement at 60 Hz and apply ground reactions from resolved displacement and car contacts. Keep the optional privately supplied motion bake outside version control and build a complete offline player locally. Clean source builds use adapted Tyron loops and authored reactions.

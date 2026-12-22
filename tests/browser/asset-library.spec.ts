@@ -136,14 +136,14 @@ test("inspects the playable characters and round-trips the articulated GLB", asy
   await page.getByRole("searchbox", { name: "Find assets" }).fill("Character");
   await page.getByRole("button", { name: /Charles/ }).click();
   await expect(page.getByLabel("Asset ID")).toHaveValue("CHR-CHARLES-001");
-  const skeleton = page.locator("summary").filter({ hasText: /47 bones/ });
+  const skeleton = page.locator("summary").filter({ hasText: /52 bones/ });
   await expect(skeleton).toBeVisible();
   await page.getByRole("button", { name: "Frame face" }).click();
   const outfit = page.getByRole("combobox", { name: "Outfit", exact: true });
   await outfit.selectOption({ label: "Palm Print" });
   await page.getByLabel("Watch", { exact: true }).uncheck();
   await page.getByLabel("Watch", { exact: true }).check();
-  await outfit.selectOption({ label: "Coral Print" });
+  await outfit.selectOption({ label: "Onyx & Bone" });
   await page.getByRole("button", { name: "Frame model" }).click();
   await page.getByLabel("Skeleton", { exact: true }).check();
   const animation = page.getByRole("combobox", { name: "Animation", exact: true });
@@ -153,7 +153,7 @@ test("inspects the playable characters and round-trips the articulated GLB", asy
   await page.getByRole("button", { name: /Reggie/ }).click();
   await expect(page.getByLabel("Asset ID")).toHaveValue("CHR-REGGIE-001");
   await expect(skeleton).toBeVisible();
-  await expect(page.getByLabel("Glasses", { exact: true })).toBeChecked();
+  await expect(page.getByLabel("Headphones", { exact: true })).toBeChecked();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export GLB", exact: true }).click();
   const path = info.outputPath("reggie-character.glb");

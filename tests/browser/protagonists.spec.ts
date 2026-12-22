@@ -66,7 +66,7 @@ test("saves outfit and accessory changes independently and frames an actual mode
   const selectCharles = page.getByRole("button", { name: "Charles", exact: true });
   const selectReggie = page.getByRole("button", { name: "Reggie", exact: true });
   const watch = page.getByRole("checkbox", { name: "Watch", exact: true });
-  const glasses = page.getByRole("checkbox", { name: "Glasses", exact: true });
+  const headphones = page.getByRole("checkbox", { name: "Headphones", exact: true });
   await expect(outfit).toBeEnabled({ timeout: 15_000 });
   await expect(outfit).toHaveValue("signature");
   await outfit.selectOption("alternate");
@@ -77,11 +77,11 @@ test("saves outfit and accessory changes independently and frames an actual mode
   await expect(watch).toBeEnabled();
   await selectReggie.click();
   await expect(selectReggie).toHaveAttribute("aria-pressed", "true");
-  await expect(glasses).toBeChecked();
+  await expect(headphones).toBeChecked();
   await expect(outfit).toHaveValue("signature");
-  await glasses.uncheck();
-  await expect(glasses).not.toBeChecked();
-  await expect(glasses).toBeEnabled();
+  await headphones.uncheck();
+  await expect(headphones).not.toBeChecked();
+  await expect(headphones).toBeEnabled();
 
   await page.reload();
   await expect(selectCharles).toHaveAttribute("aria-pressed", "true");
@@ -91,7 +91,7 @@ test("saves outfit and accessory changes independently and frames an actual mode
   await selectReggie.click();
   await expect(selectReggie).toHaveAttribute("aria-pressed", "true");
   await expect(outfit).toHaveValue("signature");
-  await expect(glasses).not.toBeChecked();
+  await expect(headphones).not.toBeChecked();
   await page.getByRole("button", { name: "Frame face", exact: true }).click();
   const viewport = page.getByLabel("Yard viewport");
   expect(await viewport.evaluate((canvas: HTMLCanvasElement) => !!canvas.getContext("webgl2"))).toBe(true);

@@ -6,6 +6,9 @@ import { cameraRelativeMovement, SceneInput } from "../../engine/input/scene-inp
 import { FollowCamera } from "../../engine/rendering/follow-camera";
 import { graphicsPresets } from "../../engine/rendering/graphics-presets";
 import type { GraphicsPresetName } from "../../engine/rendering/graphics-presets";
+import { characterFootOffset } from "../../engine/physics/physics-world";
+import { createLead } from "../../gameplay/kalagun/cast/model";
+import { perform } from "../../gameplay/kalagun/cast/performance";
 import { createTestYard } from "./test-yard";
 import type { createProtagonistParty, ProtagonistParty, ProtagonistSample } from "../../gameplay/characters/protagonist-party";
 import type { ProtagonistId, Wardrobe } from "../../gameplay/characters/protagonist-definitions";
@@ -91,6 +94,7 @@ export function createYardRuntime(
 
   let yard: ReturnType<typeof createTestYard>;
   let party: ProtagonistParty | undefined;
+  let trial: ReturnType<typeof perform> | undefined;
   try {
     yard = createTestYard();
   } catch (error) {
@@ -105,6 +109,13 @@ export function createYardRuntime(
       const fill = new DirectionalLight(0xffecd6, 1.32);
       fill.position.set(-2, 5, -9);
       yard.scene.add(fill, ...party.roots);
+    } else {
+      // Keep the single-body physics trial. Only the visible model moves down to foot level.
+      const { root } = createLead("charles", { outfit: "signature", accessory: true });
+      root.position.y = -characterFootOffset;
+      yard.probe.add(root);
+      trial = perform(root, 0);
+      trial.reset();
     }
   } catch (error) {
     yard.dispose();
@@ -122,7 +133,13 @@ export function createYardRuntime(
     const movement = cameraRelativeMovement(input.movement(), camera.yaw, party ? 2.7 : 4.1, party ? 5.3 : 6.75);
     if (movement.x || movement.z) heading = Math.atan2(-movement.x, -movement.z);
     if (party) party.step(seconds, movement);
-    else yard.physics.step(seconds, movement);
+    else {
+      const from = yard.physics.probe.translation();
+      yard.physics.step(seconds, movement);
+      const to = yard.physics.probe.translation();
+      const speed = Math.hypot(to.x - from.x, to.z - from.z) / seconds;
+      trial?.update(seconds, speed, yard.physics.primary.isGrounded);
+    }
     for (const pose of poses) pose.advance();
   };
   const bindProbe = new Object3D();
@@ -276,7 +293,10 @@ export function createYardRuntime(
     },
     reset() {
       if (party) party.reset();
-      else yard.physics.moveProbe(yard.spawn);
+      else {
+        yard.physics.moveProbe(yard.spawn);
+        trial?.reset();
+      }
       yard.resetCrates(false);
       for (const pose of poses) pose.snap();
       heading = 0;
@@ -293,6 +313,7 @@ export function createYardRuntime(
       listeners.abort();
       resizeObserver.disconnect();
       input.dispose();
+      trial?.dispose();
       party?.dispose();
       yard.dispose();
       renderer.dispose();

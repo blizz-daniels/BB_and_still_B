@@ -1,10 +1,16 @@
 # Kings of Kala · Enjoyment Don Finish
 
+## Isometric routes and shoe contacts · 22 December 2026
+
+Press **M** or click the minimap. Search the directory, tap a labelled place or select open ground. Each stop has a number. Tap its name to centre and zoom, or use × to remove it. Use **Follow route** to return to play. **Back** or **Esc** discards pending changes. Clear the list and select **Track current errand** to resume the story directions. Reaching the last pin also resumes the task.
+
+**Q** keeps the two friends' routes separate while the game is open. The route line connects points directly. Find a safe way around walls and across the road.
+
 **Play Chapter One in New Haven.** With Node 24, run `npm ci` and `npm run dev`. Open [the menu](http://127.0.0.1:5173/) and choose **New Game → Start the day**. The extracted player has its own local launcher. Run `node play.mjs` and use [the player menu](http://127.0.0.1:4174/). Use the same address and browser profile every time.
 
 ![Start of the day](evidence/day-one/recap.jpg)
 
-Click the scene. **WASD** moves, **Shift** runs, **Space** jumps and mouse drag turns the camera. **N** faces north. Use **Q** to switch, **E** to operate a door, gate or fixture, **T** to talk, **F** to board, request a stop or get off. In the compact, steer with **A/D**, accelerate or reverse with **W/S** and brake with **Space**. Use **M** for the map, **J** for the journal, **P** to save and **Esc** to back out or pause.
+Click the scene. **WASD** moves, hold **Shift** for a jog indoors or a sprint outdoors, **Space** jumps outdoors and mouse drag turns the camera. **N** faces north. Use **Q** to switch, **E** for fixtures, approach doors and gates to swing them open, **T** to talk, **F** to board, request a stop or get off. In the compact, steer with **A/D**, accelerate or reverse with **W/S** and brake with **Space** and sound the horn with **H**. Use **M** for the map, **J** for the journal, **P** to save and **Esc** to back out or pause.
 
 Take Charles southwest to Mommy Twins. Buy the smaller basket or earn enough for the larger one. Accept the lunch job and collect the sealed order. Follow Road 8 on foot or take the shuttle to Bisi at dispatch. Bring Reggie to Sodiq southeast of the flat. Pay or arrange credit, buy petrol if desired and roll K17 back through the compound gate. Connect it at the outdoor pad. Fill it and start it to power the flat when the grid is off. Get both friends downstairs, compare notes and continue exploring. The errands can be reversed.
 

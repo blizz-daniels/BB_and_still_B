@@ -1,8 +1,12 @@
+import expansion from "./haven-block.json";
 import layout from "./kalagun.json";
 
 export type XZ = { x: number; z: number };
 export type Place = XZ & { yaw: number };
-export const { places, roads, seed } = layout;
+export const { seed } = layout;
+export const places = { ...layout.places, works: { ...layout.places.works, x: 352, z: 481 } };
+export const roads = [...layout.roads, ...expansion.roads];
+export const { plots, greens } = expansion;
 export function placed(site: Place, x: number, z: number) {
   const c = Math.cos(site.yaw),
     s = Math.sin(site.yaw);
@@ -36,7 +40,7 @@ export const sites = {
   car: { x: 250, z: 382 },
   street: { x: 244, z: 391 },
 };
-export const districtBounds = { west: 212, east: 334, north: 344, south: 448 };
+export const districtBounds = { west: 138, east: 400, north: 267, south: 510 };
 export function inside(site: Place, p: XZ, w: number, d: number) {
   const q = local(site, p);
   return q.x > 0 && q.x < w && q.z > 0 && q.z < d;
@@ -47,7 +51,37 @@ export function inYard(p: XZ) {
   return q.x > -2.9 && q.x < 14.9 && q.z > -1.9 && q.z < 12.5;
 }
 // Crown on the east approach, flat pads at both ends. Chunk vertices sample the same field.
-export const elevation = (x: number, _z: number) => Math.max(0, 1 - Math.abs(x - 272) / 12) * 0.36;
+const land = (x: number, z: number) => {
+  const n = Math.max(0, 348 - z),
+    w = Math.max(0, 212 - x),
+    e = Math.max(0, x - 334);
+  return (
+    n * 0.046 +
+    (w * 0.024 + e * 0.017) * Math.min(1, Math.max(0, (459 - z) / 25)) +
+    Math.max(0, 1 - Math.abs(x - 272) / 12) * 0.36
+  );
+};
+// Cache the nearest foundations by metre band. A short skirt blends each level lot into the hillside.
+const pads = new Map<number, typeof plots>();
+for (const b of plots)
+  for (let x = Math.floor(b.x - b.w / 2 - 4); x <= b.x + b.w / 2 + 4; x++) {
+    const list = pads.get(x) ?? [];
+    list.push(b);
+    pads.set(x, list);
+  }
+export function elevation(x: number, z: number) {
+  const base = land(x, z);
+  let edge = 3.8,
+    h = base;
+  for (const b of pads.get(Math.floor(x)) ?? []) {
+    const gap = Math.max(Math.abs(x - b.x) - b.w / 2, Math.abs(z - b.z) - b.d / 2, 0);
+    if (gap < edge) {
+      edge = gap;
+      h = land(b.x, b.z);
+    }
+  }
+  return h + (base - h) * Math.max(0, (edge - 0.9) / 2.9);
+}
 export function roadSurface(p: XZ) {
   return roads.some((road) =>
     road.points.some(([x = 0, z = 0], i) => {

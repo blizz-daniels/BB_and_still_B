@@ -1,5 +1,29 @@
 # Known issues and limits
 
+## Public Kalagun build · 22 December 2026
+
+The default audio is synthesized. Footsteps and ambient sound differ from the private recorded playtest. The public game uses the existing retargeted animation library without the private performance bake. The same Creator character meshes and Kalagun gameplay run in both builds.
+
+## Creator characters throughout the game · 22 December 2026
+
+The distant crowd now uses more geometry than the earlier stand-ins. Shadow limits and less frequent poses still apply. Performance and memory on a physical 4 GB Windows computer remain unverified. Crowds still stream out beyond the selected preset’s visibility radius. Older videos, downloaded builds and previously exported files remain separate snapshots.
+
+## Isometric routes and shoe contacts · 22 December 2026
+
+Routes are per friend and last until the game session ends. Their lines show headings, with no automatic street routing or obstacle avoidance. The 3D map uses a fixed building and collision snapshot alongside the two current positions and shuttle captured on opening. The preview's extra camera moves, score and sound labels belong to the film.
+
+The sound archive has no bundled licence. Clear rights before a release. The Kalos opening district is available in the building creator. Chapter One still opens in Kalagun. The 4 GB Windows target remains unverified.
+
+## Kalagun sound and movement · 22 December 2026
+
+The atlas uses simplified exterior geometry and a fixed collision snapshot. Interior damping approximates shelter, without room-by-room acoustic ray tracing. Motor layers are synthesized and shared between vehicle classes. Shop and workshop sound cues are timed near staff during opening hours. Music and additional voice acting remain outside this effects pass. Concurrent software WebGL tests can miss wall-clock movement deadlines. The Windows 4 GB performance target has not been measured.
+
+## New Haven interiors · 22 December 2026
+
+This rollout is for the chapter entered through New Game. The standalone driving sandbox retains its own scenery and controls. The existing household and story locations were visited directly. The catalogue traversal test uses a level apron outside each entrance, so it does not certify every outdoor approach or every potential traffic interaction. Staff at new desks turn toward visitors and animate, but have no custom dialogue or trade scripts yet.
+
+The runtime reuses connected room layouts across addresses. Some facades, furniture and roof details are simplified. Individual doors, trees, furnishings and substantial obstacles have collision. Small decorative items such as grass, trim and some clustered props use the parent collision or remain visual. The video uses a scripted camera and movement targets on the actual game simulation. Final adjustments to outlying lots and road connections followed the home capture. The 4 GB Windows target still needs hardware profiling.
+
 ## Creator cast · Road 8
 
 The public checkout needs the private inputs described in [Cast and movement](CAST_AND_MOTION.md) to match the motion-capture playtest. Knockdown and recovery use clips with a swept upright capsule. Full ragdoll, slope-specific foot planting and health consequences are outside this checkpoint. The car strike handler covers the two protagonists and the Day One compact. It does not simulate knockdowns across the crowd. Shopkeepers, the original eight route walkers, shuttle staff, the older district and development gallery retain their previous art. The detailed street cast increases triangle count. Hardware validation on a 4 GB Windows PC is outstanding.

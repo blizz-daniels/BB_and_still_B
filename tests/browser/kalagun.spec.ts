@@ -64,3 +64,41 @@ test("displays write failures while keeping the playable session", async ({ page
   await page.keyboard.press("q");
   await expect(page.locator("canvas")).toHaveAttribute("data-pose", /reggie/);
 });
+
+test("isometric route planner keeps the two friends' pins separate", async ({ page }) => {
+  test.setTimeout(120000);
+  await page.goto("http://127.0.0.1:4174");
+  await page.getByRole("link", { name: /New Game/ }).click();
+  await page.getByRole("button", { name: /Start the day/ }).click();
+  const canvas = page.locator("canvas[data-pose]");
+  await expect(canvas).toHaveAttribute("data-pose", /charles/, { timeout: 20000 });
+  const atlas = page.frameLocator('iframe[title="Kalagun atlas"]');
+  const stops = atlas.locator("#stopList > div");
+  const open = async () => {
+    await page.keyboard.press("m");
+    await expect(atlas.locator("#go")).toBeVisible({ timeout: 12000 });
+  };
+  const exit = async () => {
+    await atlas.locator("#go").click();
+    await expect(page.locator("iframe")).toHaveCount(0);
+  };
+  await open();
+  await atlas.locator("[data-code=shop]").first().click();
+  await atlas.locator("[data-code=works]").first().click();
+  await expect(stops).toHaveCount(2);
+  await stops.first().locator("button").last().click();
+  await expect(stops).toHaveCount(1);
+  await exit();
+  await page.keyboard.press("q");
+  await expect(canvas).toHaveAttribute("data-pose", /reggie/);
+  await open();
+  await expect(stops).toHaveCount(0);
+  await exit();
+  await page.keyboard.press("q");
+  await expect(canvas).toHaveAttribute("data-pose", /charles/);
+  await open();
+  await expect(stops).toContainText("Sodiq");
+  await atlas.locator("#clear").click();
+  await expect(stops).toHaveCount(0);
+  await exit();
+});

@@ -1,14 +1,13 @@
-import {holes,road8} from "../vehicles/roads";
+import { roadWear, defect } from "../vehicles/roads";
 import * as T from "three";
 import type { PhysicsWorld } from "../../engine/physics/physics-world";
 import { TerrainStream } from "../../engine/tyron/terrain-stream";
 import { SeededRandom, hashCoordinates } from "../../engine/tyron/random";
 import { disposeMeshScene } from "../../engine/rendering/dispose-scene";
-import { districtBounds, elevation, roads, seed, sites } from "../../world/kalagun";
+import { districtBounds, elevation, plots, roads, seed, sites } from "../../world/kalagun";
 import { batch, box, group, sign, solid } from "./geometry";
 
-const size = 24,
-  segments = 12;
+const size = 24;
 // Neighbouring shuttered units. These are scenery, with no shop or quest prompts.
 export const terraces = [
   [222, 367, 1],
@@ -26,7 +25,10 @@ export const terraces = [
   [325, 375, 1],
   [307, 424, -1],
 ] as const;
-export function terrainTile(cx: number, cz: number) {
+export function terrainTile(cx: number, cz: number, profile = true) {
+  const detailed =
+    profile && roadWear.some((f) => Math.abs(f.x - cx * 24 - 12) < 15 && Math.abs(f.z - cz * 24 - 12) < 15);
+  const segments = detailed ? 48 : 24;
   const vertices: number[] = [],
     uv: number[] = [],
     indices: number[] = [];
@@ -34,7 +36,11 @@ export function terrainTile(cx: number, cz: number) {
     for (let x = 0; x <= segments; x++) {
       const wx = (cx + x / segments) * size,
         wz = (cz + z / segments) * size;
-      vertices.push(wx, elevation(wx, wz), wz);
+      let y = elevation(wx, wz);
+      // Boundary samples match the 1 m spacing of neighbouring coarse tiles.
+      if (detailed && (x === 0 || x === segments) && z % 2) y = (elevation(wx, wz - 0.5) + elevation(wx, wz + 0.5)) / 2;
+      if (detailed && (z === 0 || z === segments) && x % 2) y = (elevation(wx - 0.5, wz) + elevation(wx + 0.5, wz)) / 2;
+      vertices.push(wx, y + (detailed ? (defect(wx, wz)?.lift ?? 0) : 0), wz);
       uv.push(x / segments, 1 - z / segments);
       if (x < segments && z < segments) {
         const a = z * (segments + 1) + x,
@@ -177,7 +183,7 @@ function paint(cx: number, cz: number, resolution: number) {
     ctx.fillStyle = i % 2 ? "#ffffff1c" : "#38241029";
     ctx.fillRect((cx + random.next()) * size, (cz + random.next()) * size, random.range(0.04, 0.24), 0.07);
   }
-  for (const p of [sites.car, { x: 258, z: 436 }, { x: 242, z: 370 }, { x: 225, z: 414 }, { x: 318, z: 356 }]) {
+  for (const p of [sites.car, { x: 352, z: 480 }, { x: 242, z: 370 }, { x: 225, z: 414 }, { x: 318, z: 356 }]) {
     const r = p === sites.car ? 2 : 8;
     const shade = ctx.createRadialGradient(p.x, p.z, 0, p.x, p.z, r + 2);
     shade.addColorStop(0, "#231711bf");
@@ -185,20 +191,51 @@ function paint(cx: number, cz: number, resolution: number) {
     ctx.fillStyle = shade;
     ctx.fillRect(p.x - r - 2, p.z - r - 2, 2 * r + 4, 2 * r + 4);
   }
-  for (const [x, z] of terraces) {
+  for (const { x, z, w, d } of plots) {
     ctx.fillStyle = "#311e1752";
-    ctx.fillRect(x - 5.85, z - 4.4, 11.7, 8.8);
+    ctx.fillRect(x - w / 2 - 0.42, z - d / 2 - 0.42, w + 0.84, d + 0.84);
   }
-  for(const [x,z] of holes){
-    ctx.fillStyle="#2a2220";ctx.beginPath();ctx.ellipse(x,road8(x)+z,.61,.38,-.109,0,7);ctx.fill();
+  for (const { x, z, rx, rz, kind } of roadWear) {
+    if (Math.abs(x - cx * 24 - 12) > 15 || Math.abs(z - cz * 24 - 12) > 15) continue;
+    ctx.save();
+    ctx.translate(x, z);
+    if (kind === "bump") {
+      if (rx > rz) ctx.rotate(Math.PI / 2);
+      const w = Math.min(rx, rz),
+        h = Math.max(rx, rz);
+      ctx.fillStyle = "#282820";
+      ctx.fillRect(-w, -h, w * 2, 2 * h);
+      ctx.fillStyle = "#f4bc46";
+      for (let i = -h; i < h - 0.3; i += 0.68) ctx.fillRect(-w + 0.04, i, 2 * w - 0.08, 0.33);
+      ctx.fillStyle = "#ffffff55";
+      ctx.fillRect(-0.33, -h, 0.21, 2 * h);
+    } else {
+      for (const u of [1, 0.86, 0.65]) {
+        ctx.fillStyle =
+          kind === "wet" ? (u === 1 ? "#42403e" : "#89a7afbc") : u === 1 ? "#998168" : u > 0.7 ? "#513d31" : "#2d2826";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx * u, rz * u, -0.09, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (kind === "wet")
+        path(
+          [
+            [-1, -0.33],
+            [-0.46, -0.41],
+            [0.47, -0.39],
+          ],
+          0.06,
+          "#e4f5ff",
+        );
+    }
+    ctx.restore();
   }
-  ctx.fillStyle="#90a9acbd";ctx.beginPath();ctx.ellipse(247,road8(247)+1.46,2.2,.91,-.109,0,7);ctx.fill();
   const map = new T.CanvasTexture(tile);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
   return map;
 }
-export function street(scene: T.Scene, physics: PhysicsWorld, tier = 2, openRoads=false) {
+export function street(scene: T.Scene, physics: PhysicsWorld, tier = 2, openRoads = false) {
   const apron = new T.Mesh(
     new T.PlaneGeometry(560, 560).rotateX(-Math.PI / 2),
     new T.MeshLambertMaterial({ color: 0x97734e }),
@@ -206,7 +243,7 @@ export function street(scene: T.Scene, physics: PhysicsWorld, tier = 2, openRoad
   apron.position.set(270, -0.17, 395);
   scene.add(apron);
   const stream = new TerrainStream(size, (cx, cz) => {
-    const { vertices, uv, indices } = terrainTile(cx, cz);
+    const { vertices, uv, indices } = terrainTile(cx, cz, !openRoads);
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.BufferAttribute(vertices, 3));
     g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
@@ -232,60 +269,52 @@ export function street(scene: T.Scene, physics: PhysicsWorld, tier = 2, openRoad
     rng = new SeededRandom(seed);
   const { west, east, north, south } = districtBounds;
   function barrier(x: number, z: number, w: number, d: number) {
-    box(g, 0xab6844, x, 0.6, z, w, 1.2, d);
-    box(g, 0xf2c68f, x, 1.2, z, w + 0.04, 0.12, d + 0.04);
-    solid(physics, { x, z }, 1.6, w, 3.2, d);
+    const y = elevation(x, z);
+    box(g, 0xab6844, x, y - 0.36, z, w, 3.1, d);
+    box(g, 0xf2c68f, x, y + 1.2, z, w + 0.04, 0.12, d + 0.04);
+    solid(physics, { x, z }, y + 0.4, w, 5.6, d);
   }
-  if(!openRoads){
-  for (const x of [west, east]) barrier(x, 396, 0.26, 104);
-  for (const z of [north, south]) barrier(273, z, 122, 0.26);
-  for (let i = 0; i < 40; i++) {
-    const x = i % 2 ? west - 6 - rng.range(0, 8) : east + 7 + rng.range(0, 8),
-      z = rng.range(305, 480);
-    const h = rng.range(3.6, 10);
-    const a = i % 3 ? x : rng.range(201, 349),
-      b = i % 3 ? z : i % 2 ? 335 : 458;
-    box(g, [0xc78652, 0xeecc90, 0xa9bdac, 0xaf6951][i % 4]!, a, h / 2, b, 9, h, 9);
-    box(g, 0x774135, a, h, b, 10, 0.54, 10);
-    for (let j = 0; j < 3; j++) box(g, 0x284843, a - 3 + j * 3, h - 1.5, b + 4.52, 1.6, 1.7, 0.12);
+  if (!openRoads) {
+    for (const x of [west, east]) for (let i = north; i < south; i += 3) barrier(x, i + 1.5, 0.26, 3);
+    for (const z of [north, south]) for (let i = west; i < east; i += 2) barrier(i + 1, z, 2, 0.26);
   }
-  }
-  for (const [i, [x, z, direction]] of terraces.entries()) {
-    const y = elevation(x, z),
-      h = i % 3 === 1 ? 6.4 : 3.45;
-    const facade = [0xe5ac6d, 0xd68c5b, 0x98b9a2, 0xf0d395, 0xb6684c][i % 5]!;
-    const trim = [0x2d675d, 0x7b3931, 0x2b505c, 0xa74626][i % 4]!;
-    box(g, facade, x, y + h / 2, z, 10, h, 7.2);
-    solid(physics, { x, z }, y + h / 2, 10, h, 7.2);
-    box(g, trim, x, y + 0.48, z, 10.05, 0.96, 7.24);
-    for (const s of [-1, 1]) {
-      box(g, i % 2 ? 0x834334 : 0x5c6159, x, y + h + 0.29, z + s * 1.97, 10.8, 0.14, 4.08).rotateX(s * 0.21);
-      for (const j of [-3, 0, 3]) {
-        if (h > 6) {
-          box(g, 0x30535b, x + j, y + 4.89, z + s * 3.64, 1.6, 1.46, 0.08);
-          box(g, 0xf6d999, x + j, y + 4.15, z + s * 3.72, 1.74, 0.11, 0.28);
-          box(g, 0x967355, x + j, y + 4.89, z + s * 3.69, 0.1, 1.48, 0.05);
+  if (openRoads)
+    for (const [i, [x, z, direction]] of terraces.entries()) {
+      const y = elevation(x, z),
+        h = i % 3 === 1 ? 6.4 : 3.45;
+      const facade = [0xe5ac6d, 0xd68c5b, 0x98b9a2, 0xf0d395, 0xb6684c][i % 5]!;
+      const trim = [0x2d675d, 0x7b3931, 0x2b505c, 0xa74626][i % 4]!;
+      box(g, facade, x, y + h / 2, z, 10, h, 7.2);
+      solid(physics, { x, z }, y + h / 2, 10, h, 7.2);
+      box(g, trim, x, y + 0.48, z, 10.05, 0.96, 7.24);
+      for (const s of [-1, 1]) {
+        box(g, i % 2 ? 0x834334 : 0x5c6159, x, y + h + 0.29, z + s * 1.97, 10.8, 0.14, 4.08).rotateX(s * 0.21);
+        for (const j of [-3, 0, 3]) {
+          if (h > 6) {
+            box(g, 0x30535b, x + j, y + 4.89, z + s * 3.64, 1.6, 1.46, 0.08);
+            box(g, 0xf6d999, x + j, y + 4.15, z + s * 3.72, 1.74, 0.11, 0.28);
+            box(g, 0x967355, x + j, y + 4.89, z + s * 3.69, 0.1, 1.48, 0.05);
+          }
+          box(g, trim, x + j, y + 1.18, z + s * 3.66, 2.59, 2.36, 0.1);
+          for (let k = 0; k < 6; k++) box(g, 0x324846, x + j, y + 0.25 + k * 0.33, z + s * 3.73, 2.47, 0.036, 0.04);
         }
-        box(g, trim, x + j, y + 1.18, z + s * 3.66, 2.59, 2.36, 0.1);
-        for (let k = 0; k < 6; k++) box(g, 0x324846, x + j, y + 0.25 + k * 0.33, z + s * 3.73, 2.47, 0.036, 0.04);
+      }
+      box(g, trim, x, y + 2.88, z + direction * 4.16, 10.35, 0.12, 1.49).rotateX(0.23 * direction);
+      if (i % 3 === 0) {
+        for (let r = 0; r < 5; r++) {
+          const tank = new T.Mesh(
+            new T.CylinderGeometry(0.84, 0.85, 0.33, 12),
+            new T.MeshLambertMaterial({ color: r % 2 ? 0x272926 : 0x383d36 }),
+          );
+          tank.position.set(x + 2.4, y + h + 1 + r * 0.31, z);
+          g.add(tank);
+        }
+        box(g, 0x706556, x + 2.4, y + h + 0.45, z, 2.2, 0.82, 2.2);
+        box(g, 0x36566a, x + 2.4, y + h + 1, z + 0.85, 0.11, 0.11, 6.1);
+        box(g, 0x36566a, x + 2.4, y + h * 0.5, z + 3.89, 0.11, h + 2, 0.11);
       }
     }
-    box(g, trim, x, y + 2.88, z + direction * 4.16, 10.35, 0.12, 1.49).rotateX(0.23 * direction);
-    if (i % 3 === 0) {
-      for (let r = 0; r < 5; r++) {
-        const tank = new T.Mesh(
-          new T.CylinderGeometry(0.84, 0.85, 0.33, 12),
-          new T.MeshLambertMaterial({ color: r % 2 ? 0x272926 : 0x383d36 }),
-        );
-        tank.position.set(x + 2.4, y + h + 1 + r * 0.31, z);
-        g.add(tank);
-      }
-      box(g, 0x706556, x + 2.4, y + h + 0.45, z, 2.2, 0.82, 2.2);
-      box(g, 0x36566a, x + 2.4, y + h + 1, z + 0.85, 0.11, 0.11, 6.1);
-      box(g, 0x36566a, x + 2.4, y + h * 0.5, z + 3.89, 0.11, h + 2, 0.11);
-    }
-  }
-  for (const [x, z] of palms) solid(physics, { x, z }, 2.6, 0.31, 5.2, 0.31);
+  if (openRoads) for (const [x, z] of palms) solid(physics, { x, z }, 2.6, 0.31, 5.2, 0.31);
   for (let i = 0; i < 9; i++) {
     const x = 218 + i * 13,
       z = 392.8 - i * 1.38;
@@ -303,11 +332,13 @@ export function street(scene: T.Scene, physics: PhysicsWorld, tier = 2, openRoad
     [231, 364, 0x95512d],
   ] as const) {
     for (const a of [-1.5, 1.5]) box(g, 0x815233, x + a, 1.2, z, 0.1, 2.4, 0.1);
+    for (const a of [-1.5, 1.5]) solid(physics, { x: x + a, z }, 1.2, 0.1, 2.4, 0.1);
+    solid(physics, { x, z }, 2.4, 3.5, 0.15, 2.4, 0, -0.12);
     box(g, c, x, 2.4, z, 3.5, 0.15, 2.4).rotateX(-0.12);
     box(g, 0x895134, x, 0.5, z, 3, 1, 1);
     solid(physics, { x, z }, 0.55, 3, 1.1, 1);
-    for (let i = 0; i < 19; i++)
-      box(
+    for (let i = 0; i < 19; i++) {
+      const fruit = box(
         g,
         [0xe39324, 0xb73c20, 0xa3bc35][i % 3]!,
         x + rng.range(-1.3, 1.3),
@@ -318,12 +349,17 @@ export function street(scene: T.Scene, physics: PhysicsWorld, tier = 2, openRoad
         0.23,
         i,
       );
+      if (!openRoads) solid(physics, fruit.position, 1.08, 0.2, 0.21, 0.23, i);
+    }
   }
   for (const p of [sites.stop, sites.park]) {
+    solid(physics, { x: p.x - 1.8, z: p.z }, 1.45, 0.14, 2.9, 0.14);
     box(g, 0x123e35, p.x - 1.8, 1.45, p.z, 0.14, 2.9, 0.14);
     for (const a of [0, Math.PI])
       sign(scene, "DANFO", "ROAD 8    /    ₦100", p.x - 1.8, 2.47, p.z + 0.09 * Math.cos(a), 3, a);
   }
+  solid(physics, { x: 318, z: 353 }, 3, 11, 0.17, 5);
+  for (const x of [313, 323]) solid(physics, { x, z: 353 }, 1.5, 0.23, 3, 0.23);
   box(g, 0x185642, 318, 3, 353, 11, 0.17, 5);
   for (const x of [313, 323]) box(g, 0xb27835, x, 1.5, 353, 0.23, 3, 0.23);
   sign(scene, "KALAGUN PARK", "DISPATCH     /     BISI", 318, 2.55, 355.55, 6);

@@ -1,5 +1,33 @@
 # Progress tracker
 
+## Public Kalagun build · 22 December 2026
+
+Integrated New Haven interiors, the isometric atlas, two independent route queues, surface contacts, vehicles and the Creator cast on the Kalagun branch. The source-only build produces its own sound bank. The editor for the three Kalos prologue buildings remains in the separate [Building Creator](https://kok-building-creator.vercel.app/).
+
+## Creator characters throughout the game · 22 December 2026
+
+Retired the older character mesh generators, distant crowd substitutes and the helmeted yard figure. The same Creator geometry now covers Chapter One, Market Quarter, Free Drive, vehicle occupants, interior staff and the development gallery. Resident schedules, permanent IDs and saved wardrobe choices are unchanged.
+
+Both private and source-only checks passed TypeScript and 116 unit tests. All 35 browser tests passed. After the final yard change the affected five browser cases also passed with and without the private contacts and motion. The rebuilt player was byte-identical to the one tested. Loaded and played back 14 review GLBs. The Road 8 replay checked every skinned actor at each of 645 simulation frames, with 38 distinct IDs and no unexpected rigs. The street footage and eight close-ups were inspected. The private package opened a route pin, served all 20 contacts and reopened the saved Kalos scene.
+
+## Isometric routes and shoe contacts · 22 December 2026
+
+New Game now includes the expandable 3D atlas, selectable locations, numbered pins and separate queues for Charles and Reggie. The private player has ten contact surfaces and an indexed sound bank. The companion creator now supplies three separate prologue buildings and their combined Kalos campus.
+
+TypeScript and 113 unit tests passed. Both Vite builds succeeded. The browser run passed 34 out of 35, including the map and friend-switch checks. Clockmaker Court timed out while capturing video. Its tenancy and furniture check passed on a separate rerun. The creator passed 15 tests. All four Kalos projects validated and each GLB was reimported by the exporter.
+
+## Kalagun sound and movement · 22 December 2026
+
+The chapter has seven footstep surfaces, directional door and vehicle sounds, nearby walker contacts and a time-of-day mix. The [offline map](Kalagun.html) includes the original plan, a rotatable isometric model, 12 labelled destinations, all 99 addresses and four collision slices. The game has individual shapes for stock, counter objects, furniture, roof elements and the provision shop awning.
+
+Type checking and 111 tests passed. The initial browser run passed 34 of 34. After adding horn, pedestrian and fixture effects the parallel run passed 33. The Clockmaker Court movement check timed out under concurrent rendering. Both building tests passed in the one-worker rerun. Packaged Chromium testing observed foot contacts, door audio, pause and resume and the Free Drive horn. A scripted offline mixer pass used a physical hatchback, automatic shifting, wheel contacts and fuel exhaustion. The K17 loop fell below 0.001 gain within a second of emptying the tank.
+
+## New Haven interiors · 22 December 2026
+
+Chapter One now contains 99 buildings. The three story locations are joined by 14 converted roadside units, 55 full connected projects and 27 compact infill units. The 96 catalogue placements have 156 floors and 63 staffed counters. New Haven adds 26 street paths and 242 trees, shrubs and roadside items. Road relief covers 21 potholes, 11 speed humps and 13 wet depressions. The grocery and repair routes from the gate measure about 37 m and 213 m.
+
+The 107 checks passed. A Rapier traversal test entered each of the 96 catalogue placements in small isolated batches, crossed its suite doors and climbed its ramps. A live development replay reached Mommy Twins and Sodiq from the flat. The home tour captured both friends climbing to the unfinished floor with their own character motors. The full browser suite passed 32 of 34 on its first pass during capture. Both save and resume checks timed out, then all four chapter checks passed with one worker on the rebuilt game. The 14 creator tests and both production builds passed.
+
 ## Creator cast · Road 8
 
 The playable Day One and Free Drive leads use the KoK Character Creator rig. The 50 scheduled neighbours now have deterministic outfits, articulated near models and nearby capsule collisions. See [the cast build](CAST_AND_MOTION.md) and [checks](TESTING_REPORT.md). The next validation target is busy Road 8 gameplay on a physical 4 GB Windows PC.
@@ -136,3 +164,7 @@ Restored the development launch from Explore Kalagos. The district still loads o
 
 See the [Phase 09 report](TESTING_REPORT.md#phase-09--vehicles). Phase 10 is Economy and basic hustles.
 
+
+### New Haven interior finishes · 22 December 2026
+
+Added interior window frames, trim, noticeboards, desk signage, stationery, rugs and lobby plants to connected buildings. Checked the Peace Clinic facade and staffed desk in the game renderer. The catalogue traversal test still passes after furnishing.

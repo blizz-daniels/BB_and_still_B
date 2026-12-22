@@ -1,7 +1,7 @@
 import {
-  BoxGeometry, CanvasTexture, CapsuleGeometry, CircleGeometry, Color, CylinderGeometry,
+  BoxGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry,
   DirectionalLight, Fog, Group, HemisphereLight, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, Quaternion, Scene, SphereGeometry, SRGBColorSpace, Vector3,
+  MeshStandardMaterial, Quaternion, Scene, SRGBColorSpace, Vector3,
 } from "three";
 import type { RigidBody } from "@dimforge/rapier3d-compat";
 import { PhysicsWorld } from "../../engine/physics/physics-world";
@@ -26,7 +26,6 @@ export function createTestYard() {
   const staticCubes = new Map<string, Mesh<BoxGeometry, MeshStandardMaterial>[]>();
   const trunk = new CylinderGeometry(0.09, 0.17, 1, 7);
   const canopy = new IcosahedronGeometry(1, 1);
-  const ball = new SphereGeometry(1, 14, 10);
   const crates: { body: RigidBody; view: Group; base: Vector3 }[] = [];
 
   function material(color: number) {
@@ -216,23 +215,6 @@ export function createTestYard() {
   }
 
   const probe = new Group();
-  const shell = new Mesh(new CapsuleGeometry(0.3, 0.67, 6, 14), material(paint.dark));
-  shell.position.y = -0.19;
-  shell.castShadow = true;
-  probe.add(shell);
-  const jacket = new Mesh(new CapsuleGeometry(0.308, 0.29, 5, 14), material(paint.signal));
-  jacket.position.y = 0.07;
-  probe.add(jacket);
-  const helmet = new Mesh(ball, material(paint.chalk));
-  helmet.position.y = 0.55;
-  helmet.scale.set(0.277, 0.25, 0.277);
-  helmet.castShadow = true;
-  probe.add(helmet);
-  const visor = new Mesh(ball, material(paint.glass));
-  visor.scale.set(0.17, 0.102, 0.087);
-  visor.position.set(0, 0.55, -0.226);
-  probe.add(visor);
-  box(probe, 0, 0.07, 0.284, 0.19, 0.33, 0.08, paint.rust);
   scene.add(probe);
   const marker = new Mesh(new CircleGeometry(0.48, 20), new MeshBasicMaterial({
     color: 0x354033, transparent: true, opacity: 0.25, depthWrite: false,

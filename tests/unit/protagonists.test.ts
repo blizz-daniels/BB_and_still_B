@@ -3,7 +3,7 @@ import { beforeAll, expect, it } from "vitest";
 import { physicsStep } from "../../src/engine/core/fixed-step";
 import { initializePhysics, PhysicsWorld } from "../../src/engine/physics/physics-world";
 import { disposeMeshScene } from "../../src/engine/rendering/dispose-scene";
-import { createHumanoidRig, humanoidJoints } from "../../src/gameplay/characters/humanoid-rig";
+import { boneNames } from "../../src/gameplay/kalagun/cast/model";
 import { animateProtagonist, sharedLocomotion } from "../../src/gameplay/characters/locomotion";
 import { defaultWardrobe } from "../../src/gameplay/characters/protagonist-definitions";
 import { createProtagonistModel } from "../../src/gameplay/characters/protagonist-model";
@@ -18,11 +18,11 @@ it("binds both models to matching, independent skeletons with normalized skin we
   const charles = createProtagonistModel("charles", defaultWardrobe.charles);
   const reggie = createProtagonistModel("reggie", defaultWardrobe.reggie);
   try {
-    const names = [...humanoidJoints, ...protagonistHandJoints].map(([joint]) => joint);
-    expect(names).toHaveLength(47);
-    expect(createHumanoidRig(1).skeleton.bones).toHaveLength(17);
-    expect(charles.rig.skeleton.bones.map((bone) => bone.name)).toEqual(names);
-    expect(reggie.rig.skeleton.bones.map((bone) => bone.name)).toEqual(names);
+    const names = [...boneNames,...protagonistHandJoints.map(([joint])=>joint)];
+    expect(names).toHaveLength(52);
+    expect(charles.root.userData.characterSource).toBe("KoK Character Creator");
+    expect(charles.rig.skeleton.bones.map((bone) => bone.name).sort()).toEqual([...names].sort());
+    expect(reggie.rig.skeleton.bones.map((bone) => bone.name).sort()).toEqual([...names].sort());
     expect(charles.rig.joint("head")).not.toBe(reggie.rig.joint("head"));
     expect(charles.body.geometry.getIndex()?.count).not.toBe(reggie.body.geometry.getIndex()?.count);
     for (const actor of [charles, reggie]) {
@@ -164,12 +164,18 @@ it("clears the seat pose when a passenger alights and stays idle",()=>{
   const physics=new PhysicsWorld(at);
   const party=createProtagonistParty(physics,at,defaultWardrobe);
   try{
-    party.seat("charles",true,at,0);
     const leg=party.activeRoot.getObjectByName("hipL")!;
+    // Capture the actual relaxed idle. The current mocap take shifts its weight to one leg.
+    party.draw(1,physicsStep,false);
+    const idle=leg.quaternion.clone();
+    party.seat("charles",true,at,0);
+    party.draw(1,physicsStep,false);
+    expect(party.activeRoot.userData.motion).toBe("Sit");
     leg.rotation.x=1.42;
     party.seat("charles",false,at,0);
     party.draw(1,physicsStep,false);
-    expect(leg.rotation.x).toBeCloseTo(0);
+    expect(party.activeRoot.userData.motion).toBe("Idle");
+    expect(leg.quaternion.angleTo(idle)).toBeLessThan(0.001);
   }finally{
     party.dispose();for(const root of party.roots)disposeMeshScene(root);physics.dispose();
   }

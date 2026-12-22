@@ -1,6 +1,6 @@
 // Adapted from blizz-daniels/tyron_myths_and_mythologies at 14a5022, apps/game/src/gameplay/FootfallClock.ts.
 export type Foot = "left" | "right" | "both";
-export type Gait = "jog" | "sprint";
+export type Gait = "walk" | "jog" | "sprint";
 
 export interface Footfall {
   foot: Foot;
@@ -9,6 +9,7 @@ export interface Footfall {
 
 // Tyron jog and sprint start on the left stride. The mixer samples this same phase.
 const clips = {
+  walk: { duration: 1.035, left: 0, right: 0.5 },
   jog: { duration: 0.78, left: 0, right: 0.5 },
   sprint: { duration: 0.59, left: 0, right: 0.5 },
 } as const;

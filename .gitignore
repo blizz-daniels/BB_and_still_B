@@ -9,3 +9,7 @@ test-results/
 *.tsbuildinfo
 
 /src/gameplay/kalagun/cast/*.local.json
+/public/kalagun/contacts/
+
+/public/kalagun/audio/
+/scripts/sound-source/*.ogg

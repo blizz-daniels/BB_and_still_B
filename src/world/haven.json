@@ -1,0 +1,4394 @@
+[
+  {
+    "id": "nh-01",
+    "name": "Nneka Fabrics",
+    "w": 11,
+    "d": 10,
+    "n": 2,
+    "paint": "#f7d594",
+    "trim": "#963d47",
+    "use": "Commercial",
+    "suite": "Cutting studio",
+    "role": "Tailor",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            4.84,
+            0.19,
+            1.43
+          ],
+          "at": [
+            5.5,
+            2.44,
+            10.64
+          ],
+          "paint": "#963d47"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            5.0600000000000005,
+            0,
+            4.8
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Workbench",
+          "type": "desk",
+          "size": [
+            1.67,
+            0.92,
+            0.69
+          ],
+          "at": [
+            9.02,
+            0,
+            3.5999999999999996
+          ],
+          "paint": "#956b45"
+        },
+        {
+          "name": "Display shelves",
+          "type": "shelf",
+          "size": [
+            1.19,
+            1.54,
+            0.43
+          ],
+          "at": [
+            9.02,
+            0,
+            0.82
+          ],
+          "paint": "#aab0a3"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            3.344,
+            0,
+            8.4
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.44,
+            0,
+            10.14
+          ],
+          "paint": "#963d47"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            10.559999999999999,
+            0,
+            10.14
+          ],
+          "paint": "#963d47"
+        }
+      ],
+      [
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            4.95,
+            0,
+            4.8
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Workbench",
+          "type": "desk",
+          "size": [
+            1.67,
+            0.92,
+            0.69
+          ],
+          "at": [
+            9.02,
+            0,
+            3.5999999999999996
+          ],
+          "paint": "#956b45"
+        },
+        {
+          "name": "Display shelves",
+          "type": "shelf",
+          "size": [
+            1.19,
+            1.54,
+            0.43
+          ],
+          "at": [
+            9.02,
+            0,
+            0.82
+          ],
+          "paint": "#aab0a3"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            9.086,
+            0,
+            9.05
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.44,
+            0,
+            10.14
+          ],
+          "paint": "#963d47"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            10.559999999999999,
+            0,
+            10.14
+          ],
+          "paint": "#963d47"
+        }
+      ]
+    ],
+    "split": 6.71,
+    "run": 4.8
+  },
+  {
+    "id": "nh-02",
+    "name": "Palm Court",
+    "w": 14,
+    "d": 12,
+    "n": 3,
+    "paint": "#edbf91",
+    "trim": "#246956",
+    "use": "Residential",
+    "suite": "Bedroom",
+    "role": "",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            7.840000000000001,
+            0.19,
+            1.43
+          ],
+          "at": [
+            7,
+            2.44,
+            12.64
+          ],
+          "paint": "#246956"
+        },
+        {
+          "name": "Three-seater couch",
+          "type": "sofa",
+          "size": [
+            2.1,
+            0.85,
+            0.85
+          ],
+          "at": [
+            6.02,
+            0,
+            6.12
+          ],
+          "paint": "#ad7952"
+        },
+        {
+          "name": "Double bed",
+          "type": "bed",
+          "size": [
+            1.4,
+            0.64,
+            1.94
+          ],
+          "at": [
+            11.479999999999999,
+            0,
+            4.32
+          ],
+          "paint": "#979b80"
+        },
+        {
+          "name": "Wardrobe",
+          "type": "wardrobe",
+          "size": [
+            1.14,
+            1.85,
+            0.54
+          ],
+          "at": [
+            11.479999999999999,
+            0,
+            0.82
+          ],
+          "paint": "#95633d"
+        },
+        {
+          "name": "Coffee table",
+          "type": "table",
+          "size": [
+            1,
+            0.45,
+            0.6
+          ],
+          "at": [
+            4.256,
+            0,
+            10.08
+          ],
+          "paint": "#9d6845"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.56,
+            0,
+            12.14
+          ],
+          "paint": "#246956"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            13.44,
+            0,
+            12.14
+          ],
+          "paint": "#246956"
+        }
+      ],
+      [
+        {
+          "name": "Two-seater couch",
+          "type": "sofa",
+          "size": [
+            1.55,
+            0.85,
+            0.85
+          ],
+          "at": [
+            6.3,
+            0,
+            5.76
+          ],
+          "paint": "#9f815f"
+        },
+        {
+          "name": "Double bed",
+          "type": "bed",
+          "size": [
+            1.4,
+            0.64,
+            1.94
+          ],
+          "at": [
+            11.479999999999999,
+            0,
+            4.32
+          ],
+          "paint": "#979b80"
+        },
+        {
+          "name": "Wardrobe",
+          "type": "wardrobe",
+          "size": [
+            1.14,
+            1.85,
+            0.54
+          ],
+          "at": [
+            11.479999999999999,
+            0,
+            0.82
+          ],
+          "paint": "#95633d"
+        },
+        {
+          "name": "Coffee table",
+          "type": "table",
+          "size": [
+            1,
+            0.45,
+            0.6
+          ],
+          "at": [
+            11.564,
+            0,
+            10.86
+          ],
+          "paint": "#9d6845"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.56,
+            0,
+            12.14
+          ],
+          "paint": "#246956"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            13.44,
+            0,
+            12.14
+          ],
+          "paint": "#246956"
+        }
+      ],
+      [
+        {
+          "name": "Two-seater couch",
+          "type": "sofa",
+          "size": [
+            1.55,
+            0.85,
+            0.85
+          ],
+          "at": [
+            6.3,
+            0,
+            5.76
+          ],
+          "paint": "#9f815f"
+        },
+        {
+          "name": "Double bed",
+          "type": "bed",
+          "size": [
+            1.4,
+            0.64,
+            1.94
+          ],
+          "at": [
+            11.479999999999999,
+            0,
+            4.32
+          ],
+          "paint": "#979b80"
+        },
+        {
+          "name": "Wardrobe",
+          "type": "wardrobe",
+          "size": [
+            1.14,
+            1.85,
+            0.54
+          ],
+          "at": [
+            11.479999999999999,
+            0,
+            0.82
+          ],
+          "paint": "#95633d"
+        },
+        {
+          "name": "Coffee table",
+          "type": "table",
+          "size": [
+            1,
+            0.45,
+            0.6
+          ],
+          "at": [
+            11.564,
+            0,
+            10.86
+          ],
+          "paint": "#9d6845"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.56,
+            0,
+            12.14
+          ],
+          "paint": "#246956"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            13.44,
+            0,
+            12.14
+          ],
+          "paint": "#246956"
+        }
+      ]
+    ],
+    "split": 8.792,
+    "run": 4.8
+  },
+  {
+    "id": "nh-03",
+    "name": "Kala Print House",
+    "w": 11,
+    "d": 10,
+    "n": 1,
+    "paint": "#bbdbd8",
+    "trim": "#324665",
+    "use": "Commercial",
+    "suite": "Print room",
+    "role": "Printer",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            7.4799999999999995,
+            0.19,
+            1.43
+          ],
+          "at": [
+            5.5,
+            2.44,
+            10.64
+          ],
+          "paint": "#324665"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            5.0600000000000005,
+            0,
+            4.8
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            9.02,
+            0,
+            3.5999999999999996
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Printer",
+          "type": "printer",
+          "size": [
+            0.43,
+            0.25,
+            0.34
+          ],
+          "at": [
+            9.02,
+            0,
+            0.82
+          ],
+          "paint": "#b6bab2"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            3.344,
+            0,
+            8.4
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.44,
+            0,
+            10.14
+          ],
+          "paint": "#324665"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            10.559999999999999,
+            0,
+            10.14
+          ],
+          "paint": "#324665"
+        }
+      ]
+    ],
+    "split": 7.106,
+    "run": 0
+  },
+  {
+    "id": "nh-04",
+    "name": "New Haven Pharmacy",
+    "w": 12,
+    "d": 10,
+    "n": 2,
+    "paint": "#e0eade",
+    "trim": "#187766",
+    "use": "Commercial",
+    "suite": "Dispensary",
+    "role": "Pharmacist",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            9.600000000000001,
+            0.19,
+            1.43
+          ],
+          "at": [
+            6,
+            2.44,
+            10.64
+          ],
+          "paint": "#187766"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            5.5200000000000005,
+            0,
+            4.8
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Glass display cabinet",
+          "type": "display",
+          "size": [
+            1.14,
+            0.98,
+            0.54
+          ],
+          "at": [
+            9.84,
+            0,
+            3.5999999999999996
+          ],
+          "paint": "#a1a897"
+        },
+        {
+          "name": "Medical cabinet",
+          "type": "display",
+          "size": [
+            0.74,
+            1.55,
+            0.35
+          ],
+          "at": [
+            9.84,
+            0,
+            0.82
+          ],
+          "paint": "#a8b4a9"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            3.6479999999999997,
+            0,
+            8.4
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.48,
+            0,
+            10.14
+          ],
+          "paint": "#187766"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            11.52,
+            0,
+            10.14
+          ],
+          "paint": "#187766"
+        }
+      ],
+      [
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            5.4,
+            0,
+            4.8
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Glass display cabinet",
+          "type": "display",
+          "size": [
+            1.14,
+            0.98,
+            0.54
+          ],
+          "at": [
+            9.84,
+            0,
+            3.5999999999999996
+          ],
+          "paint": "#a1a897"
+        },
+        {
+          "name": "Medical cabinet",
+          "type": "display",
+          "size": [
+            0.74,
+            1.55,
+            0.35
+          ],
+          "at": [
+            9.84,
+            0,
+            0.82
+          ],
+          "paint": "#a8b4a9"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            9.911999999999999,
+            0,
+            9.05
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.48,
+            0,
+            10.14
+          ],
+          "paint": "#187766"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            11.52,
+            0,
+            10.14
+          ],
+          "paint": "#187766"
+        }
+      ]
+    ],
+    "split": 7.967999999999999,
+    "run": 4.8
+  },
+  {
+    "id": "nh-05",
+    "name": "Tunde Radio Works",
+    "w": 10,
+    "d": 10,
+    "n": 1,
+    "paint": "#d89753",
+    "trim": "#344552",
+    "use": "Industrial",
+    "suite": "Electronics repair",
+    "role": "Technician",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            4.4,
+            0.19,
+            1.43
+          ],
+          "at": [
+            5,
+            2.44,
+            10.64
+          ],
+          "paint": "#344552"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            4.6000000000000005,
+            0,
+            4.8
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Workbench",
+          "type": "desk",
+          "size": [
+            1.67,
+            0.92,
+            0.69
+          ],
+          "at": [
+            8.2,
+            0,
+            3.5999999999999996
+          ],
+          "paint": "#956b45"
+        },
+        {
+          "name": "Tool rack",
+          "type": "rack",
+          "size": [
+            0.87,
+            1.14,
+            0.29
+          ],
+          "at": [
+            8.2,
+            0,
+            0.82
+          ],
+          "paint": "#737a73"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            3.04,
+            0,
+            8.4
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.4,
+            0,
+            10.14
+          ],
+          "paint": "#344552"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            9.6,
+            0,
+            10.14
+          ],
+          "paint": "#344552"
+        }
+      ]
+    ],
+    "split": 6.1,
+    "run": 0
+  },
+  {
+    "id": "nh-06",
+    "name": "Peace Clinic",
+    "w": 15,
+    "d": 12,
+    "n": 3,
+    "paint": "#baddda",
+    "trim": "#277494",
+    "use": "Health",
+    "suite": "Consultation room",
+    "role": "Receptionist",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            8.4,
+            0.19,
+            1.43
+          ],
+          "at": [
+            7.5,
+            2.44,
+            12.64
+          ],
+          "paint": "#277494"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            6.9,
+            0,
+            5.76
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Examination table",
+          "type": "bed",
+          "size": [
+            0.65,
+            0.89,
+            1.83
+          ],
+          "at": [
+            12.299999999999999,
+            0,
+            4.32
+          ],
+          "paint": "#89a39c"
+        },
+        {
+          "name": "Medical cabinet",
+          "type": "display",
+          "size": [
+            0.74,
+            1.55,
+            0.35
+          ],
+          "at": [
+            12.299999999999999,
+            0,
+            0.82
+          ],
+          "paint": "#a8b4a9"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            4.56,
+            0,
+            10.08
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.6,
+            0,
+            12.14
+          ],
+          "paint": "#277494"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            14.399999999999999,
+            0,
+            12.14
+          ],
+          "paint": "#277494"
+        }
+      ],
+      [
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            6.75,
+            0,
+            5.76
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Examination table",
+          "type": "bed",
+          "size": [
+            0.65,
+            0.89,
+            1.83
+          ],
+          "at": [
+            12.299999999999999,
+            0,
+            4.32
+          ],
+          "paint": "#89a39c"
+        },
+        {
+          "name": "Medical cabinet",
+          "type": "display",
+          "size": [
+            0.74,
+            1.55,
+            0.35
+          ],
+          "at": [
+            12.299999999999999,
+            0,
+            0.82
+          ],
+          "paint": "#a8b4a9"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            12.389999999999999,
+            0,
+            10.86
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.6,
+            0,
+            12.14
+          ],
+          "paint": "#277494"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            14.399999999999999,
+            0,
+            12.14
+          ],
+          "paint": "#277494"
+        }
+      ],
+      [
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            6.75,
+            0,
+            5.76
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Examination table",
+          "type": "bed",
+          "size": [
+            0.65,
+            0.89,
+            1.83
+          ],
+          "at": [
+            12.299999999999999,
+            0,
+            4.32
+          ],
+          "paint": "#89a39c"
+        },
+        {
+          "name": "Medical cabinet",
+          "type": "display",
+          "size": [
+            0.74,
+            1.55,
+            0.35
+          ],
+          "at": [
+            12.299999999999999,
+            0,
+            0.82
+          ],
+          "paint": "#a8b4a9"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            12.389999999999999,
+            0,
+            10.86
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.6,
+            0,
+            12.14
+          ],
+          "paint": "#277494"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            14.399999999999999,
+            0,
+            12.14
+          ],
+          "paint": "#277494"
+        }
+      ]
+    ],
+    "split": 9.42,
+    "run": 4.8
+  },
+  {
+    "id": "nh-07",
+    "name": "Mama K Kitchen",
+    "w": 12,
+    "d": 11,
+    "n": 1,
+    "paint": "#efac6b",
+    "trim": "#94392d",
+    "use": "Commercial",
+    "suite": "Kitchen",
+    "role": "Cook",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            8.16,
+            0.19,
+            1.43
+          ],
+          "at": [
+            6,
+            2.44,
+            11.64
+          ],
+          "paint": "#94392d"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            5.5200000000000005,
+            0,
+            5.279999999999999
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Kitchen counter",
+          "type": "counter",
+          "size": [
+            1.2,
+            0.9,
+            0.6
+          ],
+          "at": [
+            9.84,
+            0,
+            3.96
+          ],
+          "paint": "#a37a53"
+        },
+        {
+          "name": "Gas cooker",
+          "type": "stove",
+          "size": [
+            0.59,
+            0.85,
+            0.58
+          ],
+          "at": [
+            9.84,
+            0,
+            0.82
+          ],
+          "paint": "#9a9d96"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            3.6479999999999997,
+            0,
+            9.24
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.48,
+            0,
+            11.14
+          ],
+          "paint": "#94392d"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            11.52,
+            0,
+            11.14
+          ],
+          "paint": "#94392d"
+        }
+      ]
+    ],
+    "split": 7.752000000000001,
+    "run": 0
+  },
+  {
+    "id": "nh-08",
+    "name": "Ada Beauty Hall",
+    "w": 10,
+    "d": 11,
+    "n": 2,
+    "paint": "#e5b3ad",
+    "trim": "#764468",
+    "use": "Commercial",
+    "suite": "Salon",
+    "role": "Stylist",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            8,
+            0.19,
+            1.43
+          ],
+          "at": [
+            5,
+            2.44,
+            11.64
+          ],
+          "paint": "#764468"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            4.6000000000000005,
+            0,
+            5.279999999999999
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Dressing table",
+          "type": "vanity",
+          "size": [
+            0.89,
+            1.42,
+            0.47
+          ],
+          "at": [
+            8.2,
+            0,
+            3.96
+          ],
+          "paint": "#9b6e50"
+        },
+        {
+          "name": "Armchair",
+          "type": "sofa",
+          "size": [
+            0.86,
+            0.85,
+            0.86
+          ],
+          "at": [
+            8.2,
+            0,
+            0.82
+          ],
+          "paint": "#9e6752"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            3.04,
+            0,
+            9.24
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.4,
+            0,
+            11.14
+          ],
+          "paint": "#764468"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            9.6,
+            0,
+            11.14
+          ],
+          "paint": "#764468"
+        }
+      ],
+      [
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            4.5,
+            0,
+            5.279999999999999
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Dressing table",
+          "type": "vanity",
+          "size": [
+            0.89,
+            1.42,
+            0.47
+          ],
+          "at": [
+            8.2,
+            0,
+            3.96
+          ],
+          "paint": "#9b6e50"
+        },
+        {
+          "name": "Armchair",
+          "type": "sofa",
+          "size": [
+            0.86,
+            0.85,
+            0.86
+          ],
+          "at": [
+            8.2,
+            0,
+            0.82
+          ],
+          "paint": "#9e6752"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            8.26,
+            0,
+            9.955
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.4,
+            0,
+            11.14
+          ],
+          "paint": "#764468"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            9.6,
+            0,
+            11.14
+          ],
+          "paint": "#764468"
+        }
+      ]
+    ],
+    "split": 6.639999999999999,
+    "run": 4.8
+  },
+  {
+    "id": "nh-09",
+    "name": "K17 Spares",
+    "w": 12,
+    "d": 11,
+    "n": 2,
+    "paint": "#d9ad6b",
+    "trim": "#284448",
+    "use": "Industrial",
+    "suite": "Parts store",
+    "role": "Parts clerk",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            5.28,
+            0.19,
+            1.43
+          ],
+          "at": [
+            6,
+            2.44,
+            11.64
+          ],
+          "paint": "#284448"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            5.5200000000000005,
+            0,
+            5.279999999999999
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Generator",
+          "type": "generator",
+          "size": [
+            0.82,
+            0.57,
+            0.52
+          ],
+          "at": [
+            9.84,
+            0,
+            3.96
+          ],
+          "paint": "#9a844d"
+        },
+        {
+          "name": "Tool cabinet",
+          "type": "filing",
+          "size": [
+            0.7,
+            0.92,
+            0.42
+          ],
+          "at": [
+            9.84,
+            0,
+            0.82
+          ],
+          "paint": "#a97154"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            3.6479999999999997,
+            0,
+            9.24
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.48,
+            0,
+            11.14
+          ],
+          "paint": "#284448"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            11.52,
+            0,
+            11.14
+          ],
+          "paint": "#284448"
+        }
+      ],
+      [
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            5.4,
+            0,
+            5.279999999999999
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Generator",
+          "type": "generator",
+          "size": [
+            0.82,
+            0.57,
+            0.52
+          ],
+          "at": [
+            9.84,
+            0,
+            3.96
+          ],
+          "paint": "#9a844d"
+        },
+        {
+          "name": "Tool cabinet",
+          "type": "filing",
+          "size": [
+            0.7,
+            0.92,
+            0.42
+          ],
+          "at": [
+            9.84,
+            0,
+            0.82
+          ],
+          "paint": "#a97154"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            9.911999999999999,
+            0,
+            9.955
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.48,
+            0,
+            11.14
+          ],
+          "paint": "#284448"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            11.52,
+            0,
+            11.14
+          ],
+          "paint": "#284448"
+        }
+      ]
+    ],
+    "split": 7.32,
+    "run": 4.8
+  },
+  {
+    "id": "nh-10",
+    "name": "Grace Assembly",
+    "w": 15,
+    "d": 14,
+    "n": 1,
+    "paint": "#ebd9bc",
+    "trim": "#6a3d54",
+    "use": "Institutional",
+    "suite": "Vestry",
+    "role": "Usher",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            8.4,
+            0.19,
+            1.43
+          ],
+          "at": [
+            7.5,
+            2.44,
+            14.64
+          ],
+          "paint": "#6a3d54"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            6.9,
+            0,
+            6.72
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            12.299999999999999,
+            0,
+            5.04
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Bookshelf",
+          "type": "shelf",
+          "size": [
+            0.92,
+            1.72,
+            0.33
+          ],
+          "at": [
+            12.299999999999999,
+            0,
+            0.82
+          ],
+          "paint": "#956546"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            4.56,
+            0,
+            11.76
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.6,
+            0,
+            14.14
+          ],
+          "paint": "#6a3d54"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            14.399999999999999,
+            0,
+            14.14
+          ],
+          "paint": "#6a3d54"
+        }
+      ]
+    ],
+    "split": 9.42,
+    "run": 0
+  },
+  {
+    "id": "nh-11",
+    "name": "Oscar Metals",
+    "w": 13,
+    "d": 11,
+    "n": 1,
+    "paint": "#bc9c80",
+    "trim": "#31516c",
+    "use": "Industrial",
+    "suite": "Machine shop",
+    "role": "Welder",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            8.84,
+            0.19,
+            1.43
+          ],
+          "at": [
+            6.5,
+            2.44,
+            11.64
+          ],
+          "paint": "#31516c"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            5.98,
+            0,
+            5.279999999999999
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Industrial machine",
+          "type": "machine",
+          "size": [
+            1.55,
+            1.63,
+            1.05
+          ],
+          "at": [
+            10.66,
+            0,
+            3.96
+          ],
+          "paint": "#697b67"
+        },
+        {
+          "name": "Welding unit",
+          "type": "generator",
+          "size": [
+            0.38,
+            0.31,
+            0.27
+          ],
+          "at": [
+            10.66,
+            0,
+            0.82
+          ],
+          "paint": "#527572"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            3.952,
+            0,
+            9.24
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.52,
+            0,
+            11.14
+          ],
+          "paint": "#31516c"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            12.48,
+            0,
+            11.14
+          ],
+          "paint": "#31516c"
+        }
+      ]
+    ],
+    "split": 8.398,
+    "run": 0
+  },
+  {
+    "id": "nh-12",
+    "name": "Sunny Tyres",
+    "w": 11,
+    "d": 12,
+    "n": 1,
+    "paint": "#d9995b",
+    "trim": "#47414c",
+    "use": "Industrial",
+    "suite": "Tyre bay",
+    "role": "Fitter",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            8.8,
+            0.19,
+            1.43
+          ],
+          "at": [
+            5.5,
+            2.44,
+            12.64
+          ],
+          "paint": "#47414c"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            5.0600000000000005,
+            0,
+            5.76
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Compressor",
+          "type": "compressor",
+          "size": [
+            0.88,
+            0.48,
+            0.36
+          ],
+          "at": [
+            9.02,
+            0,
+            4.32
+          ],
+          "paint": "#a26b4c"
+        },
+        {
+          "name": "Workbench",
+          "type": "desk",
+          "size": [
+            1.67,
+            0.92,
+            0.69
+          ],
+          "at": [
+            9.02,
+            0,
+            0.82
+          ],
+          "paint": "#956b45"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            3.344,
+            0,
+            10.08
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.44,
+            0,
+            12.14
+          ],
+          "paint": "#47414c"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            10.559999999999999,
+            0,
+            12.14
+          ],
+          "paint": "#47414c"
+        }
+      ]
+    ],
+    "split": 7.303999999999999,
+    "run": 0
+  },
+  {
+    "id": "nh-13",
+    "name": "Park Bakery",
+    "w": 12,
+    "d": 10,
+    "n": 2,
+    "paint": "#ffe1b2",
+    "trim": "#ae5431",
+    "use": "Commercial",
+    "suite": "Bakehouse",
+    "role": "Baker",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            5.28,
+            0.19,
+            1.43
+          ],
+          "at": [
+            6,
+            2.44,
+            10.64
+          ],
+          "paint": "#ae5431"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            5.5200000000000005,
+            0,
+            4.8
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Kitchen island",
+          "type": "island",
+          "size": [
+            1.56,
+            0.92,
+            0.84
+          ],
+          "at": [
+            9.84,
+            0,
+            3.5999999999999996
+          ],
+          "paint": "#a7855a"
+        },
+        {
+          "name": "Storage shelves",
+          "type": "shelf",
+          "size": [
+            0.84,
+            1.46,
+            0.47
+          ],
+          "at": [
+            9.84,
+            0,
+            0.82
+          ],
+          "paint": "#938875"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            3.6479999999999997,
+            0,
+            8.4
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.48,
+            0,
+            10.14
+          ],
+          "paint": "#ae5431"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            11.52,
+            0,
+            10.14
+          ],
+          "paint": "#ae5431"
+        }
+      ],
+      [
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            5.4,
+            0,
+            4.8
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Kitchen island",
+          "type": "island",
+          "size": [
+            1.56,
+            0.92,
+            0.84
+          ],
+          "at": [
+            9.84,
+            0,
+            3.5999999999999996
+          ],
+          "paint": "#a7855a"
+        },
+        {
+          "name": "Storage shelves",
+          "type": "shelf",
+          "size": [
+            0.84,
+            1.46,
+            0.47
+          ],
+          "at": [
+            9.84,
+            0,
+            0.82
+          ],
+          "paint": "#938875"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            9.911999999999999,
+            0,
+            9.05
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.48,
+            0,
+            10.14
+          ],
+          "paint": "#ae5431"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            11.52,
+            0,
+            10.14
+          ],
+          "paint": "#ae5431"
+        }
+      ]
+    ],
+    "split": 7.32,
+    "run": 4.8
+  },
+  {
+    "id": "nh-14",
+    "name": "Iroko Lodge",
+    "w": 15,
+    "d": 12,
+    "n": 4,
+    "paint": "#d7ccae",
+    "trim": "#395544",
+    "use": "Commercial",
+    "suite": "Guest suite",
+    "role": "Receptionist",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            8.4,
+            0.19,
+            1.43
+          ],
+          "at": [
+            7.5,
+            2.44,
+            12.64
+          ],
+          "paint": "#395544"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            6.9,
+            0,
+            5.76
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Queen-size bed",
+          "type": "bed",
+          "size": [
+            1.56,
+            0.7,
+            2.03
+          ],
+          "at": [
+            12.299999999999999,
+            0,
+            4.32
+          ],
+          "paint": "#a9876c"
+        },
+        {
+          "name": "Bedside cabinet",
+          "type": "cabinet",
+          "size": [
+            0.46,
+            0.56,
+            0.43
+          ],
+          "at": [
+            12.299999999999999,
+            0,
+            0.82
+          ],
+          "paint": "#8a5f43"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            4.56,
+            0,
+            10.08
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.6,
+            0,
+            12.14
+          ],
+          "paint": "#395544"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            14.399999999999999,
+            0,
+            12.14
+          ],
+          "paint": "#395544"
+        }
+      ],
+      [
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            6.75,
+            0,
+            5.76
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Queen-size bed",
+          "type": "bed",
+          "size": [
+            1.56,
+            0.7,
+            2.03
+          ],
+          "at": [
+            12.299999999999999,
+            0,
+            4.32
+          ],
+          "paint": "#a9876c"
+        },
+        {
+          "name": "Bedside cabinet",
+          "type": "cabinet",
+          "size": [
+            0.46,
+            0.56,
+            0.43
+          ],
+          "at": [
+            12.299999999999999,
+            0,
+            0.82
+          ],
+          "paint": "#8a5f43"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            12.389999999999999,
+            0,
+            10.86
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.6,
+            0,
+            12.14
+          ],
+          "paint": "#395544"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            14.399999999999999,
+            0,
+            12.14
+          ],
+          "paint": "#395544"
+        }
+      ],
+      [
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            6.75,
+            0,
+            5.76
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Queen-size bed",
+          "type": "bed",
+          "size": [
+            1.56,
+            0.7,
+            2.03
+          ],
+          "at": [
+            12.299999999999999,
+            0,
+            4.32
+          ],
+          "paint": "#a9876c"
+        },
+        {
+          "name": "Bedside cabinet",
+          "type": "cabinet",
+          "size": [
+            0.46,
+            0.56,
+            0.43
+          ],
+          "at": [
+            12.299999999999999,
+            0,
+            0.82
+          ],
+          "paint": "#8a5f43"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            12.389999999999999,
+            0,
+            10.86
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.6,
+            0,
+            12.14
+          ],
+          "paint": "#395544"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            14.399999999999999,
+            0,
+            12.14
+          ],
+          "paint": "#395544"
+        }
+      ],
+      [
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            6.75,
+            0,
+            5.76
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Queen-size bed",
+          "type": "bed",
+          "size": [
+            1.56,
+            0.7,
+            2.03
+          ],
+          "at": [
+            12.299999999999999,
+            0,
+            4.32
+          ],
+          "paint": "#a9876c"
+        },
+        {
+          "name": "Bedside cabinet",
+          "type": "cabinet",
+          "size": [
+            0.46,
+            0.56,
+            0.43
+          ],
+          "at": [
+            12.299999999999999,
+            0,
+            0.82
+          ],
+          "paint": "#8a5f43"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            12.389999999999999,
+            0,
+            10.86
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.6,
+            0,
+            12.14
+          ],
+          "paint": "#395544"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            14.399999999999999,
+            0,
+            12.14
+          ],
+          "paint": "#395544"
+        }
+      ]
+    ],
+    "split": 9.42,
+    "run": 4.8
+  },
+  {
+    "id": "nh-15",
+    "name": "Unity Cooperative",
+    "w": 14,
+    "d": 11,
+    "n": 3,
+    "paint": "#d7d4bf",
+    "trim": "#194b5e",
+    "use": "Commercial",
+    "suite": "Accounts",
+    "role": "Teller",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            9.52,
+            0.19,
+            1.43
+          ],
+          "at": [
+            7,
+            2.44,
+            11.64
+          ],
+          "paint": "#194b5e"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            6.44,
+            0,
+            5.279999999999999
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Executive desk",
+          "type": "desk",
+          "size": [
+            1.76,
+            0.79,
+            0.84
+          ],
+          "at": [
+            11.479999999999999,
+            0,
+            3.96
+          ],
+          "paint": "#71503c"
+        },
+        {
+          "name": "Filing cabinet",
+          "type": "filing",
+          "size": [
+            0.48,
+            1.23,
+            0.57
+          ],
+          "at": [
+            11.479999999999999,
+            0,
+            0.82
+          ],
+          "paint": "#85857b"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            4.256,
+            0,
+            9.24
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.56,
+            0,
+            11.14
+          ],
+          "paint": "#194b5e"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            13.44,
+            0,
+            11.14
+          ],
+          "paint": "#194b5e"
+        }
+      ],
+      [
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            6.3,
+            0,
+            5.279999999999999
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Executive desk",
+          "type": "desk",
+          "size": [
+            1.76,
+            0.79,
+            0.84
+          ],
+          "at": [
+            11.479999999999999,
+            0,
+            3.96
+          ],
+          "paint": "#71503c"
+        },
+        {
+          "name": "Filing cabinet",
+          "type": "filing",
+          "size": [
+            0.48,
+            1.23,
+            0.57
+          ],
+          "at": [
+            11.479999999999999,
+            0,
+            0.82
+          ],
+          "paint": "#85857b"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            11.564,
+            0,
+            9.955
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.56,
+            0,
+            11.14
+          ],
+          "paint": "#194b5e"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            13.44,
+            0,
+            11.14
+          ],
+          "paint": "#194b5e"
+        }
+      ],
+      [
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            6.3,
+            0,
+            5.279999999999999
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Executive desk",
+          "type": "desk",
+          "size": [
+            1.76,
+            0.79,
+            0.84
+          ],
+          "at": [
+            11.479999999999999,
+            0,
+            3.96
+          ],
+          "paint": "#71503c"
+        },
+        {
+          "name": "Filing cabinet",
+          "type": "filing",
+          "size": [
+            0.48,
+            1.23,
+            0.57
+          ],
+          "at": [
+            11.479999999999999,
+            0,
+            0.82
+          ],
+          "paint": "#85857b"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            11.564,
+            0,
+            9.955
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.56,
+            0,
+            11.14
+          ],
+          "paint": "#194b5e"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            13.44,
+            0,
+            11.14
+          ],
+          "paint": "#194b5e"
+        }
+      ]
+    ],
+    "split": 9.044,
+    "run": 4.8
+  },
+  {
+    "id": "nh-16",
+    "name": "First Light School",
+    "w": 16,
+    "d": 13,
+    "n": 2,
+    "paint": "#f1cd72",
+    "trim": "#435e43",
+    "use": "Institutional",
+    "suite": "Classroom",
+    "role": "Teacher",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            12.8,
+            0.19,
+            1.43
+          ],
+          "at": [
+            8,
+            2.44,
+            13.64
+          ],
+          "paint": "#435e43"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            7.36,
+            0,
+            6.24
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Classroom desk",
+          "type": "table",
+          "size": [
+            0.88,
+            0.72,
+            0.52
+          ],
+          "at": [
+            13.12,
+            0,
+            4.68
+          ],
+          "paint": "#9e825a"
+        },
+        {
+          "name": "Classroom bench",
+          "type": "bench",
+          "size": [
+            1.25,
+            0.78,
+            0.44
+          ],
+          "at": [
+            13.12,
+            0,
+            0.82
+          ],
+          "paint": "#99744c"
+        },
+        {
+          "name": "Classroom bench",
+          "type": "bench",
+          "size": [
+            1.25,
+            0.78,
+            0.44
+          ],
+          "at": [
+            4.864,
+            0,
+            10.92
+          ],
+          "paint": "#99744c"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.64,
+            0,
+            13.14
+          ],
+          "paint": "#435e43"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            15.36,
+            0,
+            13.14
+          ],
+          "paint": "#435e43"
+        }
+      ],
+      [
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            7.2,
+            0,
+            6.24
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Classroom desk",
+          "type": "table",
+          "size": [
+            0.88,
+            0.72,
+            0.52
+          ],
+          "at": [
+            13.12,
+            0,
+            4.68
+          ],
+          "paint": "#9e825a"
+        },
+        {
+          "name": "Classroom bench",
+          "type": "bench",
+          "size": [
+            1.25,
+            0.78,
+            0.44
+          ],
+          "at": [
+            13.12,
+            0,
+            0.82
+          ],
+          "paint": "#99744c"
+        },
+        {
+          "name": "Classroom bench",
+          "type": "bench",
+          "size": [
+            1.25,
+            0.78,
+            0.44
+          ],
+          "at": [
+            13.216,
+            0,
+            11.765
+          ],
+          "paint": "#99744c"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.64,
+            0,
+            13.14
+          ],
+          "paint": "#435e43"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            15.36,
+            0,
+            13.14
+          ],
+          "paint": "#435e43"
+        }
+      ]
+    ],
+    "split": 10.623999999999999,
+    "run": 4.8
+  },
+  {
+    "id": "nh-17",
+    "name": "Road 8 Reading Room",
+    "w": 12,
+    "d": 12,
+    "n": 2,
+    "paint": "#dfbb98",
+    "trim": "#884830",
+    "use": "Institutional",
+    "suite": "Reading room",
+    "role": "Librarian",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            5.28,
+            0.19,
+            1.43
+          ],
+          "at": [
+            6,
+            2.44,
+            12.64
+          ],
+          "paint": "#884830"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            5.5200000000000005,
+            0,
+            5.76
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Dining table",
+          "type": "table",
+          "size": [
+            1.5,
+            0.75,
+            0.9
+          ],
+          "at": [
+            9.84,
+            0,
+            4.32
+          ],
+          "paint": "#a47a55"
+        },
+        {
+          "name": "Bookshelf",
+          "type": "shelf",
+          "size": [
+            0.92,
+            1.72,
+            0.33
+          ],
+          "at": [
+            9.84,
+            0,
+            0.82
+          ],
+          "paint": "#956546"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            3.6479999999999997,
+            0,
+            10.08
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.48,
+            0,
+            12.14
+          ],
+          "paint": "#884830"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            11.52,
+            0,
+            12.14
+          ],
+          "paint": "#884830"
+        }
+      ],
+      [
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            5.4,
+            0,
+            5.76
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Dining table",
+          "type": "table",
+          "size": [
+            1.5,
+            0.75,
+            0.9
+          ],
+          "at": [
+            9.84,
+            0,
+            4.32
+          ],
+          "paint": "#a47a55"
+        },
+        {
+          "name": "Bookshelf",
+          "type": "shelf",
+          "size": [
+            0.92,
+            1.72,
+            0.33
+          ],
+          "at": [
+            9.84,
+            0,
+            0.82
+          ],
+          "paint": "#956546"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            9.911999999999999,
+            0,
+            10.86
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.48,
+            0,
+            12.14
+          ],
+          "paint": "#884830"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            11.52,
+            0,
+            12.14
+          ],
+          "paint": "#884830"
+        }
+      ]
+    ],
+    "split": 7.32,
+    "run": 4.8
+  },
+  {
+    "id": "nh-18",
+    "name": "Delta Couriers",
+    "w": 11,
+    "d": 11,
+    "n": 2,
+    "paint": "#eeb66c",
+    "trim": "#365473",
+    "use": "Commercial",
+    "suite": "Dispatch",
+    "role": "Dispatcher",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            6.16,
+            0.19,
+            1.43
+          ],
+          "at": [
+            5.5,
+            2.44,
+            11.64
+          ],
+          "paint": "#365473"
+        },
+        {
+          "name": "Reception counter",
+          "type": "island",
+          "size": [
+            1.82,
+            1.09,
+            0.68
+          ],
+          "at": [
+            5.0600000000000005,
+            0,
+            5.279999999999999
+          ],
+          "paint": "#b89669"
+        },
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            9.02,
+            0,
+            3.96
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Crate",
+          "type": "crate",
+          "size": [
+            0.51,
+            0.42,
+            0.42
+          ],
+          "at": [
+            9.02,
+            0,
+            0.82
+          ],
+          "paint": "#a07c4e"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            3.344,
+            0,
+            9.24
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.44,
+            0,
+            11.14
+          ],
+          "paint": "#365473"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            10.559999999999999,
+            0,
+            11.14
+          ],
+          "paint": "#365473"
+        }
+      ],
+      [
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            4.95,
+            0,
+            5.279999999999999
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Office desk",
+          "type": "desk",
+          "size": [
+            1.3,
+            0.75,
+            0.68
+          ],
+          "at": [
+            9.02,
+            0,
+            3.96
+          ],
+          "paint": "#9e7954"
+        },
+        {
+          "name": "Crate",
+          "type": "crate",
+          "size": [
+            0.51,
+            0.42,
+            0.42
+          ],
+          "at": [
+            9.02,
+            0,
+            0.82
+          ],
+          "paint": "#a07c4e"
+        },
+        {
+          "name": "Waiting room seating",
+          "type": "bench",
+          "size": [
+            1.58,
+            0.85,
+            0.51
+          ],
+          "at": [
+            9.086,
+            0,
+            9.955
+          ],
+          "paint": "#71827b"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.44,
+            0,
+            11.14
+          ],
+          "paint": "#365473"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            10.559999999999999,
+            0,
+            11.14
+          ],
+          "paint": "#365473"
+        }
+      ]
+    ],
+    "split": 6.908,
+    "run": 4.8
+  },
+  {
+    "id": "nh-19",
+    "name": "Mango Flats",
+    "w": 11,
+    "d": 10,
+    "n": 2,
+    "paint": "#d59875",
+    "trim": "#6d382d",
+    "use": "Residential",
+    "suite": "Bedroom",
+    "role": "",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            7.4799999999999995,
+            0.19,
+            1.43
+          ],
+          "at": [
+            5.5,
+            2.44,
+            10.64
+          ],
+          "paint": "#6d382d"
+        },
+        {
+          "name": "Three-seater couch",
+          "type": "sofa",
+          "size": [
+            2.1,
+            0.85,
+            0.85
+          ],
+          "at": [
+            4.7299999999999995,
+            0,
+            5.1
+          ],
+          "paint": "#ad7952"
+        },
+        {
+          "name": "Double bed",
+          "type": "bed",
+          "size": [
+            1.4,
+            0.64,
+            1.94
+          ],
+          "at": [
+            9.02,
+            0,
+            3.5999999999999996
+          ],
+          "paint": "#979b80"
+        },
+        {
+          "name": "Dressing table",
+          "type": "vanity",
+          "size": [
+            0.89,
+            1.42,
+            0.47
+          ],
+          "at": [
+            9.02,
+            0,
+            0.82
+          ],
+          "paint": "#9b6e50"
+        },
+        {
+          "name": "Coffee table",
+          "type": "table",
+          "size": [
+            1,
+            0.45,
+            0.6
+          ],
+          "at": [
+            3.344,
+            0,
+            8.4
+          ],
+          "paint": "#9d6845"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.44,
+            0,
+            10.14
+          ],
+          "paint": "#6d382d"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            10.559999999999999,
+            0,
+            10.14
+          ],
+          "paint": "#6d382d"
+        }
+      ],
+      [
+        {
+          "name": "Two-seater couch",
+          "type": "sofa",
+          "size": [
+            1.55,
+            0.85,
+            0.85
+          ],
+          "at": [
+            4.95,
+            0,
+            4.8
+          ],
+          "paint": "#9f815f"
+        },
+        {
+          "name": "Double bed",
+          "type": "bed",
+          "size": [
+            1.4,
+            0.64,
+            1.94
+          ],
+          "at": [
+            9.02,
+            0,
+            3.5999999999999996
+          ],
+          "paint": "#979b80"
+        },
+        {
+          "name": "Dressing table",
+          "type": "vanity",
+          "size": [
+            0.89,
+            1.42,
+            0.47
+          ],
+          "at": [
+            9.02,
+            0,
+            0.82
+          ],
+          "paint": "#9b6e50"
+        },
+        {
+          "name": "Coffee table",
+          "type": "table",
+          "size": [
+            1,
+            0.45,
+            0.6
+          ],
+          "at": [
+            9.086,
+            0,
+            9.05
+          ],
+          "paint": "#9d6845"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.44,
+            0,
+            10.14
+          ],
+          "paint": "#6d382d"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            10.559999999999999,
+            0,
+            10.14
+          ],
+          "paint": "#6d382d"
+        }
+      ]
+    ],
+    "split": 7.106,
+    "run": 4.8
+  },
+  {
+    "id": "nh-20",
+    "name": "Cedar House",
+    "w": 13,
+    "d": 11,
+    "n": 4,
+    "paint": "#a3c5bc",
+    "trim": "#325957",
+    "use": "Residential",
+    "suite": "Bedroom",
+    "role": "",
+    "rooms": [
+      [
+        {
+          "name": "Canopy",
+          "type": "canopy",
+          "size": [
+            10.4,
+            0.19,
+            1.43
+          ],
+          "at": [
+            6.5,
+            2.44,
+            11.64
+          ],
+          "paint": "#325957"
+        },
+        {
+          "name": "Three-seater couch",
+          "type": "sofa",
+          "size": [
+            2.1,
+            0.85,
+            0.85
+          ],
+          "at": [
+            5.59,
+            0,
+            5.61
+          ],
+          "paint": "#ad7952"
+        },
+        {
+          "name": "Queen-size bed",
+          "type": "bed",
+          "size": [
+            1.56,
+            0.7,
+            2.03
+          ],
+          "at": [
+            10.66,
+            0,
+            3.96
+          ],
+          "paint": "#a9876c"
+        },
+        {
+          "name": "Wardrobe",
+          "type": "wardrobe",
+          "size": [
+            1.14,
+            1.85,
+            0.54
+          ],
+          "at": [
+            10.66,
+            0,
+            0.82
+          ],
+          "paint": "#95633d"
+        },
+        {
+          "name": "Coffee table",
+          "type": "table",
+          "size": [
+            1,
+            0.45,
+            0.6
+          ],
+          "at": [
+            3.952,
+            0,
+            9.24
+          ],
+          "paint": "#9d6845"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.52,
+            0,
+            11.14
+          ],
+          "paint": "#325957"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            12.48,
+            0,
+            11.14
+          ],
+          "paint": "#325957"
+        }
+      ],
+      [
+        {
+          "name": "Two-seater couch",
+          "type": "sofa",
+          "size": [
+            1.55,
+            0.85,
+            0.85
+          ],
+          "at": [
+            5.8500000000000005,
+            0,
+            5.279999999999999
+          ],
+          "paint": "#9f815f"
+        },
+        {
+          "name": "Queen-size bed",
+          "type": "bed",
+          "size": [
+            1.56,
+            0.7,
+            2.03
+          ],
+          "at": [
+            10.66,
+            0,
+            3.96
+          ],
+          "paint": "#a9876c"
+        },
+        {
+          "name": "Wardrobe",
+          "type": "wardrobe",
+          "size": [
+            1.14,
+            1.85,
+            0.54
+          ],
+          "at": [
+            10.66,
+            0,
+            0.82
+          ],
+          "paint": "#95633d"
+        },
+        {
+          "name": "Coffee table",
+          "type": "table",
+          "size": [
+            1,
+            0.45,
+            0.6
+          ],
+          "at": [
+            10.738,
+            0,
+            9.955
+          ],
+          "paint": "#9d6845"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.52,
+            0,
+            11.14
+          ],
+          "paint": "#325957"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            12.48,
+            0,
+            11.14
+          ],
+          "paint": "#325957"
+        }
+      ],
+      [
+        {
+          "name": "Two-seater couch",
+          "type": "sofa",
+          "size": [
+            1.55,
+            0.85,
+            0.85
+          ],
+          "at": [
+            5.8500000000000005,
+            0,
+            5.279999999999999
+          ],
+          "paint": "#9f815f"
+        },
+        {
+          "name": "Queen-size bed",
+          "type": "bed",
+          "size": [
+            1.56,
+            0.7,
+            2.03
+          ],
+          "at": [
+            10.66,
+            0,
+            3.96
+          ],
+          "paint": "#a9876c"
+        },
+        {
+          "name": "Wardrobe",
+          "type": "wardrobe",
+          "size": [
+            1.14,
+            1.85,
+            0.54
+          ],
+          "at": [
+            10.66,
+            0,
+            0.82
+          ],
+          "paint": "#95633d"
+        },
+        {
+          "name": "Coffee table",
+          "type": "table",
+          "size": [
+            1,
+            0.45,
+            0.6
+          ],
+          "at": [
+            10.738,
+            0,
+            9.955
+          ],
+          "paint": "#9d6845"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.52,
+            0,
+            11.14
+          ],
+          "paint": "#325957"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            12.48,
+            0,
+            11.14
+          ],
+          "paint": "#325957"
+        }
+      ],
+      [
+        {
+          "name": "Two-seater couch",
+          "type": "sofa",
+          "size": [
+            1.55,
+            0.85,
+            0.85
+          ],
+          "at": [
+            5.8500000000000005,
+            0,
+            5.279999999999999
+          ],
+          "paint": "#9f815f"
+        },
+        {
+          "name": "Queen-size bed",
+          "type": "bed",
+          "size": [
+            1.56,
+            0.7,
+            2.03
+          ],
+          "at": [
+            10.66,
+            0,
+            3.96
+          ],
+          "paint": "#a9876c"
+        },
+        {
+          "name": "Wardrobe",
+          "type": "wardrobe",
+          "size": [
+            1.14,
+            1.85,
+            0.54
+          ],
+          "at": [
+            10.66,
+            0,
+            0.82
+          ],
+          "paint": "#95633d"
+        },
+        {
+          "name": "Coffee table",
+          "type": "table",
+          "size": [
+            1,
+            0.45,
+            0.6
+          ],
+          "at": [
+            10.738,
+            0,
+            9.955
+          ],
+          "paint": "#9d6845"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            0.52,
+            0,
+            11.14
+          ],
+          "paint": "#325957"
+        },
+        {
+          "name": "Concrete column",
+          "type": "column",
+          "size": [
+            0.24,
+            3.15,
+            0.25
+          ],
+          "at": [
+            12.48,
+            0,
+            11.14
+          ],
+          "paint": "#325957"
+        }
+      ]
+    ],
+    "split": 8.632,
+    "run": 4.8
+  }
+]
