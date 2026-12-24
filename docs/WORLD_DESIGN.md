@@ -44,3 +44,23 @@ A danfo and two cars follow directed lanes on Market Avenue and Traders Lane. Th
 
 The south side of Market Avenue has Charles's blue Market Compact near the arrival point and an unregistered Delivery Van east of Coast Road. Kala Works maintains the marked service bay west of the Clockmaker Court stop. The yellow danfo boards at Clockmaker Court and carries passengers east to Mama Bisi’s Buka. [Vehicle locations and stops](../src/gameplay/kalagos/vehicle-definitions.ts)
 
+
+## Kalos Capital · West Island chauffeur preview · 25 December 2026
+
+Select **West Island** in the main menu or load `#west-island`. Press Ride to leave Kalos Grand Hotel. Camera cycles through the exterior, forward, reverse tracking and high views. The ride can be paused or restarted without touching a campaign save.
+
+The first 747 m cover Grand Court on West Island. Frontages use the KC-001 through KC-300 catalog from KoK Building Creator. Retail, offices, corporate, hospitality, housing, food, care, education, civic, industry, leisure and services each have 25 presets. Each use has five façade variants. The game selects a district-specific subset with deterministic seeds. Regenerate or update both copies of `capital-types.ts` together when changing the catalog. Keep all existing asset IDs stable.
+
+The World Builder route in `src/gameplay/kalos/route.json` provides 27 waypoints in metres. Its design timestamps are planning references. The preview follows the road geometry using local speed limits, braking for bends and the final stop. The clock below is measured from movement simulation, rounded to the nearest second.
+
+| Location | Trip clock | Distance from start |
+| --- | ---: | ---: |
+| Kalos Grand Hotel | 00:00 | 0 m |
+| Lagoon Bridge | 01:55 | 747 m |
+| Old Town | 02:54 | 1,369 m |
+| Civic Heights | 07:45 | 4,799 m |
+| Financial District | 10:51 | 6,886 m |
+| Mega Park approach | 13:50 | 8,808 m |
+| Mega Park stop | 14:52 | 9,268 m |
+
+The final 52 seconds provide room for a pause or for arrival action after a fourteen-minute conversation. Dialogue is still to be authored.

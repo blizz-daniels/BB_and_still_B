@@ -126,3 +126,7 @@ Adopt V2.0 in place at the owner's request. Keep the prior master in Git at `478
 - Add a separate version 1 vehicle record with atomic ownership, parking and component updates. Park and stop the vehicle before exit and check the pedestrian capsule at the exit position.
 - Make registration, servicing and towing available as prototype interactions. Prices, paid transactions and commercial transport systems rely on subsequent economy work.
 
+
+## 25 December 2026 · West Island
+
+Keep the Kalos chauffeur preview separate from Kalagun free driving. A fixed 60 Hz simulation gives the prologue a repeatable dialogue window. Measure from departure through braking to a complete stop. Place lightweight exteriors along the route in 128 m sections, retaining up to five sections at a time. Full editable KoK projects stay in the creator. Distant buildings, roads and shorelines remain in the scene.

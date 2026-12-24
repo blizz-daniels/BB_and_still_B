@@ -68,3 +68,7 @@ Temporary synthetic speech, stylised hand and foot placement, approximate trolle
 | Protagonist trial | Outfits and accessory choices persist. The trial resets positions on a fresh visit. Facial animation, terrain-aware foot IK, scheduled inactive behavior, and full life-state save slots remain later work. |
 | Protagonist models | Charles and Reggie use one mesh detail level and CPU-built skinned geometry. The Asset Library reflects the shipped geometry and clips, and exports the signature outfit and accessory. Character mesh LODs and hardware budget validation remain open. |
 
+
+## 25 December 2026 · Kalos preview scope
+
+The first art pass covers the West Island departure corridor. Remaining streets, later districts and the Mega Park exterior are preliminary. The preview has no manual steering, traffic, pedestrians, accessible interiors, recorded dialogue or campaign transitions. Puddles and damaged asphalt are visual details. Junctions and parcel boundaries still need an art pass. The 4 GB Windows target and sustained mobile frame rate remain unverified. Slow frames and background tabs can extend wall-clock duration.

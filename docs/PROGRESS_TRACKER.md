@@ -172,3 +172,7 @@ See the [Phase 09 report](TESTING_REPORT.md#phase-09--vehicles). Phase 10 is Eco
 ### New Haven interior finishes · 22 December 2026
 
 Added interior window frames, trim, noticeboards, desk signage, stationery, rugs and lobby plants to connected buildings. Checked the Peace Clinic facade and staffed desk in the game renderer. The catalogue traversal test still passes after furnishing.
+
+## 25 December 2026 · West Island first pass
+
+Added a menu entry, streamed exterior scenery and chauffeur cameras. Ran `node --experimental-strip-types scripts/check-capital.mjs` with Node 24. The vehicle stopped at 9,267.72 m after 892.08 simulated seconds. A local scene inspection sampled front, middle and rear clearance at half-metre intervals along the route. No roadside prop intersections were flagged. This is an approximate geometry check. The creator catalog passed import and validation for all 300 projects. Game checks covered type checking, 119 unit tests and the West Island menu and playback browser test. The full browser suite and hardware targets still need verification.
