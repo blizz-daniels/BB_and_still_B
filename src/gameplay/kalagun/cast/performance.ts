@@ -1,3 +1,4 @@
+import { strideGait } from "../../../engine/tyron/FootfallClock";
 import { reactionPoses } from "./reactions";
 import * as T from "three";
 import { sharedLocomotion, gestures, gaitFor, type Gesture, type Gait } from "../../characters/locomotion";
@@ -121,7 +122,7 @@ export function perform(root: T.Group, start: number) {
       play(idle, true);
       mixer.update(0);
     },
-    update(dt: number, speed: number, ground: boolean, gesture?: Gesture, contact?: number, jogging = false) {
+    update(dt: number, speed: number, ground: boolean, gesture?: Gesture, contact?: number) {
       cooldown = Math.max(0, cooldown - dt);
       if (transient && (remaining -= dt) <= 0) {
         const down = transient === "Down";
@@ -143,14 +144,15 @@ export function perform(root: T.Group, start: number) {
       )
         transient = undefined;
       current = gaitFor(speed, ground);
-      if (ground && speed > 2.16 && speed < 2.69 && contact !== undefined && jogging) current = "Run";
+      // The legacy Walk slot holds the jog. Stroll is the full walking stride.
+      const locomotion = current === "Idle" ? idle : current === "Walk" && strideGait(speed) === "walk" ? "Stroll" : current;
       const name =
         transient === "Down" || transient === "Rise"
           ? transient
-          : (gesture ?? transient ?? (current === "Idle" ? idle : current));
+          : (gesture ?? transient ?? locomotion);
       const a = play(name);
       const cycles = name === "Walk" && local ? 3 : 1;
-      if (name === "Walk" || name === "Run" || name === "Carry") {
+      if (name === "Walk" || name === "Run" || name === "Carry" || (name === "Stroll" && contact !== undefined)) {
         const duration = a.getClip().duration,
           ref = name === "Run" ? 5.3 : name === "Carry" ? 1.52 : 2.7;
         if (contact !== undefined && contact >= 0) {

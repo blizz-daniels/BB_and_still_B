@@ -1,5 +1,9 @@
 # Decision log
 
+## Kalagun walking, jogging and sprinting · 24 December 2026
+
+Choose movement from resolved horizontal speed so property limits and obstacles also slow the animation. Preserve legacy clip keys and the existing indoor Shift jog. Reserve C for holding a walk on foot in Kalagun.
+
 ## Public Kalagun build · 22 December 2026
 
 Keep the public game playable from a fresh checkout without adding recording libraries or private motion takes. Vite and Vitest generate missing sound effects from code. Existing local effects take precedence. Keep the two private import workflows documented for the project owner.

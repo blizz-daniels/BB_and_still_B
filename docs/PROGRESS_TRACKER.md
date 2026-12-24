@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Kalagun walking, jogging and sprinting · 24 December 2026
+
+Charles and Reggie now use a walk below 2 m/s, a jog from 2 to below 3.9 m/s and a sprint from 3.9 m/s. Footsteps use the same speed bands. The public check passed 117 unit tests. The private motion build passed 19 targeted tests.
+
 ## Public Kalagun build · 22 December 2026
 
 Integrated New Haven interiors, the isometric atlas, two independent route queues, surface contacts, vehicles and the Creator cast on the Kalagun branch. The source-only build produces its own sound bank. The editor for the three Kalos prologue buildings remains in the separate [Building Creator](https://kok-building-creator.vercel.app/).

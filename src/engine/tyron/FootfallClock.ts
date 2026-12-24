@@ -2,6 +2,10 @@
 export type Foot = "left" | "right" | "both";
 export type Gait = "walk" | "jog" | "sprint";
 
+export function strideGait(speed: number): Gait {
+  return speed < 2 ? "walk" : speed < 3.9 ? "jog" : "sprint";
+}
+
 export interface Footfall {
   foot: Foot;
   strength: number;
@@ -10,7 +14,7 @@ export interface Footfall {
 // Tyron jog and sprint start on the left stride. The mixer samples this same phase.
 const clips = {
   walk: { duration: 1.035, left: 0, right: 0.5 },
-  jog: { duration: 0.78, left: 0, right: 0.5 },
+  jog: { duration: 0.68, left: 0, right: 0.5 },
   sprint: { duration: 0.59, left: 0, right: 0.5 },
 } as const;
 

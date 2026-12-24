@@ -466,7 +466,7 @@ function Hud({ view, game }: { view: View; game: Game }) {
                 ? "W/S Drive　 A/D Steer　 Space Brake　 H Horn"
                 : restrained(d.people[id])
                   ? "WASD Walk　 Hold Shift to jog　 Drag Look　 M Map"
-                  : "WASD Move　 Shift Run　 Space Jump　 Drag Look　 M Map"}
+                  : "WASD Jog　 Hold C Walk　 Shift Sprint　 Space Jump　 Drag Look　 M Map"}
             </span>
           </footer>
         </div>

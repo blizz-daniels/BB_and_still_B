@@ -12,7 +12,7 @@ import { graphicsPresets } from "../../engine/rendering/graphics-presets";
 import { cameraRelativeMovement } from "../../engine/input/scene-input";
 import { TerrainStream } from "../../engine/tyron/terrain-stream";
 import { DayNight } from "../../engine/tyron/day-night";
-import { FootfallClock } from "../../engine/tyron/FootfallClock";
+import { FootfallClock, strideGait } from "../../engine/tyron/FootfallClock";
 import { StreetSound } from "../../engine/tyron/sound";
 import type { PoseCue } from "../characters/protagonist-party";
 import { advance, other, transact, powered, type Actor, type Action, type Day } from "../../simulation/day";
@@ -21,7 +21,7 @@ import { lines, supper } from "../../simulation/supper";
 import { atFlat, atHome, distance, elevation, home, local, sites, type XZ } from "../../world/kalagun";
 import { buildings } from "./buildings";
 import { dressDistrict } from "./streetscape";
-import { quarter, sheltered, mindful, restrained } from "./quarter";
+import { quarter, sheltered, mindful } from "./quarter";
 import { street, palms } from "./street";
 import { streetLife } from "./crowd";
 import { residents } from "./people";
@@ -268,7 +268,6 @@ export function play(
     camera.frame(actor().heading, 0.19, 4.15);
     clock.stop();
     airtime = 0;
-    jogging = false;
     tell("Now playing • " + (d.active === "charles" ? "Charles" : "Reggie"));
     canvas.focus();
     void save(true);
@@ -376,8 +375,7 @@ export function play(
     },
     { signal },
   );
-  let airtime = 0,
-    jogging = false;
+  let airtime = 0;
   function groundAt(p: Day["people"]["charles"]) {
     const q = local(home, p);
     if (atFlat(p)) {
@@ -415,9 +413,8 @@ export function play(
       cart = d.active === "reggie" && d.generator === "trolley";
     const movement = boarded
       ? { x: 0, z: 0, jump: false }
-      : cameraRelativeMovement(intent, camera.yaw, 2.7, cart ? 3.5 : 5.3);
+      : cameraRelativeMovement(intent, camera.yaw, input.walkHeld ? 1.5 : 2.7, cart ? 3.5 : 5.3);
     if (cart) movement.jump = false;
-    jogging = !boarded && intent.sprint && restrained(p);
     if (!boarded) mindful(p, physics, movement, intent.sprint);
     const outside = (["charles", "reggie"] as const).flatMap((id) => (cars.riding(id) ? [] : [d.people[id]]));
     cars.before(dt, intent, [...people.walkers(), ...outside]);
@@ -431,7 +428,7 @@ export function play(
       airtime = 0;
     }
     if (!boarded && speed > 0.3 && party.activeMotor.isGrounded) {
-      const gait = speed > 3.9 ? "sprint" : speed < 1.99 ? "walk" : "jog";
+      const gait = strideGait(speed);
       const foot = clock.advance(gait, dt, speed / (gait === "sprint" ? 5.3 : gait === "walk" ? 1.5 : 2.7));
       if (foot) sound.footstep(foot, groundAt(p));
     } else clock.stop();
@@ -478,7 +475,7 @@ export function play(
     if (d.delivery === "carrying" && d.courier === id) return { gesture: "Carry", grip: "parcel", phase };
     if (conversation && id === d.active) return { gesture: "Nod" };
     if (reach[id] > 0) return { gesture: "Reach" };
-    return { phase, jogging: id === d.active && jogging };
+    return { phase };
   }
   function tableScene() {
     for (const [i, root] of party.roots.entries()) {

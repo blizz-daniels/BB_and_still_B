@@ -1,5 +1,9 @@
 # Cast and movement in Kalagun
 
+## Kalagun walking, jogging and sprinting · 24 December 2026
+
+Outdoors, hold C with WASD to walk at 1.5 m/s. Use WASD alone to jog at 2.7 m/s or hold Shift to sprint at 5.3 m/s. Indoor and property limits still apply. Stroll is the walk, Walk is the jog and Run is the sprint. At 2.7 m/s a full jog stride takes 0.68 seconds. The optional private pack blends Jogging with Running Lean over three strides in the Walk slot. Keep private takes outside source control.
+
 ## Creator cast · Road 8
 
 The 2026-12-22 build starts from `blizz-daniels/BB_and_still_B` at `104333dac5a8b79fd9bcfc900df8f99316908f9e`. The geometry subset and recipe data come from the local KoK Character Creator 1.5.0 at `ee08f18d943d71b017acb2b0f3ad8d9326e89a0e`. Its source blobs are `06e7cc41ae3afba304c1ac07a0aebf922447ff9d` for kala.js and `2920a7c0be4c8d8f946ac1fbc9ec38de091d3fd1` for motion.js. The same mesh builder now serves all districts, vehicle occupants, building staff and the Asset Library.

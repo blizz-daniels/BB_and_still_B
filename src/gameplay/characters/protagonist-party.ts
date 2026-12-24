@@ -13,7 +13,6 @@ export interface PoseCue {
   gesture?: Gesture;
   grip?: Grip;
   phase?: number;
-  jogging?: boolean;
 }
 export interface ProtagonistSample {
   active: ProtagonistId;
@@ -102,7 +101,6 @@ export function createProtagonistParty(
           grounded || motor.isSeated,
           posture === "Carry" && (!grounded || speed < 0.19 || speed >= 3.9) ? undefined : posture,
           cue?.phase,
-          cue?.jogging,
         );
         if (cue?.grip) hands.apply(cue.grip);
       },
