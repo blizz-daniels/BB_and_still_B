@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { atlasData } from './model';
+import { atlasPack } from './model';
 import layout from './layout.html?raw';
 import renderer from './draw.js?raw';
 
 export default function IslandMap({meters,back}:{meters:number;back:()=>void}) {
   const frame=useRef<HTMLIFrameElement>(null);
   const page=useMemo(()=>{
-    const json=JSON.stringify(atlasData(meters)).replace(/</g,'\\u003c');
+    const json=JSON.stringify(atlasPack(meters)).replace(/</g,'\\u003c');
     return layout.replace('__DATA__',()=>json).replace('__ATLAS__',()=>renderer);
   },[meters]);
   useEffect(()=>{

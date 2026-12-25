@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kalos Capital · West Island | Kings of Kala</title>
+<title>Kalos Capital · Lagoon Districts | Kings of Kala</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;overscroll-behavior:none;overflow:hidden}body{font:14px/1.45 system-ui,sans-serif;color:#123936;background:#102f2e;display:flex;flex-direction:column;height:100dvh}
 button,input,select{font:inherit;cursor:pointer;color:inherit;border:none;background:none}button{font-size:13px;font-weight:620;padding:9px 13px;border-radius:7px;white-space:nowrap;transition:background .15s}button:focus-visible, input:focus-visible,select:focus-visible{outline:3px solid #d38536}
@@ -68,11 +68,12 @@ aside{background:#f7f2e4;width:320px;display:flex;flex-direction:column;border-l
 @media(max-width:355px){header>div{display:none}nav{margin:0 auto 0 0}}
 @media(max-height:520px){#trip{display:none}#head{padding:9px 12px}#find{padding:6px 10px;margin-top:3px}aside{overflow:auto}#list{overflow:visible}}
 @media(max-height:320px){#head>div{display:none}#layers{top:5px;left:6px}#layers button{padding:5px 7px}}
+#districts{display:flex;gap:3px;background:#183e3d;padding:4px;border-radius:10px} @media(max-width:680px){header>div:not(#districts){display:none}header{gap:4px;padding:8px}#districts,nav{padding:2px;gap:1px}header button,nav button,#back{font-size:11px;padding:9px 6px}aside{top:54px}}@media(max-width:420px){header{flex-wrap:wrap;justify-content:space-between}#districts{min-width:100%}#districts button{flex:1}nav{margin:0 auto 0 0}aside{top:100px}}
 </style></head>
 <body>
 <header>
 <svg viewBox="0 0 46 45" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 11l10 9 8-15 8 15 10-9-5 20H10zM10 36h26"/><path d="M16 27h14"/></svg>
-<div><small>Kings of Kala</small><h1>Kalos Capital</h1></div><b id="modeTitle">/　 WEST ISLAND</b>
+<div><small>Kings of Kala</small><h1>Kalos Capital</h1></div><div id="districts"><button id="west" aria-pressed="true">West Island</button><button id="old" aria-pressed="false">Old Town</button></div>
 <nav><button id="iso" aria-pressed="true">3D view</button><button id="flat" aria-pressed="false">Plan</button></nav>
 <button id="back" type="button">Back</button><button id="menu" aria-expanded="false" aria-controls="directory">Spots</button>
 </header>
@@ -85,10 +86,10 @@ aside{background:#f7f2e4;width:320px;display:flex;flex-direction:column;border-l
 </section>
 <aside id="directory">
 <div id="trip"><small>Prologue　/　Route 01</small><h2>West Island</h2><div class="triptext"><span></span><div>Kalos Grand Hotel<br>Lagoon Bridge</div></div>
-<button id="trace">View route <b>747 m　↗</b></button></div>
+<button id="trace">View route <b>837 m　↗</b></button></div>
 <div id="head"><div><small>Spot finder</small><span id="count"></span></div><input id="find" type="search" placeholder="Place, street or building" aria-label="Search places"></div>
 <div id="list"></div>
 <div id="legend"><i></i> Your car　　 <b></b> Prologue route</div>
 </aside></main>
-<script>const data=__DATA__;
+<script>const pack=__DATA__;
 __ATLAS__</script></body></html>

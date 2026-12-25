@@ -1,3 +1,4 @@
+import { elevation } from './roads';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -167,7 +168,12 @@ export function vehicle(spec:CarSpec,detail=false){
   return {root,body,place(s:number,lane:number,reverse=false,chassis?:Chassis){
     const p=pose(s),a=p.yaw;
     root.position.set(p.x+Math.cos(a)*(lane+1.8),.031,p.z-Math.sin(a)*(lane+1.8));
-    root.rotation.y=a+(reverse?Math.PI:0);
+    const {x,z}=root.position,yaw=a+(reverse?Math.PI:0);
+    const c=Math.cos(yaw),u=Math.sin(yaw);
+    const rise=(elevation(x+u,z+c)-elevation(x-u,z-c))/2;
+    const bank=(elevation(x+c,z-u)-elevation(x-c,z+u))/2;
+    root.position.y+=elevation(x,z);
+    root.rotation.set(-Math.atan(rise),yaw,Math.atan(bank),'YXZ');
     body.position.y=chassis?.heave??surface(s)-.031;
     body.rotation.set(chassis?.pitch??0,0,chassis?.roll??0);
     shadow.position.y=surface(s)-.031+.009;

@@ -1,4 +1,6 @@
-import { crossings } from './trip';
+import { elevation } from './roads';
+import { blocksRoad, offset } from './blocks';
+import { crossings, marks } from './trip';
 import * as T from 'three';
 import { createSkin, neighbourRecipe } from '../kalagun/cast/model';
 import { neighbours } from '../kalagun/neighbours';
@@ -33,7 +35,7 @@ export function islandLife(scene:T.Scene){
     cars.forEach((car,i)=>{
       const oncoming=i<9, parked=i>=14;
       let at=oncoming?s-42+wrap(74+i*29-t*8.4-s,261):
-        s+24+40*(i-9)+4*Math.sin(t*.34+i);
+        s+20+(40-18*Math.max(0,1-Math.abs(s-marks[7]!)/270))*(i-9)+4*Math.sin(t*.34+i);
       let reverse=oncoming, lane=reverse?1.8:-1.8;
       if(parked){
         const j=i-14;
@@ -41,7 +43,7 @@ export function islandLife(scene:T.Scene){
         at=s-39+wrap(82+j*19-s,190);
         lane=(reverse?1:-1)*5.04;
       }
-      car.root.visible=at>(parked?32:0)&&at<total&&(!parked||(at<742&&!crossings.some(c=>Math.abs(c-at)<7)));
+      car.root.visible=at>(parked?32:0)&&at<total&&(!parked||(at<marks[2]!-15&&!blocksRoad(...offset(at,lane),4,true)&&!crossings.some(c=>Math.abs(c-at)<7)));
       if(car.root.visible)car.place(at,lane,reverse);
     });
     walkers.forEach(({root,anim},i)=>{
@@ -51,11 +53,13 @@ export function islandLife(scene:T.Scene){
       const speed=talking?0:1.13+.1*(i%3);
       const start=talking?Math.floor(i/6)*27+(i%6===1?14:15.2):i*4.5;
       const at=s-29+wrap(start+29+direction*t*speed-s,108);
-      root.visible=at>0&&at<743&&!inWater(at);
+      root.visible=at>0&&at<marks[10]!&&!inWater(at);
       if(!root.visible)return;
       const p=sample(at),a=p.part.yaw;
-      const offset=side*(7+(talking?2.97:direction>0?2.21:1.75));
-      root.position.set(p.x+Math.cos(a)*offset,at<36?.037:.125,p.z-Math.sin(a)*offset);
+      const offset=side*(p.part.width/2+(talking?2.97:direction>0?2.21:1.75));
+      const x=p.x+Math.cos(a)*offset,z=p.z-Math.sin(a)*offset;
+      root.visible=!blocksRoad(x,z,.6,true);
+      root.position.set(x,elevation(x,z)+(at<36?.037:.125),z);
       root.rotation.y=a+((talking?i%6===1:direction>0)?Math.PI:0);
       anim.update(Math.min(.12,Math.max(.001,dt)),speed,true,talking?'Talk':undefined);
     });

@@ -1,3 +1,4 @@
+import { elevation } from './roads';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import * as T from 'three';
 import { classes, fleet } from './fleet';
@@ -5,7 +6,7 @@ import { gripWheel } from './driver';
 import { Chassis, vehicle } from './motor';
 import { islandLife } from './life';
 import { createStreet } from './street';
-import { Trip, pose, total, district } from './trip';
+import { Trip, pose, total, district, marks, market } from './trip';
 import { neighbours } from '../kalagun/neighbours';
 import { createLead, createSkin, neighbourRecipe } from '../kalagun/cast/model';
 import { perform } from '../kalagun/cast/performance';
@@ -16,6 +17,7 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
   pause: boolean;
   view: number;
   restart: boolean;
+  town:boolean;
   index: number;
 }, signal: AbortSignal) {
   if(signal.aborted)return;
@@ -77,15 +79,16 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
     car.place(s,-1.8,false,chassis);
     life.update(s,trip.elapsed);
     street.update(s);
-    sun.target.position.set(x, 0, z);
-    sun.position.set(x - 59, 44, z + 23);
+    const ground=elevation(x,z);
+    sun.target.position.set(x, ground, z);
+    sun.position.set(x - 59, ground+44, z + 23);
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (canvas.width !== w || canvas.height !== h) {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     }
-    const spot = (ahead: number, up: number, left: number) => new T.Vector3(x + a * ahead + c * left, up, z + c * ahead - a * left);
+    const spot = (ahead: number, up: number, left: number) => new T.Vector3(x + a * ahead + c * left, up+elevation(x+a*ahead+c*left,z+c*ahead-a*left), z + c * ahead - a * left);
     const view = controls.view;
     let eye = spot(-8.2, 3.15, .54), aim = spot(6, .99, 0);
     if (view === 1) {
@@ -111,6 +114,7 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
       const centre=Math.round(s/32)*32;
       const stop=pose(centre);
       eye.set(stop.x-Math.cos(stop.yaw)*8.3,1.54,stop.z+Math.sin(stop.yaw)*8.3);
+      eye.y+=elevation(eye.x,eye.z);
       aim=spot(0,1.02,0);
     }
     if(view===6){eye=spot(-6,2.17,-1.37);aim=spot(8,1.69,-10.3)}
@@ -129,7 +133,7 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
     sky.position.copy(eye);
     renderer.render(world, camera);
     const time = Math.floor(trip.elapsed + 1e-6);
-    const label = trip.s >= total ? 'Arrived · Mega Park' : s < 27 ? 'Kalos Grand Hotel' : district(s);
+    const label = trip.s >= total ? 'Arrived · Mega Park' : s < 27 ? 'Kalos Grand Hotel' : market(s)?'Old Town · Brass Market':district(s);
     info.textContent = label + '   /   ' + String(Math.floor(time / 60)).padStart(2, '0') + ':' + String(time % 60).padStart(2, '0') + '   /   ' + Math.round(trip.speed * 3.6) + ' km/h   /   ' + ((total - s) / 1000).toFixed(2) + ' km left';
     canvas.dataset.model=fleet[index]!.id;
     canvas.dataset.meters = s.toFixed(2);
@@ -141,9 +145,14 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
   function tick(now: number) {
     raf = requestAnimationFrame(tick);
     const previousDistance = trip.s;
-    if (controls.restart) {
+    if (controls.restart||controls.town) {
       Object.assign(trip, new Trip());
       chassis=new Chassis(fleet[index]!);
+      if(controls.town){
+        // Advance the real clock to the quay, retaining the correct traffic phase.
+        while(trip.s<marks[4]!+6)trip.advance(1/60);
+        controls.town=false;
+      }
       controls.restart = false;
       acc = 0;
     }
@@ -168,7 +177,7 @@ const IslandMap=lazy(()=>import('./atlas/IslandMap'));
 
 export default function WestIsland(){
   const canvas=useRef<HTMLCanvasElement>(null),info=useRef<HTMLDivElement>(null);
-  const control=useRef({pause:true,view:0,restart:false,index:21});
+  const control=useRef({pause:true,view:0,restart:false,town:false,index:21});
   const dialog=useRef<HTMLDialogElement>(null);
   const mapButton=useRef<HTMLButtonElement>(null);
   const [paused,setPaused]=useState(true);
@@ -232,7 +241,7 @@ export default function WestIsland(){
         </svg>Map
       </button>
       <button onClick={()=>{control.current.view=(control.current.view+1)%8}}>Camera</button>
-      {paused&&<><button onClick={restart}>Restart</button><a href="#">Menu</a></>}
+      {paused&&<><button disabled={failed} onClick={()=>{control.current.town=true;pause(false)}}>Jump to Old Town</button><button onClick={restart}>Restart</button><a href="#">Menu</a></>}
     </nav>
     <dialog ref={dialog} className="islandAtlas" aria-label="West Island map" onClose={()=>{
       setMapAt(null);mapButton.current?.focus();

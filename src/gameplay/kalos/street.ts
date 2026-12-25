@@ -1,9 +1,11 @@
 import { crossings } from './trip';
 import * as T from 'three';
 import { capitalTypes } from './capital-types';
-import { sample, segments, marks, total, inWater } from './trip';
+import { sample, marks, total, inWater, inOld, market } from './trip';
 import { surface } from './motor';
-import city from './city.json';
+import { blocksRoad, lots, stalls, type Lot } from './blocks';
+import { elevation } from './roads';
+import { terrain } from './terrain';
 type Piece = {
   matrix: T.Matrix4;
   color: T.Color;
@@ -27,7 +29,16 @@ const dark = '#293434', glass = '#305565', ivory = '#ffedc8', asphalt = '#515054
 function batch(root: T.Group) {
   const data = new Map<T.BufferGeometry, Piece[]>();
   let base = new T.Matrix4();
-  const set = (x: number, z: number, a: number) => { base = new T.Matrix4().makeRotationY(a).setPosition(x, 0, z); };
+  const set = (x: number, z: number, a: number, follow=false) => {
+    const h=elevation(x,z);
+    base=new T.Matrix4().makeRotationY(a).setPosition(x,h,z);
+    if(follow){
+      const c=Math.cos(a),s=Math.sin(a);
+      const dx=(elevation(x+c,z-s)-elevation(x-c,z+s))/2;
+      const dz=(elevation(x+s,z+c)-elevation(x-s,z-c))/2;
+      base.multiply(new T.Matrix4().set(1,0,0,0, dx,1,dz,0, 0,0,1,0, 0,0,0,1));
+    }
+  };
   function add(x: number, y: number, z: number, w: number, h: number, d: number, color: string, g: T.BufferGeometry = cube, a = 0, tilt = 0) {
     let m = new T.Matrix4().makeRotationFromEuler(new T.Euler(0, a, tilt)).scale(new T.Vector3(w, h, d)).setPosition(x, y, z);
     if (!data.has(g))
@@ -69,7 +80,7 @@ function building(b: Batch, index: number, label = '', dims?: number[]) {
   const k = capitalTypes[index]!, w = dims?.[0] ?? k.width, d = dims?.[1] ?? k.depth, f = dims?.[2] ?? k.floors;
   const { add, sign } = b, hotel = label === 'Kalos Grand', park = label === 'Mega Park', trim = hotel ? '#96502a' : park ? '#bc6337' : k.trim;
   const paint = hotel ? '#eec28d' : park ? '#b3a48c' : k.paint, r = label ? 3.15 : k.rise, h = r * f, front = d / 2;
-  add(0, h / 2, 0, w, h, d, paint);
+  add(0, h / 2 - 1, 0, w, h + 2, d, paint);
   for (let i = 0; i < f; i++) {
     let y = r * i;
     const bays = label ? Math.floor(w / 3.6) : k.bays;
@@ -127,27 +138,61 @@ function plant(b: Batch, x: number, z: number, scale: number, palm: boolean) {
     for (let i = 0; i < 4; i++)
       add(x + Math.sin(i * 2) * 1.45, h + i * .52, z + Math.cos(i * 2) * 1.4, 4.7, 4.3, 4.2, ['#386740', '#588441', '#6c923d', '#8caa54'][i]!, crown, i);
 }
-// Keep buildings and landscaping out of adjacent legs at junctions.
-function blocksRoad(x: number, z: number, r: number) {
-  return segments.some(g => {
-    const u = x - g.a.x, v = z - g.a.z, a = Math.sin(g.yaw), c = Math.cos(g.yaw);
-    const t = Math.max(0, Math.min(g.length, u * a + v * c));
-    return Math.hypot(u - t * a, v - t * c) < g.width / 2 + r;
-  });
+// Three connected wings around a private court, with a low gated wall.
+function compound(b:Batch,lot:Lot){
+  const {w,l,h,paint,trim}=lot,{add}=b;
+  const wing=(x:number,z:number,width:number,depth:number)=>{
+    add(x,h/2-.8,z,width,h+1.6,depth,paint);
+    add(x,h+.17,z,width+.32,.36,depth+.35,trim);
+    for(let y=1.55;y<h;y+=3.3)add(x,y,z+depth/2,width*.53,1.45,.14,glass);
+  };
+  wing(0,-l*.32,w,l*.36);
+  for(const side of [-1,1]){
+    wing(side*w*.36,l*.15,w*.28,l*.58);
+    add(side*w*.34,.5,l*.49,w*.32,2.5,.3,paint);
+    add(side*w*.18,.73,l*.49,.34,2.86,.5,trim);
+  }
+  add(0,.6,l*.49,w*.33,2,.18,'#50706c');
+}
+function workshop(b:Batch,lot:Lot){
+  const {w,l,h,id,paint,trim}=lot,{add,sign}=b;
+  const d=l/2,shop=capitalTypes[id]!;
+  add(0,h/2-.8,0,w,h+1.6,l,paint);
+  // Steel shutters below the verandah and a patchwork of tin roofs.
+  for(let j=-1;j<=1;j++){
+    const x=j*w*.31;
+    add(x,1.35,d+.08,w*.273,2.7,.18,j===0?dark:'#706d5d');
+    for(let k=1;k<=8;k++)add(x,.30*k,d+.19,w*.27,.035,.07,'#938776');
+    for(let y=4.8;y<h;y+=3.3){
+      add(x,y,d+.1,1.6,1.8,.16,dark);
+      for(let u=-1;u<=1;u++)add(x+u*.45,y,d+.21,.055,1.8,.07,ivory);
+      add(x,y+1,d+.38,2.2,.12,.86,trim);
+    }
+    add(x,1.48,d+2.28,.11,3,.11,trim,pole);
+  }
+  add(0,h+.18,0,w+.89,.39,l+.84,trim);
+  add(0,3,d+1.25,w+.19,.18,2.8,trim);
+  for(let i=0;i<w*2;i++)add(i*.5-w/2,3.11,d+1.22,.078,.08,2.83,'#ad8d69');
+  const trade=shop.family==='Industry';
+  sign(trade?['PANEL BEATER','TYRE REPAIR','WELDING','AUTO ELECTRIC'][id%4]!:shop.use,0,3.39,d+2.68,w*.83,.78,trade?'#234949':trim);
+  if(trade){
+    for(let j=0;j<4;j++)add(w*.4,.18+j*.32,d+2.7,.95,.3,.95,'#363939',disc);
+    for(let j=-1;j<=1;j++)add(-w*.34,.61,d+1.6+j*.81,.71,1.22,.71,j===0?trim:'#38615d',disc);
+  }
 }
 function streetChunk(id: number) {
   const group = new T.Group(), b = batch(group), { add, set } = b, rand = randFor(id + 379);
   const start = id * 128, end = Math.min(total, start + 128);
   const place = (s: number, x = 0, rot = 0) => {
     const p = sample(s), a = p.part.yaw;
-    set(p.x + Math.cos(a) * x, p.z - Math.sin(a) * x, a + rot);
+    set(p.x + Math.cos(a) * x, p.z - Math.sin(a) * x, a + rot, true);
   };
   for (let s = start + 2; s < end; s += 4) {
     const p = sample(s), w = p.part.width / 2, water = inWater(s);
     place(s);
-    const zebra=crossings.some(v=>Math.abs(v-s)<3);
+    const zebra=crossings.some(v=>Math.abs(v-s)<3)||blocksRoad(p.x,p.z,2,true);
     if(!zebra)add(0,.047,0,.12,.014,2.26,'#ffca68');
-    if(s<745&&!zebra){
+    if(s<marks[2]!&&!zebra){
       for(const side of [-1,1]){
         add(side*3.62,.044,0,.12,.014,1.89,ivory);
         add(side*2.67,.033,0,.39,.003,4,'#48474d');
@@ -165,6 +210,7 @@ function streetChunk(id: number) {
       add(x, .085, 0, .29, .18, 4.04, (s % 8 === 2) ? '#eee4c8' : '#292d29');
       add(x + side * 1.7, .06, 0, 3.2, .12, 4.16, '#b5a592');
       if (water) {
+        add(x+side*2,-.36,0,1.2,1,4.35,'#797974');
         add(x + side * 2, .67, 0, .29, 1.28, .27, '#b4c4bc');
         for (let h of [.48, 1.17])
           add(x + side * 2, h, 0, .19, .15, 4.13, '#879c98');
@@ -179,8 +225,8 @@ function streetChunk(id: number) {
         }
         for (let j = 0; j < 3; j++)
           add(x - side * (.21 + rand() * .61), .061, rand() * 4 - 2, .09, .011, .18, j === 1 ? '#bb8041' : '#dacaaa', cube, rand() * 4);
-        if (s % 12 === 2 && s > 22 && Math.abs(total - s) > 24)
-          plant(b, x + side * 4.7, side * .79, .77 + rand() * .55, s < 780 || rand() > .64);
+        if ((!inOld(s)||s%36===2) && s % 12 === 2 && s > 22 && Math.abs(total - s) > 24)
+          plant(b, x + side * 4.7, side * .79, .77 + rand() * .55, s < marks[2]! || rand() > .64);
         if (rand() < .10 && !zebra) {
           add(x - side * 1.23, .061, 0, 1.49, .019, 3.14, '#7e9caa', disc, .1);
           add(x - side * 1.14, .078, -.4, .49, .009, .13, '#c6dcd4', disc);
@@ -191,6 +237,10 @@ function streetChunk(id: number) {
           add(a, .076, 1, .9, .021, .55, '#262524', disc);
         }
       }
+      if(inOld(s)&&s%24===6){
+        add(x+side*3.54,4,0,.22,8,.22,'#68503e',pole);
+        add(x+side*3.54,7.7,0,2.24,.18,.19,'#735643');
+      }
       if (s % 32 === 14) {
         add(x + side * 1.18, 4.1, 0, .145, 8.2, .15, dark, pole);
         add(x - side * .24, 8.1, 0, 3, .13, .15, dark);
@@ -198,110 +248,128 @@ function streetChunk(id: number) {
       }
     }
   }
+  const gate=marks[4]!+43;
+  if(start<=gate&&gate<end){
+    place(gate);
+    for(const side of [-1,1]){
+      add(side*6.42,3.74,0,1.1,7.5,1.35,'#b56742');
+      for(const y of [1,5.9,7.48])add(side*6.42,y,0,1.4,.36,1.55,'#f4d8a5');
+    }
+    add(0,6.6,0,12.7,1.38,.91,'#874027');
+    add(0,7.35,0,14.4,.22,1.45,'#dfaa6c');
+    place(gate,0,Math.PI);
+    b.sign('OLD TOWN',0,6.61,.5,8.4,1.24,'#874027');
+  }
+  for(const delta of [-102,-35,35,101]){
+    const at=marks[7]!+delta;
+    if(at<start||at>=end)continue;
+    place(at);
+    for(const side of [-1,1])add(side*8.5,3.4,0,.14,6.8,.14,'#613f2c',pole);
+    for(let i=-12;i<=12;i++){
+      const y=5.75+.0066*i*i;
+      add(i*.68,y,0,.7,.043,.038,dark,cube,0,.019*i);
+      add(i*.68,y-.32,0,.47,.66,.055,['#dc8439','#e6d491','#35857c','#ac4932'][(i+12)%4]!);
+    }
+  }
   for(const at of crossings){
     if(at<start||at>=end)continue;
     place(at);
+    const half=sample(at).part.width/2;
     for(let j=-12;j<=12;j++){
       const top=surface(at+j*.19);
-      add(0,(top+.025)/2,j*.19,13.7,top-.025,.2,'#5c5654');
-      if(Math.abs(j)<9)for(let i=-7;i<=7;i++)add(i*.88,top+.007,j*.19,.48,.013,.20,'#efe7cd');
+      add(0,(top+.025)/2,j*.19,half*2-.3,top-.025,.2,'#5c5654');
+      if(Math.abs(j)<9)for(let i=-Math.floor(half/.93);i<=Math.floor(half/.93);i++)add(i*.88,top+.007,j*.19,.48,.013,.20,'#efe7cd');
     }
     for(const side of [-1,1]){
-      add(side*3.5,.046,side*3.5,6.47,.02,.31,ivory);
-      place(at+side*6,side*7.51,side>0?0:Math.PI);
+      add(side*half/2,.046,side*3.5,half-.53,.02,.31,ivory);
+      place(at+side*6,side*(half+.51),side>0?0:Math.PI);
       add(0,1.63,0,.086,3.26,.086,dark);
       add(0,2.85,0,1.1,1,.12,'#155c7a');
       b.sign('WALK',0,2.85,.067,1,.55,'#155c7a');
       place(at);
     }
   }
-  for(let at=start+40;at<end&&at<731;at+=64){
-    for(const side of [-1,1]){
-      place(at+side*8,side*12,-side*Math.PI/2);
+  for(const {s,side} of stalls){
+      if(s<start||s>=end)continue;
+      place(s,side*(sample(s).part.width/2+5),-side*Math.PI/2);
       const tint=side>0?'#c24323':'#0c706b';
       add(0,1.25,0,.09,2.5,.09,dark);
       add(0,2.5,0,3.5,.17,2.65,tint);
       for(let i=-3;i<=3;i++)add(i*.49,2.56,0,.23,.12,2.67,ivory);
       add(0,.52,.58,2.9,1,1.04,tint);
       for(let i=-4;i<=4;i++)for(let k=0;k<3;k++)add(i*.28,1.11,.23+k*.29,.29,.27,.28,k===1?'#eba326':'#7d9933',stone);
-      b.sign(side>0?'SUYA':'FRESH FRUIT',0,2.29,1.34,3.4,.47,tint);
-    }
+      b.sign(market(s)?(side>0?'PEPPER':'PLANTAIN'):side>0?'SUYA':'FRESH FRUIT',0,2.29,1.34,3.4,.47,tint);
   }
-  // Storefronts face the local tangent of the prescribed route.
-  for (let side of [-1, 1])
-    for (let s = start + 16; s < end; s += 32) {
-      if (inWater(s) || s < 34 || s > total - 47 || Math.abs(s - marks[2]!) < 19 || Math.abs(s - marks[4]!) < 19)
-        continue;
-      const families = s < 750 ? [0, 1, 3, 4, 5, 11, 6, 10] : s < 4800 ? [0, 5, 11, 4, 9, 7] : s < 6800 ? [8, 7, 1, 6] : [1, 2, 2, 3, 10];
-      const idx = families[Math.floor(rand() * families.length)]! * 25 + Math.floor(rand() * 25);
-      const k = capitalTypes[idx]!, x = sample(s).part.width / 2 + 9 + k.depth / 2;
-      const here = sample(s);
-      if (blocksRoad(here.x + side * x * Math.cos(here.part.yaw), here.z - side * x * Math.sin(here.part.yaw), k.depth / 2 + 8))
-        continue;
-      place(s, side * x, -side * Math.PI / 2);
-      building(b, idx);
-      if (s < 750) {
-        add(0, .021, 0, 30, .04, k.depth + 14, '#b89d7a');
-        for (let j = 0; j < 3; j++)
-          plant(b, 12.9, j * 5 - 7, 1.2, false);
-      }
+  for(const lot of lots){
+    if(lot.at<start||lot.at>=end)continue;
+    set(lot.x,lot.z,lot.r);
+    if(inOld(lot.at)){
+      if(capitalTypes[lot.id]!.family==='Housing')compound(b,lot);
+      else workshop(b,lot);
     }
+    else building(b,lot.id);
+  }
   b.finish();
   return group;
 }
 export function createStreet(scene: T.Scene) {
   const base = new T.Group(), b = batch(base), { set, add } = b;
   scene.add(base);
-  function land(points: number[][], y: number, color: string) {
-    const shape = new T.Shape(points.map(([x, z]) => new T.Vector2(x!, -z!)));
-    const m = new T.Mesh(new T.ShapeGeometry(shape).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color, side: T.DoubleSide }));
-    m.position.y = y;
-    m.receiveShadow = true;
-    base.add(m);
+  terrain(base);
+  add(6000,-.7,4100,14000,.1,9800,'#318599');
+  for(let s=marks[2]!;s<marks[4]!;s+=33){
+    const {x,z,part}=sample(s),h=elevation(x,z);
+    set(x,z,part.yaw);
+    for(const side of [-1,1])add(side*6,-h/2-1,0,2,h+2,2,'#797974',pole);
+    add(0,-.81,0,21,1.42,2.45,'#797974');
   }
-  land(city.island, -.045, '#879758');
-  land([...city.coast, [0, 8192], [12288, 8192], [12288, 0]], -.05, '#899764');
-  add(6000, -.7, 4100, 14000, .1, 9800, '#318599');
-  for (let j = 0; j < segments.length; j++) {
-    const g = segments[j]!;
-    set((g.a.x + g.b.x) / 2, (g.a.z + g.b.z) / 2, g.yaw);
-    add(0, -.15, 0, g.width, .36, g.length + 2, asphalt);
-    add(0, -.33, 0, g.width + 6.3, .4, g.length + .3, '#878678');
-    if (j === 2 || j === 3)
-      for (let u = 0; u < g.length; u += 36)
-        add(0, -1, u - g.length / 2, g.width, .98, 2, '#797974');
-  }
-  for (let road of city.roads)
-    for (let i = 1; i < road.v.length; i++) {
-      const [x, z] = road.v[i - 1]! as [
-        number,
-        number
-      ], [u, v] = road.v[i]! as [
-        number,
-        number
-      ];
-      set((x + u) / 2, (z + v) / 2, Math.atan2(u - x, v - z));
-      add(0, -.065, 0, road.w, .14, Math.hypot(u - x, v - z) + 1, '#686564');
+  // Close the small wedge between Marina Drive and the hotel pickup tangent.
+  set(928,4144,0,true);add(0,-.058,0,5,.144,13.8,asphalt);
+  // Palm Circus, yacht berths and the working waterfront.
+  set(880,3368,0);add(0,0,0,51,.55,51,'#648744',disc);
+  for(let j=0;j<7;j++)plant(b,14*Math.cos(j*.9),14*Math.sin(j*.9),1.5,true);
+  for(let i=0;i<6;i++){
+    for(const old of [true,false]){
+      set(old?2094-i*9:829+i*43,old?4025+i*42:5035,old?-Math.PI/2:0);
+      add(0,.01,38,4,.88,119,'#946c4b');
+      for(let j=0;j<4;j++){
+        add(6,-.23,32+j*17,5,1.6,13,old?'#9e5032':ivory);
+        add(6,1,33+j*17,3.45,1.4,6,old?'#50777a':glass);
+        if(!old)add(6,5,29+j*17,.13,10,.13,ivory,pole);
+      }
     }
-  const rnd = randFor(190);
-  for (let [x, z, w, d] of city.lots as [
-    number,
-    number,
-    number,
-    number,
-    number
-  ][]) {
-    if (Math.abs(z - 4110) < 108)
-      continue;
-    let h = 7 + rnd() * 35;
-    set(x, z, 0);
-    add(0, h / 2, 0, w, h, d, '#c9b394');
-    for (let y = 3; y < h; y += 3.6)
-      add(0, y, 0, w + .3, 1.6, d + .3, '#476375');
   }
+  // Keep the neighbourhoods batched by block. Do not submit thousands
+  // of remote buildings to the depth and shadow passes behind the fog.
+  const tiles=new Map<number,{cx:number;cz:number;group:T.Group;builder:Batch}>();
+  for(const lot of lots){
+    if(lot.at>=0)continue;
+    const {x,z,w,l,h,r,paint,trim}=lot;
+    const cx=Math.floor(x/256)*256+128,cz=Math.floor(z/256)*256+128;
+    const key=cx*10000+cz;
+    if(!tiles.has(key)){
+      const group=new T.Group();
+      base.add(group);tiles.set(key,{cx,cz,group,builder:batch(group)});
+    }
+    const builder=tiles.get(key)!.builder,{add}=builder;
+    builder.set(x,z,r);
+    if(x>1900&&capitalTypes[lot.id]!.family==='Housing'){
+      compound(builder,lot);continue;
+    }
+    add(0,h/2-1,0,w,h+2,l,paint);
+    add(0,h+.17,0,w+.61,.4,l+.6,trim);
+    if(x>1900){
+      add(0,2.98,l/2+.8,w,.27,2,trim);
+      add(0,1.32,l/2,w*.68,2.64,.16,'#50514b');
+    }else for(let y=3;y<h;y+=3.6)add(0,y,0,w+.3,1.6,l+.3,'#476375');
+  }
+  for(const t of tiles.values())t.builder.finish();
+  const blocks=[...tiles.values()].map(({cx,cz,group})=>({cx,cz,group}));
+  tiles.clear();
+  const rnd=randFor(190);
   for (let s = 0; s < total; s += 38) {
     const p = sample(s);
-    if (s < 750 || inWater(s))
+    if (s < marks[10]!)
       continue;
     for (const side of [-1, 1]) {
       const x = side * (80 + rnd() * 110), h = 10 + rnd() * (s > 6700 ? 112 : 26);
@@ -318,7 +386,7 @@ export function createStreet(scene: T.Scene) {
     number
   ][]) {
     set(cx, cz, 0);
-    add(0, -.11, 0, 134, .244, 14, asphalt);
+    if (cx>2000) add(0, -.11, 0, 134, .244, 14, asphalt);
     for (let side of [-1, 1]) {
       for (let n = 0; n < 6; n++)
         plant(b, side * (26 + n * 6), -22 - rnd() * 15, 1.6, n % 2 === 0);
@@ -354,6 +422,8 @@ export function createStreet(scene: T.Scene) {
     });
   }
   return { update(s: number) {
+      const {x,z}=sample(s);
+      for(const t of blocks)t.group.visible=(t.cx-x)**2+(t.cz-z)**2<650**2;
       const n = Math.floor(s / 128);
       for (const [i, g] of live)
         if (Math.abs(n - i) > 2) {

@@ -1,3 +1,4 @@
+function boot(data,plan=false){
 function shape(pts, color, border, width = 1) {
   ctx.beginPath();
   pts.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)));
@@ -41,7 +42,7 @@ function text(t, x, y, font, col = paper, align = "left") {
 }
 function rect(x, y, w, h, r, col, border) {
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
+  if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);
   ctx.fillStyle = col;
   ctx.fill();
   if (border) {
@@ -69,36 +70,56 @@ function floor(x, z, w, l, col, r = 0, border) {
   shape(pts, col, border, 0.62);
   return pts;
 }
-const $=id=>document.getElementById(id),canvas=$('base'),map=$('map'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id),canvas=$('base'),map=$('map'),ctx=canvas.getContext('2d',{willReadFrequently:true});
 const {cos,sin,PI,abs,min,max,sqrt}=Math,rad=PI/180,clamp=(x,a,b)=>min(max(x,a),b);
-const gold='#ffcb69',paper='#fff8de',ink='#0a302f',height=()=>0;
-let W,L,u,mx,mz,c,s,turn=0,zoom=1,pan=[0,0],flat=false,showLabels=true,showRoute=true,showPlots=false,active=0,hit=[],mode='full';
+const gold='#ffcb69',paper='#fff8de',ink='#0a302f',old=data.old;
+const name=old?'Old Town':'West Island';
+const title=old?'Lagoon Bridge':'Kalos Grand Hotel',end=old?'Civic Heights approach':'Lagoon Bridge';
+const distance=data.distance.toLocaleString('en-US')+' m';
+function height(x,z){
+ const a=clamp((x-data.origin)/40,0,63.999),b=clamp((z-2400)/40,0,71.999);
+ const i=Math.floor(a),j=Math.floor(b),h=data.heights;
+ const lerp=k=>h[k][j]+(b-j)*(h[k][j+1]-h[k][j]);
+ return lerp(i)+(a-i)*(lerp(i+1)-lerp(i));
+}
+let W,L,u,mx,mz,c,s,turn=0,zoom=1,pan=[0,0],flat=plan,showLabels=true,showRoute=true,showPlots=false,active=0,hit=[],mode='full';
 const island=data.outline,roads=data.roads,route=data.ride;
-route[4]=route[4].map((v,i)=>route[3][i]+.32*(v-route[3][i]));
-const spots=[
+const spots=(old?[
+  ['Brass Market','Traffic slows here for the fare conversation',2984,3976,0,-1,1],
+  ['Workshop Way','Welders, tyres and repair yards',2792,3880,0,-1,-1],
+  ['Lagoon Bridge','Westbound to the hotel',2288,4088,0,-1,-1],
+  ['Market Road','Eastern fork to the market district',3506,3860,0,1,1],
+  ['Upper Bank','High ground above the workshops',3544,3136,0,1,-1],
+  ['Ferry Landing','Working waterfront',2075,4100,0,-1,1],
+  ['Civic Heights','Northern exit over the ridge',3880,3000,0,1,-1],
+  ['Tin Roof Row','Courtyards and trading compounds',2950,4438,0,1,1]
+]:[
   ['Kalos Grand Hotel','Hotel and pickup point',928,4088,28.35,0,-1],
-  ['Grand Court','Island drive • 747 m',1320,4136,0,1,-1],
+  ['Grand Court','Island drive · '+distance,1320,4136,0,1,-1],
   ['Lagoon Bridge','Eastbound to Old Town',1672,4088,0,1,1],
-  ['Avenue 6','Eastern waterfront',1540,3612,0,1,-1],
-  ['Capital Ring 1','Northern causeway',880,3368,0,-1,-1],
-  ['Street 5','Western connector',502,3910,0,-1,1],
-  ['Capital Ring 4','Southern causeway',560,4808,0,-1,-1],
-  ['Avenue 9','South island junction',944,4578,0,1,1]
-].map(([name,sub,x,z,h,dx,dy],i)=>({name,sub,x,z,h,dx,dy,id:'ABCDEFGH'[i]}));
+  ['Shore Drive','Eastern waterfront',1556,3850,0,1,-1],
+  ['Palm Circus','Roundabout on the hotel ridge',880,3368,0,-1,-1],
+  ['Harbour Promenade','Western shoreline',375,3620,0,-1,1],
+  ['South Marina','Yacht berths off South Quay',947,5036,0,-1,-1],
+  ['Bayside Drive','South island junction',1172,4414,0,1,1]
+]).map(([name,sub,x,z,h,dx,dy],i)=>({name,sub,x,z,h,dx,dy,id:'ABCDEFGH'[i]}));
+for(const road of roads){
+  if(spots.some(o=>o.name===road.name))continue;
+  const visible=road.v.filter(([x,z])=>inside(x,z));
+  const [x,z]=visible[Math.floor(visible.length/2)]||road.v[0];
+  spots.push({name:road.name,sub:name+' · '+road.w+' m wide',x,z,h:0,dx:1,dy:-1,id:'↗'});
+}
+const streets=spots.length;
 for(const [i,b] of data.all.entries()){
   if(b.label)continue;
-  const code='W'+String(i+1).padStart(3,'0');
-  spots.push({x:b.x,z:b.z,h:b.h,name:b.k?.use||'Plot '+code,sub:b.k?b.k.family+'  ·  '+b.k.floors+' floors  ·  '+code:'Building footprint  ·  '+b.w+' × '+b.l+' m',id:code,dx:1,dy:-1});
-}
-for(const road of roads.slice(5)){
-  const name=road.name.split(' • ')[1];if(spots.find(o=>o.name===name))continue;
-  const [a,b]=road.v;spots.push({name,sub:'West Island street network',x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,h:0,dx:1,dy:-1,id:name[0]+name.split(' ')[1]});
+  const code=(old?'T':'W')+String(i+1).padStart(3,'0');
+  spots.push({x:b.x,z:b.z,h:b.h,name:b.k?.use||'Plot '+code,sub:b.k?b.k.family+'  ·  '+b.k.floors+(b.k.floors===1?' floor  ·  ':' floors  ·  ')+code:'Building footprint  ·  '+b.w+' × '+b.l+' m',id:code,dx:1,dy:-1});
 }
 let seed=290;
 function rng(){return (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296}
 function axis(x,z){return [(x-935)*c-(z-3968)*s,((x-935)*s+(z-3968)*c)*(flat?1:.577350269)]}
 function project(x,z,y=0){
- const [a,b]=axis(x,z);return [mx+a*u,mz+(b-(flat?0:y*.81649658))*u];
+ const [a,b]=axis(x,z);return [mx+a*u,mz+(b-(flat?0:(y+height(x,z)*1.65)*.81649658))*u];
 }
 function metric(){
  const theta=(flat?0:W<580?10:45)*rad+turn*PI/2;c=cos(theta);s=sin(theta);
@@ -136,6 +157,20 @@ function sea(){
   for(let j=0;j<650;j++){
     const x=rng()*W,y=rng()*L;line([[x,y],[x+2+rng()*11,y]],'#a3e1ce18',.7);
   }
+  if(old){
+    // This is a mainland cutaway. Only the quay faces water.
+    const banks=[[1550,-4000],[2080,2600],[2240,3480],[2040,4120],[1968,4696],[2448,5024],[2100,5800],[1050,11000],[15000,11000],[15000,-4000]];
+    const poly=banks.map(([x,z])=>project(x,z,-12));
+    shape(poly,'#455d49','#b6c492',3);
+    for(let j=0;j<2400;j++){
+      const x=2300+rng()*3300,z=800+rng()*5300;
+      if(x<2460&&z>4670)continue;
+      floor(x,z,15+rng()*58,12+rng()*50,'#cfbc8b15',.2);
+    }
+    shape(islandPath(-10),'#8b694c','#aba277',1);
+    shape(islandPath(),'#bbbf7e','#ecd1a1',1.4);
+    return;
+  }
   let path=islandPath(-18);
   ctx.lineJoin='round';
   for(const [width,tint] of [[145,'#74dcc00a'],[95,'#77dbbe0e'],[52,'#6acdbb16'],[25,'#89eed92a'],[10,'#d7fde454']])shape(path,null,tint,width*u);
@@ -150,19 +185,30 @@ function inside(x,z){
     if((z1>z)!=(z2>z)&&x<(x2-x1)*(z-z1)/(z2-z1)+x1)on=!on;
   }return on
 }
-const links=roads.concat([{v:route,w:14}]).flatMap(r=>r.v.slice(1).map(([x,z],i)=>[...r.v[i],x-r.v[i][0],z-r.v[i][1],r.w]));
+const links=new Map();
+for(const r of [...roads,{v:route,w:14},{v:data.bridge,w:19}]){
+ for(let i=1;i<r.v.length;i++){
+   const [a,b]=r.v[i-1],[x,z]=r.v[i],key=Math.floor(a/64)*1000+Math.floor(b/64);
+   if(!links.has(key))links.set(key,[]);
+   links.get(key).push([a,b,x-a,z-b,r.w]);
+ }
+}
 function roadDist(x,z){
  let best=Infinity;
- for(const [a,b,v,w,width] of links){
-   const t=clamp(((x-a)*v+(z-b)*w)/(v*v+w*w),0,1);
-   best=min(best,Math.hypot(x-a-v*t,z-b-w*t)-width/2);
- }return best;
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+   const key=(Math.floor(x/64)+i)*1000+Math.floor(z/64)+j;
+   for(const [a,b,v,w,width] of links.get(key)||[]){
+     const t=clamp(((x-a)*v+(z-b)*w)/(v*v+w*w),0,1);
+     best=min(best,Math.hypot(x-a-v*t,z-b-w*t)-width/2);
+   }
+ }
+ return best;
 }
 const plots=data.all;
 const trees=data.green.map(([x,z,h,p])=>({x,z,h:h*8,p}));
 const foliage=['#608c45','#628842','#377b52','#8ca53f','#457f46','#589357','#8eab56'];
 for(let i=0;i<350;i++){
- const x0=180+1520*rng(),z0=2900+rng()*2160;
+ const x0=(old?1980:180)+(old?1980:1520)*rng(),z0=2750+rng()*2310;
  for(let j=0;j<10;j++){
   const x=x0+rng()*134-67,z=z0+rng()*128-64;
   if(!inside(x,z)||roadDist(x,z)<18||plots.some(b=>abs(x-b.x)<b.w/2+18&&abs(z-b.z)<b.l/2+17))continue;
@@ -172,58 +218,63 @@ for(let i=0;i<350;i++){
 function ground(){
  ctx.save();shape(islandPath(),null);ctx.clip();
  const green=['#adcb85','#b7ce8d','#c9d59a','#afc77d','#b2c784','#c2cf90','#c9d38e'];
- for(let x=155;x<1750;x+=73)for(let z=2820;z<5100;z+=87){
-   floor(x,z,77,91,green[Math.floor(rng()*green.length)],.03)
+ for(let x=old?1900:155;x<(old?4040:1750);x+=73)for(let z=2680;z<5180;z+=87){
+   floor(x,z,77,91,old?['#cbba83','#d1bf8c','#c1b981','#bbb478','#bbb880','#b3b77d'][Math.min(5,Math.floor(height(x,z)/7+rng()))]:green[Math.floor(rng()*green.length)],.03)
  }
  for(let i=0;i<2800;i++){
-  const x=200+rng()*1500,z=2900+rng()*2140;
+  const x=(old?1950:200)+rng()*(old?2040:1500),z=2730+rng()*2380;
   const [a,b]=project(x,z);
   ctx.fillStyle=rng()>.4?'#3f7b3621':'#fff9b956';
   ctx.fillRect(a,b,1.2*u+rng()*2*u,max(.65,u));
  }
  for(const b of plots){
-  const margin=b.k?6:21;
+  const margin=b.k?(old?3:6):21;
   floor(b.x,b.z,b.w+margin*2,b.l+margin*2,b.k?'#e3c597':'#dad4a6',b.r,'#8e9d65');
   if(!b.k)floor(b.x,b.z,b.w+37,b.l+37,'#dcd5aa',b.r,'#f4e0b3');
  }
- shape(islandPath(),null,'#dac586',20*u);shape(islandPath(),null,'#ffedbd',6*u);
+ if(!old){shape(islandPath(),null,'#dac586',20*u);shape(islandPath(),null,'#ffedbd',6*u)}
  ctx.restore();
 }
 function highways(){
- const paths=roads.map((r,i)=>({...r,i})).concat([{w:14,v:route.slice(0,3),i:16},{w:21,v:route.slice(2),i:17}]);
- paths[0].v=paths[0].v.slice(0,2);
- paths[1].v=paths[1].v.slice(-3);
- if(W<580)paths[1].v[0]=paths[1].v[0].map((v,i)=>paths[1].v[1][i]+(v-paths[1].v[1][i])*.42);
- const trace=(v)=>v.map(p=>project(...p));
- for(const [delta,col] of [[10,'#838767'],[8,'#e1d1a5'],[3,'#f6e7c8'],[1,'#606863'],[0,'#515e5e']]){
-   for(const {v,w} of paths)line(trace(v),col,(w+delta)*u);
- }
- for(const {v,w,i} of paths){
-   line(trace(v),i<5?'#ffce73':'#efe5ca',max(.47,.88*u),[6*u,6*u]);
-   if(w>16){
-     for(let j=1;j<v.length;j++){
-       const [x,z]=v[j-1],[a,b]=v[j],r=Math.atan2(b-z,a-x);
-       for(const side of [-1,1]){
-        const offset=side*(w/2-1),dx=-sin(r)*offset,dz=cos(r)*offset;
-        line([project(x+dx,z+dz),project(a+dx,b+dz)],'#f0e4c0',max(.5,u*.68));
-       }
-     }
+ for(let i=0;i<6;i++){
+   const x=old?2094-i*9:829+i*43,z=old?4025+i*42:5035;
+   floor(old?x-38:x,old?z:z+38,old?119:5,old?5:119,'#b28958',0,'#594e39');
+   for(let j=0;j<4;j++){
+     const d=32+j*17;
+     floor(old?x-d:x+6,old?z+6:z+d,old?13:5,old?5:13,old?'#b45e3c':'#fff1da',0,'#35645f');
    }
  }
- for(const [x,z] of data.crossing)for(let i=-4;i<=4;i++)floor(x,z+i*1.65,4,.98,'#fcf4d5');
- for(const [x,z,side] of data.shops)floor(x,z,5,3.3,side>0?'#cf5c2d':'#238982');
- for(let i=0;i<links.length;i++){
-   const [x,z,dx,dz,w]=links[i],l=Math.hypot(dx,dz),a=Math.atan2(dz,dx);
-   const cars=['#ffb62f','#faf6db','#fff9d3','#cc5a43','#263d43','#51808e'];
-   for(let d=14+rng()*50;d<l-10;d+=45+rng()*65){
+ const paths=[...roads,{w:old?10.8:14,v:route},{w:19,v:data.bridge}];
+ const traces=paths.map(({w,v})=>({w,v,p:v.map(([x,z])=>project(x,z))}));
+ ctx.lineJoin='round';ctx.lineCap='round';
+ for(const [delta,col] of [[8,'#928766'],[6,'#f6e6c4'],[1,'#6f7467'],[0,'#424f51']]){
+   for(const {p,w} of traces)line(p,col,(w+delta)*u);
+ }
+ for(const poly of data.fillets)shape(poly.map(([x,z])=>project(x,z)),'#424f51');
+ for(const {v,w,p} of traces){
+   if(w>=10)line(p,w>=14?'#ffce73':'#efe5ca',max(.38,.78*u),[6*u,6*u]);
+   if(u<.45)continue;
+   for(let j=6;j<v.length;j+=11+Math.floor(rng()*12)){
+     const [x,z]=v[j],[a,b]=v[j-1],r=Math.atan2(z-b,x-a);
      const off=(rng()<.5?-1:1)*w*.23;
-     const X=x+dx*d/l-sin(a)*off,Z=z+dz*d/l+cos(a)*off;
-     if(!inside(X,Z)) continue;
-     floor(X,Z,6.8,3.7,'#233b39',a);
-     floor(X,Z,6.3,3.1,cars[Math.floor(rng()*cars.length)],a);
-     floor(X,Z,2.5,2.6,'#436065',a);
+     const X=x-sin(r)*off,Z=z+cos(r)*off;
+     const cars=['#ffb62f','#faf6db','#fff9d3','#cc5a43','#263d43','#51808e'];
+     floor(X,Z,5.2,2.4,cars[Math.floor(rng()*cars.length)],r);
+     floor(X,Z,2.5,2,'#436065',r);
    }
  }
+ if(old){
+  for(const road of roads){
+    if(!['Lower Quay','Terrace Road','Port Road','Market Road','University Road'].includes(road.name))continue;
+    const [x,z]=project(...road.v.at(-1)),[a,b]=project(...road.v.at(-3));
+    ctx.save();ctx.translate(x,z);ctx.rotate(Math.atan2(z-b,x-a));
+    shape([[-8,-7],[6,0],[-8,7],[-5,0]],'#f6dfac','#253e39',1.2);ctx.restore();
+  }
+ }
+ for(const [x,z,a,w] of data.crossing)for(let i=-4;i<=4;i++){
+   const d=i*w/10;floor(x+cos(a)*d,z-sin(a)*d,w*.055,3.5,'#fcf4d5',-a);
+ }
+ for(const [x,z,side] of data.shops)floor(x,z,5,3.3,side>0?'#cf5c2d':'#238982');
 }
 const roofs=['#bd5b3f','#e0a65f','#c5744e','#c98452','#e1ca9c','#739d98','#d6ba79','#e6d8ad','#ad563c'];
 function shadow(b){
@@ -259,8 +310,15 @@ function house(b){
   const ox=x+cos(r)*dx-sin(r)*dz,oz=z+sin(r)*dx+cos(r)*dz;
   shape(corners(ox,oz,width,length,r).map(([a,b])=>project(a,b,y)),tint,stroke,.6);
  }
+ if(old&&b.k?.family==='Housing'){
+  top(0,-l*.32,w+.3,l*.38,h,roof,'#845441');
+  for(const side of [-1,1])top(side*w*.36,l*.15,w*.30,l*.6,h,roof,'#80503e');
+  top(0,l*.14,w*.43,l*.6,h-.2,'#6c573f');
+  return;
+ }
  top(0,0,w+.8,l+.8,h,roof,'#684c3a');
  top(0,0,w-2,l-2,h+.2,shade(roof,1.1),'#fff4cc');
+ if(old&&u<1.25)return;
  if(b.i%3!==1||b.k){
   top(-w*.18,l*.14,w*.36,l*.41,h+.35,'#62534377');
   top(-w*.15,l*.13,w*.31,l*.32,h+1,'#e9d4ae','#a29175');
@@ -295,25 +353,29 @@ function scenery(){
  for(const b of visible)b.house?house(b):tree(b);
 }
 function path(){
- const v=route.map(([a,b])=>project(a,b,1));
+ const viewBridge=data.bridge.filter(([x])=>old?x>=1850:x<=2024);
+ const v=(old?[...viewBridge,...route.slice(1)]:[...route,...viewBridge.slice(1)]).map(([a,b])=>project(a,b,1));
  if(showRoute){
    ctx.lineCap='round';ctx.lineJoin='round';
    line(v,'#0b3436',max(9,9*u));line(v,'#ffd676',max(5,6*u));
+   let along=42;
    for(let j=1;j<v.length;j++){
      const [x,y]=v[j-1],[a,b]=v[j],ang=Math.atan2(b-y,a-x);
      const l=Math.hypot(b-y,a-x);
-     for(let t=42;t<l-15;t+=58){
+     for(;along<l;along+=58){
+       const t=along;
        ctx.save();ctx.translate(x+t*cos(ang),y+t*sin(ang));ctx.rotate(ang);
        line([[-3,-3],[0,0],[-3,3]],ink,1.65);ctx.restore();
      }
+     along-=l;
    }
    dot(...v[0],8,ink,gold,2);dot(...v[0],3,gold);
-   dot(...v[2],5,ink,gold,2);
-   const [tx,ty]=v[4],[bx,by]=v[3],ang=Math.atan2(ty-by,tx-bx);
+   dot(...project(...route[old?0:route.length-1]),5,ink,gold,2);
+   const [tx,ty]=v.at(-1),[bx,by]=v.at(-2),ang=Math.atan2(ty-by,tx-bx);
    ctx.save();ctx.translate(tx,ty);ctx.rotate(ang);
    shape([[-13,-13],[16,0],[-14,14],[-10,0]],gold,ink,2);ctx.restore();
    if(mode==='full'&&W>1050&&!turn&&!flat){
-     text('TO OLD TOWN',tx+9,ty-23,'bold 12px system-ui',gold,'center');
+     text(old?'TO CIVIC HEIGHTS':'TO OLD TOWN',tx+9,ty-23,'bold 12px system-ui',gold,'center');
    }
  }
 }
@@ -356,7 +418,7 @@ function draw(){
   sea();ground();highways();scenery();path();
   if(showLabels){
     if(mode==='full'&&W>600&&zoom<1.25&&!turn&&!flat){
-      placeType('West Lagoon',0,3720);
+      placeType(old?'Kalos Lagoon':'West Lagoon',old?1570:0,3720);
 
     }
     const used=[[0,0,246,68],[W-94,0,94,100],[W-190,L-70,190,70],[0,L-62,155,62]];
@@ -364,9 +426,10 @@ function draw(){
       const [a,b]=project(data.here.x,data.here.z);
       used.push([a-13,b-13,26,26]);
     }
+    if(W<=580&&mode==='full'&&L>610)used.push([0,70,220,68],[0,L-130,310,77]);
     callout(active,used);
     for(const i of [2,1,0,4,6,3,5,7])if(active!==i&&(W>580||[0,2,4,6].includes(i)||zoom>=1.6))callout(i,used);
-    if(zoom>=2.35)for(let i=8;i<spots.length;i++)if(active!==i&&!spots[i].name.startsWith('Plot '))callout(i,used);
+    if(zoom>=2.35)for(let i=8;i<(zoom>4.5?spots.length:streets);i++)if(active!==i&&!spots[i].name.startsWith('Plot '))callout(i,used);
   }
   if(data.here){
     const {x,z,yaw}=data.here;
@@ -383,15 +446,15 @@ function draw(){
   shape([[-.19*r,0],[0,-r*.78],[.19*r,0]],gold);shape([[-.19*r,0],[0,r*.78],[.19*r,0]],paper);dot(0,0,2,ink);ctx.restore();
   text('N',ax+sin(a)*(r+11),ay-cos(a)*(r+11),'bold 12px system-ui',gold,'center');
   if(W<=580&&mode==='full'&&L>610){
-    text('WEST ISLAND',24,100,'bold 13px system-ui',gold);
-    text('Kalos Capital   /   01',24,123,'14px system-ui',paper);
+    text(name.toUpperCase(),24,100,'bold 13px system-ui',gold);
+    text('Kalos Capital   /   '+(old?'02':'01'),24,123,'14px system-ui',paper);
     rect(8,L-125,290,61,9,'#082929ed');
-    text('Kalos Grand Hotel   →   Lagoon Bridge',20,L-104,'bold 14px system-ui',paper);
-    text('747 m   ·   Grand Court',20,L-82,'13px system-ui',gold);
+    text(old?'Lagoon Bridge   →   Upper Bank':'Kalos Grand Hotel   →   Lagoon Bridge',20,L-104,'bold 14px system-ui',paper);
+    text(distance+(old?'   ·   Old Town Rise':'   ·   Grand Court'),20,L-82,'13px system-ui',gold);
   }
   if(W>610&&window.innerWidth>950){
     rect(15,L-66,184,52,9,'#082929dc');
-    text('WEST ISLAND    /    01',28,L-49,'bold 11px system-ui',gold);
+    text(old?'OLD TOWN    /    02':'WEST ISLAND    /    01',28,L-49,'bold 11px system-ui',gold);
     text('Kalos Capital   ·   Kala State',28,L-30,'12px system-ui',paper);
   }
 }
@@ -426,23 +489,31 @@ function locate(i){
  $('find').blur();showLabels=true;$('labels').setAttribute('aria-pressed','true');
  center(b.x,b.z,i===1?1.96:i<8?2.85:5.5);list();
 }
-function list(){
+function list(limit=80){
  const input=$('find').value.trim().toLowerCase();
  const box=$('list');box.replaceChildren();
  let count=0;
  for(let i=0;i<spots.length;i++){
    const b=spots[i];if(![b.name,b.id,b.sub].join(' ').toLowerCase().includes(input))continue;
-   count++;const row=document.createElement('button');
+   count++;
+   if(count>limit&&i!==active)continue;
+   const row=document.createElement('button');
    row.className=i===active?'selected':'';
    row.innerHTML='<span class="num"></span><span><b></b><em></em></span>';
    const num=row.querySelector('.num');num.textContent=b.id;num.style.fontSize=b.id.length>2?'10px':'13px';
    row.querySelector('b').textContent=b.name;row.querySelector('em').textContent=b.sub;
    row.onclick=()=>locate(i);box.append(row);
  }
+ if(count>limit){
+   const more=document.createElement('button');
+   more.textContent='More places ↓';
+   more.onclick=()=>list(limit+80);
+   box.append(more);
+ }
  if(!count)box.innerHTML='<p style="padding:6px 10px">No matching places.</p>';
  $('count').textContent=input?count+' matches':plots.length+' buildings';
 }
-$('find').oninput=list;
+$('find').oninput=()=>list();
 function directory(visible){
  $('directory').classList.toggle('show',visible);
  $('menu').setAttribute('aria-expanded',String(visible));
@@ -452,10 +523,11 @@ $('trace').onclick=()=>{
  showRoute=true;$('routes').setAttribute('aria-pressed','true');
  active=0;list();directory(false);
  metric();
- const routePoints=route.slice(0,3).map(([x,z])=>axis(x,z));
+ const routePoints=route.map(([x,z])=>axis(x,z));
  const span=i=>max(...routePoints.map(p=>p[i]))-min(...routePoints.map(p=>p[i]));
  const k=zoom*min((W-68)/max(1,u*span(0)),max(40,L-126)/max(1,u*span(1)));
- center(1300,4116,clamp(k,1,4));
+ const mid=i=>(max(...route.map(p=>p[i]))+min(...route.map(p=>p[i])))/2;
+ center(mid(0),mid(1),clamp(k,.7,4));
 };
 function switchView(p){
  flat=p;turn=0;
@@ -474,7 +546,7 @@ if(data.here){
   $('car').onclick=()=>center(data.here.x,data.here.z,3);
 }else{
   $('car').hidden=true;
-  $('legend').textContent='Car beyond West Island • '+data.district;
+  $('legend').textContent='Car in '+data.district+' · Gold shows the route';
 }
 
 // During a gesture the compositor moves the last frame. Only redraw the detailed
@@ -507,7 +579,7 @@ function local(e){
 map.onpointerdown=e=>{
   if(e.target.closest('button,#layers,#zoom')||fingers.size>=2)return;
   directory(false);
-  map.setPointerCapture(e.pointerId);
+  if(map.setPointerCapture)map.setPointerCapture(e.pointerId);
   fingers.set(e.pointerId,local(e));
   drag=fingers.size===1?0:100;
 };
@@ -541,7 +613,7 @@ map.onpointerup=e=>{
   });
   if(which!==-1)locate(which);
 };
-window.addEventListener('keydown',e=>{
+window.onkeydown=e=>{
   if(e.key==='Escape'){
     e.preventDefault();
     if($('directory').classList.contains('show'))directory(false);
@@ -556,9 +628,28 @@ window.addEventListener('keydown',e=>{
   if(e.key in keys&&e.target===map){
     e.preventDefault();move(1,W/2,L/2,...keys[e.key]);
   }
-});
+};
 let resizeFrame;
 window.onresize=()=>{
   cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(size);
 };
+$('find').value='';
+$('trip').querySelector('h2').textContent=name;
+$('trip').querySelector('small').textContent=old?'PROLOGUE　/　ROUTE 02':'PROLOGUE　/　ROUTE 01';
+$('trace').querySelector('b').textContent=distance+'　↗';
+document.querySelector('.triptext div').innerHTML=title+'<br>'+end;
+map.setAttribute('aria-label',name+' map. Drag to pan, pinch or scroll to zoom.');
+for(const [id,pressed] of Object.entries({west:!old,old,flat,iso:!flat,labels:true,routes:true,plots:false})){
+  $(id).setAttribute('aria-pressed',String(pressed));
+}
+for(const key of ['west','old'])$(key).onclick=()=>{
+  if(data===pack[key])return;
+  clearTimeout(idle);cancelAnimationFrame(resizeFrame);
+  directory(false);$('car').hidden=false;
+  $('legend').innerHTML=legend;
+  boot(pack[key],flat);
+};
 list();size();
+}
+const legend=document.getElementById('legend').innerHTML;
+boot(pack[pack.initial]);

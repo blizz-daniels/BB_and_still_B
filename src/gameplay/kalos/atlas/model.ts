@@ -1,43 +1,48 @@
-import city from '../city.json';
+import { corners } from '../junctions';
 import { capitalTypes } from '../capital-types';
-import { points, marks, pose, sample, crossings, district } from '../trip';
-import frontages from './frontages.json';
+import { points, knots, marks, pose, sample, crossings, district } from '../trip';
+import { lots, stalls, blocksRoad, offset } from '../blocks';
+import { elevation, networks, westShore, oldBoundary, type XY } from '../roads';
 
-// The backdrop lots share the street renderer's seed and hotel exclusion.
-// Frontage anchors are surveyed separately for the six streamed Grand Court
-// chunks so the map can open without keeping every mesh resident.
-export function atlasData(meters: number) {
-  let seed = 190;
-  const all = city.lots.filter(row => Math.abs(row[1]! - 4110) >= 108).map(row => {
-    const [x,z,w,l] = row;
-    seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
-    return {x,z,w,l,h:7+seed/4294967296*35,r:0,paint:'#c9b394'};
-  });
-  const hotel = {x:928,z:4088,w:42,l:26,h:28.35,r:0,paint:'#eec28d',trim:'#96502a',label:'Kalos Grand'};
-  const shops = frontages.map(([x,z,r,key]) => {
-    const k=capitalTypes.find(item=>item.id===key)!;
-    return {x,z,r,k,w:k.width,l:k.depth,h:k.floors*k.rise,paint:k.paint,trim:k.trim};
-  });
-  const roads=city.roads.filter(road=>road.v.some(([x,z])=>x!<1850 && z!>2750 && z!<5250))
-    .map((road,i)=>({...road,name:i<5?'Connector '+i:'West Island • '+(i<11?'Avenue '+i:'Street '+(i-6))}));
-  const ride=points.slice(0,5).map(({x,z})=>[x,z]);
-  const green=[],stalls=[];
-  for(let m=38;m<739;m+=12){
-    const {x,z,part}=sample(m);
+const round=(n:number)=>Math.round(n*100)/100;
+const coords=([x,z]:XY)=>[round(x),round(z)];
+export function atlasData(meters:number,old=false){
+  const start=old?marks[4]!:0,end=old?marks[10]!:marks[2]!;
+  const here=meters<=marks[10]! && (meters>=marks[3]!)===old?pose(meters):null;
+  const all=lots.filter(b=>b.at>=0?b.at>=start&&b.at<end:(b.x>1900)===old)
+    .map(({x,z,w,l,h,r,paint,trim,id})=>{
+      const {use,family,rise}=capitalTypes[id]!;
+      return {x:round(x),z:round(z),w,l,h:round(h),r:-r,paint,trim,k:{use,family,floors:Math.round(h/rise)}};
+    });
+  const hotel={x:928,z:4088,w:42,l:26,h:28.35,r:0,paint:'#eec28d',trim:'#96502a',label:'Kalos Grand'};
+  const roads=networks.filter(r=>r.district===(old?'old':'west'))
+    .map(({w,v,name})=>({w,v:v.map(coords),name}));
+  const line=(i:number,j:number)=>points.slice(knots[i],knots[j]!+1).map(({x,z})=>[round(x),round(z)]);
+  const ride=old?line(4,10):line(0,2);
+  const bridge=line(2,4);
+  const fillets=corners.filter(poly=>(poly[0]![0]>1900)===old).map(poly=>poly.map(coords));
+  const green=[];
+  for(let m=38;m<end;m+=12){
+    if(m<start||old&&m%36!==2)continue;
     for(const side of [-1,1]){
-      green.push([x+side*11.7*Math.cos(part.yaw),z-side*11.7*Math.sin(part.yaw),1,true]);
+      const [x,z]=offset(m,side*(sample(m).part.width/2+4.7));
+      if(!blocksRoad(x,z,3))green.push([round(x),round(z),1,!old]);
     }
   }
-  for(let m=40;m<731;m+=64){
-    for(const side of [-1,1]){
-      const {x,z,part}=sample(m+side*8);
-      stalls.push([x+side*12*Math.cos(part.yaw),z-side*12*Math.sin(part.yaw),side]);
-    }
-  }
+  const shops=stalls.filter(({s})=>s>=start&&s<end).map(({x,z,side})=>[round(x),round(z),side]);
+  // Sample the same terrain as the WebGL mesh. Offline files only need a
+  // small regular height grid, independent of Three.js and any network.
+  const origin=old?1840:0;
+  const heights=Array.from({length:65},(_,i)=>Array.from({length:73},(_,j)=>round(elevation(origin+i*40,2400+j*40))));
   return {
-    all:[...all,hotel,...shops],green,shops:stalls,roads,ride,outline:city.island,
-    crossing:crossings.map(m=>{const {x,z}=sample(m);return [x,z]}),
-    here:meters<=marks[2]! ? pose(meters):null,
-    district:district(meters),
+    old,origin,heights,all:old?all:[hotel,...all],green,shops,roads,ride,bridge,fillets,
+    outline:(old?oldBoundary:westShore.slice(0,-1)).map(coords),
+    distance:Math.round(end-start),
+    crossing:crossings.filter(m=>m>=start&&m<end).map(m=>{
+      const {x,z,part}=sample(m);return [x,z,part.yaw,part.width];
+    }),here,district:district(meters),
   };
+}
+export function atlasPack(meters:number){
+  return {west:atlasData(meters),old:atlasData(meters,true),initial:meters>=marks[3]!?'old':'west'};
 }
