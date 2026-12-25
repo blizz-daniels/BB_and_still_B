@@ -6,7 +6,10 @@ import { gripWheel } from './driver';
 import { Chassis, vehicle } from './motor';
 import { islandLife } from './life';
 import { createStreet } from './street';
-import { Trip, pose, total, district, marks, market } from './trip';
+import { Journey, type Stop, junction } from './journey';
+import { crossings, marks } from './trip';
+import * as campus from './campus';
+import { CapitalMap, type Location } from './atlas/CapitalMap';
 import { neighbours } from '../kalagun/neighbours';
 import { createLead, createSkin, neighbourRecipe } from '../kalagun/cast/model';
 import { perform } from '../kalagun/cast/performance';
@@ -16,22 +19,23 @@ import './west.css';
 async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
   pause: boolean;
   view: number;
-  restart: boolean;
-  town:boolean;
+  jump: Stop|null;
+  pace: number;
   index: number;
 }, signal: AbortSignal) {
   if(signal.aborted)return;
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  const compact=matchMedia('(pointer:coarse)').matches||navigator.hardwareConcurrency<=4;
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !compact, alpha: false });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   const world = new T.Scene(), camera = new T.PerspectiveCamera(52, 1, .15, 1250);
   world.background = new T.Color('#a3d6ec');
-  world.fog = new T.FogExp2('#ffe1bd', .0058);
+  const fog=world.fog = new T.FogExp2('#ffe1bd', .0058);
   const sky = new T.Mesh(new T.SphereGeometry(940, 32, 24), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, vertexShader: 'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 v; void main(){float k=smoothstep(-.1,.52,normalize(v).y);gl_FragColor=vec4(mix(vec3(1.,.74,.46),vec3(.105,.35,.67),k),1.);\n#include <colorspace_fragment>\n}' }));
   world.add(sky);
   const sun = new T.DirectionalLight(0xffd39c, 2.92);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.setScalar(compact?512:1024);
   Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 1, far: 249 });
   sun.shadow.normalBias = .044;
   sun.shadow.bias = -.00012;
@@ -60,13 +64,15 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
     });
   }
   seat();
-  const street = createStreet(world), trip = new Trip();
+  const street = createStreet(world), trip = new Journey();
+  const upperBumps=campus.crossings.map(at=>junction+at);
   function advance(){
     const speed=trip.speed;
-    trip.advance(1/60);
-    chassis.step(trip.s,trip.speed,(trip.speed-speed)*60,1/60);
+    trip.tick();
+    chassis.step(trip.s,trip.speed,(trip.speed-speed)*60,1/60,trip.pose,trip.upper?upperBumps:crossings);
   }
   function render() {
+    const pose=trip.pose,total=trip.length;
     const s = trip.s, { x, z, yaw } = pose(s), a = Math.sin(yaw), c = Math.cos(yaw);
     if(index!==controls.index){
       index=controls.index;
@@ -76,13 +82,14 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
       seat();world.add(car.root);
       world.remove(before.root);disposeMeshScene(before.root);
     }
-    car.place(s,-1.8,false,chassis);
-    life.update(s,trip.elapsed);
-    street.update(s);
+    car.place(s,-1.8,false,chassis,pose,trip.upper?upperBumps:crossings);
+    life.update(trip.local,trip.seconds,trip.upper);
+    street.update(trip.local,trip.upper);
     const ground=elevation(x,z);
     sun.target.position.set(x, ground, z);
     sun.position.set(x - 59, ground+44, z + 23);
     const w = canvas.clientWidth, h = canvas.clientHeight;
+    if(!w||!h)return;
     if (canvas.width !== w || canvas.height !== h) {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
@@ -123,7 +130,29 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
       eye.lerp(spot(9, 5, -13), 1 - f);
       aim.lerp(spot(0, 2.1, 4), 1 - f);
     }
-    if (view === 0 && total - s < 50) {
+    const tight=1-T.MathUtils.smoothstep(w/h,.6,1.55);
+    const dist=Math.abs(trip.local-campus.stadium);
+    const fly=trip.upper&&view===0?1-T.MathUtils.smoothstep(dist,56,204):0;
+    camera.fov=52+16*tight+fly*(8+5*tight);camera.updateProjectionMatrix();
+    fog.density=.0047-fly*.003;
+    if(trip.tour&&view===0){
+      const look=1-T.MathUtils.smoothstep(Math.abs(s-junction),11,58);
+      eye.lerp(spot(-10,9,1.3),look);
+      if(trip.upper){
+        const u=trip.local,approach=1-T.MathUtils.smoothstep(Math.abs(u-campus.gate),16,86);
+        const crossing=1-T.MathUtils.smoothstep(Math.abs(u-campus.halt),14,52);
+        const finish=T.MathUtils.smoothstep(s,total-150,total);
+        eye.lerp(spot(-10.5,4.12+tight,.62),Math.max(crossing,approach));
+        aim.lerp(spot(10,2.74,.1),approach);
+        eye.lerp(spot(-15.5,6.6+tight,.89),finish);
+        aim.lerp(spot(14,5.42,0),finish);
+        if(fly>0){
+          eye.lerp(new T.Vector3(x-41,ground+130+68*tight,1714+33*tight),fly);
+          aim.lerp(new T.Vector3(.55*x+.45*2850,ground+3,1598-5*tight),fly);
+        }
+      }
+    }
+    if (view === 0 && !trip.tour && total - s < 50) {
       const f = T.MathUtils.smoothstep(total - s, 0, 50);
       eye.lerp(spot(-11, 7, -16), 1 - f);
       aim.lerp(spot(1, 3.3, 6), 1 - f);
@@ -133,7 +162,10 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
     sky.position.copy(eye);
     renderer.render(world, camera);
     const time = Math.floor(trip.elapsed + 1e-6);
-    const label = trip.s >= total ? 'Arrived · Mega Park' : s < 27 ? 'Kalos Grand Hotel' : market(s)?'Old Town · Brass Market':district(s);
+    const label=trip.label;
+    canvas.dataset.district=trip.district;
+    canvas.dataset.tour=trip.tour?'campus':'park';
+    canvas.dataset.location=JSON.stringify(!trip.tour&&s>marks[10]!?null:{x,z,yaw,height:ground});
     info.textContent = label + '   /   ' + String(Math.floor(time / 60)).padStart(2, '0') + ':' + String(time % 60).padStart(2, '0') + '   /   ' + Math.round(trip.speed * 3.6) + ' km/h   /   ' + ((total - s) / 1000).toFixed(2) + ' km left';
     canvas.dataset.model=fleet[index]!.id;
     canvas.dataset.meters = s.toFixed(2);
@@ -144,26 +176,23 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
   let raf = 0, prev = performance.now(), acc = 0;
   function tick(now: number) {
     raf = requestAnimationFrame(tick);
-    const previousDistance = trip.s;
-    if (controls.restart||controls.town) {
-      Object.assign(trip, new Trip());
+    const previousTime=trip.elapsed;
+    const jumping=controls.jump!==null;
+    if (controls.jump) {
+      trip.jump(controls.jump);
       chassis=new Chassis(fleet[index]!);
-      if(controls.town){
-        // Advance the real clock to the quay, retaining the correct traffic phase.
-        while(trip.s<marks[4]!+6)trip.advance(1/60);
-        controls.town=false;
-      }
-      controls.restart = false;
-      acc = 0;
+      controls.jump=null;
+      acc=0;
+      prev=now;
     }
     if (!controls.pause && !document.hidden)
-      acc += Math.min(.5, (now - prev) / 1000);
+      acc += Math.min(.5, (now - prev) / 1000)*controls.pace;
     prev = now;
     while (acc >= 1 / 60) {
       advance();
       acc -= 1 / 60;
     }
-    if (controls.index!==index || previousDistance !== trip.s || controls.view !== lastView ||
+    if (jumping || controls.index!==index || previousTime!==trip.elapsed || controls.view !== lastView ||
       canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
       lastView = controls.view;
       render();
@@ -175,45 +204,46 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
 }
 const IslandMap=lazy(()=>import('./atlas/IslandMap'));
 
-export default function WestIsland(){
+export default function KalosCapital(){
   const canvas=useRef<HTMLCanvasElement>(null),info=useRef<HTMLDivElement>(null);
-  const control=useRef({pause:true,view:0,restart:false,town:false,index:21});
+  const control=useRef({pause:true,view:0,jump:null as Stop|null,index:21,pace:1});
   const dialog=useRef<HTMLDialogElement>(null);
   const mapButton=useRef<HTMLButtonElement>(null);
   const [paused,setPaused]=useState(true);
   const [started,setStarted]=useState(false);
-  const [mapAt,setMapAt]=useState<number|null>(null);
+  const [tour,setTour]=useState(true);
+  const [map,setMap]=useState<{at:number;here:Location|null;detail:boolean}|null>(null);
   const [failed,setFailed]=useState(false);
-
   function pause(value:boolean) {
     control.current.pause=value;
     setPaused(value);
     if(!value)setStarted(true);
   }
-  function openMap(){
+  function openMap(detail=false){
     pause(true);
-    setMapAt(Number(canvas.current?.dataset.meters??0));
+    const state=canvas.current?.dataset;
+    setMap({at:Number(state?.meters??0),here:JSON.parse(state?.location??'null'),detail});
     dialog.current?.showModal();
   }
-  function closeMap(){
-    dialog.current?.close();
-  }
-  function restart(){
-    control.current.restart=true;
+  function closeMap(){dialog.current?.close()}
+  function go(stop:Stop,play=true){
+    control.current.jump=stop;
     control.current.view=0;
-    setStarted(false);
-    pause(true);
+    setTour(stop!=='park');
+    setStarted(play);
+    pause(!play);
   }
   useEffect(()=>{
     const ac=new AbortController();
-    ride(canvas.current!,info.current!,control.current,ac.signal).catch(()=>{
+    // StrictMode may immediately discard the mount. Avoid constructing an orphan world.
+    void Promise.resolve().then(()=>ride(canvas.current!,info.current!,control.current,ac.signal)).catch(()=>{
       if(!ac.signal.aborted){
         setFailed(true);
         if(info.current)info.current.textContent='3D ride unavailable. You can still open the map.';
       }
     });
     const key=(event:KeyboardEvent)=>{
-      if(event.repeat||event.ctrlKey||event.altKey||event.metaKey||event.target instanceof HTMLSelectElement)return;
+      if(event.repeat||event.ctrlKey||event.altKey||event.metaKey)return;
       const atlas=dialog.current?.open;
       if(event.key.toLowerCase()==='m'){
         if(atlas)closeMap();else openMap();
@@ -225,30 +255,49 @@ export default function WestIsland(){
 
   return <main className="westRide">
     <canvas ref={canvas} aria-label="Kalos chauffeur drive"/>
-    <div ref={info} className="westStatus">Preparing West Island…</div>
+    <div ref={info} className="westStatus">Preparing Kalos Capital…</div>
     <select aria-label="Vehicle" defaultValue={21} onChange={e=>{control.current.index=Number(e.target.value)}}>
       {classes.map((name,group)=><optgroup key={name} label={name}>
         {fleet.slice(group*20,group*20+20).map((spec,i)=>
           <option key={spec.id} value={group*20+i}>{name} · {spec.name}</option>)}
       </optgroup>)}
     </select>
-    <nav className={paused?'rideMenu resting':'rideMenu'} aria-label={paused?'West Island pause menu':'Ride controls'}>
-      {paused&&<strong>{started?'Ride paused':'West Island'}</strong>}
+    <nav className={paused?'rideMenu resting':'rideMenu'} aria-label={paused?'Kalos Capital pause menu':'Ride controls'}>
+      {paused&&<strong>{started?'Ride paused':tour?'Kalos Capital':'Mega Park'}</strong>}
       <button disabled={failed} onClick={()=>pause(!paused)}>{paused?(started?'Resume':'Ride'):'Pause'}</button>
-      <button className="mapLink" ref={mapButton} title="West Island map (M)" aria-haspopup="dialog" onClick={openMap}>
+      <button className="mapLink" ref={mapButton} title="Kalos Capital map (M)" aria-haspopup="dialog" onClick={()=>openMap()}>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" fill="none">
           <path d="M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/>
         </svg>Map
       </button>
       <button onClick={()=>{control.current.view=(control.current.view+1)%8}}>Camera</button>
-      {paused&&<><button disabled={failed} onClick={()=>{control.current.town=true;pause(false)}}>Jump to Old Town</button><button onClick={restart}>Restart</button><a href="#">Menu</a></>}
+      <label className="ridePace">Speed
+        <select aria-label="Ride speed" defaultValue="1" onChange={e=>control.current.pace=Number(e.target.value)}>
+          {[1,2,4,8].map(rate=><option key={rate} value={rate}>{rate}×</option>)}
+        </select>
+      </label>
+      {paused&&<>
+        <button disabled={failed} onClick={()=>go(tour?'hotel':'park',false)}>Restart</button>
+        <button onClick={()=>openMap(true)}>Street guide</button>
+        <a href="#">Menu</a>
+        <div className="rideStops" aria-label="Three-district tour">
+          <button disabled={failed} onClick={()=>go('hotel')}>West Island</button>
+          <button disabled={failed} onClick={()=>go('old')}>Old Town</button>
+          <button disabled={failed} onClick={()=>go('bank')}>Upper Bank</button>
+          <button disabled={failed} onClick={()=>go('gate')}>University Hill</button>
+          <button disabled={failed} onClick={()=>go('crossing')}>Class change</button>
+          <button disabled={failed} onClick={()=>go('stadium')}>Stadium</button>
+          <button disabled={failed} onClick={()=>go('senate')}>Senate House</button>
+          <button disabled={failed} onClick={()=>go('park')}>Mega Park prologue</button>
+        </div>
+      </>}
     </nav>
-    <dialog ref={dialog} className="islandAtlas" aria-label="West Island map" onClose={()=>{
-      setMapAt(null);mapButton.current?.focus();
+    <dialog ref={dialog} className="islandAtlas" aria-label="Kalos Capital map" onClose={()=>{
+      setMap(null);mapButton.current?.focus();
     }}>
-      {mapAt!==null&&<Suspense fallback={<button onClick={closeMap}>Opening map… Back</button>}>
-        <IslandMap meters={mapAt} back={closeMap}/>
-      </Suspense>}
+      {map&&(map.detail?<Suspense fallback={<button onClick={closeMap}>Opening guide… Back</button>}>
+        <IslandMap meters={tour&&map.at>junction?Infinity:map.at} back={closeMap}/>
+      </Suspense>:<CapitalMap here={map.here} back={closeMap}/>)}
     </dialog>
   </main>;
 }

@@ -33,7 +33,7 @@ function DistrictLoadError() {
 
 export function App({ settingsService }: { settingsService: ReturnType<typeof createSettingsService> }) {
   const hash = useSyncExternalStore(watchHash, currentHash);
-  if(hash==="#west-island")return <Suspense fallback={<main className="route-loading">Opening West Island…</main>}><WestIsland/></Suspense>;
+  if(hash==="#west-island")return <Suspense fallback={<main className="route-loading">Opening Kalos Capital…</main>}><WestIsland/></Suspense>;
   if(hash==="#drive"||(Sandbox&&hash==="#proving-ground"))return <Suspense fallback={null}><Drive key={hash} settingsService={settingsService} yard={hash==="#proving-ground"}/></Suspense>;
   if (hash === "#new" || hash.startsWith("#day/")) {
     return <Suspense fallback={<main className="route-loading">Opening New Haven…</main>}>

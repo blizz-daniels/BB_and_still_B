@@ -1,6 +1,6 @@
 // Coordinates in metres. Hand-placed junctions are interpolated, never averaged away.
 export type XY = [number, number];
-export type Road = { name: string; w: number; v: XY[]; district: 'west'|'old'; exit: boolean };
+export type Road = { name: string; w: number; v: XY[]; district: 'west'|'old'|'hill'; exit: boolean; campusRoute?: boolean };
 export const distance=([x,z]:XY,[u,v]:XY)=>Math.hypot(x-u,z-v);
 export function spline(nodes:XY[], spacing=6, loop=false, tension=.86) {
   const v:XY[]=[];
@@ -24,7 +24,20 @@ export function spline(nodes:XY[], spacing=6, loop=false, tension=.86) {
   return {v,indices};
 }
 const smooth=(t:number)=>t<=0?0:t>=1?1:t*t*(3-2*t);
+// The new ridge connects continuously to the original Old Town bank.
 export function elevation(x:number,z:number) {
+  if(z>=2960||x<1630||x>4780)return oldGround(x,z);
+  const pad=smooth((x-1630)/600)*smooth((4780-x)/900);
+  const crown=65*smooth((2930-z)/1250);
+  const spine=26*smooth((x-3000)/570)*smooth((2520-z)/650);
+  const grove=3.6*Math.exp(-(((x-2610)/190)**2+((z-2190)/180)**2));
+  const ridge=pad*(crown+spine+grove)*smooth((z-240)/1040);
+  const mix=smooth((2960-z)/620);
+  // Preserve the eastbound prologue grade along the Civic approach.
+  const edge=smooth((3900-x)/150);
+  return oldGround(x,z)*(1-mix*edge)+ridge*edge;
+}
+function oldGround(x:number,z:number) {
   // Low quays, a crowned bridge deck, then a sequence of terraces inland.
   const hill=(cx:number,cz:number,rx:number,rz:number,h:number)=>
     h*Math.exp(-(((x-cx)/rx)**2+((z-cz)/rz)**2));
@@ -72,8 +85,6 @@ road('South Bank',9,[[772,4440],[818,4558],[719,4666]]);
 // deliberately kept on the short service lanes, away from through traffic.
 road('Quayside',10,[[2295,3140],[2358,3410],[2310,3590],[2210,3800],[2184,3930],[2288,4088],[2162,4280],[2110,4550],[2244,4672],[2450,4674],[2700,4615]]);
 road('Landing Street',9,[[2184,3930],[2290,3944],[2397,3984]]);
-road('University Road',15,[[2295,3140],[2390,2927],[2460,2610]],false,true);
-road('Upper Bank',12,[[2295,3140],[2500,3180],[2650,3138],[2870,3015],[3090,3030],[3250,3107],[3544,3136]]);
 road('Carpenters Row',10,[[2358,3410],[2600,3392],[2810,3434],[2924,3510],[3190,3464],[3372,3398],[3510,3435]]);
 road('Dock Road',9,[[2310,3590],[2424,3564],[2520,3580],[2600,3392],[2650,3138]]);
 road('Workshop Way',10,[[2210,3800],[2406,3735],[2580,3730],[2700,3804],[2792,3880],[2750,4085],[2770,4304],[2716,4460],[2700,4615]]);
@@ -105,11 +116,55 @@ road('Back Lane',8,[[3870,3500],[3650,3370]]);
 // Tie the district exits back into the capital ring and the eastbound
 // corridors. Their distant continuations stay outside the district atlas.
 export const links=[
-  [[1544,1960],[2480,928],[3904,432],[4992,320]],
+  [[1544,1960],[2480,928],[3210,735],[3904,432],[4992,320]],
   [[1144,6400],[3112,7080],[4688,7336]],
-  [[2460,2610],[2510,1980],[2570,1500],[2480,928]],
   [[2600,5370],[2250,6200],[2540,6790],[3112,7080]],
   [[4128,2568],[4172,3160],[4128,3650],[4350,4024],[4340,4350],[4176,5168],[3112,7080]],
   [[4040,4360],[4340,4350],[5320,4420],[6288,4528],[8560,4256]],
   [[4700,4100],[5080,4000],[5880,3750],[6440,3808]]
 ].map((nodes,i)=>({w:i<2?22:14,v:spline(nodes as XY[],9).v}));
+export const grounds:XY[]=[[1700,2080],[2480,928],[3904,480],[4040,2510],[3390,2950],[2500,2810],[1880,2360]];
+function hill(name:string,w:number,nodes:XY[],loop=false){
+ networks.push({name,w,district:'hill',v:spline(nodes,6,loop,.9).v,exit:false});
+}
+hill('Ridge Loop',13,[[2430,2470],[2190,2410],[2050,2220],[2020,2020],[2130,1715],[2315,1520],[2630,1310],[2960,1180],[3210,1160],[3480,1170],[3730,1300],[3880,1560],[3890,1860],[3810,2120],[3500,2360],[3160,2480],[2850,2450],[2482,2330]]);
+hill('North Avenue',14,[[2570,1670],[2590,1500],[2630,1310],[2580,1080],[2480,928]]);
+hill('Garden Estate approach',15,[[3290,1370],[3210,1160],[3210,735]]);
+hill('Lake Road',11,[[2050,2220],[2255,2210],[2482,2330]]);
+hill('Botanical Way',10,[[2315,1520],[2355,1745],[2345,2025],[2255,2210],[2190,2410]]);
+hill('Hostel Lane',9,[[2020,2020],[2180,1950],[2345,2025],[2550,2090],[2590,2260]]);
+hill('Studio Link',10,[[2130,1715],[2355,1745],[2510,1760]]);
+hill('East Hostels',10,[[2730,2200],[2900,2070],[3050,2090],[3150,2180],[3180,2320],[3160,2480]]);
+hill('Union Road',12,[[2690,1960],[2860,1900],[3060,1840],[3240,1820],[3420,1790]]);
+hill('Sports Lane',10,[[2700,1650],[2710,1780],[2860,1900],[2900,2070]]);
+hill('Courtside',10,[[2990,1640],[3060,1840],[3050,2090],[2990,2300],[2850,2450]]);
+hill('Hill Road',10,[[2630,1310],[2810,1360],[3020,1330],[3180,1420]]);
+hill('Stadium East',11,[[2960,1180],[3020,1330],[3100,1570],[3240,1820],[3150,2180]]);
+hill('Science Crescent',11,[[3400,1410],[3540,1330],[3730,1300]]);
+hill('North Hall Drive',10,[[3480,1170],[3540,1330],[3650,1510],[3660,1660],[3535,1700],[3400,1690]]);
+hill('Faculty Road',11,[[3440,1530],[3650,1510],[3880,1560]]);
+hill('Senate Drive',11,[[3660,1660],[3780,1760],[3860,1850],[3760,2010],[3530,2000],[3550,1840]]);
+hill('Library Walk',10,[[3150,2180],[3330,2060],[3530,2000],[3490,2180],[3500,2360]]);
+hill('South Approach',12,[[3160,2480],[3260,2740],[3250,3107]]);
+hill('College Link',10,[[2390,2927],[2610,2760],[2850,2450]]);
+hill('Artisans Lane',9,[[2610,2760],[2780,2780],[2870,3015]]);
+hill('East Gate Road',12,[[3810,2120],[3930,2340],[4128,2568]]);
+
+export const guide:XY[]=[
+ [3544,3136],[3250,3107],[3090,3030],[2870,3015],[2650,3138],[2500,3180],
+ [2350,3155],[2295,3140],[2290,3078],[2390,2927],[2458,2700],[2460,2610],
+ [2430,2470],[2482,2330],[2590,2260],[2730,2200],[2760,2090],[2690,1960],
+ [2530,1870],[2510,1760],[2570,1670],[2700,1650],[2850,1650],[2990,1640],
+ [3100,1570],[3180,1420],[3290,1370],[3400,1410],[3440,1530],[3400,1690],
+ [3420,1790],[3550,1840],[3660,1840],[3710,1840]
+];
+
+// Use one centreline for kerbs, traffic, the legacy street guide and the junction mesh.
+// The last 160 m beyond Senate Drive are the forecourt, not a through street.
+export const campusLine=spline(guide,2.9,false,.92);
+const {v,indices}=campusLine;
+networks.push(
+ {name:'Upper Bank',w:12,exit:false,district:'old',campusRoute:true,v:v.slice(0,indices[7]!+1)},
+ {name:'University Road',w:15,exit:false,district:'old',campusRoute:true,v:v.slice(indices[7],indices[10]!+1)},
+ {name:'College Avenue',w:12,exit:false,district:'hill',campusRoute:true,v:v.slice(indices[10],indices[31]!+1)}
+);

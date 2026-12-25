@@ -9,7 +9,12 @@ const coords=([x,z]:XY)=>[round(x),round(z)];
 export function atlasData(meters:number,old=false){
   const start=old?marks[4]!:0,end=old?marks[10]!:marks[2]!;
   const here=meters<=marks[10]! && (meters>=marks[3]!)===old?pose(meters):null;
-  const all=lots.filter(b=>b.at>=0?b.at>=start&&b.at<end:(b.x>1900)===old)
+  // Upper Bank lots have distance measured from the turn, not the hotel.
+  const all=lots.filter(b=>{
+    if(b.campus)return false;
+    if(b.upper)return old;
+    return b.at>=0?b.at>=start&&b.at<end:(b.x>1900)===old;
+  })
     .map(({x,z,w,l,h,r,paint,trim,id})=>{
       const {use,family,rise}=capitalTypes[id]!;
       return {x:round(x),z:round(z),w,l,h:round(h),r:-r,paint,trim,k:{use,family,floors:Math.round(h/rise)}};

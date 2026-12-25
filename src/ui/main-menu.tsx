@@ -179,7 +179,7 @@ export function MainMenu({ settingsService }: { settingsService: SettingsService
             {slots.length ? <a href={"#day/"+slots[0]!.id} className="menu-row">Continue Game <Arrow /></a>
               : <Unavailable name="Continue Game" reason="No saved day" />}
             <a className="menu-row preview-link" href="#drive">Free Drive <small>Kalagun</small></a>
-            <a className="menu-row preview-link" href="#west-island">West Island <small>Chauffeur preview</small></a>
+            <a className="menu-row preview-link" href="#west-island">Kalos Capital <small>Three districts</small></a>
             <a className="menu-row preview-link" href="#kalagos">Explore Kalagos <small>Market preview</small></a>
             <button type="button" className="menu-row" onClick={() => setPanel("settings")}>
               Settings <Arrow />

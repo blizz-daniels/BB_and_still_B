@@ -4,9 +4,9 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { CarSpec } from './fleet';
 import { pose, crossings } from './trip';
-export function surface(s:number){
+export function surface(s:number,bumps=crossings){
   let y=.031;
-  for(const centre of crossings){
+  for(const centre of bumps){
     const t=Math.abs(s-centre);
     if(t<2.4)y+=.043*(1+Math.cos(t*Math.PI/2.4));
   }
@@ -17,10 +17,10 @@ export class Chassis {
   heave=0; pitch=0; roll=0; steer=0;
   vertical=0; angular=0; lateral=0; braking=false;
   constructor(public spec:CarSpec){}
-  step(s:number,speed:number,acceleration:number,dt:number){
+  step(s:number,speed:number,acceleration:number,dt:number,position=pose,bumps=crossings){
     const {span}=this.spec;
-    const front=surface(s+span/2), rear=surface(s-span/2);
-    const angle=pose(s+2).yaw-pose(s-2).yaw;
+    const front=surface(s+span/2,bumps), rear=surface(s-span/2,bumps);
+    const angle=position(s+2).yaw-position(s-2).yaw;
     const curvature=Math.atan2(Math.sin(angle),Math.cos(angle))/4;
     this.steer=Math.atan(span*curvature);
     this.braking=acceleration<-.25;
@@ -165,8 +165,8 @@ export function vehicle(spec:CarSpec,detail=false){
   }
   const shadow=new T.Mesh(new T.PlaneGeometry(w+.18,l+.15),new T.MeshBasicMaterial({color:0x120f1c,opacity:.39,transparent:true,depthWrite:false}));
   shadow.rotation.x=-Math.PI/2;root.add(shadow);
-  return {root,body,place(s:number,lane:number,reverse=false,chassis?:Chassis){
-    const p=pose(s),a=p.yaw;
+  return {root,body,place(s:number,lane:number,reverse=false,chassis?:Chassis,position=pose,bumps=crossings){
+    const p=position(s),a=p.yaw;
     root.position.set(p.x+Math.cos(a)*(lane+1.8),.031,p.z-Math.sin(a)*(lane+1.8));
     const {x,z}=root.position,yaw=a+(reverse?Math.PI:0);
     const c=Math.cos(yaw),u=Math.sin(yaw);
@@ -174,12 +174,12 @@ export function vehicle(spec:CarSpec,detail=false){
     const bank=(elevation(x+c,z-u)-elevation(x-c,z+u))/2;
     root.position.y+=elevation(x,z);
     root.rotation.set(-Math.atan(rise),yaw,Math.atan(bank),'YXZ');
-    body.position.y=chassis?.heave??surface(s)-.031;
+    body.position.y=chassis?.heave??surface(s,bumps)-.031;
     body.rotation.set(chassis?.pitch??0,0,chassis?.roll??0);
-    shadow.position.y=surface(s)-.031+.009;
+    shadow.position.y=surface(s,bumps)-.031+.009;
     brake.color.set(chassis?.braking?0xffebaa:0xe33325);
     for(const {mount,wheel,end} of wheels){
-      mount.position.y=r+surface(s+end*span/2*(reverse?-1:1))-.031;
+      mount.position.y=r+surface(s+end*span/2*(reverse?-1:1),bumps)-.031;
       wheel.rotation.x=(reverse?-s:s)/r;
       mount.rotation.y=end===1?(chassis?.steer??0):0;
     }

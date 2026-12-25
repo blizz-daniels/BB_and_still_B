@@ -78,3 +78,50 @@ it("preserves the story stops, limits grade and slows the chauffeur through the 
   while(t.s<marks[7]!&&t.elapsed<600)t.advance(1/60);
   expect(t.speed).toBeCloseTo(5.8,1);
 });
+
+import { Journey, tourLength, junction, targets } from "../../src/gameplay/kalos/journey";
+import * as hill from "../../src/gameplay/kalos/campus";
+
+it("keeps a continuous clock and lane through Upper Bank and yields to the class crossing", () => {
+  const trip=new Journey(), areas=new Set<string>();
+  let prev=trip.pose(0),gap=0,angle=0,yieldFrames=0,moving=0;
+  while(trip.s<trip.length&&trip.elapsed<1200){
+    trip.tick();areas.add(trip.district);
+    const p=trip.pose(trip.s);
+    gap=Math.max(gap,Math.hypot(p.x-prev.x,p.z-prev.z));
+    angle=Math.max(angle,Math.acos(Math.cos(p.yaw-prev.yaw)));
+    prev=p;
+    if(!trip.upper)continue;
+    if(trip.speed===0)yieldFrames++;
+    const people=hill.crossers(trip.local,trip.seconds);
+    if(people.some(w=>w.walking&&Math.abs(w.lat)<5)){
+      moving++;
+      expect(trip.speed).toBe(0);
+      expect(trip.local).toBeCloseTo(hill.halt,4);
+    }
+  }
+  expect([...areas]).toEqual(["West Island","Lagoon Bridge","Old Town","University Hill"]);
+  expect(gap).toBeLessThan(.4);
+  expect(angle).toBeLessThan(.04);
+  expect(moving).toBeGreaterThan(350);
+  expect(yieldFrames).toBeGreaterThanOrEqual(60*hill.pauseFor);
+  expect(trip.s).toBe(tourLength);
+  expect(trip.speed).toBe(0);
+  expect(trip.label).toContain("Senate House");
+  const seconds=trip.elapsed;
+  trip.tick();expect(trip.elapsed).toBe(seconds);
+});
+
+it("seeks to the actual hill route and preserves the original prologue",()=>{
+  const ride=new Journey();
+  ride.jump("gate");expect(ride.district).toBe("University Hill");
+  expect(ride.s).toBeGreaterThanOrEqual(targets.gate);
+  expect(ride.local).toBeCloseTo(ride.s-junction);
+  ride.jump("stadium");expect(ride.label).toContain("Stadium");
+  ride.jump("park");expect(ride.length).toBe(total);
+  while(ride.s<ride.length&&ride.elapsed<960)ride.tick();
+  expect(ride.label).toBe("Arrived · Mega Park");
+  expect(ride.elapsed).toBeGreaterThanOrEqual(840);
+  ride.jump("hotel");expect(ride.s).toBe(0);expect(ride.elapsed).toBe(0);
+  expect(ride.length).toBeCloseTo(8248.59,1);
+});

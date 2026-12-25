@@ -1,3 +1,4 @@
+import { CapitalMap } from '../kalos/atlas/CapitalMap';
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { createSettingsService } from "../../app/settings";
@@ -133,8 +134,10 @@ function PanelView({ game, view }: { game: Game; view: View }) {
   const { day: d, panel, line, notice, error } = view;
   const id = d.active,
     p = d.people[id];
+  const [capital,setCapital]=useState(false);
   const [slots, setSlots] = useState<Awaited<ReturnType<typeof listSlots>>>([]);
   useEffect(() => {
+    if(panel!=="pause")setCapital(false);
     if (panel === "pause")
       void listSlots()
         .then(setSlots)
@@ -150,6 +153,9 @@ function PanelView({ game, view }: { game: Game; view: View }) {
   const dinner = supper(d),
     cue = dinner[line],
     words = cue && lines[cue];
+  if(panel==="pause"&&capital)return <div role="dialog" aria-label="Kalos Capital map" aria-modal="true" style={{position:"fixed",inset:0,zIndex:98,pointerEvents:"auto",background:"#0a3037"}}>
+    <CapitalMap here={null} back={()=>setCapital(false)}/>
+  </div>;
   if (panel === "map") return <Atlas view={view} game={game} />;
   if (panel === "supper" && words)
     return (
@@ -301,6 +307,7 @@ function PanelView({ game, view }: { game: Game; view: View }) {
               Save now <b>P</b>
             </button>
             <button onClick={() => void game.leave()}>Save &amp; exit to menu</button>
+            <button onClick={()=>setCapital(true)}>Kalos Capital map</button>
             <button onClick={() => game.open("journal")}>Inventory &amp; journal</button>
             {act("wait", "Wait one hour")}
             {act("grid", d.grid ? "Disconnect grid" : "Restore grid")}

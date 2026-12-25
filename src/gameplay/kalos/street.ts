@@ -1,9 +1,10 @@
-import { crossings } from './trip';
+import * as campus from './campus';
+import * as main from './trip';
 import * as T from 'three';
 import { capitalTypes } from './capital-types';
-import { sample, marks, total, inWater, inOld, market } from './trip';
+import { sample, marks, total } from './trip';
 import { surface } from './motor';
-import { blocksRoad, lots, stalls, type Lot } from './blocks';
+import { blocksRoad, lots, stalls, hillStalls, studentArea, type Lot } from './blocks';
 import { elevation } from './roads';
 import { terrain } from './terrain';
 type Piece = {
@@ -180,7 +181,9 @@ function workshop(b:Batch,lot:Lot){
     for(let j=-1;j<=1;j++)add(-w*.34,.61,d+1.6+j*.81,.71,1.22,.71,j===0?trim:'#38615d',disc);
   }
 }
-function streetChunk(id: number) {
+function streetChunk(id: number,upper:boolean) {
+  const {sample,total,inWater,inOld,market,marks,crossings}=upper?campus:main;
+  const {gate,stadium}=campus;
   const group = new T.Group(), b = batch(group), { add, set } = b, rand = randFor(id + 379);
   const start = id * 128, end = Math.min(total, start + 128);
   const place = (s: number, x = 0, rot = 0) => {
@@ -192,7 +195,7 @@ function streetChunk(id: number) {
     place(s);
     const zebra=crossings.some(v=>Math.abs(v-s)<3)||blocksRoad(p.x,p.z,2,true);
     if(!zebra)add(0,.047,0,.12,.014,2.26,'#ffca68');
-    if(s<marks[2]!&&!zebra){
+    if((upper?w>=7:s<marks[2]!)&&!zebra){
       for(const side of [-1,1]){
         add(side*3.62,.044,0,.12,.014,1.89,ivory);
         add(side*2.67,.033,0,.39,.003,4,'#48474d');
@@ -225,13 +228,17 @@ function streetChunk(id: number) {
         }
         for (let j = 0; j < 3; j++)
           add(x - side * (.21 + rand() * .61), .061, rand() * 4 - 2, .09, .011, .18, j === 1 ? '#bb8041' : '#dacaaa', cube, rand() * 4);
-        if ((!inOld(s)||s%36===2) && s % 12 === 2 && s > 22 && Math.abs(total - s) > 24)
-          plant(b, x + side * 4.7, side * .79, .77 + rand() * .55, s < marks[2]! || rand() > .64);
-        if (rand() < .10 && !zebra) {
+        if(!upper && (!inOld(s)||s%36===2) && s % 12 === 2 && s > 22 && Math.abs(total - s) > 24)
+          plant(b,x+side*4.7,side*.79,.77+rand()*.55,s<marks[2]!||rand()>.64);
+        if(upper&&s%24===2&&s>22&&s<total-79&&Math.abs(s-gate)>36&&Math.abs(s-stadium)>170){
+          if(!inOld(s)) floweringTree(b,x+side*4.85,side*.6,.84+rand()*.38,Math.floor(s/48)%3);
+          else plant(b,x+side*4.7,side*.79,.8+rand()*.45,rand()>.64);
+        }
+        if (rand() < (inOld(s)?.09:.024) && !zebra) {
           add(x - side * 1.23, .061, 0, 1.49, .019, 3.14, '#7e9caa', disc, .1);
           add(x - side * 1.14, .078, -.4, .49, .009, .13, '#c6dcd4', disc);
         }
-        if (rand() < .065 && !zebra) {
+        if (rand() < (inOld(s)?.065:.011) && !zebra) {
           const a = x - side * (1.6 + rand() * 2);
           add(a, .062, 1, 1.24, .026, .81, '#343339', stone, rand());
           add(a, .076, 1, .9, .021, .55, '#262524', disc);
@@ -241,6 +248,14 @@ function streetChunk(id: number) {
         add(x+side*3.54,4,0,.22,8,.22,'#68503e',pole);
         add(x+side*3.54,7.7,0,2.24,.18,.19,'#735643');
       }
+      if(upper&&s%64===14&&s>marks[10]!&&Math.abs(s-gate)>24){
+        const tint=(s%128===14)?'#0a544e':'#b35430';
+        add(x+side*1.18,5.15,0,.94,2.85,.09,tint);
+        add(x+side*1.18,3.79,0,.94,.2,.11,'#eeb960');
+        add(x+side*1.18,5.55,-.07,.46,.46,.05,'#f0c471',cube,0,Math.PI/4);
+        add(x+side*1.18,4.85,-.07,.43,.07,.05,ivory);
+        add(x+side*1.18,4.64,-.07,.29,.07,.05,ivory);
+      }
       if (s % 32 === 14) {
         add(x + side * 1.18, 4.1, 0, .145, 8.2, .15, dark, pole);
         add(x - side * .24, 8.1, 0, 3, .13, .15, dark);
@@ -248,6 +263,15 @@ function streetChunk(id: number) {
       }
     }
   }
+  if(upper){
+  if(start<=gate&&gate<end){
+    place(gate,0,Math.PI);
+    entrance(b);
+  }
+  for(const at of [marks[13]!+44,marks[17]!+54,marks[25]!+46]){
+    if(at>=start&&at<end){place(at,-13,Math.PI/2);shelter(b)}
+  }
+  }else{
   const gate=marks[4]!+43;
   if(start<=gate&&gate<end){
     place(gate);
@@ -271,12 +295,13 @@ function streetChunk(id: number) {
       add(i*.68,y-.32,0,.47,.66,.055,['#dc8439','#e6d491','#35857c','#ac4932'][(i+12)%4]!);
     }
   }
+  }
   for(const at of crossings){
     if(at<start||at>=end)continue;
     place(at);
     const half=sample(at).part.width/2;
     for(let j=-12;j<=12;j++){
-      const top=surface(at+j*.19);
+      const top=surface(at+j*.19,crossings);
       add(0,(top+.025)/2,j*.19,half*2-.3,top-.025,.2,'#5c5654');
       if(Math.abs(j)<9)for(let i=-Math.floor(half/.93);i<=Math.floor(half/.93);i++)add(i*.88,top+.007,j*.19,.48,.013,.20,'#efe7cd');
     }
@@ -289,7 +314,7 @@ function streetChunk(id: number) {
       place(at);
     }
   }
-  for(const {s,side} of stalls){
+  for(const {s,side} of upper?hillStalls:stalls){
       if(s<start||s>=end)continue;
       place(s,side*(sample(s).part.width/2+5),-side*Math.PI/2);
       const tint=side>0?'#c24323':'#0c706b';
@@ -298,15 +323,16 @@ function streetChunk(id: number) {
       for(let i=-3;i<=3;i++)add(i*.49,2.56,0,.23,.12,2.67,ivory);
       add(0,.52,.58,2.9,1,1.04,tint);
       for(let i=-4;i<=4;i++)for(let k=0;k<3;k++)add(i*.28,1.11,.23+k*.29,.29,.27,.28,k===1?'#eba326':'#7d9933',stone);
-      b.sign(market(s)?(side>0?'PEPPER':'PLANTAIN'):side>0?'SUYA':'FRESH FRUIT',0,2.29,1.34,3.4,.47,tint);
+      b.sign(market(s)?(upper?(side>0?'PRINT & BIND':'BOLE & FISH'):(side>0?'PEPPER':'PLANTAIN')):side>0?'SUYA':'FRESH FRUIT',0,2.29,1.34,3.4,.47,tint);
   }
   for(const lot of lots){
-    if(lot.at<start||lot.at>=end)continue;
+    if(lot.upper!==upper||lot.at<start||lot.at>=end)continue;
     set(lot.x,lot.z,lot.r);
     if(inOld(lot.at)){
       if(capitalTypes[lot.id]!.family==='Housing')compound(b,lot);
       else workshop(b,lot);
     }
+    else if(upper)college(b,lot);
     else building(b,lot.id);
   }
   b.finish();
@@ -339,6 +365,9 @@ export function createStreet(scene: T.Scene) {
       }
     }
   }
+  const arena=new T.Group(),hall=new T.Group();
+  base.add(arena,hall);
+  makeStadium(arena);makeHall(hall);
   // Keep the neighbourhoods batched by block. Do not submit thousands
   // of remote buildings to the depth and shadow passes behind the fog.
   const tiles=new Map<number,{cx:number;cz:number;group:T.Group;builder:Batch}>();
@@ -353,12 +382,18 @@ export function createStreet(scene: T.Scene) {
     }
     const builder=tiles.get(key)!.builder,{add}=builder;
     builder.set(x,z,r);
-    if(x>1900&&capitalTypes[lot.id]!.family==='Housing'){
+    if(!lot.campus&&x>1900&&capitalTypes[lot.id]!.family==='Housing'){
       compound(builder,lot);continue;
     }
     add(0,h/2-1,0,w,h+2,l,paint);
     add(0,h+.17,0,w+.61,.4,l+.6,trim);
-    if(x>1900){
+    if(lot.campus){
+      for(let y=2;y<h;y+=3.45){
+        add(0,y,0,w+.17,1.65,l+.17,'#3b5658');
+        add(0,y+1.24,0,w+.86,.4,l+.86,'#f5e5c2');
+      }
+      for(let sign of [-1,1])add(sign*w*.35,h/2,0,1,h,l+1.4,trim);
+    }else if(x>1900){
       add(0,2.98,l/2+.8,w,.27,2,trim);
       add(0,1.32,l/2,w*.68,2.64,.16,'#50514b');
     }else for(let y=3;y<h;y+=3.6)add(0,y,0,w+.3,1.6,l+.3,'#476375');
@@ -421,21 +456,243 @@ export function createStreet(scene: T.Scene) {
       }
     });
   }
-  return { update(s: number) {
-      const {x,z}=sample(s);
+  return { update(s: number, upper=false) {
+      const {x,z}=(upper?campus.sample:sample)(s);
+      arena.visible=Math.hypot(x-2850,z-1510)<570;
+      hall.visible=Math.hypot(x-3755,z-1840)<560;
       for(const t of blocks)t.group.visible=(t.cx-x)**2+(t.cz-z)**2<650**2;
-      const n = Math.floor(s / 128);
-      for (const [i, g] of live)
-        if (Math.abs(n - i) > 2) {
-          remove(g);
-          live.delete(i);
+      const wanted=new Set<number>();
+      function neighbourhood(m:number,branch:boolean){
+        const n=Math.floor(m/128),limit=branch?campus.total:total;
+        for(let i=Math.max(0,n-2);i<=n+2&&i*128<limit;i++){
+          const key=branch?-1-i:i;
+          wanted.add(key);
+          if(live.has(key))continue;
+          const g=streetChunk(i,branch);scene.add(g);live.set(key,g);
         }
-      for (let i = Math.max(0, n - 2); i <= n + 2 && i * 128 < total; i++)
-        if (!live.has(i)) {
-          const g = streetChunk(i);
-          scene.add(g);
-          live.set(i, g);
-        }
+      }
+      neighbourhood(s,upper);
+      // Stream both sides before the turn. Keep one WebGL context throughout.
+      if(Math.hypot(x-3544,z-3136)<265)neighbourhood(upper?marks[9]!:0,!upper);
+      for(const [i,g] of live)if(!wanted.has(i)){remove(g);live.delete(i)}
     }, dispose() { live.forEach(remove); remove(base); for (let g of [cube, stone, crown, pole, disc, palmGeometry])
       g.dispose(); mat.dispose(); } };
+}
+const green='#10534e',red='#a64d30',brass='#e5ae47',tile='#fff1ce',shade='#234145';
+function floweringTree(b:Batch,x:number,z:number,k:number,variant:number){
+ const {add}=b;
+ add(x,2.8*k,z,.42*k,6*k,.4*k,'#705044',pole);
+ const colours=variant===0?['#bc4b2d','#d75b2a','#df6c35','#c94820']:variant===1?['#43804c','#629140','#4f743c','#347456']:['#88689b','#9578ac','#806594','#aa8ab1'];
+ for(let j=0;j<5;j++){
+   const angle=2.4*j;
+   add(x+Math.sin(angle)*1.42*k,(5.55+j*.4)*k,z+Math.cos(angle)*1.35*k,4.3*k,2.65*k,4.3*k,j===0?'#406335':colours[j-1]!,crown,j);
+ }
+}
+function entrance(b:Batch){
+ const {add,sign}=b;
+ for(const side of [-1,1]){
+   const x=8.9*side;
+   add(x,4.3,0,2.65,10,3.35,red);
+   add(x,4.5,1.73,1.8,8.5,.28,green);
+   for(const y of [.4,7.15,9.5])add(x,y,0,3.2,.58,3.95,tile);
+   add(x,9.95,0,2.85,.48,3.28,green);
+   add(x,5.16,1.95,1.17,1.17,.19,brass,cube,0,.785);
+   add(x,5.16,2.03,.82,.82,.16,green,cube,0,.785);
+   add(16*side,2,0,12,4.45,1.2,red);
+   add(16*side,4.24,0,12,.37,1.65,tile);
+   for(let j=0;j<4;j++)add((12+j*3)*side,2.4,0,.48,5,1.53,red);
+   sign(side>0?'KNOWLEDGE':'SERVICE',side*16,2.59,.84,8.8,1.74,green);
+   add(side*21.5,6,0,.2,12,.22,'#c9d2c3',pole);
+   for(let j=0;j<3;j++)add(side*(22.1+j*1.2),10.83,0,1.23,2.08,.12,j===1?tile:green);
+   plant(b,side*15,5,1.44,true);plant(b,side*20,8,1.2,true);
+ }
+ add(0,7.3,0,17,2.42,2.66,green);
+ add(0,8.6,0,18.58,.28,2.99,brass);
+ add(0,6.02,0,17,.22,2.86,tile);
+ sign('UNIVERSITY OF KALOS',0,7.35,1.36,14.9,2.12,green);
+}
+function shelter(b:Batch){
+ const {add,sign}=b;
+ for(const side of [-1,1])add(side*4.5,1.5,0,.15,3.1,.15,green,pole);
+ add(0,3.17,0,10,.38,3.75,green);add(0,.51,.2,8,.22,1.15,brass);
+ add(0,1.7,-.46,9,2.78,.2,'#294b4b');
+ sign('CAMPUS SHUTTLE',0,3.18,1.91,7,.85,green);
+ for(let j=0;j<3;j++)sign(['HALLS','SPORTS','LIBRARY'][j]!,j*2.7-2.7,1.8,-.31,2.48,.62,red);
+}
+// Student residences have shaded open galleries, external rails, drying lines
+// and water tanks. Faculty blocks use sun screens and a colonnade.
+function college(b:Batch,lot:Lot){
+ const {add,sign}=b,{id,w,l,h,paint,trim,at}=lot;
+ const hostel=studentArea(at),floors=Math.round(h/3.45),d=l/2;
+ const names=['RIVER HALL','PALM HALL','UNITY HALL','HILL HOUSE','CORAL HALL','HORIZON HALL'];
+ const uses=['FINE ARTS','SOCIAL SCIENCES','COMPUTING','ENGINEERING','SCIENCES','DESIGN STUDIO','LAW','ARCHITECTURE'];
+ const order=lots.filter(l=>l.upper&&l.at>=0&&l.at<at&&studentArea(l.at)===hostel&&l.campus).length;
+ const index=order+(lot.r>campus.sample(at).part.yaw?1:0);
+ const label=hostel?names[index%names.length]!:uses[index%uses.length]!;
+ add(0,h/2-1.4,0,w,h+2.8,l,paint);
+ add(0,-.65,d+2,w+1,1.52,5.4,'#bda885');
+ for(let i=0;i<floors;i++){
+   const y=3.45*i;
+   for(let j=0;j<7;j++){
+     const x=(j-3)*w/7.3;
+     add(x,y+1.58,d+.06,w/9,1.83,.14,glass);
+     if(hostel)add(x-1.24,y+1.2,d+.18,.83,2.42,.2,trim);
+     if(i&&hostel&&(i+j+id)%3===0){
+       for(let n=0;n<3;n++)add(x-.9+n*.78,y+1.27,d+1.95,.62,.98+n*.16,.1,['#ecbd53',tile,'#49658d','#c4593b'][(i+j+n)%4]!);
+     }
+   }
+   for(const side of [-1,1]){
+     add(side*w/2,y+1.6,0,.1,1.7,l*.82,glass);
+     for(let j=-2;j<=2;j++)add(side*(w/2+.16),y+1.65,j*l*.17,.4,2.1,.36,tile);
+   }
+   add(0,y+3.25,d+.9,w+.7,.35,2.45,hostel?tile:trim);
+   if(i&&hostel){
+     add(0,y+.58,d+1.9,w,.61,.1,green);
+     add(0,y+1.08,d+1.9,w,.09,.095,tile);
+   }
+ }
+ for(let j=-4;j<=4;j++)add(j*w/8,h/2,d+1.78,hostel?.22:.53,h+.4,hostel?.24:1.6,hostel?trim:tile);
+ add(0,h+.18,0,w+1,.57,l+1,trim);
+ add(w*.2,h+.83,0,5,1.7,4,paint);
+ for(const side of [-1,1])add(-w*.22+side*1.28,h+1.42,0,2.25,2.6,2.25,shade,pole);
+ add(0,3.62,d+3,12,.46,4.2,green);
+ sign(label,0,3.68,d+5.18,10,1.21,green);
+ for(let j=0;j<3;j++)add(0,.07+.09*j,d+5.2-j*.65,8,.2,.75,tile);
+ if(!hostel&&id%2===0){
+   add(-w*.38,h*.54,d+2,2.25,h+.56,.52,red);
+   for(let j=0;j<4;j++)add(-w*.38,h*.75-j*.57,d+2.29,1.47,.29,.12,brass);
+ }
+}
+function makeHall(root:T.Group){
+ const b=batch(root),{add,sign}=b;
+ b.set(3755,1840,-Math.PI/2);
+ add(0,-1.78,0,132,3.45,64,'#c6b38e');
+ add(0,8,0,107,19,29,red);
+ add(0,17,0,112,.6,32,tile);add(0,17.84,0,110,1.2,30,green);
+ for(let j=-11;j<=11;j++){
+   const x=j*4.55;
+   for(let y of [3.55,9.31,14])add(x,y,14.6,3.5,3.18,.29,glass);
+   add(x,8,16.6,.76,17,1,tile);
+   if(Math.abs(j)<3)add(x,5.28,21.3,1.38,11.2,1.38,tile,pole);
+ }
+ for(let side of [-1,1]){
+   add(side*48,9.2,8,15,21,32,'#bc633c');
+   add(side*48,20,8,16,.8,34,tile);
+   add(side*48,9.8,24.1,12,15,.33,green);
+   for(let j=-2;j<=2;j++)add(side*48+2.4*j,10,24.48,.28,16,.53,brass);
+   for(let j=0;j<5;j++)plant(b,side*(19+j*7),35,1.35,true);
+ }
+ for(let j=0;j<9;j++)add(0,.10*j,29-j*.74,26-j*.72,.4,.85,tile);
+ add(0,12,20,27,2.5,6.7,green);
+ sign('SENATE HOUSE',0,12.1,23.39,23,2.42,green);
+ add(0,13.55,20,28,.54,7.8,tile);
+ // Bell tower and four clock faces on the skyline.
+ add(0,23.3,0,14,45,14,red);
+ for(let j of [-1,1])for(let k of [-1,1])add(j*6.84,25,k*6.84,1.11,42,1.11,tile);
+ for(let y of [21,32,44.8,46])add(0,y,0,16.7,.77,16.7,tile);
+ for(let i=0;i<4;i++)add(0,46.85+i*.86,0,16-i*3,.9,16-i*3,green);
+ add(0,52,0,.36,6,.36,brass,pole);
+ add(0,54.8,0,1.18,1.18,1.18,brass,crown);
+ for(let j=-2;j<=2;j++)add(j*2.07,26.74,7.12,1.13,8.74,.24,shade);
+ const face=document.createElement('canvas');face.width=face.height=384;
+ const ctx=face.getContext('2d')!;ctx.translate(192,192);
+ ctx.fillStyle='#fff1bb';ctx.strokeStyle='#123f40';ctx.lineWidth=19;
+ ctx.beginPath();ctx.arc(0,0,180,0,2*Math.PI);ctx.fill();ctx.stroke();
+ for(let i=0;i<60;i++){ctx.lineWidth=i%5===0?9:3;ctx.beginPath();ctx.moveTo(0,-159);ctx.lineTo(0,i%5===0?-130:-148);ctx.stroke();ctx.rotate(Math.PI/30)}
+ ctx.lineCap='round';ctx.lineWidth=14;ctx.beginPath();ctx.moveTo(-76,-46);ctx.lineTo(0,0);ctx.lineTo(108,-65);ctx.stroke();
+ const map=new T.CanvasTexture(face);map.colorSpace=T.SRGBColorSpace;
+ const material=new T.MeshBasicMaterial({map,transparent:true});
+ for(let i=0;i<4;i++){
+   const a=i*Math.PI/2,m=new T.Mesh(new T.PlaneGeometry(10.9,10.9),material);
+   m.rotation.y=a;m.position.set(3755+7.15*Math.sin(a),elevation(3755,1840)+38.25,1840+7.15*Math.cos(a));root.add(m);
+ }
+ for(const side of [-1,1]){
+   add(side*21,.14,55,22,1.15,34,'#839347');
+   for(let j=0;j<3;j++)plant(b,side*20,41+j*13,1.44,true);
+ }
+ for(const side of [-1,1]){
+   for(let i=0;i<7;i++){
+     const x=side*(32+7.5*i);
+     plant(b,x,46+(i%2)*6,1.15,false);
+     if(i<6)floweringTree(b,x,72,1.35,i%3);
+   }
+   for(let i=0;i<5;i++){
+     const z=81+i*16;
+     floweringTree(b,side*31,z,1.36,(i+1)%3);
+     plant(b,side*48,z-5,1.35,false);
+     add(side*18,.36,z,1.85,.86,14,'#526b32');
+     add(side*18,.79,z,1.74,.26,13,i%2?'#c35443':'#e1a942');
+     add(side*21,.015,z,3,.08,16.03,'#b8a280');
+   }
+ }
+ add(0,.024,44,34,.036,34,'#bfa57e',disc);
+ add(0,.24,44,14,.85,14,'#c1a377',disc);
+ add(0,.69,44,13,.16,13,'#439695',disc);
+ for(let j=0;j<4;j++)add(0,1.26+j*.81,44,4-j*.72,1.12,4-j*.72,tile,disc);
+ add(0,5.1,44,2.28,2.7,2.28,brass,crown);
+ b.finish();
+}
+function makeStadium(root:T.Group){
+ const b=batch(root),{add,sign}=b;
+ b.set(2850,1510,0);
+ const stripe='#fff6df',clay='#a34532';
+ add(0,-1.27,0,258,3.55,213,'#ad9b7d');
+ add(0,.6,0,233,.45,198,'#738344');
+ // Two straight sections and a semicircle at either end of the track.
+ add(0,.86,0,98,.14,128,clay);
+ for(const side of [-1,1])add(side*49,.86,0,128,.14,128,clay,disc);
+ add(0,.94,0,98,.15,102,'#568345');
+ for(const side of [-1,1]){
+   add(side*49,.94,0,102,.15,102,'#578743',disc);
+   for(let j=0;j<7;j++){
+     const r=52+j*1.82;
+     add(0,1.04,side*r,98,.035,.19,'#f2c4a3');
+     for(let i=0;i<36;i++){
+       const a=(i+.5)*Math.PI/36;
+       add(side*(49+Math.sin(a)*r),1.04,Math.cos(a)*r,Math.PI*r/36+.08,.03,.17,'#edc7aa',cube,side*a);
+     }
+   }
+ }
+ for(let i=0;i<14;i++)add((i-6.5)*7.5,1.045,0,7.5,.075,68,i%2?'#6da643':'#629942');
+ const line=(x:number,z:number,w:number,l:number)=>add(x,1.102,z,w,.035,l,stripe);
+ line(0,0,.28,68);
+ for(let i=0;i<40;i++)add(Math.sin(i*Math.PI/20)*9.15,1.104,Math.cos(i*Math.PI/20)*9.15,1.5,.035,.25,stripe,cube,i*Math.PI/20);
+ const rng=randFor(571);
+ for(let side of [-1,1]){
+   line(0,side*34,105,.24);line(side*52.5,0,.25,68);
+   line(side*36,0,.24,40);line(side*47,0,.24,18);
+   for(let d of [-1,1]){
+     line(side*44.25,d*20,16.5,.24);line(side*49.75,d*9,5.5,.24);
+     add(side*52.5,2.3,d*3.66,.2,2.5,.2,stripe);
+   }
+   add(side*52.5,3.55,0,.2,.2,7.6,stripe);
+   for(let row=0;row<13;row++){
+     const height=2+1.12*row;
+     add(0,height/2,side*(68+row*1.63),153,height,1.77,row%4<2?green:brass);
+     for(let col=-6;col<=6;col++)add(col*12,height+.1,side*(68+row*1.63),1.1,.21,1.75,tile);
+     for(let k=0;k<24;k++)add(rng()*148-74,height+.45,side*(68+row*1.63),.7,.9,.68,[tile,shade,red,green,brass][Math.floor(rng()*5)]!,stone);
+   }
+   for(let k=-5;k<=5;k++){
+     add(k*14,10,side*89,.62,20,.65,shade,pole);
+     add(k*14,19.8,side*83,13.7,.41,16,side===1?green:tile);
+     add(k*14,19.44,side*91,13.9,1.5,.5,brass);
+   }
+   for(const d of [-1,1]){
+     add(side*85,20,d*72,.98,40,1,'#899394',pole);
+     add(side*85,39.6,d*72,10,5.3,.8,shade,cube,side*d*.4);
+     for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){
+       add(side*85+i*1.7,39.7+j*1.48,d*72-.75*d-i*side*d*.7,1.42,1.2,.2,'#fff6cd',cube,side*d*.4);
+     }
+   }
+ }
+ add(0,7.5,93,147,14.5,6,red);
+ for(let i=-7;i<=7;i++){
+   add(i*9.5,4.8,96.2,6.1,8.4,.44,shade);
+   add(i*9.5,9.04,96.7,7,.47,1.46,tile);
+   add(i*9.5+4.75,7.4,96.48,.64,14.6,.66,tile);
+ }
+ sign('KALOS UNIVERSITY STADIUM',0,12.18,97,55,4.55,green);
+ add(109,8,0,2,15,33,shade);
+ b.set(2957,1510,-Math.PI/2);sign('KALOS   2   –   1   VISITORS',0,10.1,.52,28,8,green);
+ b.finish();
 }
