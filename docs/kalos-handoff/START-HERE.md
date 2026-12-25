@@ -1,0 +1,29 @@
+# Brief for the next agent
+
+> Continue Kings of Kala inside **blizz-daniels/BB_and_still_B**. Read the project instructions and the Kalos handoff before editing. Find the branch containing the integrated three-district chauffeur tour and the isometric pause atlas. Confirm the current checkout includes commit `a3aea456fa3aca06ba1cdaf75f21b51c2ed08c25` and inspect later changes. Work from that line of development. Preserve user edits, asset IDs, Kalagun saves, campaign access rules and both automatic rides.
+>
+> Reproduce the existing ride and map through the main menu. Then, when the owner asks for implementation, make **one real manual loop at Kalos Grand Hotel**. Drive from the forecourt, take a side road, brake, park, get out, walk around the same car, re-enter and return. Keep the player, car, camera, colliders, streaming and map in agreement. Use the existing Rapier and Kalagun systems where appropriate. Do not move the chauffeur along its spline with the arrow keys and call it free driving.
+>
+> Expand through West Island, Lagoon Bridge, Old Town, Upper Bank and University Hill in tested steps. Preserve the 14-minute minimum for the Mega Park story ride. Show actual gameplay from the build under test, identify scripted movement clearly and distinguish a Vercel preview from production. Keep the design recognisably Nigerian, give each district its own reason to visit and make the roads feel engineered.
+
+## First session
+
+1. Read [AGENTS](../../AGENTS.md), [master](../../MASTER_DEV_PROMPT.txt), [progress](../PROGRESS_TRACKER.md), [decisions](../DECISION_LOG.md), [known issues](../KNOWN_ISSUES.md) and [roadmap](../DEVELOPMENT_ROADMAP.md). Some records predate the integrated capital branch. Reconcile them with the code, tests and the owner's current request.
+2. Confirm the ancestry and dependencies using [the checkout instructions](05-validation.md). If the menu only says **West Island**, investigate the branch or a stale deployment before rebuilding anything.
+3. Run the [survey](06-tools.md) in read-only mode. Check the two measured travel times. A different result deserves investigation before overwriting the baseline.
+4. Launch **Kalos Capital → Ride**. Pause, jump to **Upper Bank**, watch the turn, then **Class change**. Use **Map → My car**. Try **Mega Park prologue**. In separate sessions try **Free Drive** and **New Game** to see where the existing vehicle and on-foot controls actually live.
+5. Read [the engineering guide](03-engine.md) and [next milestone](04-next.md). Capture a before image of the forecourt and choose a clear test path on the ground. Keep a rollback point.
+6. Report what was tested, what the player controls, what remains scripted, what changed in Git and which deployment was checked. A phone-sized browser emulation is useful evidence but cannot certify performance on a physical phone.
+
+## Fast symptom lookup
+
+| Symptom | First thing to check |
+| --- | --- |
+| Only the older western district appears | Git ancestry, deployed SHA and the title-screen link, then which atlas was opened |
+| No steering in Kalos | The shipping capital mode is a chauffeur ride. Look in the vehicle and Kalagun runtimes for player control. |
+| The car marker is missing | Check origin mode, projection bounds and whether the searchable two-district guide was opened from campus. |
+| Correct road geometry, player falls through it | Rendered ribbons need matching physical surfaces under the player and the wheels. |
+| The wrong route starts | The legacy hash opens the capital tour. Mega Park is a separate menu choice. |
+| Public build moves differently from a private review | Check the local motion bake and audio availability. Keep restricted source assets out of the public repository. |
+
+The previous delivery only covered the integrated tour, map and preview. This handoff adds documentation and developer tools. It does not add the proposed free-roam mode.
