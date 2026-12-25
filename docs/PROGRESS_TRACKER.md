@@ -180,3 +180,7 @@ Added a menu entry, streamed exterior scenery and chauffeur cameras. Ran `node -
 ## 25 December 2026 · West Island traffic pass
 
 Added 100 vehicle variants, a live vehicle selector, full-scale riders, a wheel grip solve, opposing and parked traffic, animated walkers and conversations, raised crossings, roadside stalls, new cameras and warmer lighting. The hotel to Mega Park simulation takes 899.57 seconds. All 121 unit tests passed, including seat bounds, wheel reach and suspension tests. Offline smoke test opened a sedan with the full list of 100 variants and advanced the route. Manual driving, contacts and junction simulation remain outside this preview.
+
+## West Island pause map · 25 December 2026
+
+Integrated the searchable isometric atlas and overhead plan in the West Island ride. Tested the paused distance, switching views, building search, return and resume, M and Escape. Reproduced a lost selection after rotating a mobile viewport with search open. Verified that the selected clinic now stays centred after a portrait to landscape change and that a two-touch gesture zooms the map.

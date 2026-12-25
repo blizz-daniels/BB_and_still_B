@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import * as T from 'three';
 import { classes, fleet } from './fleet';
 import { gripWheel } from './driver';
@@ -164,20 +164,82 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
   raf = requestAnimationFrame(tick);
   signal.addEventListener('abort', () => { cancelAnimationFrame(raf); street.dispose(); life.dispose(); riders.forEach(a => a.animation.dispose()); disposeMeshScene(car.root); sky.geometry.dispose(); sky.material.dispose(); sun.shadow.dispose(); renderer.dispose(); }, { once: true });
 }
-export default function WestIsland() {
-  const canvas = useRef<HTMLCanvasElement>(null), info = useRef<HTMLDivElement>(null);
-  const control = useRef({ pause: true, view: 0, restart: false, index: 21 }), [paused, setPaused] = useState(true);
-  useEffect(() => {
-    const ac = new AbortController();
-    ride(canvas.current!, info.current!, control.current, ac.signal).catch(() => { if (info.current)
-      info.current.textContent = 'Ride unavailable. Return to the menu and retry.'; });
-    return () => ac.abort();
-  }, []);
-  return <main className="westRide"><canvas ref={canvas} aria-label="Kalos chauffeur drive"/><div ref={info}>Preparing West Island…</div>
-<select aria-label="Vehicle" defaultValue={21} onChange={e=>{control.current.index=Number(e.target.value)}}>
-{classes.map((name,group)=><optgroup key={name} label={name}>{fleet.slice(group*20,group*20+20).map((spec,i)=><option key={spec.id} value={group*20+i}>{name} · {spec.name}</option>)}</optgroup>)}
-</select>
-<nav><a href="#">Menu</a><button onClick={() => { control.current.pause = !paused; setPaused(!paused); }}>{paused ? 'Ride' : 'Pause'}</button>
-<button onClick={() => { control.current.view = (control.current.view + 1) % 8; }}>Camera</button>
-<button onClick={() => { control.current.restart = true; }}>Restart</button></nav></main>;
+const IslandMap=lazy(()=>import('./atlas/IslandMap'));
+
+export default function WestIsland(){
+  const canvas=useRef<HTMLCanvasElement>(null),info=useRef<HTMLDivElement>(null);
+  const control=useRef({pause:true,view:0,restart:false,index:21});
+  const dialog=useRef<HTMLDialogElement>(null);
+  const mapButton=useRef<HTMLButtonElement>(null);
+  const [paused,setPaused]=useState(true);
+  const [started,setStarted]=useState(false);
+  const [mapAt,setMapAt]=useState<number|null>(null);
+  const [failed,setFailed]=useState(false);
+
+  function pause(value:boolean) {
+    control.current.pause=value;
+    setPaused(value);
+    if(!value)setStarted(true);
+  }
+  function openMap(){
+    pause(true);
+    setMapAt(Number(canvas.current?.dataset.meters??0));
+    dialog.current?.showModal();
+  }
+  function closeMap(){
+    dialog.current?.close();
+  }
+  function restart(){
+    control.current.restart=true;
+    control.current.view=0;
+    setStarted(false);
+    pause(true);
+  }
+  useEffect(()=>{
+    const ac=new AbortController();
+    ride(canvas.current!,info.current!,control.current,ac.signal).catch(()=>{
+      if(!ac.signal.aborted){
+        setFailed(true);
+        if(info.current)info.current.textContent='3D ride unavailable. You can still open the map.';
+      }
+    });
+    const key=(event:KeyboardEvent)=>{
+      if(event.repeat||event.ctrlKey||event.altKey||event.metaKey||event.target instanceof HTMLSelectElement)return;
+      const atlas=dialog.current?.open;
+      if(event.key.toLowerCase()==='m'){
+        if(atlas)closeMap();else openMap();
+      }else if(!atlas&&event.key==='Escape')pause(!control.current.pause);
+    };
+    window.addEventListener('keydown',key,{signal:ac.signal});
+    return ()=>ac.abort();
+  },[]);
+
+  return <main className="westRide">
+    <canvas ref={canvas} aria-label="Kalos chauffeur drive"/>
+    <div ref={info} className="westStatus">Preparing West Island…</div>
+    <select aria-label="Vehicle" defaultValue={21} onChange={e=>{control.current.index=Number(e.target.value)}}>
+      {classes.map((name,group)=><optgroup key={name} label={name}>
+        {fleet.slice(group*20,group*20+20).map((spec,i)=>
+          <option key={spec.id} value={group*20+i}>{name} · {spec.name}</option>)}
+      </optgroup>)}
+    </select>
+    <nav className={paused?'rideMenu resting':'rideMenu'} aria-label={paused?'West Island pause menu':'Ride controls'}>
+      {paused&&<strong>{started?'Ride paused':'West Island'}</strong>}
+      <button disabled={failed} onClick={()=>pause(!paused)}>{paused?(started?'Resume':'Ride'):'Pause'}</button>
+      <button className="mapLink" ref={mapButton} title="West Island map (M)" aria-haspopup="dialog" onClick={openMap}>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" fill="none">
+          <path d="M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/>
+        </svg>Map
+      </button>
+      <button onClick={()=>{control.current.view=(control.current.view+1)%8}}>Camera</button>
+      {paused&&<><button onClick={restart}>Restart</button><a href="#">Menu</a></>}
+    </nav>
+    <dialog ref={dialog} className="islandAtlas" aria-label="West Island map" onClose={()=>{
+      setMapAt(null);mapButton.current?.focus();
+    }}>
+      {mapAt!==null&&<Suspense fallback={<button onClick={closeMap}>Opening map… Back</button>}>
+        <IslandMap meters={mapAt} back={closeMap}/>
+      </Suspense>}
+    </dialog>
+  </main>;
 }

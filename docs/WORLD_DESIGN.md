@@ -72,3 +72,9 @@ Use the Vehicle menu to switch cars during the ride or while paused. WI-001 thro
 Grand Court has five raised pedestrian crossings at 64, 208, 348, 508 and 652 metres. A 60 Hz update uses the road height beneath each axle, longitudinal acceleration and curvature to calculate wheel motion, chassis height, pitch, lean and steering. The chauffeur brakes to about 13 km/h at crossings. The route now takes 899.57 simulation seconds including braking.
 
 West Island uses two directions of moving traffic, parked cars, roadside traders' stalls, walking residents and pairs in conversation. The traffic pool uses separated lanes with prescribed spacing. The local pedestrian pool stops at the lagoon. No mission or saved state changes on switching vehicles.
+
+## West Island pause map · 25 December 2026
+
+Open West Island from the main menu. Map is available before departure and in the ride controls. During travel, Pause opens Resume, Map, Camera, Restart and Menu. M opens the atlas directly. Back or Escape returns to the paused ride. Resume continues with the same vehicle and clock.
+
+The atlas shows 172 buildings. The street layout, pickup and bridge use the game coordinates. The marker shows the car carrying both passengers up to the bridge. Beyond the island, the map remains available for reference and shows the current district in the legend in place of the marker. The highlighted 747 m leg covers only Grand Court. Spots opens the searchable list on smaller screens. Choose My car to recenter on the paused position or Fit for the entire island.

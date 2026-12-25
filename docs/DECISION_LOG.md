@@ -134,3 +134,9 @@ Keep the Kalos chauffeur preview separate from Kalagun free driving. A fixed 60 
 ## 25 December 2026 · West Island street life
 
 Retain the deterministic chauffeur route to preserve the conversation window. Use the same analytical road profile for raised crossing geometry and wheel contacts. Fit the cabin to the unscaled KoK cast. Reuse the five platform records for compact, sedan, SUV, pickup and van proportions, with separate controls for wheelbase, glazing, trim and body geometry. Leave the existing Kalagun driving fleet unchanged.
+
+## West Island atlas · 25 December 2026
+
+Use a lazy sandboxed map frame in a modal dialog, following the Kalagun atlas pattern. The vehicle renderer stays mounted. Pass the paused route distance into the atlas model, which obtains the car position and heading from the same pose function as the ride. Accept the close message only from this frame. Keep map controls independent of character and vehicle input.
+
+Use compositor transforms while a gesture is in progress and redraw at rest. Anchor pinch zoom at the two contacts, constrain the view to the island shoreline and restore the world coordinate at the centre when the viewport changes.

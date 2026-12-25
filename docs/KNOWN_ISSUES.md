@@ -72,3 +72,7 @@ Temporary synthetic speech, stylised hand and foot placement, approximate trolle
 ## 25 December 2026 · Kalos preview scope
 
 The first art pass covers the West Island departure corridor. Remaining streets, later districts and the Mega Park exterior are preliminary. The preview has no manual steering, building interiors, recorded dialogue or campaign transitions. Vehicles follow scripted lanes without contact resolution or independent junction decisions. West Island pedestrians stay on sidewalks and can overlap in busy spots. Switching cameras near street furniture may obscure the car briefly. Puddles and damaged asphalt are visual details. Junctions and parcel boundaries still need an art pass. The 4 GB Windows target and sustained mobile frame rate remain unverified. Slow frames and background tabs can extend wall-clock duration.
+
+## West Island atlas · 25 December 2026
+
+This district map provides location and orientation only. Selecting a building does not change the chauffeur route. The 44 frontage anchors in atlas/frontages.json reflect the current six Grand Court chunks. Resurvey them if building placement changes. Foliage, vehicles and roof details on the atlas are illustrative. Phone checks use Chromium touch emulation. Physical Android and iOS devices still need coverage.

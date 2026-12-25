@@ -1,10 +1,35 @@
-.westRide{position:fixed;inset:0;background:#152d27;color:white}
+.westRide{position:fixed;inset:0;background:#152d27;color:white;font-family:system-ui,sans-serif}
 .westRide canvas{width:100%;height:100%;display:block}
-.westRide div,.westRide nav{position:absolute;left:2%;display:flex;gap:6px;align-items:center}
-.westRide div{top:3%;background:#091d1ee6;color:#ffdf8e;white-space:pre-wrap;padding:10px 14px;font:bold clamp(11px,1.45vw,18px) system-ui;border-left:4px solid #ffca69}
-.westRide nav{bottom:4%}
-.westRide button,.westRide a{border:1px solid #fff6;background:#102522dd;color:white;padding:10px 14px;border-radius:24px;text-decoration:none;font:bold 14px system-ui;cursor:pointer}
-.westRide button:first-of-type{background:#ffce73;color:#103535}
-
-.westRide select{position:absolute;right:2%;top:3%;border:1px solid #ffce73;background:#102522ed;color:white;padding:9px 12px;border-radius:8px;max-width:45vw;font:bold 14px system-ui}
-@media(max-width:760px){.westRide select{top:auto;bottom:calc(4% + 52px);left:2%;max-width:80vw}.westRide nav{gap:3px}.westRide nav>*{padding:9px}}
+.westStatus,.rideMenu{position:absolute;left:max(2%,env(safe-area-inset-left));display:flex;gap:6px;align-items:center}
+.westStatus{top:max(3%,env(safe-area-inset-top));background:#091d1ee6;color:#ffdf8e;white-space:pre-wrap;padding:10px 14px;font:bold clamp(11px,1.45vw,18px) system-ui;border-left:4px solid #ffca69;max-width:94%}
+.rideMenu{bottom:max(4%,env(safe-area-inset-bottom));flex-wrap:wrap;max-width:96%}
+.rideMenu.resting{background:#092e2cf5;padding:10px;border:1px solid #86a39580;border-radius:15px;box-shadow:0 6px 22px #07141455}
+.rideMenu strong{font:normal 21px Georgia,serif;color:#fff3d8;padding:0 9px}
+.rideMenu button,.rideMenu a,.islandAtlas>button{border:1px solid #fff5;background:#102522dd;color:white;padding:10px 14px;border-radius:24px;text-decoration:none;font:bold 14px system-ui;cursor:pointer}
+.rideMenu button:first-of-type{background:#ffce73;color:#103535}
+.rideMenu .mapLink{display:inline-flex;align-items:center;gap:6px;color:#ffdb90;border-color:#eac379}
+.rideMenu button:hover,.rideMenu a:hover{border-color:#fff}
+.westRide select{position:absolute;right:2%;top:max(3%,env(safe-area-inset-top));border:1px solid #ffce73;background:#102522ed;color:white;padding:9px 12px;border-radius:8px;max-width:45vw;font:bold 14px system-ui}
+.islandAtlas{inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;margin:0;border:none;background:#103634;overflow:hidden;color:white}
+.islandAtlas iframe{width:100%;height:100%;display:block;border:0}
+.islandAtlas>button{position:absolute;top:45%;left:35%}
+@media(max-width:760px){
+  .westRide select{top:calc(max(3%,env(safe-area-inset-top)) + 46px);left:2%;max-width:88vw}
+  .rideMenu{gap:5px}
+  .rideMenu strong{display:block;width:100%;font-size:18px;padding-bottom:4px}
+  .rideMenu button,.rideMenu a{font-size:13px;padding:10px 9px}
+  .rideMenu.resting{padding:8px}
+}
+@media(max-width:430px){
+  .westStatus{font-size:11px;padding:10px 7px;white-space:normal}
+  .rideMenu button,.rideMenu a{font-size:12px;padding:10px 8px}
+  .rideMenu .mapLink{gap:3px}
+}
+@media(max-width:375px){
+  .rideMenu .mapLink svg{display:none}
+  .rideMenu button,.rideMenu a{padding:10px 6px}
+}
+@media(max-height:430px) and (min-width:570px){
+  .rideMenu strong{width:auto;font-size:16px}
+  .westRide select{top:max(3%,env(safe-area-inset-top));left:auto;max-width:35vw}
+}

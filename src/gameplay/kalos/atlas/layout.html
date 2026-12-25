@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kalos Capital · West Island | Kings of Kala</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overscroll-behavior:none;overflow:hidden}body{font:14px/1.45 system-ui,sans-serif;color:#123936;background:#102f2e;display:flex;flex-direction:column;height:100dvh}
+button,input,select{font:inherit;cursor:pointer;color:inherit;border:none;background:none}button{font-size:13px;font-weight:620;padding:9px 13px;border-radius:7px;white-space:nowrap;transition:background .15s}button:focus-visible, input:focus-visible,select:focus-visible{outline:3px solid #d38536}
+header{padding:14px 24px;display:flex;align-items:center;gap:16px;background:#0a2a2a;color:#fffaea;border-bottom:1px solid #365653}header svg{width:42px;color:#ffbc58}
+h1{font:normal 31px/1 Georgia,serif;margin:0;letter-spacing:-1px}small,.eyebrow{font-size:10px;font-weight:730;letter-spacing:2px;text-transform:uppercase}header small{color:#ffc76e;display:block;margin-bottom:4px}
+nav{margin-left:auto;display:flex;gap:3px;padding:4px;background:#183e3d;border-radius:10px}
+button:hover{background:#ffffff15}button[aria-pressed=true]{background:#ffcd77;color:#102f2e}button[aria-pressed=false]{color:#d4e5d7}
+#menu{display:none}main{display:flex;min-height:0;flex:1}#map{position:relative;overflow:hidden;flex:1;min-width:0;touch-action:none;background:#153535;cursor:grab}#map:active{cursor:grabbing}
+#base,#svgPlan,#overlay{position:absolute;left:0;top:0;transform-origin:top left;pointer-events:none}#svgPlan{background:#f6f1e1;width:1520px;height:1100px}#svgPlan>svg{display:block}#overlay{z-index:1}
+aside{background:#f7f2e4;width:320px;display:flex;flex-direction:column;border-left:1px solid #415958}aside button:hover{background:#eae5d7}#head{padding:21px 19px 15px;border-bottom:1px solid #c9cbba}#head>div{display:flex;align-items:center;justify-content:space-between}#head small{color:#967031}#count{font-size:11px;color:#63796b}
+#find{border:1px solid #cccdbc;background:#fffdf4;width:100%;margin-top:13px;cursor:text;padding:11px 13px;font-size:15px;border-radius:7px}
+#list{overflow-y:auto;flex:1;padding:5px 10px 18px;scrollbar-width:thin}#list button{padding:11px 9px;display:flex;gap:11px;align-items:center;text-align:left;width:100%}
+#list b{letter-spacing:-.12px;font-size:14px}#list em{display:block;color:#536b61;font-size:12px;font-weight:400;font-style:normal;white-space:normal}
+#list .selected{background:#f8d791}#list .num{min-width:30px;border-radius:50%;height:30px;font-size:13px;display:grid;place-items:center;color:#fff8e9;background:#155752;font-weight:bold}
+#list .code{min-width:48px;font:11px monospace}#list .more{margin:20px 8px 6px;color:#886322}
+#details{padding:17px 19px;background:#124642;color:ivory}#details small{color:#ffcb7f}#details h2{font:24px Georgia;margin:5px 0 6px}#details p{font-size:13px;margin:7px 0;color:#e3ece0}#details button{padding:0 8px;float:right;color:#fff;font-size:22px}
+#legend{font-size:12px;padding:15px 20px;background:#ede7d5;color:#2e5752;line-height:1.6}#legend b{font-size:13px}
+#zoom,#layers,#section{position:absolute;display:flex;align-items:center;padding:4px;border:1px solid #77948e66;z-index:4;border-radius:10px;color:#fffae8;background:#082927ee;gap:2px;box-shadow:0 3px 14px #0015101c}
+#zoom{bottom:19px;right:19px}#zoom button{padding:6px 12px;font:600 19px system-ui}#zoom #reset{font:600 13px system-ui}#layers{top:19px;left:19px}#section{bottom:19px;left:19px;padding:10px 14px;font-size:12px}#section select{padding:3px 6px;background:#164d48;color:#fffce6}
+[hidden]{display:none!important}#modeTitle{color:#ffdeb0;letter-spacing:1.35px;font-size:11px}
+@media(max-width:950px){aside{width:280px}#modeTitle{display:none}#head{padding:14px}#section{bottom:80px}#layers{top:10px;left:10px}#layers button{padding:8px}}
+@media(max-width:760px){header{padding:12px;gap:7px}h1{font-size:23px;letter-spacing:-.5px}header svg{display:none}header small{font-size:8px;letter-spacing:1.4px}button{font-size:12px;padding:9px}#menu{display:block;background:#29524e}aside{display:none;position:absolute;z-index:8;top:61px;right:0;bottom:0;width:min(322px,89%);box-shadow:-12px 0 80px #08292770}aside.show{display:flex}#find{font-size:16px}#zoom{bottom:13px;right:12px}#section{bottom:68px;left:12px}#layers{left:12px}#legend{padding:10px 14px}nav button{padding:7px 9px}}
+
+#card{display:none}
+@media(max-width:760px) and (min-height:605px) {
+ #card{display:block;position:absolute;left:14px;right:14px;bottom:78px;color:#faf6e4;background:#0c302fe8;border:1px solid #a5c4ae44;border-radius:12px;padding:13px 16px;box-shadow:0 6px 22px #081f1a2b;z-index:3}
+ #card strong{display:block;font:23px Georgia,serif;margin-bottom:4px}
+ #card span{color:#cde0cc;font-size:12px}
+ #card button{float:right;color:#ffd074;border:1px solid #75958a66}
+ #card small{color:#ffce7b;display:block;margin-bottom:6px}
+}
+#map{background:#0d3032}header{padding:12px 23px}header small{letter-spacing:2.6px}#modeTitle{letter-spacing:2px}
+#trip{padding:20px 21px 18px;background:linear-gradient(128deg,#164d49,#103b39);color:#fff9e9}#trip small{color:#ffca70}
+#trip h2{font:normal 30px/1.2 Georgia;margin:4px 0 13px;letter-spacing:-.5px}
+.triptext{display:flex;gap:17px;align-items:center;font-size:14px;color:#f7f2e2;line-height:1.85;margin-bottom:14px}
+.triptext span{height:26px;width:2px;background:#ffcf75;position:relative;margin-left:6px}
+.triptext span:before,.triptext span:after{content:"";width:8px;height:8px;border-radius:20px;position:absolute;top:-6px;left:-5px;border:2px solid #ffcf75;background:#154a45}
+.triptext span:after{top:20px;background:#ffcf75}
+#trace{font-weight:700;display:flex;justify-content:space-between;align-items:center;background:#ffd17a;color:#143c36;width:100%;padding:10px 13px}
+#trace:hover{background:#ffdf98}#trace b{font-size:12px}
+#head{padding:17px 20px 14px}#find{margin-top:10px;padding:9px 10px;font-size:14px}
+#list{padding:7px 10px 18px}#list button{padding:10px 10px;min-height:57px;line-height:1.38}
+#list button span:last-child{min-width:0;white-space:normal}
+#list em{font-style:normal;margin-top:2px}#list .num{flex:0 0 30px;background:#165d55;color:#fff7da}
+#list .selected .num{color:#ffd282;background:#103d39}#list .selected:hover{background:#ffd786}
+#legend{font-size:12px;padding:14px 20px}
+#legend i,#legend b{width:11px;height:11px;border-radius:50%;background:#ffcd67;box-shadow:0 0 0 2px #193d39;display:inline-block;margin:0 6px 0 3px;vertical-align:-1px}
+#legend b{border-radius:2px;height:4px;width:22px;vertical-align:3px}
+#note{position:absolute;left:14px;bottom:69px;color:#fff7e3;background:#0d3636f0;padding:10px 15px;border-radius:8px;pointer-events:none}
+#zoom,#layers{backdrop-filter:blur(6px)}#base{width:100%;height:100%;display:block}
+@media(max-width:760px){#trip{padding:14px 19px 12px}#trip h2{font-size:23px}.triptext{margin-bottom:8px}#modeTitle{display:none}#zoom{bottom:14px}#head{padding:12px}header{padding:10px 11px}#menu{color:#ffda8f}aside{top:59px}#layers{top:12px}#layers button{padding:7px 10px}}
+@media(max-height:580px){#trip h2,.triptext{display:none}#trip{padding:10px 15px}#trace{margin-top:5px}#head{padding:9px 14px}#legend{display:none}}
+#back,#car{background:#ffcd77;color:#082e2c;padding:9px 16px}
+#car{position:absolute;bottom:20px;left:214px;box-shadow:0 2px 8px #081e2244}
+#legend i{background:#74e5eb}
+#map{touch-action:none;user-select:none}
+#base{transform-origin:0 0}
+#head,#legend,#trip,header{flex-shrink:0}
+#list{min-height:0;overscroll-behavior:contain}
+#list button span{pointer-events:none}
+#list .num{font-variant-numeric:tabular-nums}
+@media(max-width:950px){#car{left:14px;bottom:16px}#menu{display:block;background:#22524e}aside{display:none;position:absolute;z-index:8;top:60px;right:0;bottom:0;width:min(320px,90%);box-shadow:-12px 0 80px #08292770}aside.show{display:flex}header{padding:10px 12px;gap:8px}header h1{font-size:22px}header svg{display:none}}
+@media(max-width:520px){header small{display:none}header h1{font:600 12px system-ui;letter-spacing:0}header h1{font-size:0}header h1:before{content:"West Island";font-size:12px}header{gap:5px;padding:9px 8px}nav button,#back,#menu{padding:9px 8px;font-size:12px}aside{top:57px}}
+@media(max-width:355px){header>div{display:none}nav{margin:0 auto 0 0}}
+@media(max-height:520px){#trip{display:none}#head{padding:9px 12px}#find{padding:6px 10px;margin-top:3px}aside{overflow:auto}#list{overflow:visible}}
+@media(max-height:320px){#head>div{display:none}#layers{top:5px;left:6px}#layers button{padding:5px 7px}}
+</style></head>
+<body>
+<header>
+<svg viewBox="0 0 46 45" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 11l10 9 8-15 8 15 10-9-5 20H10zM10 36h26"/><path d="M16 27h14"/></svg>
+<div><small>Kings of Kala</small><h1>Kalos Capital</h1></div><b id="modeTitle">/　 WEST ISLAND</b>
+<nav><button id="iso" aria-pressed="true">3D view</button><button id="flat" aria-pressed="false">Plan</button></nav>
+<button id="back" type="button">Back</button><button id="menu" aria-expanded="false" aria-controls="directory">Spots</button>
+</header>
+<main><section id="map" tabindex="0" aria-label="West Island map. Drag to pan, pinch or scroll to zoom. Use arrow keys to move.">
+
+<canvas id="base"></canvas>
+<div id="layers"><button id="labels" aria-pressed="true">Labels</button><button id="routes" aria-pressed="true">Route</button><button id="plots" aria-pressed="false">Plots</button></div>
+<div id="zoom"><button id="turn" aria-label="Turn 90 degrees">↻</button><button id="less" aria-label="Zoom out">−</button><button id="reset">Fit</button><button id="more" aria-label="Zoom in">+</button></div>
+<button id="car" aria-label="Locate car">My car</button>
+</section>
+<aside id="directory">
+<div id="trip"><small>Prologue　/　Route 01</small><h2>West Island</h2><div class="triptext"><span></span><div>Kalos Grand Hotel<br>Lagoon Bridge</div></div>
+<button id="trace">View route <b>747 m　↗</b></button></div>
+<div id="head"><div><small>Spot finder</small><span id="count"></span></div><input id="find" type="search" placeholder="Place, street or building" aria-label="Search places"></div>
+<div id="list"></div>
+<div id="legend"><i></i> Your car　　 <b></b> Prologue route</div>
+</aside></main>
+<script>const data=__DATA__;
+__ATLAS__</script></body></html>

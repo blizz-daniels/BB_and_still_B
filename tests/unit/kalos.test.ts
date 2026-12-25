@@ -32,3 +32,15 @@ it("keeps the KoK catalog complete with stable keys", () => {
   expect(counts.length).toBe(12);
   for (const group of counts) expect(group).toHaveLength(25);
 });
+
+it("puts the car at its paused position on the island and omits it after the bridge", async () => {
+  const { atlasData } = await import("../../src/gameplay/kalos/atlas/model");
+  const island = atlasData(215);
+  expect(island.here).toEqual(pose(215));
+  expect(island.all).toHaveLength(172);
+  expect(island.roads).toHaveLength(15);
+  expect(island.ride[0]).toEqual([928,4144]);
+  expect(island.ride[2]).toEqual([1672,4088]);
+  expect(atlasData(800).here).toBeNull();
+  expect(atlasData(800).district).toBe("Lagoon Bridge");
+});
