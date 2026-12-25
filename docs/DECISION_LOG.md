@@ -130,3 +130,7 @@ Adopt V2.0 in place at the owner's request. Keep the prior master in Git at `478
 ## 25 December 2026 · West Island
 
 Keep the Kalos chauffeur preview separate from Kalagun free driving. A fixed 60 Hz simulation gives the prologue a repeatable dialogue window. Measure from departure through braking to a complete stop. Place lightweight exteriors along the route in 128 m sections, retaining up to five sections at a time. Full editable KoK projects stay in the creator. Distant buildings, roads and shorelines remain in the scene.
+
+## 25 December 2026 · West Island street life
+
+Retain the deterministic chauffeur route to preserve the conversation window. Use the same analytical road profile for raised crossing geometry and wheel contacts. Fit the cabin to the unscaled KoK cast. Reuse the five platform records for compact, sedan, SUV, pickup and van proportions, with separate controls for wheelbase, glazing, trim and body geometry. Leave the existing Kalagun driving fleet unchanged.

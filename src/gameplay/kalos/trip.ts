@@ -24,6 +24,7 @@ export function pose(s: number) {
 }
 export const inWater = (s: number) => s >= marks[2]! && s < marks[4]!;
 export const district = (s: number) => s < marks[2]! ? "West Island" : inWater(s) ? "Lagoon Bridge" : s < marks[12]! ? "Old Town" : s < marks[20]! ? "Civic Heights" : s < total - 460 ? "Financial District" : "Mega Park";
+export const crossings=[64,208,348,508,652];
 export class Trip {
   s = 0;
   speed = 0;
@@ -37,7 +38,9 @@ export class Trip {
     const turn = next ? Math.acos(Math.cos(next.yaw - part.yaw)) : 0;
     const exit = next ? Math.min(next.speed, turn > .5 ? 6 : turn > .26 ? 9 : 14) : 0;
     // Braking distance to the next corner at 1.8 m/s².
-    const target = Math.min(part.speed, Math.sqrt(exit * exit + 3.6 * left));
+    const crossing=crossings.find(at=>at+3>this.s);
+    const approach=crossing===undefined?Infinity:Math.sqrt(3.6**2+3.6*Math.max(0,crossing-3-this.s));
+    const target = Math.min(part.speed, approach, Math.sqrt(exit * exit + 3.6 * left));
     const old = this.speed;
     this.speed += Math.max(-2.6 * dt, Math.min(1.85 * dt, target - old));
     this.s = Math.min(total, this.s + dt * (old + this.speed) / 2);

@@ -1,0 +1,67 @@
+[
+  {
+    "source": "fleet-13-hatchback",
+    "length": 3.81,
+    "width": 1.7,
+    "height": 1.47,
+    "wheelbase": 2.44,
+    "wheelSize": 0.6,
+    "seat": [
+      -0.39984000000000003,
+      0.591,
+      0.41500000000000004
+    ]
+  },
+  {
+    "source": "fleet-03-luxury-sedan",
+    "length": 5.06,
+    "width": 1.92,
+    "height": 1.52,
+    "wheelbase": 3.05,
+    "wheelSize": 0.7,
+    "seat": [
+      -0.451584,
+      0.6194999999999999,
+      0.5899999999999999
+    ]
+  },
+  {
+    "source": "fleet-04-suv",
+    "length": 4.63,
+    "width": 2.03,
+    "height": 1.94,
+    "wheelbase": 2.84,
+    "wheelSize": 0.86,
+    "seat": [
+      -0.477456,
+      0.8083999999999999,
+      0.675
+    ]
+  },
+  {
+    "source": "fleet-05-pickup",
+    "length": 5.16,
+    "width": 1.93,
+    "height": 1.84,
+    "wheelbase": 3.12,
+    "wheelSize": 0.78,
+    "seat": [
+      -0.45393600000000006,
+      0.7724,
+      0.8250000000000001
+    ]
+  },
+  {
+    "source": "fleet-11-van",
+    "length": 5.01,
+    "width": 2.01,
+    "height": 2.19,
+    "wheelbase": 3.09,
+    "wheelSize": 0.72,
+    "seat": [
+      -0.47275199999999995,
+      0.8583999999999999,
+      1.0849999999999997
+    ]
+  }
+]

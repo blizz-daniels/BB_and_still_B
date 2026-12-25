@@ -47,7 +47,7 @@ The south side of Market Avenue has Charles's blue Market Compact near the arriv
 
 ## Kalos Capital · West Island chauffeur preview · 25 December 2026
 
-Select **West Island** in the main menu or load `#west-island`. Press Ride to leave Kalos Grand Hotel. Camera cycles through the exterior, forward, reverse tracking and high views. The ride can be paused or restarted without touching a campaign save.
+Select **West Island** in the main menu or load `#west-island`. Press Ride to leave Kalos Grand Hotel. Camera cycles through the chase, forward, reverse tracking, high, low tracking, cabin, pavement and roadside views. The ride can be paused or restarted without touching a campaign save.
 
 The first 747 m cover Grand Court on West Island. Frontages use the KC-001 through KC-300 catalog from KoK Building Creator. Retail, offices, corporate, hospitality, housing, food, care, education, civic, industry, leisure and services each have 25 presets. Each use has five façade variants. The game selects a district-specific subset with deterministic seeds. Regenerate or update both copies of `capital-types.ts` together when changing the catalog. Keep all existing asset IDs stable.
 
@@ -56,11 +56,19 @@ The World Builder route in `src/gameplay/kalos/route.json` provides 27 waypoints
 | Location | Trip clock | Distance from start |
 | --- | ---: | ---: |
 | Kalos Grand Hotel | 00:00 | 0 m |
-| Lagoon Bridge | 01:55 | 747 m |
-| Old Town | 02:54 | 1,369 m |
-| Civic Heights | 07:45 | 4,799 m |
-| Financial District | 10:51 | 6,886 m |
-| Mega Park approach | 13:50 | 8,808 m |
-| Mega Park stop | 14:52 | 9,268 m |
+| Lagoon Bridge | 02:03 | 747 m |
+| Old Town | 03:01 | 1,369 m |
+| Civic Heights | 07:52 | 4,799 m |
+| Financial District | 10:59 | 6,886 m |
+| Mega Park approach | 13:57 | 8,808 m |
+| Mega Park stop | 15:00 | 9,268 m |
 
-The final 52 seconds provide room for a pause or for arrival action after a fourteen-minute conversation. Dialogue is still to be authored.
+The final 59.57 seconds provide room for a pause or for arrival action after a fourteen-minute conversation. Dialogue is still to be authored.
+
+### West Island traffic and fleet
+
+Use the Vehicle menu to switch cars during the ride or while paused. WI-001 through WI-100 are local to this preview. Five KoK Vehicle Creator metadata records feed five classes. Each class has five model lines, each with four trims. The parametric shells use axle spacing, ride height, two seat rows, wheel radius, trim details and a distinct finish. Each class has 20 selectable variants. Full-sized seated characters use pelvis anchors. The driver's arms reach the wheel with a two-link solve.
+
+Grand Court has five raised pedestrian crossings at 64, 208, 348, 508 and 652 metres. A 60 Hz update uses the road height beneath each axle, longitudinal acceleration and curvature to calculate wheel motion, chassis height, pitch, lean and steering. The chauffeur brakes to about 13 km/h at crossings. The route now takes 899.57 simulation seconds including braking.
+
+West Island uses two directions of moving traffic, parked cars, roadside traders' stalls, walking residents and pairs in conversation. The traffic pool uses separated lanes with prescribed spacing. The local pedestrian pool stops at the lagoon. No mission or saved state changes on switching vehicles.

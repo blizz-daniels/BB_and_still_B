@@ -1,6 +1,8 @@
+import { crossings } from './trip';
 import * as T from 'three';
 import { capitalTypes } from './capital-types';
 import { sample, segments, marks, total, inWater } from './trip';
+import { surface } from './motor';
 import city from './city.json';
 type Piece = {
   matrix: T.Matrix4;
@@ -143,7 +145,16 @@ function streetChunk(id: number) {
   for (let s = start + 2; s < end; s += 4) {
     const p = sample(s), w = p.part.width / 2, water = inWater(s);
     place(s);
-    add(0, .047, 0, .12, .014, 2.26, '#ffe3a0');
+    const zebra=crossings.some(v=>Math.abs(v-s)<3);
+    if(!zebra)add(0,.047,0,.12,.014,2.26,'#ffca68');
+    if(s<745&&!zebra){
+      for(const side of [-1,1]){
+        add(side*3.62,.044,0,.12,.014,1.89,ivory);
+        add(side*2.67,.033,0,.39,.003,4,'#48474d');
+        add(side*.94,.033,0,.39,.003,4,'#48474d');
+        if(s%8===2)add(side*.18,.061,0,.092,.042,.17,'#ffbc35');
+      }
+    }
     for (const side of [-1, 1]) {
       const x = side * w;
       if (s < 35 || total - s < 36 || blocksRoad(p.x + Math.cos(p.part.yaw) * (x + side * 4), p.z - Math.sin(p.part.yaw) * (x + side * 4), 3))
@@ -170,11 +181,11 @@ function streetChunk(id: number) {
           add(x - side * (.21 + rand() * .61), .061, rand() * 4 - 2, .09, .011, .18, j === 1 ? '#bb8041' : '#dacaaa', cube, rand() * 4);
         if (s % 12 === 2 && s > 22 && Math.abs(total - s) > 24)
           plant(b, x + side * 4.7, side * .79, .77 + rand() * .55, s < 780 || rand() > .64);
-        if (rand() < .23) {
+        if (rand() < .10 && !zebra) {
           add(x - side * 1.23, .061, 0, 1.49, .019, 3.14, '#7e9caa', disc, .1);
           add(x - side * 1.14, .078, -.4, .49, .009, .13, '#c6dcd4', disc);
         }
-        if (rand() < .13) {
+        if (rand() < .065 && !zebra) {
           const a = x - side * (1.6 + rand() * 2);
           add(a, .062, 1, 1.24, .026, .81, '#343339', stone, rand());
           add(a, .076, 1, .9, .021, .55, '#262524', disc);
@@ -185,6 +196,35 @@ function streetChunk(id: number) {
         add(x - side * .24, 8.1, 0, 3, .13, .15, dark);
         add(x - side * 1.64, 8, 0, .84, .17, .39, '#e4dfcc');
       }
+    }
+  }
+  for(const at of crossings){
+    if(at<start||at>=end)continue;
+    place(at);
+    for(let j=-12;j<=12;j++){
+      const top=surface(at+j*.19);
+      add(0,(top+.025)/2,j*.19,13.7,top-.025,.2,'#5c5654');
+      if(Math.abs(j)<9)for(let i=-7;i<=7;i++)add(i*.88,top+.007,j*.19,.48,.013,.20,'#efe7cd');
+    }
+    for(const side of [-1,1]){
+      add(side*3.5,.046,side*3.5,6.47,.02,.31,ivory);
+      place(at+side*6,side*7.51,side>0?0:Math.PI);
+      add(0,1.63,0,.086,3.26,.086,dark);
+      add(0,2.85,0,1.1,1,.12,'#155c7a');
+      b.sign('WALK',0,2.85,.067,1,.55,'#155c7a');
+      place(at);
+    }
+  }
+  for(let at=start+40;at<end&&at<731;at+=64){
+    for(const side of [-1,1]){
+      place(at+side*8,side*12,-side*Math.PI/2);
+      const tint=side>0?'#c24323':'#0c706b';
+      add(0,1.25,0,.09,2.5,.09,dark);
+      add(0,2.5,0,3.5,.17,2.65,tint);
+      for(let i=-3;i<=3;i++)add(i*.49,2.56,0,.23,.12,2.67,ivory);
+      add(0,.52,.58,2.9,1,1.04,tint);
+      for(let i=-4;i<=4;i++)for(let k=0;k<3;k++)add(i*.28,1.11,.23+k*.29,.29,.27,.28,k===1?'#eba326':'#7d9933',stone);
+      b.sign(side>0?'SUYA':'FRESH FRUIT',0,2.29,1.34,3.4,.47,tint);
     }
   }
   // Storefronts face the local tangent of the prescribed route.

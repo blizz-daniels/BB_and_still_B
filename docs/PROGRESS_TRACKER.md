@@ -176,3 +176,7 @@ Added interior window frames, trim, noticeboards, desk signage, stationery, rugs
 ## 25 December 2026 · West Island first pass
 
 Added a menu entry, streamed exterior scenery and chauffeur cameras. Ran `node --experimental-strip-types scripts/check-capital.mjs` with Node 24. The vehicle stopped at 9,267.72 m after 892.08 simulated seconds. A local scene inspection sampled front, middle and rear clearance at half-metre intervals along the route. No roadside prop intersections were flagged. This is an approximate geometry check. The creator catalog passed import and validation for all 300 projects. Game checks covered type checking, 119 unit tests and the West Island menu and playback browser test. The full browser suite and hardware targets still need verification.
+
+## 25 December 2026 · West Island traffic pass
+
+Added 100 vehicle variants, a live vehicle selector, full-scale riders, a wheel grip solve, opposing and parked traffic, animated walkers and conversations, raised crossings, roadside stalls, new cameras and warmer lighting. The hotel to Mega Park simulation takes 899.57 seconds. All 121 unit tests passed, including seat bounds, wheel reach and suspension tests. Offline smoke test opened a sedan with the full list of 100 variants and advanced the route. Manual driving, contacts and junction simulation remain outside this preview.
