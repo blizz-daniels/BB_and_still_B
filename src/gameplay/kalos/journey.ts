@@ -26,6 +26,10 @@ export const targets={
   hotel:0,old:main.marks[4]!+6,bank:junction-52,gate:junction+campus.gate-52,
   crossing:junction+campus.halt-32,stadium:junction+campus.stadium-164,senate:tourLength-160,park:0
 };
+export function tourDistrict(s:number){
+  if(s<junction)return main.district(s);
+  return campus.inOld(s-junction)?'Old Town':'University Hill';
+}
 export class Journey extends main.Trip {
   tour=true;
   private frame=0;
@@ -34,10 +38,7 @@ export class Journey extends main.Trip {
   get seconds(){return this.upper?this.frame/60:this.elapsed}
   get length(){return this.tour?tourLength:main.total}
   get pose(){return this.tour?tourPose:main.pose}
-  get district(){
-    if(!this.upper)return main.district(this.s);
-    return this.local<campus.marks[10]!? 'Old Town':'University Hill';
-  }
+  get district(){return this.tour?tourDistrict(this.s):main.district(this.s)}
   get label(){
     if(this.s>=this.length)return this.tour?'Arrived · Senate House':'Arrived · Mega Park';
     if(this.s<27)return 'Kalos Grand Hotel';

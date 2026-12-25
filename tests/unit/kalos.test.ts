@@ -53,6 +53,10 @@ it("keeps the vehicle on the correct map on both sides of the bridge", async () 
   expect(market.old.here).toEqual(pose(marks[7]!));
   expect(market.old.district).toBe("Old Town");
   expect(atlasPack(marks[12]!).old.here).toBeNull();
+  const guide=atlasPack(targets.gate,true);
+  expect(guide.old.here).toBeNull();
+  expect(guide.old.district).toBe("University Hill");
+  expect(atlasPack(junction+100,true).old.here).not.toBeNull();
 });
 
 it("connects every district street at both ends and clears the buildings and crossings",()=>{

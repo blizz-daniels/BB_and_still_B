@@ -296,7 +296,7 @@ export default function KalosCapital(){
       setMap(null);mapButton.current?.focus();
     }}>
       {map&&(map.detail?<Suspense fallback={<button onClick={closeMap}>Opening guide… Back</button>}>
-        <IslandMap meters={tour&&map.at>junction?Infinity:map.at} back={closeMap}/>
+        <IslandMap meters={map.at} tour={tour} back={closeMap}/>
       </Suspense>:<CapitalMap here={map.here} back={closeMap}/>)}
     </dialog>
   </main>;

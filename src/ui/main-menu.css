@@ -332,7 +332,7 @@ button.menu-row:hover, button.menu-row:focus-visible {
 @media (min-width: 52.01rem) and (max-height: 48rem) {
   .menu-column { gap: .65rem; padding-block: .7rem; }
   .game-title { margin-bottom: 1rem; }
-  .game-title h1 { font-size: clamp(4.6rem, 7.3vw, 6.65rem); }
+  .main-menu .game-title h1 { font-size: clamp(3.8rem, 9.4vh, 5.2rem); }
   .menu-navigation .menu-row { min-height: 2.4rem; padding-block: .4rem; }
   .studio-menu { margin-top: .8rem; }
 }

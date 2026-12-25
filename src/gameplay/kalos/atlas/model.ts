@@ -1,3 +1,4 @@
+import { tourDistrict, tourPose } from '../journey';
 import { corners } from '../junctions';
 import { capitalTypes } from '../capital-types';
 import { points, knots, marks, pose, sample, crossings, district } from '../trip';
@@ -6,9 +7,11 @@ import { elevation, networks, westShore, oldBoundary, type XY } from '../roads';
 
 const round=(n:number)=>Math.round(n*100)/100;
 const coords=([x,z]:XY)=>[round(x),round(z)];
-export function atlasData(meters:number,old=false){
+export function atlasData(meters:number,old=false,tour=false){
   const start=old?marks[4]!:0,end=old?marks[10]!:marks[2]!;
-  const here=meters<=marks[10]! && (meters>=marks[3]!)===old?pose(meters):null;
+  const area=tour?tourDistrict(meters):district(meters);
+  const covered=tour?area!=='University Hill':meters<=marks[10]!;
+  const here=covered && (meters>=marks[3]!)===old?(tour?tourPose:pose)(meters):null;
   // Upper Bank lots have distance measured from the turn, not the hotel.
   const all=lots.filter(b=>{
     if(b.campus)return false;
@@ -45,9 +48,9 @@ export function atlasData(meters:number,old=false){
     distance:Math.round(end-start),
     crossing:crossings.filter(m=>m>=start&&m<end).map(m=>{
       const {x,z,part}=sample(m);return [x,z,part.yaw,part.width];
-    }),here,district:district(meters),
+    }),here,district:area,
   };
 }
-export function atlasPack(meters:number){
-  return {west:atlasData(meters),old:atlasData(meters,true),initial:meters>=marks[3]!?'old':'west'};
+export function atlasPack(meters:number,tour=false){
+  return {west:atlasData(meters,false,tour),old:atlasData(meters,true,tour),initial:meters>=marks[3]!?'old':'west'};
 }

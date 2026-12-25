@@ -50,6 +50,7 @@ test("West Island ride runs, pauses, restarts and returns to the menu", async ({
   await expect(car).toHaveAttribute("data-meters","0.00",{timeout:15000});
   await page.getByRole("button",{name:"Old Town",exact:true}).click();
   await expect(page.locator(".westStatus")).toContainText("Old Town",{timeout:20000});
+  await page.getByRole("button",{name:"Pause",exact:true}).click();
   await page.getByRole("button",{name:"Street guide",exact:true}).click();
   await expect(frame.locator("#old")).toHaveAttribute("aria-pressed","true");
   await expect(frame.locator("#car")).toBeVisible();
