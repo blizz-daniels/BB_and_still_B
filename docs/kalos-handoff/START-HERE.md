@@ -1,5 +1,7 @@
 # Brief for the next agent
 
+**26 December 2026 · [Portside update](07-portside.md)** — Continue on `feature/kalos-capital-portside` or a descendant. The owner wants to finish the capital districts before enabling exploration in stages. Portside has a separate chauffeur drive and atlas sheet. The following three-district notes remain the reference for the original rides.
+
 > Continue Kings of Kala inside **blizz-daniels/BB_and_still_B**. Read the project instructions and the Kalos handoff before editing. Find the branch containing the integrated three-district chauffeur tour and the isometric pause atlas. Confirm the current checkout includes commit `a3aea456fa3aca06ba1cdaf75f21b51c2ed08c25` and inspect later changes. Work from that line of development. Preserve user edits, asset IDs, Kalagun saves, campaign access rules and both automatic rides.
 >
 > Reproduce the existing ride and map through the main menu. Then, when the owner asks for implementation, make **one real manual loop at Kalos Grand Hotel**. Drive from the forecourt, take a side road, brake, park, get out, walk around the same car, re-enter and return. Keep the player, car, camera, colliders, streaming and map in agreement. Use the existing Rapier and Kalagun systems where appropriate. Do not move the chauffeur along its spline with the arrow keys and call it free driving.

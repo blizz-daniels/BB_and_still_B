@@ -342,3 +342,5 @@ window.addEventListener('resize',resize);
 Promise.all([bg.decode(),document.fonts.load('700 18px Atlas').catch(()=>{}),document.fonts.load('700 24px Display').catch(()=>{})]).then(()=>{
  ready=true;resize();requestAnimationFrame(()=>{$('cover').hidden=true;$('chart').focus({preventScroll:true})});
 }).catch(()=>{$('cover').textContent='Map unavailable. Use Back to return.'});
+
+$('port-sheet').onclick=()=>parent.postMessage({type:'port-sheet'},'*');

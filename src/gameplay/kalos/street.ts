@@ -11,7 +11,7 @@ type Piece = {
   matrix: T.Matrix4;
   color: T.Color;
 };
-const cube = new T.BoxGeometry(), stone = new T.IcosahedronGeometry(0.5, 0), crown = new T.DodecahedronGeometry(.5, 0), pole = new T.CylinderGeometry(.4, .52, 1, 7), disc = new T.CylinderGeometry(.5, .5, 1, 13);
+export const cube = new T.BoxGeometry(), stone = new T.IcosahedronGeometry(0.5, 0), crown = new T.DodecahedronGeometry(.5, 0), pole = new T.CylinderGeometry(.4, .52, 1, 7), disc = new T.CylinderGeometry(.5, .5, 1, 13);
 const palmGeometry = new T.BufferGeometry();
 const leaves: number[] = [];
 for (let j = 0; j < 12; j++) {
@@ -27,7 +27,7 @@ palmGeometry.setAttribute('position', new T.Float32BufferAttribute(leaves, 3));
 palmGeometry.computeVertexNormals();
 const mat = new T.MeshLambertMaterial({ side: T.DoubleSide });
 const dark = '#293434', glass = '#305565', ivory = '#ffedc8', asphalt = '#515054';
-function batch(root: T.Group) {
+export function batch(root: T.Group) {
   const data = new Map<T.BufferGeometry, Piece[]>();
   let base = new T.Matrix4();
   const set = (x: number, z: number, a: number, follow=false) => {
@@ -76,8 +76,8 @@ function batch(root: T.Group) {
   return { add, set, finish, sign };
 }
 function randFor(n: number) { return () => ((n = Math.imul(n, 1664525) + 1013904223 >>> 0) / 4294967296); }
-type Batch = ReturnType<typeof batch>;
-function building(b: Batch, index: number, label = '', dims?: number[]) {
+export type Batch = ReturnType<typeof batch>;
+export function building(b: Batch, index: number, label = '', dims?: number[],apron=true) {
   const k = capitalTypes[index]!, w = dims?.[0] ?? k.width, d = dims?.[1] ?? k.depth, f = dims?.[2] ?? k.floors;
   const { add, sign } = b, hotel = label === 'Kalos Grand', park = label === 'Mega Park', trim = hotel ? '#96502a' : park ? '#bc6337' : k.trim;
   const paint = hotel ? '#eec28d' : park ? '#b3a48c' : k.paint, r = label ? 3.15 : k.rise, h = r * f, front = d / 2;
@@ -125,10 +125,10 @@ function building(b: Batch, index: number, label = '', dims?: number[]) {
     for (let side of [-1, 1])
       add(side * (span / 2 - .35), 1.55, front + reach - .32, .42, 3.1, .42, ivory, pole);
   sign(label || k.use, 0, label ? 4.25 : 3.15, front + reach + .03, label ? 13 : 6.6, label ? 2.05 : .98, trim);
-  if (label)
+  if (label && apron)
     add(0, .033, front + 10, Math.min(w, 26), .055, 20, '#c1ae94');
 }
-function plant(b: Batch, x: number, z: number, scale: number, palm: boolean) {
+export function plant(b: Batch, x: number, z: number, scale: number, palm: boolean) {
   const { add } = b, h = scale * (palm ? 7 : 3.5);
   add(x, h / 2, z, .34, h, .34, '#765239', pole);
   if (palm) {

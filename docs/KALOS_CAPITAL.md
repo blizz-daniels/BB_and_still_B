@@ -11,3 +11,9 @@ Choose **Kalos Capital** on the title screen, or use the existing `#west-island`
 The full 8.25 km ride takes approximately 17 minutes 5 seconds in simulation. Use **Speed** for up to 8× playback or pick a stop on the pause menu. These jumps use the same simulation as a continuous ride. **Mega Park prologue** selects the original story route, preserving the hotel departure and dialogue timing.
 
 The capital is a chauffeur ride. Manual driving and on-foot controls stay in their existing modes. The relief is pre-rendered and loads when the map opens. The car position and heading come from the paused game.
+
+## Old Town to Portside
+
+Choose **Portside** from the paused Kalos Capital menu. This opens a separate 4.52 km chauffeur trip. Leave Repair Alley, pass the fish landing and container cranes, visit Dockworkers’ Quarter and the freight district, wait at Customs, then finish at Harbour Lookout. Back returns to the hotel in a fresh paused session. The original campus and Mega Park timelines keep their existing destinations.
+
+The atlas now has a **Portside** sheet. Choose **All districts** to see how the route joins the existing city. The original three-district relief stays available via **Atlas**. See [the waterfront handoff](kalos-handoff/07-portside.md) for exact build and test instructions.

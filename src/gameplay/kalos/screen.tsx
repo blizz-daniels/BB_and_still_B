@@ -204,7 +204,16 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
 }
 const IslandMap=lazy(()=>import('./atlas/IslandMap'));
 
+const Portside=lazy(()=>import('./portside/Portside'));
 export default function KalosCapital(){
+  const [port,setPort]=useState(false);
+  if(port)return <Suspense fallback={<button onClick={()=>setPort(false)}>Opening Portside… Back</button>}>
+    <Portside back={()=>setPort(false)}/>
+  </Suspense>;
+  return <CapitalRide openPort={()=>setPort(true)}/>;
+}
+
+function CapitalRide({openPort}:{openPort:()=>void}){
   const canvas=useRef<HTMLCanvasElement>(null),info=useRef<HTMLDivElement>(null);
   const control=useRef({pause:true,view:0,jump:null as Stop|null,index:21,pace:1});
   const dialog=useRef<HTMLDialogElement>(null);
@@ -288,6 +297,7 @@ export default function KalosCapital(){
           <button disabled={failed} onClick={()=>go('crossing')}>Class change</button>
           <button disabled={failed} onClick={()=>go('stadium')}>Stadium</button>
           <button disabled={failed} onClick={()=>go('senate')}>Senate House</button>
+          <button onClick={openPort}>Portside</button>
           <button disabled={failed} onClick={()=>go('park')}>Mega Park prologue</button>
         </div>
       </>}

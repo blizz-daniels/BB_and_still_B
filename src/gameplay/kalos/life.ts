@@ -86,7 +86,7 @@ export function islandLife(scene:T.Scene){
 }
 
 // This minibus uses the vehicle's road tangent, wheel path and suspension.
-function shuttle(root:T.Group){
+export function shuttle(root:T.Group, destination='KALOS   •   CAMPUS'){
 
  // Preserve the original chassis group but replace its shell.
  const cabin=new T.Group();root.add(cabin);
@@ -128,7 +128,7 @@ function shuttle(root:T.Group){
  }
  const sign=document.createElement('canvas');sign.width=384;sign.height=68;
  const ctx=sign.getContext('2d')!;ctx.fillStyle=trim;ctx.fillRect(0,0,384,68);ctx.fillStyle=cream;
- ctx.font='bold 44px sans-serif';ctx.fillText('KALOS   •   CAMPUS',12,50,358);
+ ctx.font='bold 44px sans-serif';ctx.fillText(destination,12,50,358);
  const texture=new T.CanvasTexture(sign);texture.colorSpace=T.SRGBColorSpace;
  const mat=new T.MeshBasicMaterial({map:texture});
  for(let side of [-1,1]){

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b2122">
+<title>Old Town to Portside · Kings of Kala</title>
+<style>
+:root{color-scheme:dark;--gold:#ffcd71;--cream:#fff8e5;--dim:#bfd1c9;--ink:#0a2121;--pad:clamp(16px,3.1vw,54px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#0a2121;overflow:hidden}
+body{font:15px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--cream);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#app{width:100%;height:100%;height:100dvh;display:flex;flex-direction:column;position:relative;background:#0a2121;isolation:isolate}
+button,select,input{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{display:inline-flex;gap:8px;justify-content:center;align-items:center;border:none;background:none;font-weight:650;white-space:nowrap;padding:0}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff4c9;outline-offset:3px}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+[hidden]{display:none!important}
+#stage{flex:1;min-height:0;position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(#71b5cf,#fbe6bd 58%,#757451)}
+#world,#mapview{width:100%;height:100%;display:block;position:absolute;top:0;left:0;z-index:-2;object-fit:fill}
+#stage:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(#071f29b8 0,transparent min(27%,155px),transparent 64%,#061c2066 88%,#061b1cf0 100%)}
+#top{display:flex;align-items:center;justify-content:space-between;gap:12px;position:absolute;top:max(env(safe-area-inset-top),clamp(15px,3vh,30px));left:var(--pad);right:var(--pad)}
+#brand{display:flex;gap:13px;align-items:center;text-shadow:0 1px 4px #0b130e80}
+#brand svg{width:38px;height:38px;color:var(--gold);stroke-width:1.65;filter:drop-shadow(0 1px 1px #14363366)}
+#brand small{display:block;font-weight:790;letter-spacing:.22em;font-size:10.5px;color:var(--gold);margin-bottom:3px}
+#brand strong{font:normal clamp(20px,2vw,29px)/1 Georgia,serif;letter-spacing:-.025em}
+#brand b{font:normal 17px system-ui;margin:0 4px;color:var(--gold)}
+.tools{display:flex;gap:8px;align-items:center}
+.tool{display:flex;position:relative;align-items:center;gap:9px;justify-content:center;height:42px;min-width:42px;background:#0b2427db;color:var(--cream);border:1px solid #ffffff40;border-radius:23px;font-weight:650;font-size:13px;box-shadow:0 2px 9px #0715121a}
+.cam{padding:0 14px}
+.cam svg:last-of-type{width:14px}
+select{appearance:none;position:absolute;inset:0;height:100%;width:100%;border-radius:inherit;opacity:0}
+option{background:var(--ink);color:white;font-size:16px}
+label:focus-within{outline:2px solid var(--cream)}
+#sound.active{background:var(--gold);color:var(--ink)}
+#notice{position:absolute;top:22%;left:50%;transform:translateX(-50%);max-width:88%;font-size:13px;padding:9px 18px;background:#092724e6;border:1px solid #e7e4c044;box-shadow:0 3px 14px #1232;border-radius:12px;text-align:center}
+#where{position:absolute;bottom:clamp(13px,3.3vh,36px);left:var(--pad);text-shadow:0 2px 8px #07191980;max-width:58%}
+#district{text-transform:uppercase;letter-spacing:.2em;display:flex;align-items:center;gap:9px;color:var(--gold);font-size:11px;font-weight:750}
+#district:before{content:'';width:24px;height:2px;background:var(--gold)}
+h1{font:normal clamp(30px,3.5vw,60px)/1.17 Georgia,serif;margin:4px 0 0;letter-spacing:-.035em}
+#stats{position:absolute;bottom:clamp(17px,3.3vh,36px);right:var(--pad);display:flex;align-items:flex-end;gap:21px}
+#meter{text-align:right;text-shadow:1px 2px 5px #061b1d9e;line-height:1}
+#speed{font-size:clamp(33px,3.2vw,52px);font-weight:630;letter-spacing:-.065em;font-variant-numeric:tabular-nums}
+#meter small{margin-left:7px;text-transform:uppercase;font-weight:700;font-size:11px;letter-spacing:.07em}
+#left{color:var(--gold);display:block;font-size:13px;font-weight:600;margin-top:8px}
+#mini{display:block;position:relative;border-radius:50%;width:clamp(108px,10.8vw,166px);aspect-ratio:1;overflow:hidden;box-shadow:0 0 0 4px #0c302da6,0 6px 22px #001a1fa6;border:2px solid #ffeeccad;background:#124544}
+#mini canvas{width:100%;height:100%;display:block}
+#panel{background:linear-gradient(110deg,#0a2122,#102f2d);padding:14px var(--pad) max(19px,env(safe-area-inset-bottom));border-top:1px solid #fbe9ba30}
+#bar{display:flex;gap:17px;align-items:center}
+#play{width:50px;height:50px;border-radius:50%;background:var(--gold);color:var(--ink);flex-shrink:0}
+#play svg{width:21px;height:21px}
+#time,#duration{color:#f6f5de;font-size:14px;font-variant-numeric:tabular-nums;letter-spacing:.02em;font-weight:600}
+#duration{color:var(--dim)}
+#speedbox{height:35px;min-width:55px;position:relative;display:grid;place-items:center;font-size:14px;font-weight:640;background:#ffffff11;border:1px solid #ffffff30;border-radius:10px;color:var(--gold)}
+#rewind{color:var(--dim);height:40px;min-width:32px}
+#track{height:38px;flex:1;position:relative;display:flex;align-items:center}
+#rail{height:5px;background:#70888266;position:absolute;left:0;right:0;border-radius:7px}
+#played{background:var(--gold);height:100%;width:0;border-radius:7px;position:relative}
+#played:after{content:'';width:13px;height:13px;position:absolute;right:-7px;top:-4px;background:var(--gold);border-radius:100%;box-shadow:0 0 0 4px #f9ce7321}
+#rail i{position:absolute;top:0;height:100%;width:2px;background:var(--cream)}
+#seek{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;touch-action:none}
+#track:focus-within{outline:2px solid #9aaca6;outline-offset:2px;border-radius:10px}
+#stops{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:10px;overflow-x:auto;scrollbar-width:none}
+#stops button{font-size:13px;color:#c7d6cc;font-weight:540;padding:7px 4px}
+#stops button:first-child{padding-left:0}
+#stops button:last-child{padding-right:0}
+#stops b{font-size:11px;color:#93b2a7;letter-spacing:.05em;font-weight:710}
+#stops button.current,#stops .current b{color:var(--gold)}
+#stops .line{display:block;height:1px;min-width:5px;flex:1;background:#ffffff22}
+#loading{position:absolute;inset:0;background:radial-gradient(ellipse at 45% 35%,#175754,#0d302e 65%,#081a1a);display:grid;place-items:center;text-align:center;z-index:10}
+#loading svg{width:56px;height:56px;color:var(--gold)}
+#loading strong{display:block;font:normal clamp(24px,5vw,44px) Georgia;margin:18px 0 10px}
+#loading small{color:var(--gold);letter-spacing:.1em}
+#finish{position:absolute;top:18%;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;padding:18px 24px;text-align:center;background:#092626ef;border:1px solid #fceabb47;border-radius:16px;box-shadow:0 4px 20px #00232133}
+#finish strong{font:normal 26px Georgia,serif;display:block}
+#finish span{font-size:13px;color:#d5dfd3;display:block;margin:5px 0 13px}
+#replay{background:var(--gold);color:var(--ink);border-radius:22px;padding:9px 18px;font-size:14px}
+@media(hover:hover){#stops button:hover,#rewind:hover{color:#fff}#play:hover,.tool:hover,#replay:hover{filter:brightness(1.15)}#mini:hover{border-color:var(--gold)}}
+@media(max-width:800px){
+:root{--pad:16px}#panel{padding-top:9px;padding-bottom:max(11px,env(safe-area-inset-bottom))}
+#bar{gap:12px}#play{width:43px;height:43px}#stops{gap:6px;margin-top:4px}#stops button{font-size:11.5px;gap:5px}
+#stops b{font-size:10px}#meter small{margin-left:5px;font-size:10px}
+#mini{width:94px}#stats{gap:13px}
+}
+@media(max-width:610px){
+#brand{gap:7px}#brand svg{width:25px;height:30px}#brand small{font-size:8px;letter-spacing:.14em}#brand strong{font-size:16px}#brand b{margin:0;font-size:13px}
+.cam{padding:0 10px}.tool{height:37px;min-width:37px;font-size:11.5px;gap:5px}.tool svg{width:17px}.cam svg:last-of-type{display:none}
+.tools{gap:5px}#top{gap:5px}#where{bottom:17px;max-width:68%}h1{font-size:clamp(23px,6.3vw,32px)}#district{font-size:9.5px;letter-spacing:.15em;gap:6px}#district:before{width:16px}
+#stats{bottom:20px;flex-direction:column;align-items:flex-end;gap:16px}#speed{font-size:29px}#left{font-size:11px}#mini{order:-1;width:86px}
+#stops .line,#stops b{display:none}#stops{gap:3px}#stops button{font-size:11px;padding:8px 2px}
+#bar{gap:9px}#speedbox{min-width:40px;font-size:12px;height:32px}#play{width:37px;height:37px}#play svg{width:17px}#rewind{min-width:23px}#rewind svg{width:18px}
+#time,#duration{font-size:12px}#duration{display:none}#track{margin:0 4px}
+}
+@media(max-width:440px){#brand strong{font-size:14px}.cam span{display:none}#stops button{font-size:10.5px}}
+@media(max-width:360px){#brand svg,#expand{display:none}#stops button{font-size:10px}#stops{gap:6px}}
+@media(max-height:530px) and (orientation:landscape){
+:root{--pad:16px}#top{top:9px}#brand strong{font-size:19px}#brand small{font-size:8px}#brand svg{width:28px;height:28px}
+#panel{padding-top:5px;padding-bottom:max(4px,env(safe-area-inset-bottom))}#where,#stats{bottom:11px}#stops{margin-top:0}#stops button{font-size:11px;padding:5px 1px}#play{width:35px;height:35px}#play svg{width:17px}#rail{height:4px}#rewind{height:32px}#speedbox{height:29px}
+h1{font-size:25px}#district{font-size:9px}.tool{height:34px;min-width:34px;font-size:11px}
+#stats{flex-direction:row;gap:16px}#mini{width:74px;order:2}#speed{font-size:28px}#left{font-size:11px}#finish{top:21%;padding:10px 17px}#finish strong{font-size:20px}
+}
+@media(min-width:740px){#finish{left:var(--pad);transform:none;top:23%;max-width:32%;padding:13px 18px}#finish strong{font-size:21px}#finish span{font-size:12px}}
+@media(max-width:739px) and (orientation:portrait){#finish{top:auto;bottom:16%;left:var(--pad);padding:8px;transform:none;background:#092626e8;border-radius:14px}#finish strong,#finish span{display:none}#replay{padding:8px 12px;font-size:12px}}
+@media(orientation:landscape) and (max-height:480px){#finish{left:var(--pad);transform:none;top:23%;padding:9px 11px}#finish strong{font-size:17px}#finish span{font-size:11px;margin-bottom:6px}#replay{padding:6px 11px;font-size:12px}}
+#exit{padding:0 9px}#stops button{flex-shrink:0}
+@media(max-width:550px){#exit:not([hidden])~#expand{display:none}#exit{font-size:12px}#brand strong{white-space:nowrap}#brand:has(+.tools #exit:not([hidden])) svg{display:none}}
+@media(max-width:390px){#brand:has(+.tools #exit:not([hidden])) strong{font-size:12px}}
+#chapters{display:flex;align-items:center;gap:4px}#stops{flex:1;min-width:0;position:relative}
+#chapters>button{color:var(--gold);font:24px/1 system-ui;width:26px;align-self:stretch;padding-top:4px}
+#chapters>button:disabled{color:#ffffff45;cursor:default}
+@media(max-height:530px){#chapters>button{font-size:20px}}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0"><defs>
+<symbol id="crown" viewBox="0 0 48 45"><path d="m4 11 11 9L24 5l9 15 11-9-6 21H10Z M10 37h28 M20 24l4-6 4 6-4 4Z" stroke-width="2.6"/></symbol>
+<symbol id="start" viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z" fill="currentColor"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><path d="M7 5v14m10-14v14" stroke-width="5"/></symbol>
+<symbol id="again" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></symbol>
+<symbol id="on" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 4q7 8 0 16"/></symbol>
+<symbol id="off" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m0-6-6 6"/></symbol>
+</defs></svg>
+<main id="app">
+<section id="stage">
+<canvas id="world" aria-label="3D chauffeur drive from Repair Alley to Harbour Lookout in Portside"></canvas>
+<canvas id="mapview" aria-label="Animated overhead drive" hidden></canvas>
+<header id="top">
+<div id="brand"><svg><use href="#crown"/></svg><div><small>KINGS OF KALA</small><strong>Old Town <b>→</b> Portside</strong></div></div>
+<div class="tools"><button class="tool" id="exit" hidden aria-label="Return to Kalos Capital">‹ Back</button>
+<label class="tool cam" title="Change camera (C)"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="13" rx="3"/><path d="m16 11 6-4v11l-6-4"/></svg><span id="cameraName">Cinema</span><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg><select id="camera" aria-label="Camera view"><option value="film">Cinema</option><option value="chase">Chase</option><option value="bonnet">Bonnet</option><option value="high">Aerial</option><option value="map">Overhead</option><option value="route">Full route</option></select></label>
+<button id="sound" class="tool" title="Engine and road sound" aria-label="Engine and road sound" aria-pressed="false"><svg><use id="speaker" href="#off"/></svg></button>
+<button id="expand" class="tool" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+</div>
+</header>
+<div id="notice" hidden></div>
+<div id="where"><div id="district">Old Town</div><h1 id="place">Repair Alley</h1></div>
+<div id="stats"><div id="meter"><span id="speed">0</span><small>km/h</small><span id="left">4.52 km left</span></div>
+<button id="mini" title="Switch between map and drive (M)" aria-label="Switch between map and drive"><canvas id="radar" width="320" height="320"></canvas></button></div>
+<div id="finish" hidden><strong>Welcome to Portside</strong><span id="summary"></span><button id="replay"><svg><use href="#again"/></svg>Drive again</button></div>
+</section>
+<footer id="panel">
+<div id="bar">
+<button id="play" title="Play or pause (Space)" aria-label="Pause"><svg><use id="playIcon" href="#stop"/></svg></button>
+<span id="time">0:00</span>
+<div id="track"><div id="rail"><div id="played"></div></div><input id="seek" type="range" min="0" max="399" step=".05" value="0" aria-label="Drive timeline"></div>
+<span id="duration"></span>
+<button id="rewind" title="Restart" aria-label="Restart"><svg><use href="#again"/></svg></button>
+<label id="speedbox" title="Playback speed"><span id="rateName">1×</span><select id="rate" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
+</div>
+<div id="chapters"><button id="prevStops" aria-label="Earlier landmarks" hidden>‹</button>
+<nav id="stops" aria-label="Jump to a landmark"></nav>
+<button id="nextStops" aria-label="More landmarks" hidden>›</button></div>
+</footer>
+<div id="loading"><div><svg><use href="#crown"/></svg><strong>Old Town to Portside</strong><small id="loadtext">Preparing Kalos Capital…</small><noscript>Open the downloaded file in a browser with JavaScript enabled.</noscript></div></div>
+</main>
+<!--DRIVE-->
+</body></html>

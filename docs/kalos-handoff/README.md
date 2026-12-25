@@ -1,5 +1,7 @@
 # Kings of Kala · Kalos Capital handoff
 
+**26 December 2026 · [Portside update](07-portside.md)** — Continue on `feature/kalos-capital-portside` or a descendant. The owner wants to finish the capital districts before enabling exploration in stages. Portside has a separate chauffeur drive and atlas sheet. The following three-district notes remain the reference for the original rides.
+
 **25 December 2026 · West Island, Old Town and University Hill**
 
 Start with the [tested game revision](https://github.com/blizz-daniels/BB_and_still_B/commit/a3aea456fa3aca06ba1cdaf75f21b51c2ed08c25) or a descendant on `feature/kalos-capital-university-hill`. The handoff was added after that revision. A clone of an older default branch can be missing the entire city. Run the ancestry check in [Build and validation](05-validation.md) before making changes.

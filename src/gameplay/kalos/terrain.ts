@@ -1,3 +1,4 @@
+import {coast, streets, path} from './portside/route';
 import * as T from 'three';
 import { corners } from './junctions';
 import city from './city.json';
@@ -70,7 +71,7 @@ function land(root:T.Group,outline:XY[],mainland:boolean){
 }
 export function terrain(root:T.Group){
   land(root,westShore,false);
-  land(root,[...city.coast as XY[],[0,8192]],true);
+  land(root,[...coast,[0,8192]],true);
   const lane=sheet(root,'#515054'),side=sheet(root,'#686564'),kerb=sheet(root,'#af9f85');
   // Share the same cross-section on adjoining spans, even on the inside
   // of a bend. Closed circuits use the same tangent on both sides of the seam.
@@ -92,6 +93,9 @@ export function terrain(root:T.Group){
   }
   for(const road of networks)if(!road.campusRoute)ribbon(road.v,road.w);
   for(const road of links)ribbon(road.v,road.w);
+  for(const road of streets)ribbon(road.v,road.w);
+  // Fillet the tight turns across the existing junction mouths.
+  ribbon(path,7.6);
   ribbon(campus.points.map(({x,z})=>[x,z]),0,campus.segments);
   const fillets=sheet(root,'#686564');
   for(const [centre,...arc] of corners){

@@ -1,0 +1,252 @@
+import * as T from 'three';
+import { createSkin, neighbourRecipe } from '../../kalagun/cast/model';
+import { neighbours } from '../../kalagun/neighbours';
+import { perform } from '../../kalagun/cast/performance';
+import { disposeMeshScene } from '../../../engine/rendering/dispose-scene';
+import { Chassis, vehicle } from '../motor';
+import { gripWheel } from '../driver';
+import { shuttle } from '../life';
+import { fleet } from '../fleet';
+import { elevation } from '../roads';
+import { drive, offset, pose, total, hold } from './route';
+import { width } from './land';
+import { district } from './district';
+
+const wrap = (a: number, b: number) => a - b * Math.floor(a / b);
+function skyAndWater(world: T.Scene) {
+  const sky = new T.Mesh(
+    new T.SphereGeometry(920, 32, 24),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      vertexShader:
+        'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `varying vec3 dir;
+  void main(){
+   vec3 d=normalize(dir);
+   float u=smoothstep(-.085,.62,d.y);
+   vec3 color=mix(vec3(1.,.80,.57),vec3(.085,.38,.69),pow(u,.55));
+   float sun=max(0.,dot(d,normalize(vec3(-.62,.32,.63))));
+   color+=vec3(1.,.72,.38)*(.36*pow(sun,18.)+.87*pow(sun,520.)+step(.9996,sun));
+   gl_FragColor=vec4(color,1.);
+   #include <colorspace_fragment>
+  }`,
+    }),
+  );
+  const water = new T.Mesh(
+    new T.PlaneGeometry(6500, 7300),
+    new T.ShaderMaterial({
+      uniforms: { clock: { value: 0 } },
+      vertexShader: `varying vec3 p;
+  void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+      fragmentShader: `uniform float clock;varying vec3 p;
+  void main(){
+   float d=distance(cameraPosition,p);
+   float v=sin(p.x*1.65+clock*1.3+sin(p.z*.69))*cos(p.z*.61-.65*clock)+.44*sin(p.z*3.27+.65*clock+p.x*.55);
+   vec3 c=mix(vec3(.013,.194,.202),vec3(.043,.42,.43),.44+.31*v);
+   c+=smoothstep(1.,1.4,v)*vec3(.67,.56,.34);
+   gl_FragColor=vec4(mix(c,vec3(1.,.82,.64),1.-exp(-d*d*.000008)),1.);
+   #include <colorspace_fragment>
+  }`,
+    }),
+  );
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(1700, -0.56, 5200);
+  world.add(sky, water);
+  return (eye: T.Vector3, t: number) => {
+    sky.position.copy(eye);
+    water.material.uniforms.clock!.value = t;
+  };
+}
+export function createWorld(canvas: HTMLCanvasElement) {
+  const mobile = matchMedia('(pointer:coarse)').matches || navigator.hardwareConcurrency <= 4;
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: !mobile,
+    alpha: false,
+    powerPreference: 'high-performance',
+  });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  const world = new T.Scene(),
+    cam = new T.PerspectiveCamera(53, 1, 0.12, 1150);
+  world.fog = new T.FogExp2('#ffe5c6', 0.0042);
+  const sky = skyAndWater(world);
+  const sun = new T.DirectionalLight(0xffdfa6, 2.65);
+  sun.castShadow = true;
+  sun.shadow.mapSize.setScalar(mobile ? 512 : 1024);
+  Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 2, far: 250 });
+  sun.shadow.bias = -0.00024;
+  sun.shadow.normalBias = 0.048;
+  world.add(new T.HemisphereLight(0xc1e1ff, 0xffc28b, 1.68), sun, sun.target);
+  const update = district(world);
+  const spec = fleet[21]!,
+    car = vehicle(spec, true),
+    chassis = new Chassis(spec);
+  world.add(car.root);
+  function person(index: number) {
+    const n = neighbours[index % neighbours.length]!;
+    const { root, body } = createSkin(neighbourRecipe(n), n.name);
+    const animation = perform(root, index * 0.137);
+    animation.reset();
+    body.castShadow = true;
+    return { root, animation };
+  }
+  const driver = person(126);
+  driver.animation.update(0.25, 0, true, 'Sit');
+  driver.root.rotation.y = Math.PI;
+  driver.root.updateMatrixWorld(true);
+  driver.root.position
+    .set(...spec.seats[0]!)
+    .sub(driver.root.getObjectByName('pelvis')!.getWorldPosition(new T.Vector3()));
+  gripWheel(driver.root, spec);
+  car.body.add(driver.root);
+  const walkers = Array.from({ length: mobile ? 12 : 20 }, (_, i) => {
+    const p = person(i * 7);
+    world.add(p.root);
+    return p;
+  });
+  const cars = [0, 34, 61, 82, 41, 3, 86, 22, 57, 88, 14, 72, 12, 47, 9, 89, 67, 36].map((id, i) => {
+    const m = vehicle(fleet[id]!);
+    if (i === 3 || i === 9 || i === 15) shuttle(m.root, 'PORTSIDE  •  TOWN');
+    world.add(m.root);
+    return m;
+  });
+  let last = -1;
+  function frame(t: number, view: string, quality: number) {
+    const { s, v, a } = drive(t),
+      p = pose(s),
+      g = elevation(p.x, p.z);
+    const dt = t - last;
+    if (dt < 0 || dt > 1) {
+      chassis.heave = chassis.pitch = chassis.roll = chassis.lateral = chassis.vertical = chassis.angular = 0;
+    }
+    for (let k = 0; k < Math.max(1, Math.min(15, Math.ceil(60 * dt))); k++)
+      chassis.step(s, v, a, 1 / 60, pose, []);
+    car.place(s, -1.8, false, chassis, pose, []);
+    update(s, t);
+    cars.forEach((c, i) => {
+      const reverse = i < 9;
+      const parked = i >= 12;
+      const u = parked
+        ? s - 40 + wrap(95 + 44 * i - s, 264)
+        : reverse
+          ? s - 52 + wrap(92 + 41 * i - t * 8.2 - s, 369)
+          : s + 37 + (i - 9) * 42 + 5 * Math.sin(0.2 * t);
+      c.root.visible =
+        u > 0 &&
+        u < total - 64 &&
+        (!parked || (u > 250 && Math.abs(u - hold) > 35)) &&
+        (reverse || parked || u < hold - 18 || s > hold - 2);
+      if (c.root.visible)
+        c.place(
+          u,
+          parked ? (i % 2 ? -1 : 1) * (width(u) - 1.6) : reverse ? 1.8 : -1.8,
+          reverse || (parked && i % 2 === 0),
+          undefined,
+          pose,
+          [],
+        );
+    });
+    walkers.forEach(({ root, animation }, i) => {
+      const dir = i % 3 === 0 ? -1 : 1,
+        side = i % 2 ? 1 : -1,
+        speed = i % 4 === 0 ? 0 : 1.08 + (i % 3) * 0.18;
+      const u = s - 34 + wrap(i * 17.71 + dir * t * speed - s, 145);
+      root.visible =
+        u > 0 && u < total && Math.abs(u - hold - 7) > 5 && !(u > 1800 && u < 2400 && i % 3 !== 0);
+      if (!root.visible) return;
+      const q = offset(u, side * (width(u) + 0.85));
+      root.position.set(q.x, elevation(q.x, q.z) + 0.11, q.z);
+      root.rotation.y = q.yaw + (speed === 0 ? (-side * Math.PI) / 2 : dir > 0 ? Math.PI : 0);
+      if (dt < 0) animation.reset();
+      animation.update(Math.min(0.11, Math.max(0.001, dt)), speed, true, speed ? undefined : 'Talk');
+    });
+    last = t;
+    sun.target.position.set(p.x, g, p.z);
+    sun.position.set(p.x - 53, g + 62, p.z + 37);
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h) return;
+    const factor = Math.min(devicePixelRatio, Math.sqrt((mobile ? 850000 : 1660000) / (w * h))) * quality;
+    const ww = Math.round(w * factor),
+      hh = Math.round(h * factor);
+    if (canvas.width !== ww || canvas.height !== hh) renderer.setSize(ww, hh, false);
+    cam.aspect = w / h;
+    const u = Math.sin(p.yaw),
+      c = Math.cos(p.yaw);
+    const spot = (ahead: number, y: number, left: number) =>
+      new T.Vector3(p.x + u * ahead + c * left, g + y, p.z + c * ahead - u * left);
+    const target = (ahead: number, y: number) => {
+      const q = pose(s + ahead);
+      return new T.Vector3(q.x, elevation(q.x, q.z) + y, q.z);
+    };
+    const portrait = w < h;
+    let eye = spot(portrait ? -11 : -9, 4.35, 0.2),
+      aim = target(9, 1.46),
+      fov = portrait ? 67 : 54;
+    const film = view === 'film',
+      end = s > total - 63;
+    if (view === 'bonnet') {
+      eye = spot(1.12, 1.66, 0);
+      aim = target(18, 1.2);
+      fov = 68;
+    } else if (view === 'high') {
+      eye = spot(-47, 62, 18);
+      aim = target(14, 0);
+      fov = 53;
+    } else if (film) {
+      if ((s > 1435 && s < 1715) || (s > 1860 && s < 2295) || end) {
+        if (s < 1715) {
+          eye = spot(-35, 24, 12);
+          aim = spot(22, 2, -28);
+        } else if (!end) {
+          eye = spot(-44, 42, 23);
+          aim = spot(25, 9, -34);
+        } else {
+          const rise = Math.min(1, (s - total + 63) / 63);
+          const arc = rise * rise * (3 - 2 * rise);
+          eye = spot(-11, 5, 0).lerp(new T.Vector3(1883, 62, 6317), arc);
+          aim = spot(17, 2, 0).lerp(new T.Vector3(2080, 0, 6120), arc);
+        }
+      } else if (
+        (s > 475 && s < 655) ||
+        (s > 1120 && s < 1230) ||
+        (s > 2610 && s < 2760) ||
+        (s > 3080 && s < 3220)
+      ) {
+        eye = spot(-23, 18, -5);
+        aim = target(16, 1);
+      } else if (
+        (s > 265 && s < 380) ||
+        (s > 780 && s < 954) ||
+        (s > 2365 && s < 2450) ||
+        (s > 3720 && s < 3850)
+      ) {
+        eye = spot(-8.3, 2.12, 2.3);
+        aim = target(10, 1.58);
+      } else if (s > 1715 && s < 1861) {
+        eye = spot(-12, 5.4, 3);
+        aim = spot(24, 5, portrait ? -7 : -4);
+      }
+    }
+    if (view === 'bonnet') eye.y += chassis.heave;
+    const fog = world.fog as T.FogExp2;
+    fog.density = eye.y > 15 ? 0.00295 : 0.00435;
+    cam.position.copy(eye);
+    cam.fov = fov;
+    cam.updateProjectionMatrix();
+    cam.lookAt(aim);
+    sky(eye, t);
+    renderer.render(world, cam);
+  }
+  return {
+    frame,
+    dispose() {
+      for (const p of [...walkers, driver]) p.animation.dispose();
+      sun.shadow.dispose();
+      disposeMeshScene(world);
+      renderer.dispose();
+    },
+  };
+}
