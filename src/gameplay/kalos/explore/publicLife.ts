@@ -100,6 +100,9 @@ function resident(
     pause: 0,
     talk: 0,
     alarm: 0,
+    attention: 0,
+    temperament: ((id * 71 + 29) % 101) / 101,
+    notice: { x: a.x, z: a.z },
     pace: 0,
   };
 }
@@ -266,6 +269,8 @@ export function population() {
         });
       }
   }
+  add("wait", p(934.9, 4120.65), p(931, 4121));
+  all.at(-1)!.line = "Heading down Marina Drive? I could use a lift.";
   return all;
 }
 export function closest(all: Resident[], foot: Place) {
@@ -305,6 +310,7 @@ export function advancePeople(
   density: Density,
   first = false,
   minibus?: Place,
+  weather: "day" | "rain" | "evening" = "day",
 ) {
   const tier = density === "busy" ? 2 : density === "normal" ? 1 : 0;
   const step = dt;
@@ -322,6 +328,7 @@ export function advancePeople(
     if (!p.enabled) continue;
     p.talk = Math.max(0, p.talk - dt);
     p.pause = Math.max(0, p.pause - dt);
+    p.attention = Math.max(0, p.attention - dt);
     p.alarm = Math.max(0, p.alarm - dt);
     const dest = p.back ? p.a : p.b;
     const crossing = p.role === "cross";
@@ -365,6 +372,10 @@ export function advancePeople(
     if (p.role === "shop" && p.pause && p.back) face = markets[p.market]!;
     if (p.role === "wait" && minibus && dist(p, minibus) < 10 && !p.talk)
       face = minibus;
+    if (weather === "rain" && moving && !crossing)
+      speed *= 1.1 + 0.11 * p.temperament;
+    if (weather === "evening" && p.role === "walk") speed *= 0.93;
+    if (p.attention > 0 && !p.talk) face = p.notice;
     if (range < 50) {
       for (const car of cars) {
         const d = dist(car, p),
@@ -380,7 +391,9 @@ export function advancePeople(
         if (d < reach || danger) {
           speed = 0;
           if (danger) {
-            p.alarm = 0.68;
+            p.alarm = 0.68 + 0.38 * p.temperament;
+            p.attention = 1.5;
+            p.notice = { x: car.x, z: car.z };
             p.anger = 14;
             face = car;
           }
@@ -403,6 +416,7 @@ export function advancePeople(
     }
     const angle = Math.atan2(p.x - face.x, p.z - face.z) - p.yaw;
     p.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * Math.min(1, dt * 7);
+    if (p.alarm > 0) speed = 0;
     p.pace = speed;
     if (speed > 0) {
       const t = Math.min(1, (speed * dt) / here);

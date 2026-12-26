@@ -1,3 +1,5 @@
+import { contacts } from "./contact";
+import { rideAlong } from "./passenger";
 import { nextStop, routes, stops } from "./flow";
 import { fare } from "./economy";
 import { streets } from "./streets";
@@ -53,6 +55,9 @@ export type Controls = {
   look: number;
   pitch: number;
   action: boolean;
+  passenger?: boolean;
+  weather?: "day" | "rain" | "evening";
+  horn?: boolean;
   jump: boolean;
   reset: boolean;
   suite?: boolean;
@@ -64,6 +69,7 @@ export type Display = {
   mode: string;
   road: string;
   action: string;
+  passenger?: string;
   speed: string;
   hint: string;
   light: boolean;
@@ -179,7 +185,8 @@ export function play(
   const world = new T.Scene(),
     cam = new T.PerspectiveCamera(57, 1, 0.09, gl ? 680 : 185);
   world.background = new T.Color("#a6d5e5");
-  world.fog = new T.FogExp2("#f6ddc0", 0.0054);
+  const fog = new T.FogExp2("#f6ddc0", 0.0054);
+  world.fog = fog;
   const sun = new T.DirectionalLight("#ffdaa3", 3.27);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(compact ? 1024 : 1536);
@@ -207,6 +214,25 @@ export function play(
   const street = createStreet(exterior, true);
   street.update(0, false, spawn());
   const wave = tide(exterior);
+  const rainPoints = new T.BufferGeometry();
+  const rainPos = new Float32Array(900 * 3);
+  for (let i = 0; i < rainPos.length; i++)
+    rainPos[i] =
+      ((Math.sin((i + 53) * 12.9898) * 43758.5453) % 1) *
+      (i % 3 === 1 ? 6 : 16);
+  rainPoints.setAttribute("position", new T.BufferAttribute(rainPos, 3));
+  const rain = new T.Points(
+    rainPoints,
+    new T.PointsMaterial({
+      color: 0xcce6fd,
+      size: 0.045,
+      transparent: true,
+      opacity: 0.66,
+      depthWrite: false,
+    }),
+  );
+  exterior.add(rain);
+  let lastHorn = -2;
   const physics = new PhysicsWorld(spawn());
   solids(exterior, physics);
   const hotel = grand(world, physics),
@@ -242,7 +268,8 @@ export function play(
   const lead = createLead("charles", defaultWardrobe.charles),
     root = lead.root,
     animation = perform(root, 0, seatFade),
-    legs = footwell(root);
+    legs = footwell(root),
+    ik = contacts(root);
   world.add(root);
   root.traverse((o) => {
     if (o instanceof T.Mesh) o.castShadow = true;
@@ -351,10 +378,19 @@ export function play(
   life.reset(density());
   let nextShadow = 0;
   const keys = input.keys;
+  let passenger: ReturnType<typeof rideAlong> | undefined;
+  let previousSpeed = 0;
   let boarding:
-    | { time: number; start: T.Vector3; seat: T.Vector3; angle: number }
+    | {
+        time: number;
+        start: T.Vector3;
+        seat: T.Vector3;
+        angle: number;
+        exit?: T.Vector3;
+      }
     | undefined;
-  const handover = () => !!boarding && boarding.time < boardSeconds;
+  const handover = () =>
+    !!passenger?.busy || (!!boarding && boarding.time < boardSeconds);
   let current: (typeof vehicles)[number] | undefined,
     nearest = current as (typeof vehicles)[number] | undefined;
   let yaw = Math.PI,
@@ -372,12 +408,14 @@ export function play(
     nextHud = 0;
   };
   const foot = () => new T.Vector3().copy(physics.probe.translation());
+  let lastGround = 0;
   function leave(place: T.Vector3) {
+    lastGround = clock;
     boarding = undefined;
     root.visible = true;
     if (current) {
       current.motor.rebalance(0);
-      current.door = 0.55;
+      current.door = 0;
       current = undefined;
     }
     physics.primary.setSeated(false, place);
@@ -391,6 +429,52 @@ export function play(
     reach = false,
     entry = 0,
     origin = new T.Vector3();
+  function passengerAction() {
+    if (!current || handover()) return;
+    if (current.motor.speed() > 0.22) return say("Stop for the passenger");
+    const { frame, data, rig } = current;
+    const hinge = rig.doors.find((d) => d.door.name === "door_front_right");
+    if (!hinge) return say("No passenger door");
+    const width = data.dimensions.width;
+    const at = frame.localToWorld(new T.Vector3(-width / 2 - 0.75, 1, 0.14));
+    const hit = physics.firstFixedHit(at, down, 1.55);
+    if (hit === undefined || hit < 0.65)
+      return say("Pull up beside level ground");
+    at.y += 0.025 - hit;
+    const probe = at.clone();
+    probe.y += characterFootOffset;
+    if (!physics.canPlaceCharacter(probe, physics.primary))
+      return say("Passenger door blocked");
+    if (passenger) {
+      passenger.drop(at);
+      return say("Dropping off");
+    }
+    const person = life.waiting(frame);
+    if (!person)
+      return say("Pull up with the passenger side beside someone waiting");
+    const path = new T.Vector3(person.x, probe.y, person.z).sub(probe);
+    if (
+      path.length() > 0.1 &&
+      physics.firstFixedHit(probe, path.clone().normalize(), path.length()) !==
+        undefined
+    )
+      return say("Path blocked");
+    const seat = new T.Vector3(
+      data.seat[0]!,
+      data.seat[1]! - 0.977,
+      -data.seat[2]! + 0.085,
+    );
+    passenger = rideAlong(
+      life,
+      person,
+      frame,
+      hinge.door,
+      hinge.angle,
+      seat,
+      width,
+    );
+    say(person.name + " · Thanks for stopping!");
+  }
   function interact() {
     const wallet = life.wallet;
     if (wallet.ride) {
@@ -405,12 +489,13 @@ export function play(
     }
     if (current) {
       const { motor } = current;
+      if (passenger) return say("Drop off your passenger first");
       if (motor.speed() > 0.65) return say("Stop before getting out");
-      for (const side of [1, -1]) {
+      for (const offset of [-0.38, 0.12, -0.73]) {
         const p = new T.Vector3(
-          side * (current.data.dimensions.width / 2 + 0.74),
+          current.data.dimensions.width / 2 + 0.74,
           1,
-          -0.38,
+          offset,
         )
           .applyAxisAngle(up, vehicleYaw(motor.body))
           .add(motor.body.translation());
@@ -423,7 +508,20 @@ export function play(
         );
         if (edge === undefined || Math.abs(edge - t) > 0.2) continue;
         p.y += characterFootOffset + 0.036 - t;
-        if (physics.canPlaceCharacter(p, physics.primary)) return leave(p);
+        if (physics.canPlaceCharacter(p, physics.primary)) {
+          const outside = p.clone();
+          outside.y -= characterFootOffset;
+          boarding = {
+            time: 0,
+            start: current.frame.worldToLocal(outside),
+            seat: root.position.clone(),
+            angle: 1.43,
+            exit: p,
+          };
+          motor.rebalance(0);
+          nextHud = 0;
+          return;
+        }
       }
       return say("Move to a clearer spot");
     }
@@ -463,6 +561,20 @@ export function play(
       return say("Move to the door");
     const { motor, frame, data } = nearest;
     const start = frame.worldToLocal(root.position.clone());
+    const door = frame.localToWorld(
+      new T.Vector3(
+        data.dimensions.width * 0.5 + 0.71,
+        start.y + characterFootOffset,
+        0.13,
+      ),
+    );
+    const path = door.clone().sub(eye);
+    if (
+      path.length() > 0.12 &&
+      physics.firstFixedHit(eye, path.clone().normalize(), path.length()) !==
+        undefined
+    )
+      return say("Path to the door blocked");
     // Do not slide through the chassis from the passenger side.
     if (
       start.x < data.dimensions.width * 0.5 - 0.08 ||
@@ -508,7 +620,15 @@ export function play(
     if (lift.riding) motion.jump = false;
     if (!current && !lift.riding && !bus) {
       yaw -= strafe * dt * 2.15;
-      const speed = forward * (keys.has("ShiftLeft") ? 5.3 : 2.35);
+      const speed =
+        forward *
+        (forward < 0
+          ? 0.76
+          : keys.has("KeyC")
+            ? 1.4
+            : keys.has("ShiftLeft")
+              ? 5.3
+              : 2.35);
       motion.x = -Math.sin(yaw) * speed;
       motion.z = -Math.cos(yaw) * speed;
     }
@@ -547,6 +667,7 @@ export function play(
         };
       }),
       density(),
+      input.weather,
     );
     if (bus) {
       physics.primary.setSeated(true, {
@@ -575,6 +696,8 @@ export function play(
       }
     }
     physics.step(dt, motion);
+    if (motion.jump && !bus) lastGround = -1;
+    if (physics.primary.isGrounded) lastGround = clock;
     if (!current) {
       const p = foot();
       walkSpeed = Math.hypot(start.x - p.x, start.z - p.z) / dt;
@@ -594,6 +717,11 @@ export function play(
     clock += dt;
     elapsed += dt;
     if (input.reset || input.suite) {
+      passenger = undefined;
+      input.passenger = false;
+      previousSpeed = 0;
+      for (const v of vehicles)
+        for (const d of v.rig.doors) d.door.rotation.y = 0;
       life.reset(density());
       entry = reply = 0;
       const suite = input.suite;
@@ -630,6 +758,18 @@ export function play(
         nearest = v;
       }
     }
+    if (input.horn) {
+      input.horn = false;
+      if (current && !handover() && clock - lastHorn > 1.2) {
+        lastHorn = clock;
+        life.horn(current.frame.position);
+        say("Horn");
+      }
+    }
+    if (input.passenger) {
+      input.passenger = false;
+      passengerAction();
+    }
     if (input.action) {
       input.action = false;
       interact();
@@ -643,14 +783,24 @@ export function play(
     if (boarding) {
       const prior = boarding.time;
       boarding.time += dt;
-      if (prior < boardSeconds && boarding.time >= boardSeconds)
-        current?.motor.rebalance(1);
-      if (boarding.time >= boardSeconds + 0.72) boarding = undefined;
+      if (boarding.exit && boarding.time >= boardSeconds) {
+        yaw = vehicleYaw(current!.motor.body) + boarding.angle;
+        leave(boarding.exit);
+      } else {
+        if (prior < boardSeconds && boarding.time >= boardSeconds)
+          current?.motor.rebalance(1);
+        if (boarding.time >= boardSeconds + 0.72) boarding = undefined;
+      }
     }
+    const poseTime = boarding
+      ? boarding.exit
+        ? boardSeconds - boarding.time
+        : boarding.time
+      : boardSeconds;
     const pose =
       boarding && current
         ? boardingPose(
-            boarding.time,
+            poseTime,
             boarding.start,
             boarding.seat,
             current.data.dimensions.width,
@@ -681,6 +831,11 @@ export function play(
             Math.PI) /
           180;
     }
+    if (passenger?.update(dt)) {
+      passenger = undefined;
+      say("Thanks for the lift, Charles!");
+    }
+    ik.reset();
     legs.reset();
     const bus = life.wallet.ride;
     if (bus) {
@@ -707,29 +862,76 @@ export function play(
           pose.lean,
           pose.yaw +
             wrap(boarding.angle - 1.43) *
-              (1 - T.MathUtils.smoothstep(boarding.time, 0, 0.48)),
+              (1 - T.MathUtils.smoothstep(poseTime, 0, 0.48)),
           0,
           "YXZ",
         );
         root.scale.setScalar(1 - 0.04 * pose.blend);
         animation.update(
           dt,
-          boarding.time < 0.32 ? 1.4 : 0,
+          poseTime < 0.32 ? 1.4 : 0,
           true,
-          pose.seated ? "Sit" : boarding.time > 0.32 ? "Reach" : undefined,
+          pose.seated ? "Sit" : poseTime > 0.32 ? "Reach" : undefined,
         );
       } else animation.update(dt, 0, true, "Sit");
-      legs.fit(boarding?.time ?? boardSeconds);
+      const hinge = current.rig.doors.find(
+        (d) => d.door.name === "door_front_left",
+      );
+      const seated = poseTime >= boardSeconds;
+      animation.layer(
+        dt,
+        seated ? "Steer" : boarding?.exit ? "Exit" : "Enter",
+        seated
+          ? undefined
+          : boarding?.exit
+            ? 1 - poseTime / boardSeconds
+            : poseTime / boardSeconds,
+      );
+      legs.fit(poseTime);
+      const data = current.data;
+      ik.vehicle(
+        current.frame,
+        new T.Vector3(
+          -data.seat[0]!,
+          data.seat[1]! - 0.977,
+          -data.seat[2]! + 0.085,
+        ),
+        hinge?.door,
+        poseTime,
+        current.motor.telemetry.wheels[0]?.steer ?? 0,
+        keys.has("KeyS"),
+        dt,
+      );
+      previousSpeed = 0;
     } else {
       root.position.copy(foot());
       root.position.y -= characterFootOffset;
-      root.rotation.y = yaw + (keys.has("KeyS") ? Math.PI : 0);
+      const dy = wrap(yaw - root.rotation.y);
+      root.rotation.y += dy * (1 - Math.exp(-dt * 14));
+      if (walkSpeed > 4 && Math.abs(dy) > 0.12)
+        animation.react(dy > 0 ? "BankL" : "BankR");
+      if (previousSpeed > 2 && walkSpeed < 0.22 && !reply)
+        animation.react("Stop");
+      if (walkSpeed < 0.1 && !reply && Math.abs(dy) > 0.12)
+        animation.react(dy > 0 ? "TurnL" : "TurnR");
+      previousSpeed = walkSpeed;
       animation.update(
         dt,
         walkSpeed,
-        lift.riding || physics.primary.isGrounded,
+        lift.riding || physics.primary.isGrounded || clock - lastGround < 0.125,
         reply > 0 && walkSpeed < 0.2 ? (reach ? "Reach" : "Nod") : undefined,
+        undefined,
+        keys.has("KeyS"),
       );
+      animation.layer(
+        dt,
+        reply > 0 && !reach && walkSpeed < 0.2 ? "Wave" : undefined,
+      );
+      if (physics.primary.isGrounded && !lift.riding)
+        ik.ground((x, z, y) => {
+          const h = physics.firstFixedHit({ x, z, y: y + 0.34 }, down, 0.66);
+          return h === undefined ? undefined : y + 0.34 - h;
+        });
     }
     const target = (current?.frame.position ?? root.position).clone();
     const { x, z } = target;
@@ -738,8 +940,21 @@ export function play(
       Math.abs(x - grandX) < 21 && z > grandZ - 13 && z < grandZ + 13;
     exterior.visible = !inside || (target.y < grandY + 4 && z > grandZ + 5);
     if (exterior.visible) street.update(0, false, target);
+    const wet = input.weather === "rain",
+      late = input.weather === "evening";
+    rain.visible = wet;
+    if (wet) {
+      rain.position.set(x, target.y + 3, z);
+      for (let i = 1; i < rainPos.length; i += 3)
+        rainPos[i] = ((rainPos[i]! + 18 - dt * 8) % 12) - 6;
+      rainPoints.attributes.position!.needsUpdate = true;
+    }
+    sun.intensity = wet ? 1.45 : late ? 1.9 : 3.27;
+    sun.color.set(wet ? "#d7edff" : late ? "#ff9856" : "#ffdaa3");
+    fog.density = wet ? 0.013 : late ? 0.007 : 0.0054;
+    fog.color.set(wet ? "#92aaba" : late ? "#e29b89" : "#f6ddc0");
     const activity = exterior.visible
-      ? life.draw(dt, target, !!grading)
+      ? life.draw(dt, target, !!grading, cam, input.weather)
       : undefined;
     for (const v of vehicles)
       v.frame.visible =
@@ -769,7 +984,7 @@ export function play(
     );
     const orbit = pose?.camera ?? 0;
     const approach = boarding
-      ? 1 - T.MathUtils.smoothstep(boarding.time, 0, 0.72)
+      ? 1 - T.MathUtils.smoothstep(poseTime, 0, 0.72)
       : 0;
     if (current && pose) {
       const driver = current.frame.localToWorld(new T.Vector3(1.1, 0.92, 0));
@@ -886,6 +1101,7 @@ export function play(
           (wallet.requested ? "Stopping at " : "Next ") +
           destinationStop?.name
         : "";
+      canvas.dataset.passenger = passenger?.state ?? "none";
       canvas.dataset.cash = String(wallet.balance);
       canvas.dataset.items = String(wallet.basket.length);
       canvas.dataset.mode = bus
@@ -905,6 +1121,14 @@ export function play(
       canvas.dataset.stopped = String(activity?.stopped ?? 0);
       canvas.dataset.density = density();
       hud({
+        passenger:
+          current && !handover() && current.motor.speed() < 0.22
+            ? passenger
+              ? "Drop off"
+              : life.waiting(current.frame)
+                ? "Pick up"
+                : undefined
+            : undefined,
         road,
         cars: vehicles.map((v) => [v.frame.position.x, v.frame.position.z]),
         mode: bus
@@ -916,7 +1140,11 @@ export function play(
             ? "Requested"
             : "Stop"
           : handover()
-            ? "Boarding"
+            ? boarding?.exit
+              ? "Exiting"
+              : passenger?.state === "leaving"
+                ? "Dropping off"
+                : "Boarding"
             : current
               ? "Exit"
               : destination ||

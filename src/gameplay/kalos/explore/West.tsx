@@ -32,8 +32,31 @@ export default function West({ back }: { back?: () => void }) {
     [error, setError] = useState(""),
     [menu, setMenu] = useState(false);
   const driving = display?.action === "Exit";
+  const audio = useRef<AudioContext | undefined>(undefined);
+  function honk() {
+    controls.horn = true;
+    if (!window.AudioContext) return;
+    const ctx = (audio.current ??= new AudioContext());
+    void ctx.resume().catch(() => {});
+    const gain = ctx.createGain(),
+      t = ctx.currentTime;
+    gain.connect(ctx.destination);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.045, t + 0.015);
+    gain.gain.setValueAtTime(0.045, t + 0.19);
+    gain.gain.linearRampToValueAtTime(0, t + 0.25);
+    for (const hz of [405, 505]) {
+      const osc = ctx.createOscillator();
+      osc.type = "sawtooth";
+      osc.frequency.value = hz;
+      osc.connect(gain);
+      osc.start(t);
+      osc.stop(t + 0.26);
+    }
+  }
   function toggle() {
     controls.keys.clear();
+    controls.passenger = false;
     controls.action = false;
     controls.jump = false;
     controls.paused = !controls.paused;
@@ -65,6 +88,8 @@ export default function West({ back }: { back?: () => void }) {
       if (e.repeat) return;
       if (code === "Escape" || code === "KeyM") toggle();
       else if (!controls.paused) {
+        if (code === "KeyH" && canvas.current?.dataset.mode === "drive") honk();
+        if (code === "KeyP") controls.passenger = true;
         if (code === "KeyF") controls.action = true;
         if (code === "KeyR") controls.reset = true;
         if (code === "Space") controls.jump = true;
@@ -81,6 +106,8 @@ export default function West({ back }: { back?: () => void }) {
     document.addEventListener("visibilitychange", blur);
     return () => {
       dead = true;
+      void audio.current?.close();
+      audio.current = undefined;
       stop?.();
       window.removeEventListener("keydown", key);
       window.removeEventListener("keyup", key);
@@ -137,6 +164,18 @@ export default function West({ back }: { back?: () => void }) {
               <small>WEST ISLAND{display.light ? " · LIGHT 3D" : ""}</small>
               <strong>{display.road}</strong>
             </div>
+            {driving && !display.passenger && (
+              <button onClick={honk}>Horn</button>
+            )}
+            {display.passenger && (
+              <button
+                onClick={() => {
+                  controls.passenger = true;
+                }}
+              >
+                {display.passenger}
+              </button>
+            )}
             <button onClick={toggle}>Map & pause</button>
           </header>
           <aside>
@@ -248,7 +287,9 @@ export default function West({ back }: { back?: () => void }) {
             <p>
               WASD · Move　 F · Car, lift or greeting
               <br />
-              Shift · Run / slide　 Space · Jump / brake
+              C · Walk　 Shift · Run / slide　 Space · Jump / brake
+              <br />H · Horn　 P · Pick up or drop off when stopped. Pull up
+              beside a waiting passenger on the passenger side.
             </p>
             <p>
               White squares mark bus stops. Board for ₦100 and tap Stop on the
@@ -270,6 +311,21 @@ export default function West({ back }: { back?: () => void }) {
                 </select>
               </label>
             )}
+            <label className="westQuality">
+              Conditions
+              <select
+                defaultValue={controls.weather ?? "day"}
+                onChange={(e) => {
+                  const v = e.currentTarget.value;
+                  if (v === "day" || v === "rain" || v === "evening")
+                    controls.weather = v;
+                }}
+              >
+                <option value="day">Afternoon</option>
+                <option value="rain">Light rain</option>
+                <option value="evening">Evening</option>
+              </select>
+            </label>
             <label className="westQuality">
               Street activity
               <select

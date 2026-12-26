@@ -1,3 +1,4 @@
+import { seatFade } from "./boarding";
 import { fitStreet } from "./streetFurniture";
 import { markets, trading } from "./economy";
 import * as T from "three";
@@ -140,12 +141,27 @@ function vehicle(
 function actor(p: Resident) {
   const profile = neighbours[(p.id * 7 + 3) % neighbours.length]!;
   const { root } = createSkin(neighbourRecipe(profile), p.name),
-    anim = perform(root, p.id * 0.23);
+    anim = perform(root, p.id * 0.23, seatFade);
   anim.reset();
   root.traverse((o) => {
     if (o instanceof T.Mesh) o.castShadow = true;
   });
-  return { root, anim, elapsed: 0, alarm: false };
+  const phone = new T.Mesh(
+    new T.BoxGeometry(0.068, 0.137, 0.014),
+    new T.MeshStandardMaterial({ color: 0x1d2932, roughness: 0.4 }),
+  );
+  phone.visible = false;
+  phone.position.y = -0.05;
+  root.getObjectByName("handR")!.add(phone);
+  return {
+    root,
+    anim,
+    phone,
+    elapsed: 0,
+    alarm: false,
+    seatTime: 0,
+    surface: new T.Vector3(Infinity, 0, Infinity),
+  };
 }
 export function streets(
   exterior: T.Scene,
@@ -173,6 +189,12 @@ export function streets(
     for (const body of bodies.values()) physics.world.removeRigidBody(body);
     bodies.clear();
     for (const a of cast.values()) {
+      group.add(a.root);
+      a.root.scale.setScalar(1);
+      a.root.rotation.set(0, 0, 0);
+      a.phone.visible = false;
+      a.surface.x = Infinity;
+      a.seatTime = 0;
       a.anim.reset();
       a.elapsed = 0;
       a.alarm = false;
@@ -232,18 +254,30 @@ export function streets(
     foot: Place | undefined,
     obstacles: Obstacle[],
     density: Density,
+    weather: "day" | "rain" | "evening" = "day",
   ) {
     time += dt;
+    const vehicles = fleet
+      .filter((c) => c.enabled && c.speed > 2 && distance(c, focus) < 44)
+      .map((c) => ({
+        x: c.x,
+        z: c.z,
+        radius: 0.9,
+        halfLength: c.half,
+        vx: c.dx * c.speed,
+        vz: c.dz * c.speed,
+      }));
     advancePeople(
       people,
       dt,
       focus,
       foot,
-      obstacles,
+      [...obstacles, ...vehicles],
       lines.map((l) => l.walking),
       density,
       first,
       fleet.find((c) => c.dwell > 0 && distance(c, focus) < 20),
+      weather,
     );
     first = false;
     // One commuter takes the kerb seat on a leg. At the next stop
@@ -320,7 +354,25 @@ export function streets(
           c.model,
         );
   }
-  function draw(dt: number, focus: Place, high: boolean) {
+  const view = new T.Frustum(),
+    matrix = new T.Matrix4(),
+    bounds = new T.Sphere(new T.Vector3(), 1.9);
+  function draw(
+    dt: number,
+    focus: Place,
+    high: boolean,
+    camera?: T.Camera,
+    weather = "day",
+  ) {
+    if (camera) {
+      camera.updateMatrixWorld();
+      view.setFromProjectionMatrix(
+        matrix.multiplyMatrices(
+          camera.projectionMatrix,
+          camera.matrixWorldInverse,
+        ),
+      );
+    }
     let cars = 0,
       walkers = 0;
     lights(lines[0]!.green);
@@ -376,6 +428,7 @@ export function streets(
       m.brakes.visible = c.braking;
     }
     for (const p of people) {
+      if (p.aboard === Number.MAX_SAFE_INTEGER) continue;
       const bus =
         p.aboard < 0 ? undefined : fleet.find((c) => c.id === p.aboard);
       const range = distance(bus ?? p, focus);
@@ -386,6 +439,8 @@ export function streets(
           if (range > 104) {
             group.remove(a.root);
             a.anim.dispose();
+            a.phone.geometry.dispose();
+            a.phone.material.dispose();
             a.root.traverse((o) => {
               if (o instanceof T.SkinnedMesh) {
                 o.skeleton.dispose();
@@ -407,51 +462,131 @@ export function streets(
       const { root, anim } = a;
       root.visible = true;
       if (bus) {
+        a.phone.visible = false;
+        a.seatTime += dt;
+        const sit = T.MathUtils.smoothstep(a.seatTime, 0, 1.25);
         root.position.set(
           bus.x + 0.43 * bus.dz - 0.55 * bus.dx,
           ground(bus) + 0.31,
           bus.z - 0.43 * bus.dx - 0.55 * bus.dz,
         );
+        root.position.lerp(
+          new T.Vector3(p.x, elevation(p.x, p.z), p.z),
+          1 - sit,
+        );
         root.rotation.y = bus.yaw + Math.PI;
-        anim.update(dt, 0, true, "Sit");
+        anim.update(
+          dt,
+          sit < 0.66 ? 1.8 : 0,
+          true,
+          sit < 0.66 ? "Stroll" : "Sit",
+        );
+        anim.layer(dt, sit > 0.8 ? "Rider" : undefined);
         continue;
       }
       const h = elevation(p.x, p.z);
-      const hit = physics.firstFixedHit(
-        { x: p.x, y: h + 0.48, z: p.z },
-        { x: 0, y: -1, z: 0 },
-        1.1,
-      );
-      root.position.set(p.x, hit === undefined ? h : h + 0.485 - hit, p.z);
+      bounds.center.set(p.x, h + 0.9, p.z);
+      if (
+        camera &&
+        range > 22 &&
+        !a.seatTime &&
+        !p.talk &&
+        !p.alarm &&
+        !view.intersectsSphere(bounds)
+      ) {
+        a.elapsed = Math.min(0.28, a.elapsed + dt);
+        root.visible = false;
+        continue;
+      }
+      // Fixed surfaces do not change under idle residents. Re-sample every
+      // step close up and every 35 cm for distant moving residents.
+      if (
+        Math.abs(a.surface.x - p.x) + Math.abs(a.surface.z - p.z) >
+        (range < 20 ? 0.001 : 0.35)
+      ) {
+        const hit = physics.firstFixedHit(
+          { x: p.x, y: h + 0.48, z: p.z },
+          { x: 0, y: -1, z: 0 },
+          1.1,
+        );
+        a.surface.set(p.x, hit === undefined ? h : h + 0.485 - hit, p.z);
+      }
+      const groundY = a.surface.y;
+      if (a.seatTime > 0) {
+        a.seatTime = Math.max(0, Math.min(a.seatTime, 1.25) - dt);
+        root.position.lerp(
+          new T.Vector3(p.x, groundY, p.z),
+          Math.min(1, dt / Math.max(dt, a.seatTime)),
+        );
+        anim.update(dt, 1.5, true, "Stroll");
+        anim.layer(dt);
+        continue;
+      }
+      root.position.set(p.x, groundY, p.z);
       root.rotation.y = p.yaw;
-      if (p.alarm > 0 && !a.alarm) anim.react("Flinch");
+      if (p.alarm > 0 && !a.alarm) anim.react(p.id % 2 ? "Flinch" : "Brace");
       a.alarm = p.alarm > 0;
       a.elapsed += dt;
-      if (range < 19 || a.elapsed > 0.084) {
+      if (
+        range < 19 ||
+        p.talk ||
+        p.alarm ||
+        a.elapsed > (range > 42 ? 0.16 : 0.084)
+      ) {
         const chat =
-          p.role === "chat" && Math.floor(time / 2.6) % 2 === p.id % 2;
+          p.role === "chat" &&
+          Math.floor((time + (p.a.x + p.b.x) * 0.19) / 2.6) % 2 === p.id % 2;
+        const cycle = (time + p.id * 3.73) % (18 + (p.id % 7));
+        const phone =
+          p.role === "wait" &&
+          cycle < (weather === "evening" ? 8 : weather === "rain" ? 2 : 6.5) &&
+          !p.talk &&
+          !p.alarm &&
+          !p.attention;
+        const hail = p.role === "wait" && cycle > 12 && cycle < 13.4;
+        const work = p.role === "sell" && cycle % 5 < 1.35;
+        a.phone.visible = phone;
+        const layer = p.alarm
+          ? "Startled"
+          : p.attention
+            ? "Observe"
+            : p.talk && p.visits > 0 && p.talk > 1.35
+              ? "Greet"
+              : p.talk || chat
+                ? "Converse"
+                : phone
+                  ? "Call"
+                  : hail
+                    ? "Wave"
+                    : (p.role === "cross" && !p.walking) ||
+                        (p.role === "wait" && cycle < 9)
+                      ? "Observe"
+                      : undefined;
         anim.update(
           a.elapsed,
           p.pace,
           true,
-          p.role === "sell" && p.talk > 1.3
-            ? "Reach"
-            : p.role === "porter" && p.pace
-              ? "Carry"
-              : p.role === "wait" && Math.floor(time + p.id) % 12 === 0
-                ? "Nod"
-                : p.talk || chat
-                  ? "Talk"
-                  : p.pace > 0
-                    ? p.role === "run"
-                      ? undefined
-                      : "Stroll"
-                    : p.role === "door"
-                      ? "Formal"
-                      : p.role === "wait"
-                        ? "Fold"
-                        : undefined,
+          p.alarm
+            ? undefined
+            : work || (p.role === "sell" && p.talk > 1.3)
+              ? "Reach"
+              : p.role === "porter" && p.pace
+                ? "Carry"
+                : p.role === "wait" && Math.floor(time + p.id) % 12 === 0
+                  ? "Nod"
+                  : p.talk || chat
+                    ? "Talk"
+                    : p.pace > 0
+                      ? p.role === "run"
+                        ? undefined
+                        : "Stroll"
+                      : p.role === "door"
+                        ? "Formal"
+                        : p.role === "wait"
+                          ? "Fold"
+                          : undefined,
         );
+        anim.layer(a.elapsed, work && !p.alarm ? undefined : layer);
         a.elapsed = 0;
       }
     }
@@ -468,6 +603,65 @@ export function streets(
     reset,
     step,
     draw,
+    horn(pos: Place) {
+      for (const p of people)
+        if (
+          p.enabled &&
+          p.aboard < 0 &&
+          distance(p, pos) < 10 + 4 * p.temperament
+        ) {
+          p.notice = { x: pos.x, z: pos.z };
+          p.attention = 1 + p.temperament;
+          if (distance(p, pos) < 4.2) p.alarm = 0.55 + 0.23 * p.temperament;
+        }
+    },
+    waiting(frame: T.Group) {
+      let best = 6,
+        person: Resident | undefined;
+      for (const p of people) {
+        if (
+          !p.enabled ||
+          p.role !== "wait" ||
+          p.aboard >= 0 ||
+          p.talk ||
+          p.alarm ||
+          !cast.has(p.id)
+        )
+          continue;
+        const local = frame.worldToLocal(
+          new T.Vector3(p.x, frame.position.y, p.z),
+        );
+        const d = Math.hypot(local.x + 1.6, local.z);
+        if (local.x < -1.2 && d < best) {
+          person = p;
+          best = d;
+        }
+      }
+      return person;
+    },
+    reserve(p: Resident) {
+      const a = cast.get(p.id)!;
+      p.aboard = Number.MAX_SAFE_INTEGER;
+      a.phone.visible = false;
+      return a;
+    },
+    release(p: Resident, at: T.Vector3, forward: T.Vector3) {
+      const a = cast.get(p.id)!;
+      group.attach(a.root);
+      a.root.scale.setScalar(1);
+      p.x = at.x;
+      p.z = at.z;
+      p.b = { x: p.x + forward.z * 6, z: p.z - forward.x * 6 };
+      p.a = { x: p.b.x + forward.x * 4, z: p.b.z + forward.z * 4 };
+      p.role = "walk";
+      p.pause = 1.2;
+      p.talk = 1;
+      p.aboard = -1;
+      p.back = false;
+      p.yaw = new T.Euler().setFromQuaternion(a.root.quaternion, "YXZ").y;
+      a.root.rotation.set(0, p.yaw, 0);
+      p.line = "Thanks for the lift, Charles!";
+    },
     closest: (p: Place) => closest(people, p),
     get wallet() {
       return wallet;

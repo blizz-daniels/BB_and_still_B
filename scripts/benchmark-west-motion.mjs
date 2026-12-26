@@ -19,9 +19,12 @@ const result = await build({
         if (id === entry)
           return `
         import {initializePhysics} from "/src/engine/physics/physics-world"
+        import {Vector3} from 'three'
+        import {characterFootOffset} from '/src/engine/physics/physics-world'
+        import {hasActions} from '/src/gameplay/kalagun/cast/layers'
         import {play} from "/src/gameplay/kalos/explore/island"
         import {hasPerformance} from "/src/gameplay/kalagun/cast/performance"
-        window.benchmark=async()=>{
+        window.benchmark=async(verify)=>{
           await initializePhysics()
           const canvas=document.querySelector("canvas")
           let frame
@@ -33,6 +36,42 @@ const result = await build({
           const gl=canvas.getContext('webgl2')
           if(!gl)throw Error('Benchmark requires WebGL 2')
           let now=performance.now()
+          if(verify){
+            const observed=new Set(),cars=[]
+            function tick(n=1,paint=false){
+              for(let i=0;i<n;i++){
+                window.paint=paint && i===n-1
+                frame(now+=1000/20)
+                const {root}=window.rig
+                observed.add(root.userData.motion)
+                root.updateWorldMatrix(true,true)
+                root.traverse(o=>{if(o.isBone&&!o.matrixWorld.elements.every(Number.isFinite))throw Error(o.name)})
+              }
+            }
+            const press=()=>{input.action=true;tick()}
+            tick(12,true)
+            input.keys.add("KeyS");tick(10,true)
+            input.keys.clear();input.keys.add("KeyW");input.keys.add("KeyC");tick(8)
+            input.keys.delete("KeyC");tick(5)
+            input.keys.add("ShiftLeft");tick(6,true)
+            input.keys.clear();tick(8);input.jump=true;tick(7,true);tick(18)
+            input.reset=true;tick(9)
+            press();tick(11);input.reset=true;tick(9)
+            if(window.rig.current||window.rig.vehicles.some(v=>v.rig.doors.some(d=>d.door.rotation.y)))throw Error("Reset left a door open")
+            for(const v of window.rig.vehicles.slice(0,3)){
+              const at=v.frame.localToWorld(new Vector3(v.data.dimensions.width/2+.82,characterFootOffset+.06,.12))
+              window.rig.leave(at);tick(7)
+              press();tick(19,true);tick(28)
+              if(window.rig.current!==v)throw Error("Could not enter "+v.data.name)
+              input.horn=true;input.keys.add("KeyW");tick(7)
+              input.keys.clear();input.keys.add("Space");tick(32)
+              input.keys.clear();press();tick(48,true)
+              if(window.rig.current)throw Error("Could not exit "+v.data.name)
+              cars.push(v.data.name)
+            }
+            if(hasActions&&!observed.has("Backstep"))throw Error("Missing backstep")
+            stop();return {cars,hasActions,hasPerformance,observed:[...observed]}
+          }
           const cpu=[],render=[],counts=[]
           for(let i=0;i<240;i++){
             window.paint=i===0||i%24===23
@@ -49,7 +88,7 @@ const result = await build({
             list.sort((a,b)=>a-b)
             return {samples:list.length,medianMs:list[Math.floor(list.length/2)],p95Ms:list[Math.floor(list.length*.95)]}
           }
-          const info={hasPerformance,graphics:canvas.dataset.graphics,size:[canvas.width,canvas.height],startup,residents:[Math.min(...counts),Math.max(...counts)],update:stats(cpu),webglReadback:stats(render)}
+          const info={hasPerformance,hasActions,graphics:canvas.dataset.graphics,size:[canvas.width,canvas.height],startup,residents:[Math.min(...counts),Math.max(...counts)],update:stats(cpu),webglReadback:stats(render)}
           stop()
           return info
         }
@@ -59,6 +98,11 @@ const result = await build({
         if (!id.endsWith("/explore/island.ts")) return;
         if (!source.includes("    present();"))
           throw Error("Update benchmark frame boundary");
+        if (process.argv.includes("--verify"))
+          source = source.replace(
+            "    present();",
+            "    window.rig={root,current,vehicles,leave};\n    present();",
+          );
         return source.replace(
           "    present();",
           "    if(window.paint)present();",
@@ -90,7 +134,10 @@ try {
     JSON.stringify(
       {
         version: browser.version(),
-        ...(await page.evaluate(() => window.benchmark())),
+        ...(await page.evaluate(
+          (v) => window.benchmark(v),
+          process.argv.includes("--verify"),
+        )),
       },
       null,
       2,
