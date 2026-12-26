@@ -69,8 +69,28 @@ const result = await build({
               if(window.rig.current)throw Error("Could not exit "+v.data.name)
               cars.push(v.data.name)
             }
+            // Position only the player for the fixture. The normal input, street
+            // simulation, mixers, hand targets and wallet execute each action.
+            input.reset=true;tick(10)
+            window.rig.leave(new Vector3(935.46,.6+characterFootOffset,4114.72));tick(14)
+            press();tick(13,true)
+            const expectState=(name)=>{
+              if(canvas.dataset.gesture!==name)throw Error('Expected '+name+', saw '+canvas.dataset.gesture)
+            }
+            expectState("handshake")
+            input.keys.add("KeyS");tick(7);input.keys.clear()
+            expectState("none")
+            window.rig.leave(new Vector3(786.67,.13+characterFootOffset,4128.75));tick(20)
+            press();tick(10,true)
+            expectState("purchase")
+            tick(30,true)
+            expectState("carry")
+            if(canvas.dataset.cash!=="940"||canvas.dataset.items!=="1")throw Error("Bad sale")
+            input.reset=true;tick(9)
+            expectState("none")
+            if(canvas.dataset.cash!=="1000"||canvas.dataset.items!=="0")throw Error("Bad reset")
             if(hasActions&&!observed.has("Backstep"))throw Error("Missing backstep")
-            stop();return {cars,hasActions,hasPerformance,observed:[...observed]}
+            stop();return {cars,encounters:["handshake","interrupt","purchase","carry","reset"],hasActions,hasPerformance,observed:[...observed]}
           }
           const cpu=[],render=[],counts=[]
           for(let i=0;i<240;i++){

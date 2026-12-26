@@ -221,3 +221,12 @@
     max-height: 62vh;
   }
 }
+
+@media (max-width: 520px) {
+  .westPlay header:has(button:nth-of-type(3)) div {
+    display: none;
+  }
+  .westPlay header button {
+    padding-inline: 9px;
+  }
+}

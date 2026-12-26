@@ -5,7 +5,7 @@ import { boardingPose, boardSeconds, footwell } from "./boarding";
 import { contacts } from "./contact";
 type Life = ReturnType<typeof streets>;
 const V = T.Vector3;
-// One reserved front seat. The existing street actor returns to the simulation on exit.
+// One reservation per seat. The existing street actor returns to the simulation on exit.
 export function rideAlong(
   life: Life,
   p: Resident,
@@ -14,13 +14,14 @@ export function rideAlong(
   angle: number,
   seat: T.Vector3,
   width: number,
+  offset = 0,
 ) {
   const { root, anim } = life.reserve(p);
   const legs = footwell(root),
     ik = contacts(root);
   frame.attach(root);
   const start = root.position.clone();
-  const side = new V(-width * 0.5 - 0.72, 0.01, 0.14);
+  const side = new V(-width * 0.5 - 0.72, 0.01, 0.14 + offset);
   const duration = Math.max(0.3, start.distanceTo(side) / 1.65);
   let time = 0,
     exit: T.Vector3 | undefined;
@@ -68,13 +69,14 @@ export function rideAlong(
         : Math.min(boardSeconds, time - duration);
       const pose = boardingPose(
         t,
-        new V(-side.x, side.y, side.z),
-        new V(-seat.x, seat.y, seat.z),
+        new V(-side.x, side.y, side.z - offset),
+        new V(-seat.x, seat.y, seat.z - offset),
         width,
       );
       door.rotation.y = (pose.door * angle * Math.PI) / 180;
       root.position.copy(pose.pos);
       root.position.x *= -1;
+      root.position.z += offset;
       if (exit)
         root.position.lerp(
           frame.worldToLocal(exit.clone()),
@@ -91,6 +93,7 @@ export function rideAlong(
           : exit
             ? 1 - t / boardSeconds
             : t / boardSeconds,
+        true,
       );
       legs.fit(t);
       ik.vehicle(frame, seat, door, t, 0, false, dt, false);

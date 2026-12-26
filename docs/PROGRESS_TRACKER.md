@@ -1,5 +1,11 @@
 # Progress tracker
 
+## West Island paired interactions · 26 December 2026
+
+The Grand now has two waiting riders. Driveable cars with a rear seat can pick up both, use independent doors and return each resident to the street. The handshake pairs two existing rigs. Successful close purchases animate the counter transfer and a carried bag. See the [controls and validation](WEST_ISLAND_ANIMATION.md#two-riders-and-close-greetings).
+
+Both builds, 178 unit tests, 34 targeted public fallback tests and the two-rider touch case passed. The WebGL fixture checked the Market Street Sedan, Highland Cruiser and Traffic Sprint, interruption, a ₦60 purchase and reset. The player can still encounter clipping, and a drop needs a safe place away from passing traffic.
+
 ## West Island animation inventory and recovery · 26 December 2026
 
 [Motion catalogue, private installation and baseline timings](CAST_AND_MOTION.md#west-island-motion-audit--26-december-2026). Recovered the 16-action Creator pack for local playtests, validated the shared 22-joint rig and verified fallback playback. The follow-up adds [11 private motion takes, a public fallback, hand and foot placement, street behaviour and front-seat passenger travel](WEST_ISLAND_ANIMATION.md). The broader animation catalogue remains open.

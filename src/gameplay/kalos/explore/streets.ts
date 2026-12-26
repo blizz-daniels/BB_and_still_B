@@ -615,7 +615,10 @@ export function streets(
           if (distance(p, pos) < 4.2) p.alarm = 0.55 + 0.23 * p.temperament;
         }
     },
-    waiting(frame: T.Group) {
+    actorFor: (p: Resident) => cast.get(p.id)?.root,
+    seller: (market: number) =>
+      people.find((p) => p.role === "sell" && p.market === market),
+    waiting(frame: T.Group, offset = 0) {
       let best = 6,
         person: Resident | undefined;
       for (const p of people) {
@@ -631,7 +634,7 @@ export function streets(
         const local = frame.worldToLocal(
           new T.Vector3(p.x, frame.position.y, p.z),
         );
-        const d = Math.hypot(local.x + 1.6, local.z);
+        const d = Math.hypot(local.x + 1.6, local.z - offset);
         if (local.x < -1.2 && d < best) {
           person = p;
           best = d;

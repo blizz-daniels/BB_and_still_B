@@ -4,17 +4,17 @@
 
 Choose **Explore West Island**. Tap the contextual action or use **F**. Cars and lift controls take priority. The other capital districts retain their guided drives.
 
-- **Pick up** a waiting resident beside the passenger door while stopped. Tap **Drop off** at the destination. The red sedan outside the Grand starts beside a waiting passenger. [Motion pack, controls and validation](../WEST_ISLAND_ANIMATION.md).
-- **Greet** a neighbour beside the Grand. They turn to Charles and remember a previous greeting. A recent scare changes their reply.
-- **Buy** at the front of a produce stall. Stand close to the counter. The prompt shows the price and remaining cash. Aunty B sells pineapple near the Grand. Eka sells plantain along Marina Drive.
+- **Pick up** a waiting resident beside the passenger door while stopped. Tap **Drop off** at the destination. The red sedan outside the Grand starts beside Nana and Oge. Use **Rear pickup** and **Rear drop** to manage the second rider separately. Wait for each door to close before using the next one. [Motion pack, controls and validation](../WEST_ISLAND_ANIMATION.md).
+- **Greet** a neighbour beside the Grand. At roughly one metre, Charles and a calm neighbour can shake hands. Step back to wave. They turn to Charles and remember a previous greeting. A recent scare changes their reply.
+- **Buy** at the front of a produce stall. Stand close to the counter and wait for the seller to pass Charles his parcel. The prompt shows the price and remaining cash. Aunty B sells pineapple near the Grand. Eka sells plantain along Marina Drive.
 - **Board** a stationary yellow minibus at a white square on the pause map. A single boarding costs ₦100. Tap **Stop** on the way to request the next stop. For a short test, board at Grand and request Marina. The bus waits at marked stops, and Charles needs an open landing on the pavement to exit.
 - **Map & pause → Street activity** changes the population independently of graphics. Resume to let traffic change out of sight. **Reset at hotel** or **Start in 601** resets the island, including the cars, the ₦1,000 local wallet, purchases and greeting history. The story account is unaffected.
 
 | Setting | Vehicles on four two-way circuits | People across West Island |
 | --- | ---: | ---: |
-| Quiet | 194 | 256 |
-| Normal | 367 | 499 |
-| Busy | 488 | 606 |
+| Quiet | 194 | 257 |
+| Normal | 367 | 500 |
+| Busy | 488 | 607 |
 
 These are reset totals. Only nearby people and vehicles are drawn. Grand runs inland via South Quay and Yacht Club Lane. Shore follows the perimeter. Palm serves the hotels and East Terrace. Club links the eastern gardens to Seaview. The four circuits total 10.81 km measured down their centre lines. Each has a pedestrian crossing and a return service. Each colour on the pause map follows one circuit.
 
@@ -51,7 +51,8 @@ Open **Kalos Capital → Explore West Island** at the hotel. Start as Charles be
 | Walk, turn, accelerate or reverse | WASD or arrows | Hold arrows |
 | Look around | Drag the view | Swipe the view |
 | Enter or exit | F | Enter or Exit |
-| Passenger | P | Pick up or Drop off |
+| Front passenger | P | Pick up or Drop off |
+| Rear passenger | O | Rear pickup or Rear drop |
 | Horn | H | Horn when available |
 | Walk slowly | C and forward | Keyboard only |
 | Sprint or handbrake | Shift | Run or Slide |

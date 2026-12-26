@@ -1,3 +1,4 @@
+import { encounters } from "./encounters";
 import { contacts } from "./contact";
 import { rideAlong } from "./passenger";
 import { nextStop, routes, stops } from "./flow";
@@ -56,6 +57,7 @@ export type Controls = {
   pitch: number;
   action: boolean;
   passenger?: boolean;
+  rearPassenger?: boolean;
   weather?: "day" | "rain" | "evening";
   horn?: boolean;
   jump: boolean;
@@ -70,6 +72,7 @@ export type Display = {
   road: string;
   action: string;
   passenger?: string;
+  rearPassenger?: string;
   speed: string;
   hint: string;
   light: boolean;
@@ -270,6 +273,7 @@ export function play(
     animation = perform(root, 0, seatFade),
     legs = footwell(root),
     ik = contacts(root);
+  const meeting = encounters(world, root);
   world.add(root);
   root.traverse((o) => {
     if (o instanceof T.Mesh) o.castShadow = true;
@@ -323,7 +327,7 @@ export function play(
             : "grass",
       }),
     );
-    const rig = creatorRig(n, paint, !!gl),
+    const rig = creatorRig(n, paint, !!gl, undefined, true),
       frame = new T.Group();
     if (gl) paintCar(rig.root);
     rig.root.rotation.y = Math.PI;
@@ -379,6 +383,7 @@ export function play(
   let nextShadow = 0;
   const keys = input.keys;
   let passenger: ReturnType<typeof rideAlong> | undefined;
+  let rearPassenger: typeof passenger;
   let previousSpeed = 0;
   let boarding:
     | {
@@ -390,7 +395,9 @@ export function play(
       }
     | undefined;
   const handover = () =>
-    !!passenger?.busy || (!!boarding && boarding.time < boardSeconds);
+    !!rearPassenger?.busy ||
+    !!passenger?.busy ||
+    (!!boarding && boarding.time < boardSeconds);
   let current: (typeof vehicles)[number] | undefined,
     nearest = current as (typeof vehicles)[number] | undefined;
   let yaw = Math.PI,
@@ -429,14 +436,22 @@ export function play(
     reach = false,
     entry = 0,
     origin = new T.Vector3();
-  function passengerAction() {
+  function passengerAction(rear = false) {
     if (!current || handover()) return;
     if (current.motor.speed() > 0.22) return say("Stop for the passenger");
     const { frame, data, rig } = current;
-    const hinge = rig.doors.find((d) => d.door.name === "door_front_right");
+    const row = rear ? rig.rear : undefined;
+    if (rear && !row) return say("No rear passenger seat");
+    const offset = row?.offset ?? 0;
+    const rider = rear ? rearPassenger : passenger;
+    const hinge = rig.doors.find(
+      (d) => d.door.name === (rear ? "door_rear_right" : "door_front_right"),
+    );
     if (!hinge) return say("No passenger door");
     const width = data.dimensions.width;
-    const at = frame.localToWorld(new T.Vector3(-width / 2 - 0.75, 1, 0.14));
+    const at = frame.localToWorld(
+      new T.Vector3(-width / 2 - 0.75, 1, 0.14 + offset),
+    );
     const hit = physics.firstFixedHit(at, down, 1.55);
     if (hit === undefined || hit < 0.65)
       return say("Pull up beside level ground");
@@ -445,11 +460,11 @@ export function play(
     probe.y += characterFootOffset;
     if (!physics.canPlaceCharacter(probe, physics.primary))
       return say("Passenger door blocked");
-    if (passenger) {
-      passenger.drop(at);
+    if (rider) {
+      rider.drop(at);
       return say("Dropping off");
     }
-    const person = life.waiting(frame);
+    const person = life.waiting(frame, offset);
     if (!person)
       return say("Pull up with the passenger side beside someone waiting");
     const path = new T.Vector3(person.x, probe.y, person.z).sub(probe);
@@ -464,15 +479,18 @@ export function play(
       data.seat[1]! - 0.977,
       -data.seat[2]! + 0.085,
     );
-    passenger = rideAlong(
+    const ride = rideAlong(
       life,
       person,
       frame,
       hinge.door,
       hinge.angle,
-      seat,
+      row?.seat ?? seat,
       width,
+      offset,
     );
+    if (rear) rearPassenger = ride;
+    else passenger = ride;
     say(person.name + " · Thanks for stopping!");
   }
   function interact() {
@@ -489,7 +507,8 @@ export function play(
     }
     if (current) {
       const { motor } = current;
-      if (passenger) return say("Drop off your passenger first");
+      if (passenger || rearPassenger)
+        return say("Drop off your passenger first");
       if (motor.speed() > 0.65) return say("Stop before getting out");
       for (const offset of [-0.38, 0.12, -0.73]) {
         const p = new T.Vector3(
@@ -532,7 +551,12 @@ export function play(
         reply = 1.45;
         reach = true;
         yaw = Math.atan2(foot().x - shop.x, foot().z - shop.z);
-        return say(life.buy(shop));
+        const before = wallet.basket.length;
+        const message = life.buy(shop);
+        const seller = life.seller(shop.id);
+        if (seller && wallet.basket.length > before)
+          meeting.start(seller, life.actorFor(seller), "purchase");
+        return say(message);
       }
       if (bay) {
         const bus = life.bus(bay);
@@ -547,7 +571,20 @@ export function play(
       const neighbour = life.closest(foot());
       if (neighbour) {
         yaw = Math.atan2(foot().x - neighbour.x, foot().z - neighbour.z);
-        reply = 1.6;
+        reply = 1.48;
+        const actor = life.actorFor(neighbour);
+        const delta = new T.Vector3(
+          neighbour.x - foot().x,
+          0,
+          neighbour.z - foot().z,
+        );
+        const distance = delta.length();
+        if (
+          distance > 0.01 &&
+          physics.firstFixedHit(foot(), delta.normalize(), distance) ===
+            undefined
+        )
+          meeting.start(neighbour, actor, "handshake");
         reach = false;
       }
       return say(neighbour ? life.greet(neighbour) : "Walk closer to a car");
@@ -716,7 +753,11 @@ export function play(
     updateQuality();
     clock += dt;
     elapsed += dt;
+    meeting.restore();
     if (input.reset || input.suite) {
+      meeting.clear();
+      rearPassenger = undefined;
+      input.rearPassenger = false;
       passenger = undefined;
       input.passenger = false;
       previousSpeed = 0;
@@ -765,6 +806,10 @@ export function play(
         life.horn(current.frame.position);
         say("Horn");
       }
+    }
+    if (input.rearPassenger) {
+      input.rearPassenger = false;
+      passengerAction(true);
     }
     if (input.passenger) {
       input.passenger = false;
@@ -830,6 +875,10 @@ export function play(
             door.angle *
             Math.PI) /
           180;
+    }
+    if (rearPassenger?.update(dt)) {
+      rearPassenger = undefined;
+      say("Thanks for the lift, Charles!");
     }
     if (passenger?.update(dt)) {
       passenger = undefined;
@@ -919,13 +968,19 @@ export function play(
         dt,
         walkSpeed,
         lift.riding || physics.primary.isGrounded || clock - lastGround < 0.125,
-        reply > 0 && walkSpeed < 0.2 ? (reach ? "Reach" : "Nod") : undefined,
+        reply > 0 && walkSpeed < 0.2 && meeting.state === "none"
+          ? reach
+            ? "Reach"
+            : "Nod"
+          : undefined,
         undefined,
         keys.has("KeyS"),
       );
       animation.layer(
         dt,
-        reply > 0 && !reach && walkSpeed < 0.2 ? "Wave" : undefined,
+        reply > 0 && !reach && walkSpeed < 0.2 && meeting.state === "none"
+          ? "Wave"
+          : undefined,
       );
       if (physics.primary.isGrounded && !lift.riding)
         ik.ground((x, z, y) => {
@@ -956,6 +1011,11 @@ export function play(
     const activity = exterior.visible
       ? life.draw(dt, target, !!grading, cam, input.weather)
       : undefined;
+    meeting.update(
+      dt,
+      !current && !bus && !lift.riding && exterior.visible,
+      walkSpeed > 0.32 || clock - lastGround > 0.17,
+    );
     for (const v of vehicles)
       v.frame.visible =
         exterior.visible &&
@@ -1101,6 +1161,8 @@ export function play(
           (wallet.requested ? "Stopping at " : "Next ") +
           destinationStop?.name
         : "";
+      canvas.dataset.rearPassenger = rearPassenger?.state ?? "none";
+      canvas.dataset.gesture = meeting.state;
       canvas.dataset.passenger = passenger?.state ?? "none";
       canvas.dataset.cash = String(wallet.balance);
       canvas.dataset.items = String(wallet.basket.length);
@@ -1121,6 +1183,14 @@ export function play(
       canvas.dataset.stopped = String(activity?.stopped ?? 0);
       canvas.dataset.density = density();
       hud({
+        rearPassenger:
+          current?.rig.rear && !handover() && current.motor.speed() < 0.22
+            ? rearPassenger
+              ? "Rear drop"
+              : life.waiting(current.frame, current.rig.rear.offset)
+                ? "Rear pickup"
+                : undefined
+            : undefined,
         passenger:
           current && !handover() && current.motor.speed() < 0.22
             ? passenger
@@ -1142,7 +1212,8 @@ export function play(
           : handover()
             ? boarding?.exit
               ? "Exiting"
-              : passenger?.state === "leaving"
+              : passenger?.state === "leaving" ||
+                  rearPassenger?.state === "leaving"
                 ? "Dropping off"
                 : "Boarding"
             : current

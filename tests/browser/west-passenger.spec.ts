@@ -28,18 +28,37 @@ test("a touch passenger can board, leave, and be interrupted by hotel reset", as
   await expect(canvas).toHaveAttribute("data-speed", "0");
   await page.keyboard.up("w");
   await check("seated");
+  const rear = (v: string) =>
+    expect(canvas).toHaveAttribute("data-rear-passenger", v, {
+      timeout: 90000,
+    });
+  await tap("Rear pickup");
+  await rear("approaching");
+  await check("seated");
+  await rear("boarding");
+  await rear("seated");
   await tap("Exit");
   await check("seated");
   await tap("Drop off");
   await check("leaving");
   await check("none");
+  await rear("seated");
+  await tap("Exit");
+  await expect(canvas).toHaveAttribute("data-mode", "drive");
+  await tap("Rear drop");
+  await rear("leaving");
+  await rear("none");
   await tap("Map & pause");
   await page.getByRole("combobox", { name: "Conditions" }).selectOption("rain");
   await tap("Reset at hotel");
   await tap("Enter");
   await tap("Pick up");
   await check("approaching");
+  await check("seated");
+  await tap("Rear pickup");
+  await rear("boarding");
   await page.keyboard.press("r");
+  await rear("none");
   await check("none");
   await expect(canvas).toHaveAttribute("data-mode", "foot");
   expect(errors).toEqual([]);

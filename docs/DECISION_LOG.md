@@ -1,5 +1,9 @@
 # Decision log
 
+## West Island seat and hand targets · 26 December 2026
+
+Derive seat positions and hinge data from the original Vehicle Creator exports. Record each rear door’s index ranges while packing the compact traffic body. Only player rigs split those triangles back out. The traffic cache and parked car geometry stay compatible. Use one street actor per reservation and serialize door use. Pair nearby actors through a shared world-space palm target after both mixers sample, restoring both poses before the next frame. Keep payments authoritative in the existing West Island wallet.
+
 ## West Island passenger and motion layers · 26 December 2026
 
 Preserve the Rapier controller, vehicle exports and existing cast. Reuse the street actor for a private lift. Use one reserved front seat, lock propulsion during the door transition and return the resident to street navigation at drop-off. Keep both optional motion files out of public Git history. [See the animation handoff](WEST_ISLAND_ANIMATION.md).

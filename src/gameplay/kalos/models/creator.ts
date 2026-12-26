@@ -1,5 +1,6 @@
 import * as T from "three";
 import { inflateSync } from "three/addons/libs/fflate.module.js";
+import rows from "./rear.json" with { type: "json" };
 import models from "./traffic.json" with { type: "json" };
 
 type RecordData = (typeof models)[1];
@@ -29,6 +30,7 @@ function geometry(
   paint: string,
   key: string,
   mode = "opaque",
+  split?: { ranges: number[][]; pivot?: number[] },
 ) {
   const cached = cache.get(key);
   if (cached) return cached;
@@ -55,7 +57,13 @@ function geometry(
       else color.setHex(tint === -2 ? 0x294459 : tint);
       colors.push(color.r, color.g, color.b);
     }
-    for (let k = 4 + n * 10; k < raw.length; k += 6) {
+    const begin = 4 + n * 10;
+    for (let k = begin; k < raw.length; k += 6) {
+      if (split) {
+        const offset = (k - begin) / 2;
+        const rear = split.ranges.some(([a, b]) => offset >= a! && offset < b!);
+        if (rear !== !!split.pivot) continue;
+      }
       const i = buf.getUint16(k, true);
       if (
         mode !== "opaque" &&
@@ -68,6 +76,26 @@ function geometry(
         start + buf.getUint16(k + 4, true),
       );
     }
+  }
+  // Remap only referenced vertices so the door bounds and grip are local.
+  if (split?.pivot) {
+    const remap = new Map<number, number>(),
+      points: number[] = [],
+      tints: number[] = [];
+    for (let j = 0; j < indices.length; j++) {
+      const old = indices[j]!;
+      if (!remap.has(old)) {
+        remap.set(old, remap.size);
+        for (let a = 0; a < 3; a++) {
+          points.push(positions[old * 3 + a]! - split.pivot[a]!);
+          tints.push(colors[old * 3 + a]!);
+        }
+      }
+      indices[j] = remap.get(old)!;
+    }
+    positions.length = colors.length = 0;
+    positions.push(...points);
+    colors.push(...tints);
   }
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
@@ -98,6 +126,7 @@ export function creatorRig(
   paint: string,
   detail = false,
   size = platform(n) as Dimensions,
+  passengerDoors = false,
 ) {
   const m = platform(n),
     root = new T.Group(),
@@ -119,10 +148,40 @@ export function creatorRig(
     radius: number;
   }[] = [];
   const doors: { door: T.Mesh; angle: number }[] = [];
+  const row = passengerDoors
+    ? (rows as Record<number, (typeof rows)[1]>)[n]
+    : undefined;
   for (const p of m.packed) {
-    const key = m.id + p.name + paint;
+    const split = row && p.name === "body" ? { ranges: row.ranges } : undefined;
+    const partKey = m.id + p.name + (split ? "-open" : "");
+    const key = partKey + paint;
+    if (split && row) {
+      const data = { ...split, pivot: row.pivot };
+      const door = new T.Mesh(
+        geometry(
+          [p],
+          paint,
+          key + "rear" + detail,
+          detail ? "solid" : "opaque",
+          data,
+        ),
+        finish,
+      );
+      door.name = "door_rear_right";
+      door.position.fromArray(row.pivot);
+      door.castShadow = door.receiveShadow = true;
+      if (detail)
+        door.add(
+          new T.Mesh(
+            geometry([p], paint, partKey + "rearGlass", "window", data),
+            windowMat,
+          ),
+        );
+      shell.add(door);
+      doors.push({ door, angle: row.angle });
+    }
     const mesh = new T.Mesh(
-      geometry([p], paint, key + detail, detail ? "solid" : "opaque"),
+      geometry([p], paint, key + detail, detail ? "solid" : "opaque", split),
       finish,
     );
     mesh.name = p.name;
@@ -141,10 +200,20 @@ export function creatorRig(
       shell.add(mesh);
       if (p.name.startsWith("door")) doors.push({ door: mesh, angle: p.angle });
       if (detail) {
-        const glass = geometry([p], paint, m.id + p.name + "glass", "window");
+        const glass = geometry([p], paint, partKey + "glass", "window", split);
         if (glass.index!.count) mesh.add(new T.Mesh(glass, windowMat));
       }
     }
   }
-  return { root, body, wheels, doors, shell };
+  const rear = row
+    ? {
+        seat: new T.Vector3(
+          -row.seat[0]!,
+          row.seat[1]! - 0.977,
+          -row.seat[2]! + 0.085,
+        ),
+        offset: -row.pivot[2]! + 0.86,
+      }
+    : undefined;
+  return { root, body, wheels, doors, shell, rear };
 }

@@ -56,7 +56,7 @@ export function layers(root: T.Group, seed: number) {
       previous = undefined;
       age = weight = 0;
     },
-    update(dt: number, name?: ActionName, phase?: number) {
+    update(dt: number, name?: ActionName, phase?: number, mirror = false) {
       if (previous !== name) {
         age = 0;
         previous = name;
@@ -81,12 +81,22 @@ export function layers(root: T.Group, seed: number) {
         const base = original[i]!.copy(b.quaternion);
         if (name) {
           if (clip) {
-            const row = clip.rot[i]!;
+            // Reflect in rig space, exchanging both arm chains, without
+            // mutating the shared clip or changing the planted feet.
+            const channel = mirror && i >= 5 ? (i < 9 ? i + 4 : i - 4) : i;
+            const row = clip.rot[channel]!;
             q.slerpQuaternions(
               row[n]!,
               row[Math.min(n + 1, clip.frames)]!,
               f - n,
             );
+            if (mirror) q.set(q.x, -q.y, -q.z, q.w);
+            // Keep the reach mainly on the handle side. The full translated
+            // motion would throw the other arm through the window.
+            if (name === "Enter" || name === "Exit") {
+              if (i < 5) q.slerp(base, 0.75);
+              else if (channel >= 9) q.slerp(base, 0.88);
+            }
           } else {
             q.copy(base);
             // Procedural public edition. Keep character-specific base poses.

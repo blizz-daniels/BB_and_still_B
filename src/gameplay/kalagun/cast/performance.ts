@@ -177,9 +177,10 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       dt: number,
       name?: import("./motion-pack").ActionName,
       progress?: number,
+      mirror = false,
     ) {
       if (!overlay && name) overlay = layers(root, start);
-      overlay?.update(dt, name, progress);
+      overlay?.update(dt, name, progress, mirror);
     },
     reset() {
       overlay?.reset();

@@ -57,6 +57,7 @@ export default function West({ back }: { back?: () => void }) {
   function toggle() {
     controls.keys.clear();
     controls.passenger = false;
+    controls.rearPassenger = false;
     controls.action = false;
     controls.jump = false;
     controls.paused = !controls.paused;
@@ -89,6 +90,7 @@ export default function West({ back }: { back?: () => void }) {
       if (code === "Escape" || code === "KeyM") toggle();
       else if (!controls.paused) {
         if (code === "KeyH" && canvas.current?.dataset.mode === "drive") honk();
+        if (code === "KeyO") controls.rearPassenger = true;
         if (code === "KeyP") controls.passenger = true;
         if (code === "KeyF") controls.action = true;
         if (code === "KeyR") controls.reset = true;
@@ -164,7 +166,7 @@ export default function West({ back }: { back?: () => void }) {
               <small>WEST ISLAND{display.light ? " · LIGHT 3D" : ""}</small>
               <strong>{display.road}</strong>
             </div>
-            {driving && !display.passenger && (
+            {driving && !display.passenger && !display.rearPassenger && (
               <button onClick={honk}>Horn</button>
             )}
             {display.passenger && (
@@ -174,6 +176,15 @@ export default function West({ back }: { back?: () => void }) {
                 }}
               >
                 {display.passenger}
+              </button>
+            )}
+            {display.rearPassenger && (
+              <button
+                onClick={() => {
+                  controls.rearPassenger = true;
+                }}
+              >
+                {display.rearPassenger}
               </button>
             )}
             <button onClick={toggle}>Map & pause</button>
@@ -288,8 +299,9 @@ export default function West({ back }: { back?: () => void }) {
               WASD · Move　 F · Car, lift or greeting
               <br />
               C · Walk　 Shift · Run / slide　 Space · Jump / brake
-              <br />H · Horn　 P · Pick up or drop off when stopped. Pull up
-              beside a waiting passenger on the passenger side.
+              <br />H · Horn　 P · Front seat　 O · Rear seat. Stop to pick up
+              or drop off. Pull up beside a waiting passenger on the passenger
+              side.
             </p>
             <p>
               White squares mark bus stops. Board for ₦100 and tap Stop on the

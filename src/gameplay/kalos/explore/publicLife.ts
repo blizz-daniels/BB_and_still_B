@@ -271,6 +271,8 @@ export function population() {
   }
   add("wait", p(934.9, 4120.65), p(931, 4121));
   all.at(-1)!.line = "Heading down Marina Drive? I could use a lift.";
+  add("wait", p(935.2, 4117.45), p(931, 4119.7));
+  all.at(-1)!.line = "Are you going past the plantain stand?";
   return all;
 }
 export function closest(all: Resident[], foot: Place) {
