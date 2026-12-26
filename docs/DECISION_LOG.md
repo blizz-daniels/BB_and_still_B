@@ -1,5 +1,9 @@
 # Decision log
 
+## Kalos Capital district plan · 26 December 2026
+
+Retain Portside's Industrial Belt. Replace the separately planned industrial district with a partly developed village inside the capital. Its identity comes from older homes, local structures, public sculpture and community life. See the [village brief](kalos-handoff/08-village.md) for the owner's references and proposed street design. This decision leaves the existing four districts and Kalagun unchanged.
+
 ## Kalagun walking, jogging and sprinting · 24 December 2026
 
 Choose movement from resolved horizontal speed so property limits and obstacles also slow the animation. Preserve legacy clip keys and the existing indoor Shift jog. Reserve C for holding a walk on foot in Kalagun.

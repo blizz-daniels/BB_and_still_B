@@ -1,5 +1,7 @@
 # Kings of Kala · Kalos Capital handoff
 
+**26 December 2026 · [Village district plan](08-village.md)** — Keep the Industrial Belt in Portside. The separate district once planned for industry becomes a village inside Kalos Capital. Its name and boundary remain open.
+
 **26 December 2026 · [Portside update](07-portside.md)** — Continue on `feature/kalos-capital-portside` or a descendant. The owner wants to finish the capital districts before enabling exploration in stages. The isometric atlas covers all four districts. Portside also has a separate chauffeur drive and street plan. The following three-district notes remain the reference for the original rides.
 
 **25 December 2026 · West Island, Old Town and University Hill**
@@ -25,6 +27,8 @@ The deployment may require a Vercel login. The source and local build work indep
 | [04 · Playable expansion](04-next.md) | Proposed implementation sequence, the first playable test, failure modes and acceptance checks |
 | [05 · Build and validation](05-validation.md) | Git history, local commands, Vercel, tests, known limits, troubleshooting and release checks |
 | [06 · Data and map tools](06-tools.md) | Reproduce the survey, export the interactive atlas, rebuild an editable relief candidate and inspect drift |
+| [07 · Portside](07-portside.md) | Waterfront drive, junctions and four-district atlas |
+| [08 · Village district plan](08-village.md) | Replacement for the separate Industrial Belt and proposed village layout |
 | [Data](data/) | Measured route anchors and shortcuts, vehicle and building catalogues, road index and trace samples |
 
 ## Five facts to keep in view

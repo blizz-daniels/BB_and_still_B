@@ -17,3 +17,7 @@ The capital is a chauffeur ride. Manual driving and on-foot controls stay in the
 Choose **Portside** from the paused Kalos Capital menu. This opens a separate 4.52 km chauffeur trip. Leave Repair Alley, pass the fish landing and container cranes, visit Dockworkers’ Quarter and the freight district, wait at Customs, then finish at Harbour Lookout. Back returns to the hotel in a fresh paused session. The original campus and Mega Park timelines keep their existing destinations.
 
 Choose **Portside** or press **4** on the isometric atlas to zoom to the waterfront. The coral line starts on Repair Alley and ends at Harbour Lookout. **Portside street plan** opens a separate overhead view. Use **All districts** on that plan for the wider road network or **Atlas** to return to the isometric map. See [the waterfront handoff](kalos-handoff/07-portside.md) for exact build and test instructions.
+
+## Wider district plan
+
+Portside keeps the Industrial Belt. The separate industrial district in the wider plan becomes an older village within Kalos Capital, with family compounds, local landmarks and new housing growing around the original settlement. The [village brief](kalos-handoff/08-village.md) covers the proposed layout. The current rides and atlas still cover four districts.
