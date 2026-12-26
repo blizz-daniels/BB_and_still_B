@@ -1,5 +1,13 @@
 # West Island free roam and the capital model pass
 
+## Kalos Grand · Room 601
+
+In **Explore West Island**, choose **Map & pause → Start in 601**. This restart places Charles in the hotel and restores the parked vehicles. Walk through the automatic doors. Turn right along the runner, then right at the bronze lift surround. Enter the cabin, tap **Lobby** or press **F**. The lift closes, descends and faces Charles toward reception and Grand Court. Walk straight ahead through the double doors to the cars. To go back upstairs enter the lobby from the forecourt, cross the floor medallion and use **Floor 6** in the lift. The car comes to the landing automatically.
+
+The four guest suites, gallery, passenger lift, lobby, reception and seating share the island coordinate system and physics world. The landing panels cannot open away from the car. The floor indicator follows cabin height. On the sixth floor the renderer skips the hidden city while its physics stays active. Floors between the lobby and level six, the other upper storeys and staff areas have no playable rooms or stops. The guided chauffeur sequence keeps its original exterior.
+
+Run the physical round trip in `tests/unit/grand.test.ts`. In the browser check both starting locations and verify that the map still returns you to the parked cars. The cinematic uses a scripted walk, a separate camera and offline lighting. Use direct WebGL captures to assess gameplay graphics.
+
 26 December 2026 · [Handoff index](README.md)
 
 ## How to play
@@ -20,7 +28,7 @@ Three vehicles start in the hotel forecourt. Six more occupy checked parking str
 
 ## World and assets
 
-- The island uses the rendered terrain triangles, a hotel apron, solid lot envelopes, street props, service-vehicle colliders and a seawall. The camera follows the controlled subject and shortens its boom near fixed geometry. Building shells are exterior landmarks. Small ornaments and landscaping are decorative.
+- The island uses the rendered terrain triangles, a hotel apron, solid lot envelopes, street props, service-vehicle colliders and a seawall. The camera follows the controlled subject and shortens its boom near fixed geometry. Other building shells are exterior landmarks. Small ornaments and landscaping are decorative.
 - The exterior kit adds windows, sills, rainwater pipes, lighting, cooling units and regional treatments. It covers the main capital, village, industrial, public service, neighbourhood and New Haven building generators. Some architectural elements are shared across many lots. Existing handcrafted landmarks retain their own designs.
 - The 100 guided car choices remain variations of the original platforms. The shared render cache includes eleven Creator exports with cabin geometry, paint, wheel and door data. Road traffic, service vehicles, motorcycles, kekes, buses, port tractors and parking rows use these exports. Parked scenery uses a single mesh. Emergency vehicles are reserved for scenery. Only the nine civilian cars on the island have player controls in this mode.
 - [Vehicle Creator boat workshop](https://github.com/blizz-daniels/Kok-Vehicle-Creator/commit/85cd3af317b40e70e4ed63aafd346d5208d901d5) supplies the marine source. Sync the six designs in `models/marine.ts` and retain the game tide function. A standard scene inventory found 24 cruisers, 24 water taxis, 18 canoes, 18 pilot launches and one freighter in the harbour and lagoon scenes, three sailers at Alero Lake and four launches at the forest river. The Boatyard has trial controls and recipe and GLB export. In the world the boats are moored.

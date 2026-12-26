@@ -519,7 +519,7 @@ export function createStreet(scene: T.Scene,island=false) {
     }
   }
   set(928, 4088, 0);
-  building(b, 75, 'Kalos Grand', [42, 26, 9]);
+  if(!island)building(b, 75, 'Kalos Grand', [42, 26, 9]);
   add(0, .008, 31, 61, .045, 35, '#bea88b');
   for(let i=-6;i<=6;i++){
     add(1+i*3.35,.046,33,.09,.018,6.1,'#f5e6c6');

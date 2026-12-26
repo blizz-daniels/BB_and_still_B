@@ -1,5 +1,9 @@
 # Decision log
 
+## Kalos Grand passenger lift · 26 December 2026
+
+Keep [Kalos Grand](kalos-handoff/15-west-island.md) in the island world. Moving doors update their physics bodies with their visible leaves. The cabin carries the player between two landings while the walking controller is suspended. Resume walking at the destination with the camera facing the exit. Keep forecourt entry as the default so existing drive and reset flows still work.
+
 ## West Island pilot · 26 December 2026
 
 Keep [island gameplay](kalos-handoff/15-west-island.md) independent of the story save and guided timeline. The manual mode reads the surveyed terrain and Creator mechanical specifications. Existing tours retain scripted travel. Both paths use the same vehicle geometry. Keep the next district gated until its physical route is tested.

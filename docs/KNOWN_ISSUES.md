@@ -2,7 +2,7 @@
 
 ## West Island pilot · 26 December 2026
 
-The island has exterior collision envelopes. Detailed doorways and interior access remain future work. The interactive cars and their damage reset on leaving. Boats have a workshop helm and remain moored on the map. Phone-sized browser checks leave real Android and 4 GB Windows performance unverified. See [scope and rebuild instructions](kalos-handoff/15-west-island.md).
+Kalos Grand opens its ground-floor public areas and sixth-floor suites in West Island free roam. Other hotel levels and the surrounding buildings retain exterior collision envelopes. The interactive cars and their damage reset on leaving. Boats have a workshop helm and remain moored on the map. Phone-sized browser checks leave real Android and 4 GB Windows performance unverified. See [scope and rebuild instructions](kalos-handoff/15-west-island.md).
 
 ## Public Kalagun build · 22 December 2026
 

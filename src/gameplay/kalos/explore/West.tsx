@@ -149,6 +149,7 @@ export default function West({ back }: { back?: () => void }) {
             <button
               className="getIn"
               onClick={() => {
+                if (display.action === "Riding") return;
                 if (display.action === "Find car") toggle();
                 else controls.action = true;
               }}
@@ -206,15 +207,15 @@ export default function West({ back }: { back?: () => void }) {
             <small>KALOS CAPITAL　 /　 01</small>
             <h2>West Island</h2>
             <p>
-              Green marks your location. Gold marks cars. Three start at Kalos
-              Grand. The causeways and Lagoon Bridge are closed.
+              Green marks your location. Gold marks cars. Take the hotel lift to
+              floor 6. The causeways and Lagoon Bridge are closed.
             </p>
             <p>
               Drag to look around. Hold the arrows to move and steer. Use Enter
               or Exit beside a stopped car.
             </p>
             <p>
-              WASD · Move　 F · Enter / exit
+              WASD · Move　 F · Car or lift
               <br />
               Shift · Run / slide　 Space · Jump / brake
             </p>
@@ -228,6 +229,14 @@ export default function West({ back }: { back?: () => void }) {
               }}
             >
               Reset at hotel
+            </button>
+            <button
+              onClick={() => {
+                controls.suite = true;
+                toggle();
+              }}
+            >
+              Start in 601
             </button>
             {back && <button onClick={back}>Capital drives</button>}
           </article>

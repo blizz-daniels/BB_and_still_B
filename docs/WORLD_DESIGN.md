@@ -1,5 +1,9 @@
 # World design
 
+## Inside Kalos Grand
+
+The hotel's public entrance faces Grand Court. A brass floor inlay runs between the double doors and the lift, with a lounge and reception on opposite sides. Upstairs a green runner connects suites 601–604 with the same shaft. Charles starts in 601 when the player chooses the hotel-room restart. See the [walkthrough](kalos-handoff/15-west-island.md).
+
 ## West Island at Kalos Grand
 
 [The West Island pilot](kalos-handoff/15-west-island.md) starts beside the hotel forecourt. Explore the shore road, Palm Circus and Marina Drive on foot or by car. Public service vehicles stay on their aprons. The coast and bridge limits separate the playable streets from future areas. The guided rides still cross the capital.

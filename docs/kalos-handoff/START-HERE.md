@@ -1,5 +1,7 @@
 # Brief for the next agent
 
+**26 December 2026 · [Kalos Grand interior](15-west-island.md)** — Explore West Island now includes the hotel lobby, lift and four sixth-floor suites. Use Map & pause → Start in 601 to begin inside.
+
 **26 December 2026 · [West Island free roam](15-west-island.md)** — Start here for the current scope. Nine Creator cars, Charles and an independent island map are available. The remaining capital districts retain their guided rides.
 
 **26 December 2026 · [Kalagun streets and terrain](14-kalagun.md)** — The two bypasses and eastern link now close the street network. Use the shared street survey for the expressway arrival, free drive and New Haven maps.

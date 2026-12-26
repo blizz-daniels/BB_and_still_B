@@ -27,6 +27,7 @@ import { sample, crossings } from "../trip";
 import { inApron } from "../../../world/emergency";
 import { tide } from "../models/marine";
 
+import { grand, grandX, grandY, grandZ, guestY, passengerLift } from "./grand";
 const up = new T.Vector3(0, 1, 0);
 const down = { x: 0, y: -1, z: 0 };
 const spawn = () =>
@@ -43,6 +44,7 @@ export type Controls = {
   action: boolean;
   jump: boolean;
   reset: boolean;
+  suite?: boolean;
   paused: boolean;
 };
 export type Display = {
@@ -123,7 +125,6 @@ function solids(world: T.Scene, physics: PhysicsWorld) {
   });
   for (const { x, z, w, h, l, r } of lots)
     if (x < 1710) box(x, elevation(x, z) + h / 2 - 1, z, w, h + 2, l, r);
-  box(928, elevation(928, 4088) + 13, 4088, 42, 30, 26);
   box(928, elevation(928, 4088) - 0.04, 4119, 61, 0.14, 35);
   // Water remains outside the first walkable district. A low sea wall marks the edge.
   const wall = new T.Group(),
@@ -183,12 +184,19 @@ export function play(
     renderer.shadowMap.type = T.PCFShadowMap;
   }
   world.add(new T.HemisphereLight(0xd6ecff, 0xf5bb92, 1.56), sun, sun.target);
-  const sky = gl ? skyAndWater(world, 630) : () => {};
-  const street = createStreet(world, true);
+  // Keep island physics live while the closed hotel occludes the exterior.
+  const exterior = new T.Scene();
+  world.add(exterior);
+  const sky = gl ? skyAndWater(exterior, 630) : () => {};
+  const street = createStreet(exterior, true);
   street.update(0, false, spawn());
-  const wave = tide(world);
+  const wave = tide(exterior);
   const physics = new PhysicsWorld(spawn());
-  solids(world, physics);
+  solids(exterior, physics);
+  const hotel = grand(world, physics),
+    lift = passengerLift(hotel, physics);
+  const lamp = new T.PointLight(0xffdeaa, 0, 9, 1.6);
+  world.add(lamp);
   const lead = createLead("charles", defaultWardrobe.charles),
     root = lead.root,
     animation = perform(root, 0);
@@ -326,6 +334,12 @@ export function play(
     nextHud = 0;
   }
   function interact() {
+    if (lift.riding) return;
+    if (!current && lift.board()) {
+      walkSpeed = 0;
+      nextHud = 0;
+      return;
+    }
     if (current) {
       const { motor } = current;
       if (motor.speed() > 0.65) return say("Stop before getting out");
@@ -380,8 +394,17 @@ export function play(
     const strafe = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
     const motion = { x: 0, z: 0, jump: input.jump && !current };
     input.jump = false;
+    if (lift.update(dt)) {
+      yaw = Math.PI;
+      say(
+        hotel.car.position.y > 0
+          ? "Floor 6 · Room 601 to your left"
+          : "Lobby · Grand Court ahead",
+      );
+    }
     const start = foot();
-    if (!current) {
+    if (lift.riding) motion.jump = false;
+    if (!current && !lift.riding) {
       yaw -= strafe * dt * 2.15;
       const speed = forward * (keys.has("ShiftLeft") ? 5.3 : 2.35);
       motion.x = -Math.sin(yaw) * speed;
@@ -419,10 +442,23 @@ export function play(
     if (input.paused) return;
     clock += dt;
     elapsed += dt;
-    if (input.reset) {
+    if (input.reset || input.suite) {
+      const suite = input.suite;
+      input.suite = false;
+      lift.reset(suite ? guestY : 0);
+      input.pitch = 0;
+      input.look = 0;
       input.reset = false;
       keys.clear();
-      leave(spawn());
+      leave(
+        suite
+          ? new T.Vector3(
+              grandX + 8,
+              grandY + guestY + characterFootOffset + 0.06,
+              grandZ - 9.55,
+            )
+          : spawn(),
+      );
       yaw = Math.PI;
       for (const v of vehicles) {
         v.motor.body.setTranslation(v.at, true);
@@ -430,7 +466,7 @@ export function play(
         v.motor.parkAt(v.at, v.angle);
         v.condition = freshCondition();
       }
-      say("Kalos Grand");
+      say(suite ? "Room 601 · Lift to your right" : "Kalos Grand");
     }
     nearest = undefined;
     let dist = 3.85;
@@ -479,19 +515,36 @@ export function play(
       root.position.copy(foot());
       root.position.y -= characterFootOffset;
       root.rotation.y = yaw + (keys.has("KeyS") ? Math.PI : 0);
-      animation.update(dt, walkSpeed, physics.primary.isGrounded);
+      animation.update(
+        dt,
+        walkSpeed,
+        lift.riding || physics.primary.isGrounded,
+      );
     }
     const target = (current?.frame.position ?? root.position).clone();
     const { x, z } = target;
     if (target.y < -3) input.reset = true;
-    street.update(0, false, target);
+    const inside =
+      Math.abs(x - grandX) < 21 && z > grandZ - 13 && z < grandZ + 13;
+    exterior.visible = !inside || (target.y < grandY + 4 && z > grandZ + 5);
+    if (exterior.visible) street.update(0, false, target);
     for (const v of vehicles)
       v.frame.visible =
+        exterior.visible &&
         v.frame.position.distanceToSquared(target) < (gl ? 180 : 78) ** 2;
     sun.target.position.copy(target);
     sun.position.copy(target).add(new T.Vector3(-48, 57, 26));
     target.y += current ? 1.24 : 1.29;
-    const distCam = current ? 7.7 : 4.15;
+
+    const high = target.y > grandY + guestY;
+    const cabin = inside && Math.abs(x - grandX) < 1.84 && z < grandZ - 2.1;
+    lamp.intensity = inside ? (cabin ? 3 : high ? 4.8 : 9) : 0;
+    lamp.position.set(
+      cabin ? grandX : x,
+      target.y + (cabin ? 0.94 : high ? 1.16 : 2.5),
+      cabin ? grandZ - 3.5 : z,
+    );
+    const distCam = current ? 7.7 : cabin ? 1.54 : inside ? 2.74 : 4.15;
     const dir = new T.Vector3(
       Math.sin(yaw),
       input.pitch + (current ? 0.25 : 0.12),
@@ -501,6 +554,30 @@ export function play(
     cam.position
       .copy(target)
       .addScaledVector(dir, Math.max(0.45, (hit ?? distCam + 0.2) - 0.2));
+    if (cabin && (lift.riding || z < grandZ - 2.92)) {
+      cam.position.x = T.MathUtils.clamp(
+        cam.position.x,
+        grandX - 1.5,
+        grandX + 1.5,
+      );
+      cam.position.y = Math.min(
+        cam.position.y,
+        grandY + hotel.car.position.y + 2.48,
+      );
+      cam.position.z = T.MathUtils.clamp(
+        cam.position.z,
+        grandZ - 5.42,
+        grandZ - 2.33,
+      );
+    }
+    // Keep the view clear when backing against the rear of the cabin.
+    root.visible =
+      current !== undefined || cam.position.distanceToSquared(target) > 0.48;
+    if (!root.visible) {
+      cam.position.copy(target);
+      cam.position.y += 0.24;
+      target.copy(cam.position).sub(dir);
+    }
     cam.lookAt(target);
     const aspect =
       Math.max(1, canvas.clientWidth) / Math.max(1, canvas.clientHeight);
@@ -538,6 +615,15 @@ export function play(
           }
       if (Math.abs(x - 928) < 32 && Math.abs(z - 4119) < 24)
         road = "Kalos Grand";
+      const destination = lift.prompt();
+      if (inside) {
+        road = cabin
+          ? "Kalos Grand · Lift"
+          : high
+            ? "Kalos Grand · Floor 6"
+            : "Kalos Grand · Lobby";
+      }
+      canvas.dataset.y = root.position.y.toFixed(2);
       const km = Math.round((current?.motor.speed() ?? 0) * 3.6);
       canvas.dataset.mode = current ? "drive" : "foot";
       canvas.dataset.x = x.toFixed(2);
@@ -549,18 +635,30 @@ export function play(
         cars: vehicles.map((v) => [v.frame.position.x, v.frame.position.z]),
         mode: current?.data.name ?? "Charles",
         light: !gl,
-        action: current ? "Exit" : nearest ? "Enter" : "Find car",
+        action: current
+          ? "Exit"
+          : destination || (nearest ? "Enter" : "Find car"),
         speed: current ? km + " km/h" : "On foot",
         hint:
           until > clock
             ? alert
-            : current
-              ? ""
-              : nearest
-                ? nearest.data.name
-                : "Cars at Kalos Grand · " +
-                  Math.round(Math.hypot(928 - x, 4121 - z)) +
-                  " m",
+            : inside
+              ? cabin
+                ? lift.riding
+                  ? "Lift in motion"
+                  : "Select your destination"
+                : high
+                  ? "Room 601 · Follow the runner to the lift"
+                  : lift.moving
+                    ? "Lift called"
+                    : "Lift to floor 6 · Grand Court outside"
+              : current
+                ? ""
+                : nearest
+                  ? nearest.data.name
+                  : "Cars at Kalos Grand · " +
+                    Math.round(Math.hypot(928 - x, 4121 - z)) +
+                    " m",
       });
     }
   }

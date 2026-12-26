@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Kalos Grand interior · 26 December 2026
+
+[Begin in suite 601](kalos-handoff/15-west-island.md) or enter from Grand Court. Four furnished suites, the gallery and reception lobby are open in West Island free roam. The lift serves the lobby and floor six. TypeScript and all 155 unit tests passed, including the Rapier round trip through the hotel and the landing door checks. The keyboard and touch flows are covered by the West Island browser tests.
+
 ## West Island gameplay · 26 December 2026
 
 [Play and rebuild the pilot](kalos-handoff/15-west-island.md). The first district has on-foot controls, nine drivable vehicles and a local map. The shared exterior, road vehicle and watercraft passes also reach the guided districts and Kalagun. The Creator workshop has six hulls. Type checking and 154 unit tests passed, with 14 tests in the Creator repository.
