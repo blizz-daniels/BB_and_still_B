@@ -211,15 +211,15 @@ export default function West({ back }: { back?: () => void }) {
             <small>KALOS CAPITAL　 /　 01</small>
             <h2>West Island</h2>
             <p>
-              Green marks your location. Gold marks cars. Take the hotel lift to
-              floor 6. The causeways and Lagoon Bridge are closed.
+              Green marks your location. Gold marks cars you can drive. Take the
+              hotel lift to floor 6. The causeways and Lagoon Bridge are closed.
             </p>
             <p>
               Drag to look around. Hold the arrows to move and steer. Use Enter
-              or Exit beside the driver's door.
+              or Exit at the driver's door. Tap Greet near a neighbour.
             </p>
             <p>
-              WASD · Move　 F · Car or lift
+              WASD · Move　 F · Car, lift or greeting
               <br />
               Shift · Run / slide　 Space · Jump / brake
             </p>
@@ -238,6 +238,29 @@ export default function West({ back }: { back?: () => void }) {
                 </select>
               </label>
             )}
+            <label className="westQuality">
+              Street activity
+              <select
+                defaultValue={controls.density ?? "normal"}
+                onChange={(event) => {
+                  const choice = event.currentTarget.value;
+                  if (
+                    choice === "quiet" ||
+                    choice === "normal" ||
+                    choice === "busy"
+                  )
+                    controls.density = choice;
+                }}
+              >
+                <option value="quiet">Quiet</option>
+                <option value="normal">Normal</option>
+                <option value="busy">Busy</option>
+              </select>
+            </label>
+            <p>
+              Activity changes as you travel. Reset at hotel to apply it
+              immediately.
+            </p>
             <button className="getIn" onClick={toggle}>
               Resume
             </button>

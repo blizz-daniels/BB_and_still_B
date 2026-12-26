@@ -20,6 +20,13 @@ test("West Island starts on foot, drives, stops, exits and returns to the capita
   const canvas = page.locator("canvas[data-mode]");
   await expect(canvas).toHaveAttribute("data-mode", "foot", { timeout: 60000 });
   await expect(canvas).toHaveAttribute("data-graphics", "balanced");
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-traffic")))
+    .toBeGreaterThan(0);
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-residents")))
+    .toBeGreaterThan(3);
+  await expect(canvas).toHaveAttribute("data-density", "normal");
   await page.getByText("Enter", { exact: true }).tap();
   await expect(canvas).toHaveAttribute("data-mode", "boarding", {
     timeout: 30000,
@@ -65,6 +72,9 @@ test("the map can start Charles inside 601 and return him to the cars", async ({
   await page.getByText("Map & pause").tap();
   const graphics = page.getByRole("combobox", { name: "Graphics" });
   await expect(graphics).toHaveValue("balanced");
+  await page
+    .getByRole("combobox", { name: "Street activity" })
+    .selectOption("busy");
   await graphics.selectOption("high");
   await page.getByText("Start in 601").tap();
   await expect(canvas).toHaveAttribute("data-graphics", "high", {
@@ -76,6 +86,8 @@ test("the map can start Charles inside 601 and return him to the cars", async ({
     })
     .toBeGreaterThan(18);
   await page.getByText("Map & pause").tap();
+  await expect(canvas).toHaveAttribute("data-density", "busy");
+  await expect(canvas).toHaveAttribute("data-traffic", "0");
   await graphics.selectOption("balanced");
   await page.getByText("Resume", { exact: true }).tap();
   await expect(canvas).toHaveAttribute("data-graphics", "balanced", {

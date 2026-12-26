@@ -1,3 +1,5 @@
+import { streets } from "./streets";
+import type { Density } from "./flow";
 import * as T from "three";
 import {
   PhysicsWorld,
@@ -53,6 +55,7 @@ export type Controls = {
   reset: boolean;
   suite?: boolean;
   highGraphics?: boolean;
+  density?: Density;
   paused: boolean;
 };
 export type Display = {
@@ -341,6 +344,10 @@ export function play(
       door: 0,
     };
   });
+  const life = streets(exterior, physics, gl ? paintCar : undefined);
+  const density = () => input.density ?? "normal";
+  life.reset(density());
+  let nextShadow = 0;
   const keys = input.keys;
   let boarding:
     | { time: number; start: T.Vector3; seat: T.Vector3; angle: number }
@@ -409,7 +416,10 @@ export function play(
       }
       return say("Move to a clearer spot");
     }
-    if (!nearest) return say("Walk closer to a car");
+    if (!nearest) {
+      const neighbour = life.closest(foot());
+      return say(neighbour ? life.greet(neighbour) : "Walk closer to a car");
+    }
     const eye = foot(),
       delta = new T.Vector3().copy(nearest.motor.body.translation()).sub(eye);
     const range = delta.length();
@@ -479,6 +489,27 @@ export function play(
         1,
       );
     }
+    const focus = current?.motor.body.translation() ?? start;
+    life.step(
+      dt,
+      focus,
+      current ? undefined : start,
+      vehicles.map((v) => {
+        const { x, z } = v.motor.body.translation();
+        const { width, length } = v.data.dimensions;
+        const velocity = v.motor.body.linvel();
+        return {
+          x,
+          z,
+          radius: width / 2,
+          halfLength: length / 2,
+          yaw: vehicleYaw(v.motor.body),
+          vx: velocity.x,
+          vz: velocity.z,
+        };
+      }),
+      density(),
+    );
     physics.step(dt, motion);
     if (!current) {
       const p = foot();
@@ -499,6 +530,7 @@ export function play(
     clock += dt;
     elapsed += dt;
     if (input.reset || input.suite) {
+      life.reset(density());
       const suite = input.suite;
       input.suite = false;
       lift.reset(suite ? guestY : 0);
@@ -624,18 +656,24 @@ export function play(
       Math.abs(x - grandX) < 21 && z > grandZ - 13 && z < grandZ + 13;
     exterior.visible = !inside || (target.y < grandY + 4 && z > grandZ + 5);
     if (exterior.visible) street.update(0, false, target);
+    const activity = exterior.visible
+      ? life.draw(dt, target, !!grading)
+      : undefined;
     for (const v of vehicles)
       v.frame.visible =
         exterior.visible &&
         v.frame.position.distanceToSquared(target) < (gl ? 180 : 78) ** 2;
     if (
       renderer instanceof T.WebGLRenderer &&
-      (handover() || lastShadow.distanceToSquared(target) > 0.0025)
+      (handover() ||
+        (activity && clock >= nextShadow) ||
+        lastShadow.distanceToSquared(target) > 0.0025)
     ) {
       sun.target.position.copy(target);
       sun.position.copy(target).add(new T.Vector3(-48, 57, 43));
       renderer.shadowMap.needsUpdate = true;
       lastShadow.copy(target);
+      nextShadow = clock + (grading ? 0.08 : 0.16);
     }
     target.y += current ? 1.24 : 1.29;
 
@@ -756,6 +794,11 @@ export function play(
       canvas.dataset.z = z.toFixed(2);
       canvas.dataset.motion = root.userData.motion;
       canvas.dataset.speed = String(km);
+      canvas.dataset.traffic = String(activity?.cars ?? 0);
+      canvas.dataset.residents = String(activity?.walkers ?? 0);
+      canvas.dataset.crossing = String(activity?.walking ?? 0);
+      canvas.dataset.stopped = String(activity?.stopped ?? 0);
+      canvas.dataset.density = density();
       hud({
         road,
         cars: vehicles.map((v) => [v.frame.position.x, v.frame.position.z]),
@@ -765,7 +808,12 @@ export function play(
           ? "Boarding"
           : current
             ? "Exit"
-            : destination || (nearest ? "Enter" : "Find car"),
+            : destination ||
+              (nearest
+                ? "Enter"
+                : !inside && life.closest(foot())
+                  ? "Greet"
+                  : "Find car"),
         speed: current ? km + " km/h" : "On foot",
         hint:
           until > clock
@@ -793,6 +841,7 @@ export function play(
   raf = requestAnimationFrame(frame);
   return () => {
     cancelAnimationFrame(raf);
+    life.dispose();
     animation.dispose();
     physics.dispose();
     street.dispose();

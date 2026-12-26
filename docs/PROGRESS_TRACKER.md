@@ -1,5 +1,11 @@
 # Progress tracker
 
+## West Island street activity · 26 December 2026
+
+The [West Island pilot](kalos-handoff/15-west-island.md) adds a 3.41 km two-way circuit, signals at Court and Marina, a minibus stop and a pedestrian crossing near Kalos Grand. Charles can greet people on foot. Street activity has three session settings. Existing guided drives and district boundaries stay in place.
+
+Type checking and 163 unit tests passed. The touch browser tests covered driving and leaving the car, switching density and graphics, starting in 601 and resetting to the forecourt. Render checks covered the hotel, danfo stop, active crossing and junction with WebGL High. A repeat crossing test caught a short rear clearance on the second cycle. The controller now waits for the last vehicle to clear by 3.6 metres. Physical phone and minimum-spec performance remain unverified.
+
 ## West Island lighting and boarding · 26 December 2026
 
 [Graphics and controls](kalos-handoff/15-west-island.md). The manual island now has Balanced and High rendering, lobby reflections where supported, depth shading and a driver-side entry sequence. The camera follows Charles to the door and hands over to the chase view. The driver lifts his feet over the sill and turns into the seat. Type checking and 158 unit tests passed. The island touch scenarios cover the WebGL quality switch, room restart and the enter, accelerate, brake and exit sequence. Device frame rates and minimum-spec Windows memory remain unverified.

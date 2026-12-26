@@ -1,5 +1,11 @@
 # World design
 
+## West Island street activity
+
+Kalos Grand is the busiest pedestrian area in this first pass. Staff, guests and commuters share the forecourt. The Grand / Marina stop draws yellow minibuses, and the two-way crossing connects the pavements beyond it. Smaller groups walk along Marina Drive and the streets beside the junction.
+
+The traffic loop links Grand Court, Lagoon Gardens, Seaview Road, Garden Boulevard, Court Avenue, Lower Terrace, Shore Drive and Marina Drive. Its two approaches to the same junction share one light controller. The capital causeways remain closed in free roam. See [West Island](kalos-handoff/15-west-island.md) for the controls and route checks.
+
 ## West Island light and materials
 
 The warm interior at Kalos Grand uses lit pendants, gold fittings and a softly reflective lobby floor. The exterior uses a warm sky, road surface variation, highlights on car paint and glass, and cooler shade. Both WebGL settings use the same geometry, collision, car handling and hotel access. See the [controls and graphics options](kalos-handoff/15-west-island.md).

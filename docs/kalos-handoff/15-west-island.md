@@ -1,5 +1,21 @@
 # West Island free roam and the capital model pass
 
+## West Island street life · 26 December 2026
+
+Open **Explore West Island**. Walk to the pair outside the hotel and tap **Greet** or press F. Cars and lift controls retain priority. Facing the street from the hotel, go left for the Grand / Marina shelter and the raised zebra beyond it. Go right for the signal at Garden Boulevard and Court Avenue.
+
+Choose **Map & pause → Street activity**. Traffic changes outside the immediate area, so a queue stays intact. Choose **Reset at hotel** for the new starting population immediately. This also resets Charles and the nine player cars. **Resume** keeps the current state. The selection lasts for this session and is independent of Graphics.
+
+| Setting | Vehicles on both lanes combined at reset | People across the pilot area |
+| --- | ---: | ---: |
+| Quiet | 80 | 16 |
+| Normal | 144 | 28 |
+| Busy | 192 | 34 |
+
+These are whole-route counts. Only nearby people and vehicles are drawn. Check the two-way loop in `src/gameplay/kalos/explore/flow.ts` when moving road junctions. `publicLife.ts` contains the walking routes and greetings. `streets.ts` connects both populations to the Creator meshes, character performances, signal lamps and local Rapier bodies. Pause suspends them. A hotel reset reseeds them. There are no save changes.
+
+Run `npm run check` and the West Island browser tests. For a manual check, hold a lane on foot and step away, watch a yellow minibus pull in and depart, then wait for a second crossing. Check the traffic signal from each arm of the junction. Verify that a pause never advances a queue. On the next expansion, check footways around the waterfront before adding new paths, then add alternative vehicle turns and ways around long blockages.
+
 ## WebGL lighting and driving · 26 December 2026
 
 **Explore West Island → Map & pause → Graphics** changes quality without moving Charles or his car. Select **High**, then **Resume**. WebGL defaults to Balanced on narrow screens and coarse pointers. Larger desktop views default to High. The choice lasts for the session. Light 3D remains available without WebGL 2 and has no quality selector.

@@ -1,5 +1,11 @@
 # Decision log
 
+## West Island traffic pilot · 26 December 2026
+
+Use the shared road survey to seed two directed lanes. A fixed step governs queue spacing, right of way, minibus stops and crossing clearance. Keep the populations independent of graphics quality so changing resolution never removes an obstacle. Vary density outside the active area, reuse vehicle visuals and restrict kinematic colliders to 48 metres. Drivers use the Creator exports. Only the original nine player cars have the full driving model. Guided rides keep their own timing.
+
+Expand within the island before opening another district. The [handoff](kalos-handoff/15-west-island.md) records how to repeat the pilot.
+
 ## West Island rendering and boarding · 26 December 2026
 
 Keep the [graphics choice](kalos-handoff/15-west-island.md) inside free roam. Limit planar reflections to the lobby and post-processing to High. Keep the animated driver in the existing car frame from approach to handover. Use the Creator door hinge, cabin seat and the current physics body. The seat transition blends only when requested, preserving existing ride timing elsewhere.

@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## West Island street activity · 26 December 2026
+
+Traffic uses one two-way circuit and one controlled junction. A blocked lane can queue until cleared. Alternate routing, driver ownership transfers, bus boarding, fares and emergency dispatch remain open. Pedestrians have local routines, short greetings and hazard reactions. They do not yet keep persistent daily schedules. Only the first Grand Court crossing has active pedestrians. Moving traffic and walkers use kinematic collision bodies, so responses to deliberate high-speed impacts are limited. Validate the Busy setting on physical phones and the 4 GB Windows target before raising the defaults.
+
 ## West Island pilot · 26 December 2026
 
 High graphics require WebGL 2. Lobby reflections also require half-float colour rendering. The current animation covers entry from the driver’s side. Exit retains its original placement logic. Kalos Grand opens its ground-floor public areas and sixth-floor suites in West Island free roam. Other hotel levels and the surrounding buildings retain exterior collision envelopes. The interactive cars and their damage reset on leaving. Boats have a workshop helm and remain moored on the map. Phone-sized browser checks leave real Android and 4 GB Windows performance unverified. See [scope and rebuild instructions](kalos-handoff/15-west-island.md).
