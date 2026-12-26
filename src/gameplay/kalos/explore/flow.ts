@@ -30,61 +30,104 @@ const loop = [
   ...street("Seaview Road", [1087, 3742], [816, 3840]),
   ...street("Garden Boulevard", [816, 3840], [842, 4138]),
   ...street("Court Avenue", [842, 4138], [961, 4458]),
-  ...street("Lower Terrace", [961, 4458], [390, 4460]),
-  ...street("Shore Drive", [390, 4460], [350, 3888]),
-  ...street("Marina Drive", [350, 3888], [928, 4144]),
+  ...street("Court Avenue", [961, 4458], [947, 4738]),
+  ...street("South Quay", [947, 4738], [719, 4666]),
+  ...street("Palm Walk", [719, 4666], [461, 4184]),
+  ...street("Yacht Club Lane", [461, 4184], [585, 4090]),
+  ...street("Marina Drive", [585, 4090], [928, 4144]),
 ];
 function mix(a: Place, b: Place, t: number) {
   return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
 }
-const length = loop.reduce(
-  (s, p, i) => s + distance(p, loop[(i + 1) % loop.length]!),
-  0,
-);
-export const circuit = Math.round(length);
-const wrap = (s: number) => ((s % circuit) + circuit) % circuit;
-export const delta = (s: number) => wrap(s + circuit / 2) - circuit / 2;
-function survey() {
-  let i = 0,
-    base = 0;
-  let v = Array.from({ length: circuit }, (_, s) => {
-    const d = (s * length) / circuit;
-    while (base + distance(loop[i]!, loop[(i + 1) % loop.length]!) < d) {
-      base += distance(loop[i]!, loop[i + 1]!);
-      i++;
+function route(name: string, loop: Place[]) {
+  const length = loop.reduce(
+    (s, p, i) => s + distance(p, loop[(i + 1) % loop.length]!),
+    0,
+  );
+  const circuit = Math.round(length);
+  const wrap = (s: number) => ((s % circuit) + circuit) % circuit;
+  const delta = (s: number) => wrap(s + circuit / 2) - circuit / 2;
+  function survey() {
+    let i = 0,
+      base = 0;
+    let v = Array.from({ length: circuit }, (_, s) => {
+      const d = (s * length) / circuit;
+      while (base + distance(loop[i]!, loop[(i + 1) % loop.length]!) < d) {
+        base += distance(loop[i]!, loop[i + 1]!);
+        i++;
+      }
+      const a = loop[i]!,
+        b = loop[(i + 1) % loop.length]!;
+      return mix(a, b, (d - base) / distance(a, b));
+    });
+    // Round turn-ins before offsetting lanes so opposing cars never cut across each other.
+    for (let pass = 0; pass < 3; pass++)
+      v = v.map((p, i) =>
+        mix(p, mix(v[wrap(i - 4)]!, v[wrap(i + 4)]!, 0.5), 0.5),
+      );
+    return v.map((p, i) => {
+      const a = v[wrap(i - 1)]!,
+        b = v[wrap(i + 1)]!,
+        d = distance(a, b);
+      return { ...p, dx: (b.x - a.x) / d, dz: (b.z - a.z) / d };
+    });
+  }
+  const road = survey();
+  function pose(s: number, dir = 1, side = 2.12) {
+    const i = Math.floor(s),
+      a = road[wrap(i)]!,
+      b = road[wrap(i + 1)]!,
+      t = s - i;
+    const dx = dir * (a.dx + (b.dx - a.dx) * t),
+      dz = dir * (a.dz + (b.dz - a.dz) * t);
+    return {
+      x: a.x + (b.x - a.x) * t - dz * side,
+      z: a.z + (b.z - a.z) * t + dx * side,
+      dx,
+      dz,
+      yaw: Math.atan2(dx, dz),
+    };
+  }
+  function nearest(x: number, z: number) {
+    let best = Infinity,
+      at = 0;
+    for (const [s, p] of road.entries()) {
+      const d = distance(p, { x, z });
+      if (d < best) {
+        best = d;
+        at = s;
+      }
     }
-    const a = loop[i]!,
-      b = loop[(i + 1) % loop.length]!;
-    return mix(a, b, (d - base) / distance(a, b));
-  });
-  // Round turn-ins before offsetting lanes so opposing cars never cut across each other.
-  for (let pass = 0; pass < 3; pass++)
-    v = v.map((p, i) =>
-      mix(p, mix(v[wrap(i - 4)]!, v[wrap(i + 4)]!, 0.5), 0.5),
-    );
-  return v.map((p, i) => {
-    const a = v[wrap(i - 1)]!,
-      b = v[wrap(i + 1)]!,
-      d = distance(a, b);
-    return { ...p, dx: (b.x - a.x) / d, dz: (b.z - a.z) / d };
-  });
+    return at;
+  }
+  return { name, road, circuit, wrap, delta, pose, nearest };
 }
-const road = survey();
-export function pose(s: number, dir = 1, side = 2.12) {
-  const i = Math.floor(s),
-    a = road[wrap(i)]!,
-    b = road[wrap(i + 1)]!,
-    t = s - i;
-  const dx = dir * (a.dx + (b.dx - a.dx) * t),
-    dz = dir * (a.dz + (b.dz - a.dz) * t);
-  return {
-    x: a.x + (b.x - a.x) * t - dz * side,
-    z: a.z + (b.z - a.z) * t + dx * side,
-    dx,
-    dz,
-    yaw: Math.atan2(dx, dz),
-  };
-}
+export const routes = [
+  route("Grand", loop),
+  route(
+    "Shore",
+    networks
+      .find((r) => r.name === "Shore Drive")!
+      .v.slice(0, -1)
+      .map(([x, z]) => ({ x, z })),
+  ),
+  route("Palm", [
+    ...street("Hotel Gardens", [614, 3326], [840, 3368]),
+    ...street("Palm Circus", [840, 3368], [880, 3408]),
+    ...street("Palm Circus", [880, 3408], [920, 3368]),
+    ...street("Suites Crescent", [920, 3368], [1182, 3308]),
+    ...street("Lagoon Gardens", [1182, 3308], [1131, 3520]),
+    ...street("East Terrace", [1131, 3520], [513, 3510]),
+    ...street("Harbour Promenade", [513, 3510], [614, 3326]),
+  ]),
+  route("Club", [
+    ...street("East Terrace", [1131, 3520], [1300, 3574]),
+    ...street("Club Road", [1300, 3574], [1324, 3784]),
+    ...street("Seaview Road", [1324, 3784], [1087, 3742]),
+    ...street("Lagoon Gardens", [1087, 3742], [1131, 3520]),
+  ]),
+];
+export const { pose, delta, circuit, road } = routes[0]!;
 const junction = road.flatMap((p, i) =>
   distance(p, { x: 842, z: 4138 }) < 4 ? [i] : [],
 );
@@ -94,6 +137,36 @@ export const signals = [
 ];
 export const zebra = 64,
   stop = 37;
+// Curves share a corner at these two T junctions. A minor-road car
+// already committed to a turn keeps priority until its rear clears.
+export const merges = [
+  [0, 3, 1087, 3742],
+  [2, 3, 1131, 3520],
+].map(([major, minor, x, z]) =>
+  [major!, minor!].map((index) => ({
+    index,
+    s: routes[index]!.nearest(x!, z!),
+  })),
+);
+export function giveWay(lines: { cars: Driver[] }[]) {
+  const holds = lines.map(() => [] as number[]);
+  for (const pair of merges) {
+    const a = pair[0]!,
+      b = pair[1]!;
+    const entered = lines[b.index]!.cars.some(
+      (c) =>
+        c.enabled && Math.abs(routes[b.index]!.delta(c.s - b.s)) < 10 + c.half,
+    );
+    const main = lines[a.index]!.cars.some((c) => {
+      if (!c.enabled) return false;
+      const d = routes[a.index]!.delta(a.s - c.s) * c.dir;
+      return d > -10 - c.half && d < 13 + c.speed * 1.65;
+    });
+    if (entered) holds[a.index]!.push(a.s);
+    else if (main) holds[b.index]!.push(b.s);
+  }
+  return holds;
+}
 const models = [2, 8, 4, 1, 5, 13, 9, 3, 2, 11, 1, 4];
 const lengths: Record<number, number> = {
   1: 3.81,
@@ -106,18 +179,76 @@ const lengths: Record<number, number> = {
   11: 5.01,
   13: 3.81,
 };
-function lane(dir: number) {
-  const count = 96;
+export const stops = [
+  { name: "Grand", s: stop, route: 0, curb: 7 },
+  { name: "Marina", s: circuit - 155, route: 0, curb: 6.5 },
+  { name: "Yacht Club", s: routes[0]!.nearest(518, 4155), route: 0, curb: 5 },
+  { name: "South Quay", s: routes[0]!.nearest(852, 4720), route: 0, curb: 6 },
+  { name: "Court", s: routes[0]!.nearest(856, 4332), route: 0, curb: 6 },
+  { name: "Garden", s: routes[0]!.nearest(805, 3965), route: 0, curb: 8 },
+  { name: "Seaview", s: routes[0]!.nearest(945, 3810), route: 0, curb: 5.5 },
+  { name: "Lagoon", s: routes[0]!.nearest(1167, 3970), route: 0, curb: 6 },
+  ...[
+    [525, 3237, "Harbour"],
+    [1010, 3072, "North Beach"],
+    [1532, 3740, "East Beach"],
+    [1430, 4342, "Bridge Road"],
+    [952, 4920, "South Beach"],
+    [323, 4010, "West Beach"],
+  ].map(([x, z, name]) => ({
+    name: String(name),
+    s: routes[1]!.nearest(Number(x), Number(z)),
+    route: 1,
+    curb: 8,
+  })),
+  { name: "Palm Circus", s: routes[2]!.nearest(794, 3370), route: 2, curb: 7 },
+  { name: "Suites", s: routes[2]!.nearest(1060, 3375), route: 2, curb: 7 },
+  { name: "East Terrace", s: routes[2]!.nearest(782, 3630), route: 2, curb: 6 },
+  { name: "Club", s: routes[3]!.nearest(1315, 3690), route: 3, curb: 5 },
+  {
+    name: "Lagoon North",
+    s: routes[3]!.nearest(1114, 3600),
+    route: 3,
+    curb: 6,
+  },
+].map((b, id) => ({
+  ...b,
+  id,
+  ...routes[b.route]!.pose(b.s, 1, -b.curb - 0.92),
+}));
+export const crosswalks = [64, 693 + 34, 493 + 34, 295 + 34];
+export type Stop = (typeof stops)[number];
+export function nextStop(index: number, s: number) {
+  const r = routes[index]!;
+  const list = stops.filter((b) => b.route === index);
+  return list.reduce((a, b) =>
+    r.wrap(s - b.s - 1) < r.wrap(s - a.s - 1) ? b : a,
+  );
+}
+function lane(dir: number, index: number) {
+  const { wrap, delta, pose, circuit } = routes[index]!;
+  const count = index === 0 ? 96 : Math.round(circuit / 52);
   return Array.from({ length: count }, (_, i) => {
-    const id = i + (dir < 0 ? count : 0),
+    const id = index * 1000 + i + (dir < 0 ? count : 0),
       model = models[(i + (dir < 0 ? 0 : 5)) % models.length]!;
     let s = wrap(
       ((i + 0.12 * Math.sin(i * 9)) * circuit) / count + (dir > 0 ? 11 : 18),
     );
-    if (Math.abs(delta(s - signals[0]!)) < 11)
+    if (!index && Math.abs(delta(s - signals[0]!)) < 11)
       s = wrap(signals[0]! + Math.sign(delta(s - signals[0]!)) * 15);
+    if (index === 3)
+      for (const pair of merges) {
+        const j = pair[1]!.s;
+        if (Math.abs(delta(s - j)) < 14)
+          s = wrap(j + (delta(s - j) < 0 ? -15 : 15));
+      }
     return {
       id,
+      route: index,
+      stopId: -1,
+      lastServed: -1,
+      held: 0,
+      passing: 0,
       dir,
       model,
       s,
@@ -142,8 +273,12 @@ function wanted(c: Driver, d: Density) {
     (d === "normal" ? c.id % 4 !== 3 : c.id % 3 === 0)
   );
 }
-export function traffic(density: Density = "normal") {
-  const lanes = [lane(1), lane(-1)],
+export function traffic(density: Density = "normal", index = 0) {
+  const { wrap, delta, pose, road } = routes[index]!;
+  const zebra = crosswalks[index]!;
+  const bays = stops.filter((b) => b.route === index);
+  const junctions = index ? [] : signals;
+  const lanes = [lane(1, index), lane(-1, index)],
     cars = lanes.flat();
   for (const c of cars) c.enabled = wanted(c, density);
   let time = 0,
@@ -155,6 +290,7 @@ export function traffic(density: Density = "normal") {
     focus: Place,
     density: Density,
     crossing: boolean,
+    holds: number[] = [],
   ) {
     time += dt;
     const phase = time % 28,
@@ -181,7 +317,12 @@ export function traffic(density: Density = "normal") {
         if (
           distance(c, focus) > 190 &&
           Math.abs(delta(c.s - zebra)) > 35 &&
-          signals.every((j) => Math.abs(delta(c.s - j)) > 35)
+          !merges.some((pair) =>
+            pair.some(
+              (a) => a.index === index && Math.abs(delta(c.s - a.s)) < 35,
+            ),
+          ) &&
+          junctions.every((j) => Math.abs(delta(c.s - j)) > 35)
         ) {
           if (!wanted(c, density)) c.enabled = false;
           // Only restore in a free gap. Queues may extend beyond the draw radius.
@@ -195,6 +336,7 @@ export function traffic(density: Density = "normal") {
         }
         if (!c.enabled) continue;
         if (
+          !index &&
           axis >= 0 &&
           Math.abs(delta(c.s - signals[1 - axis]!)) < 9.8 + c.half
         )
@@ -231,26 +373,70 @@ export function traffic(density: Density = "normal") {
           );
           break;
         }
-        for (const [axis, j] of signals.entries()) {
+        for (const [axis, j] of junctions.entries()) {
           const d = delta(j - s) * dir;
-          if (axis !== green && d > 9.6 + c.half) brake(d - 10.2 - c.half);
+          if (axis !== green && d >= 9.8 + c.half) brake(d - 10.2 - c.half);
+        }
+        for (const j of holds) {
+          const d = delta(j - s) * dir;
+          if (d >= 10 + c.half) brake(d - 10.6 - c.half);
         }
         const cross = delta(zebra - s) * dir;
         if ((request || crossing) && cross > 3.6 + c.half)
           brake(cross - 3.8 - c.half);
         if (Math.abs(cross) < 11) target = Math.min(target, 5);
-        const bay = delta(s - stop);
         if (c.model === 8 && dir < 0) {
-          if (bay > 30) c.served = false;
-          if (!c.served && bay >= -0.5 && bay < 24) {
+          const halt = bays.reduce((a, b) =>
+            Math.abs(delta(s - a.s)) < Math.abs(delta(s - b.s)) ? a : b,
+          );
+          const bay = delta(s - halt.s);
+          if (c.stopId !== halt.id) {
+            c.served = false;
+            c.stopId = halt.id;
+            c.dwell = 0;
+          }
+          if (!c.served && bay >= -0.5 && bay < 28) {
             brake(bay);
             if (bay < 0.14 && (c.dwell += dt) > 4.5) {
               c.served = true;
+              c.lastServed = halt.id;
               c.dwell = 0;
             }
           }
-          c.shift = Math.max(0, 1 - Math.abs(bay) / 16) * 2.5;
+          const pull = Math.max(0, 1 - Math.abs(bay) / 17);
+          c.shift = (halt.curb - 4.5) * pull * pull * (3 - 2 * pull);
         }
+        // A yielding driver looks ahead along its own lane. Nearby traffic
+        // handles the player's parked vehicles even when Charles walks away.
+        // After a sustained obstruction, use the spare kerb lane only on
+        // wide, straight stretches. Recheck the full passing corridor.
+        const wide = index === 1 || (!index && s > 12 && s < 228);
+        if (c.model !== 8 && wide && (c.held > 2.8 || c.passing > 0)) {
+          let blocked = false,
+            clear = Math.abs(cross) > 27;
+          for (const o of obstacles) {
+            const x = o.x - c.x,
+              z = o.z - c.z;
+            const forward = x * c.dx + z * c.dz,
+              side = -x * c.dz + z * c.dx + c.shift;
+            if (forward < -8 || forward > 25) continue;
+            if (side > 1.53 && side < 5.8) clear = false;
+            if (
+              o.halfLength &&
+              Math.abs(side) < 1.38 &&
+              Math.hypot(o.vx ?? 0, o.vz ?? 0) < 0.2 &&
+              forward < 14
+            )
+              blocked = true;
+          }
+          if (blocked && clear) c.passing = 1;
+          if (!blocked) c.passing = 0;
+          c.shift += Math.max(
+            -1.4 * dt,
+            Math.min(1.4 * dt, 3.08 * c.passing - c.shift),
+          );
+          if (c.shift > 0.05) target = Math.min(3.5, target);
+        } else if (c.model !== 8) c.shift = Math.max(0, c.shift - dt);
         for (const o of obstacles) {
           const x = o.x - c.x,
             z = o.z - c.z;
@@ -275,6 +461,7 @@ export function traffic(density: Density = "normal") {
               Math.max(0, (o.vx ?? 0) * c.dx + (o.vz ?? 0) * c.dz),
             );
         }
+        c.held = target < 0.22 ? c.held + dt : 0;
         c.braking = target < c.speed - 0.12 || target < 0.4;
         c.speed = Math.min(target, c.speed + dt * 2.35);
         c.travel += c.speed * dt;

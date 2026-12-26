@@ -1,20 +1,25 @@
 # West Island free roam and the capital model pass
 
-## West Island street life · 26 December 2026
+## West Island transport and street trade · 26 December 2026
 
-Open **Explore West Island**. Walk to the pair outside the hotel and tap **Greet** or press F. Cars and lift controls retain priority. Facing the street from the hotel, go left for the Grand / Marina shelter and the raised zebra beyond it. Go right for the signal at Garden Boulevard and Court Avenue.
+Choose **Explore West Island**. Tap the contextual action or use **F**. Cars and lift controls take priority. The other capital districts retain their guided drives.
 
-Choose **Map & pause → Street activity**. Traffic changes outside the immediate area, so a queue stays intact. Choose **Reset at hotel** for the new starting population immediately. This also resets Charles and the nine player cars. **Resume** keeps the current state. The selection lasts for this session and is independent of Graphics.
+- **Greet** a neighbour beside the Grand. They turn to Charles and remember a previous greeting. A recent scare changes their reply.
+- **Buy** at the front of a produce stall. Stand close to the counter. The prompt shows the price and remaining cash. Aunty B sells pineapple near the Grand. Eka sells plantain along Marina Drive.
+- **Board** a stationary yellow minibus at a white square on the pause map. A single boarding costs ₦100. Tap **Stop** on the way to request the next stop. For a short test, board at Grand and request Marina. The bus waits at marked stops, and Charles needs an open landing on the pavement to exit.
+- **Map & pause → Street activity** changes the population independently of graphics. Resume to let traffic change out of sight. **Reset at hotel** or **Start in 601** resets the island, including the cars, the ₦1,000 local wallet, purchases and greeting history. The story account is unaffected.
 
-| Setting | Vehicles on both lanes combined at reset | People across the pilot area |
+| Setting | Vehicles on four two-way circuits | People across West Island |
 | --- | ---: | ---: |
-| Quiet | 80 | 16 |
-| Normal | 144 | 28 |
-| Busy | 192 | 34 |
+| Quiet | 194 | 255 |
+| Normal | 367 | 498 |
+| Busy | 488 | 605 |
 
-These are whole-route counts. Only nearby people and vehicles are drawn. Check the two-way loop in `src/gameplay/kalos/explore/flow.ts` when moving road junctions. `publicLife.ts` contains the walking routes and greetings. `streets.ts` connects both populations to the Creator meshes, character performances, signal lamps and local Rapier bodies. Pause suspends them. A hotel reset reseeds them. There are no save changes.
+These are reset totals. Only nearby people and vehicles are drawn. Grand runs inland via South Quay and Yacht Club Lane. Shore follows the perimeter. Palm serves the hotels and East Terrace. Club links the eastern gardens to Seaview. The four circuits total 10.81 km measured down their centre lines. Each has a pedestrian crossing and a return service. Each colour on the pause map follows one circuit.
 
-Run `npm run check` and the West Island browser tests. For a manual check, hold a lane on foot and step away, watch a yellow minibus pull in and depart, then wait for a second crossing. Check the traffic signal from each arm of the junction. Verify that a pause never advances a queue. On the next expansion, check footways around the waterfront before adding new paths, then add alternative vehicle turns and ways around long blockages.
+The simulation lives in `src/gameplay/kalos/explore`. Check `flow.ts` for the roads, stop positions, signal clearances and turn priorities. `publicLife.ts` sets footway destinations and reactions. `economy.ts` owns the local wallet and boarding state. `streetFurniture.ts` builds the stands, shelters and crossings. `streets.ts` links those systems to character animation, Creator vehicles and local Rapier bodies.
+
+Run `npm run check` and `tests/browser/island-play.spec.ts`. Inspect a second signal cycle and a return journey when changing the network. Test an occupied landing, a low balance, a queue behind a stopped car, and a shop beside a building. The demonstration edits several gameplay sessions together with scripted controls, camera positions, captions and game sound effects.
 
 ## WebGL lighting and driving · 26 December 2026
 

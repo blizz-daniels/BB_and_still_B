@@ -1,3 +1,5 @@
+import { markets } from "./economy";
+import { routes, stops } from "./flow";
 import { useEffect, useRef, useState } from "react";
 import { initializePhysics } from "../../../engine/physics/physics-world";
 import { play, type Controls, type Display } from "./island";
@@ -195,6 +197,31 @@ export default function West({ back }: { back?: () => void }) {
                 Kalos Grand
               </text>
             </g>
+            {routes.map((r, i) => (
+              <polyline
+                key={r.name}
+                points={r.road
+                  .filter((_, k) => k % 8 === 0)
+                  .map((p) => p.x + "," + p.z)
+                  .join(" ")}
+                fill="none"
+                stroke={["#58e3c3", "#8ad5ff", "#fee098", "#ed9fda"][i]}
+                strokeWidth="10"
+              />
+            ))}
+            {stops.map((b) => (
+              <rect
+                key={b.id}
+                x={b.x - 19}
+                y={b.z - 19}
+                width="38"
+                height="38"
+                fill="#fff"
+              />
+            ))}
+            {markets.map((m) => (
+              <circle key={m.id} cx={m.x} cy={m.z} r="19" fill="#f46550" />
+            ))}
             {display?.cars.map(([x, z], i) => (
               <circle key={i} cx={x} cy={z} r="34" fill="#ffbd47" />
             ))}
@@ -222,6 +249,11 @@ export default function West({ back }: { back?: () => void }) {
               WASD · Move　 F · Car, lift or greeting
               <br />
               Shift · Run / slide　 Space · Jump / brake
+            </p>
+            <p>
+              White squares mark bus stops. Board for ₦100 and tap Stop on the
+              way. Red dots mark fruit stands. The ₦1,000 island wallet resets
+              with the hotel.
             </p>
             {!display?.light && (
               <label className="westQuality">

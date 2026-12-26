@@ -1,5 +1,11 @@
 # Decision log
 
+## Island expansion · 26 December 2026
+
+Keep Shore Drive available to the coastal line by rerouting the Grand service inland. Reuse the original survey and give a vehicle already turning at the two shared bends priority to clear. Use the same distance threshold to decide when a vehicle has committed and when a conflicting signal can go green. The original mismatch could hold the Grand bus at a red light for an extra cycle.
+
+The island has its own temporary spending balance. Use the ₦100 shuttle fare already familiar from Kalagun, and reserve story save integration for a separate change. The [handoff](kalos-handoff/15-west-island.md) documents the four routes and how to try them.
+
 ## West Island traffic pilot · 26 December 2026
 
 Use the shared road survey to seed two directed lanes. A fixed step governs queue spacing, right of way, minibus stops and crossing clearance. Keep the populations independent of graphics quality so changing resolution never removes an obstacle. Vary density outside the active area, reuse vehicle visuals and restrict kinematic colliders to 48 metres. Drivers use the Creator exports. Only the original nine player cars have the full driving model. Guided rides keep their own timing.

@@ -1,4 +1,10 @@
+import { networks } from "../roads.ts";
+import { blocksRoad } from "../blocks.ts";
+import { markets } from "./economy.ts";
 import {
+  crosswalks,
+  routes,
+  stops,
   pose,
   stop,
   zebra,
@@ -45,7 +51,16 @@ const people = [
   ["Dara", "Down to the quay today?"],
 ] as const;
 const dist = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.z - b.z);
-type Role = "walk" | "run" | "chat" | "wait" | "cross" | "door";
+type Role =
+  | "sell"
+  | "shop"
+  | "porter"
+  | "walk"
+  | "run"
+  | "chat"
+  | "wait"
+  | "cross"
+  | "door";
 function resident(
   id: number,
   role: Role,
@@ -54,15 +69,28 @@ function resident(
   fraction = 0,
   tier = 0,
 ) {
-  const [name, line] = people[id]!;
+  const [name, line] = people[id % people.length]!;
+  const initial = String.fromCharCode(
+    65 + (Math.floor(id / people.length) % 26),
+  );
   return {
     id,
     role,
     a,
     b,
     tier,
-    name,
-    line,
+    name: id < people.length ? name : name + " " + initial + ".",
+    line: String(line),
+    visits: 0,
+    behind: 0,
+    route: 0,
+    market: -1,
+    stop: -1,
+    aboard: -1,
+    anger: 0,
+    elapsed: 0,
+    blocked: 0,
+    street: "Grand Court",
     enabled: true,
     x: a.x + (b.x - a.x) * fraction,
     z: a.z + (b.z - a.z) * fraction,
@@ -121,13 +149,131 @@ export function population() {
   }
   add("chat", p(910, 4127), p(911, 4127.8), 0, 2);
   add("chat", p(911, 4127.8), p(910, 4127), 0, 2);
+
+  all[8]!.stop = 0;
+  for (const b of stops.slice(1)) {
+    const r = routes[b.route]!;
+    add("wait", r.pose(b.s - 1, 1, -b.curb - 0.92), r.pose(b.s + 3, 1, -2));
+    Object.assign(all.at(-1)!, {
+      route: b.route,
+      stop: b.id,
+      line: "I’m waiting for the " + r.name + " bus.",
+      street: b.name,
+    });
+    add(
+      "walk",
+      r.pose(b.s + 3, 1, -b.curb - 0.91),
+      r.pose(b.s + 18, 1, -b.curb - 0.91),
+      0.47,
+      1,
+    );
+    Object.assign(all.at(-1)!, {
+      street: b.name,
+      line: "The yellow shelter is just along here.",
+    });
+  }
+  for (const [route, r] of routes.entries()) {
+    if (route === 0) continue;
+    const s = crosswalks[route]!,
+      w = [7, 8, 7, 5][route]!;
+    for (const d of [-1, 1]) {
+      add(
+        "cross",
+        r.pose(s + d * 0.78, 1, d * (w + 0.95)),
+        r.pose(s + d * 0.78, 1, -d * (w + 0.95)),
+      );
+      all.at(-1)!.route = route;
+    }
+  }
+  for (const m of markets) {
+    add("sell", m, m.customer);
+    Object.assign(all.at(-1)!, {
+      name: m.name,
+      market: m.id,
+      line: "Fresh " + m.product.toLowerCase() + " today.",
+    });
+    const r = routes[m.route]!;
+    add(
+      "shop",
+      r.pose(m.s + 8, 1, 2.1 - m.offset),
+      r.pose(m.s + 0.82, 1, 1.85 - m.offset),
+      0.35,
+      1,
+    );
+    Object.assign(all.at(-1)!, {
+      market: m.id,
+      line: "I come here for the " + m.product.toLowerCase() + ".",
+    });
+  }
+  // Keep each local walk on a surveyed verge. Reject corners, junctions
+  // and stops before assigning a route, rather than walking across a lane.
+  for (const { v, w, name, district, exit } of networks) {
+    if (district !== "west" || exit || name.includes("Causeway")) continue;
+    for (let i = 2; i + 5 < v.length; i += 7)
+      for (const side of [-1, 1]) {
+        const at = (k: number) => {
+          const [x, z] = v[k]!,
+            [u, t] = v[k - 1]!,
+            [a, b] = v[k + 1]!;
+          const factor = (side * (w / 2 + 1.04)) / Math.hypot(a - u, b - t);
+          return { x: x - (b - t) * factor, z: z + (a - u) * factor };
+        };
+        const a = at(i),
+          b = at(i + 4);
+        if (dist(a, b) < 12 || dist(a, b) > 33) continue;
+        const mid = at(i + 2);
+        if (dist(mid, { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }) > 0.43)
+          continue;
+        if (
+          stops.some((s) => dist(s, mid) < 18) ||
+          markets.some((m) => dist(m, mid) < 19)
+        )
+          continue;
+        if (mid.x > 735 && mid.x < 1010 && mid.z > 4040 && mid.z < 4210)
+          continue;
+        if (
+          Array.from({ length: 11 }, (_, j) =>
+            blocksRoad(
+              a.x + ((b.x - a.x) * j) / 10,
+              a.z + ((b.z - a.z) * j) / 10,
+              0.38,
+            ),
+          ).some(Boolean)
+        )
+          continue;
+        const n = all.length,
+          role = n % 9 === 0 ? "run" : n % 4 === 0 ? "porter" : "walk";
+        add(
+          role,
+          a,
+          b,
+          ((n * 37) % 93) / 100,
+          n % 5 === 0 ? 2 : side > 0 ? 1 : 0,
+        );
+        Object.assign(all.at(-1)!, {
+          street: name,
+          line:
+            role === "run"
+              ? "One more lap before work."
+              : role === "porter"
+                ? "I’ve got a delivery on " + name + "."
+                : [
+                    "My shift starts in ten minutes.",
+                    "I’m meeting a friend on " + name + ".",
+                    "I live just down the road.",
+                    "The breeze is good today.",
+                  ][n % 4],
+        });
+      }
+  }
   return all;
 }
 export function closest(all: Resident[], foot: Place) {
   let near: Resident | undefined,
     range = 2.35;
   for (const p of all) {
-    if (!p.enabled || p.role === "cross") continue;
+    if (!p.enabled || p.aboard >= 0 || p.role === "cross" || p.role === "sell")
+      continue;
     const d = dist(foot, p);
     if (d < range) {
       near = p;
@@ -138,7 +284,16 @@ export function closest(all: Resident[], foot: Place) {
 }
 export function greet(person: Resident) {
   person.talk = 2.5;
-  return person.name + " · " + person.line;
+  person.visits++;
+  return (
+    person.name +
+    " · " +
+    (person.anger
+      ? "Easy! Watch where you’re going."
+      : person.visits > 1
+        ? "Charles! Back again?"
+        : person.line)
+  );
 }
 export function advancePeople(
   all: Resident[],
@@ -146,14 +301,23 @@ export function advancePeople(
   focus: Place,
   foot: Place | undefined,
   cars: Obstacle[],
-  walk: boolean,
+  walk: boolean | boolean[],
   density: Density,
   first = false,
   minibus?: Place,
 ) {
   const tier = density === "busy" ? 2 : density === "normal" ? 1 : 0;
+  const step = dt;
+  const local = all.filter((p) => p.aboard < 0 && dist(p, focus) < 57);
   for (const p of all) {
     const range = dist(p, focus);
+    if (p.aboard >= 0) continue;
+    p.elapsed += step;
+    if (!first && range > 95 && p.role !== "cross" && p.elapsed < 0.24)
+      continue;
+    dt = p.elapsed;
+    p.elapsed = 0;
+    p.anger = Math.max(0, p.anger - dt);
     if (first || range > 82) p.enabled = p.tier <= tier;
     if (!p.enabled) continue;
     p.talk = Math.max(0, p.talk - dt);
@@ -161,12 +325,31 @@ export function advancePeople(
     p.alarm = Math.max(0, p.alarm - dt);
     const dest = p.back ? p.a : p.b;
     const crossing = p.role === "cross";
-    if (crossing && walk && !p.pause) p.walking = true;
-    const moving = crossing ? p.walking : p.role === "run" || p.role === "walk";
+    if (
+      crossing &&
+      (typeof walk === "boolean" ? walk : walk[p.route]) &&
+      !p.pause
+    )
+      p.walking = true;
+    const moving = crossing
+      ? p.walking
+      : p.role === "run" ||
+        p.role === "walk" ||
+        p.role === "porter" ||
+        p.role === "shop";
     const here = dist(p, dest);
     if (moving && here < 0.05) {
+      if (p.role === "shop" && !p.back) {
+        const seller = all.find(
+          (o) => o.market === p.market && o.role === "sell",
+        );
+        if (seller && range < 50) {
+          seller.talk = 2.1;
+          p.talk = 2.4;
+        }
+      }
       p.back = !p.back;
-      p.pause = crossing ? 5 : 1 + (p.id % 4);
+      p.pause = crossing ? 5 : p.role === "shop" ? 5 : 1 + (p.id % 4);
       p.walking = false;
     }
     let speed =
@@ -179,7 +362,9 @@ export function advancePeople(
         : 0;
     let face =
       foot && (p.talk || (dist(foot, p) < 1.6 && !crossing)) ? foot : dest;
-    if (p.role === "wait" && minibus && !p.talk) face = minibus;
+    if (p.role === "shop" && p.pause && p.back) face = markets[p.market]!;
+    if (p.role === "wait" && minibus && dist(p, minibus) < 10 && !p.talk)
+      face = minibus;
     if (range < 50) {
       for (const car of cars) {
         const d = dist(car, p),
@@ -196,12 +381,13 @@ export function advancePeople(
           speed = 0;
           if (danger) {
             p.alarm = 0.68;
+            p.anger = 14;
             face = car;
           }
         }
       }
       if (foot && dist(p, foot) < 1.15) speed = 0;
-      for (const other of all)
+      for (const other of local)
         if (
           other !== p &&
           other.enabled &&
@@ -210,12 +396,18 @@ export function advancePeople(
         )
           speed = 0;
     }
+    p.blocked = moving && !speed && !p.pause && !p.talk ? p.blocked + dt : 0;
+    if (p.blocked > 2.6 && !crossing && !p.alarm) {
+      p.back = !p.back;
+      p.blocked = 0;
+    }
     const angle = Math.atan2(p.x - face.x, p.z - face.z) - p.yaw;
     p.yaw += Math.atan2(Math.sin(angle), Math.cos(angle)) * Math.min(1, dt * 7);
     p.pace = speed;
     if (speed > 0) {
-      p.x += ((dest.x - p.x) * speed * dt) / here;
-      p.z += ((dest.z - p.z) * speed * dt) / here;
+      const t = Math.min(1, (speed * dt) / here);
+      p.x += (dest.x - p.x) * t;
+      p.z += (dest.z - p.z) * t;
     }
   }
 }

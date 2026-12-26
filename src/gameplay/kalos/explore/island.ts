@@ -1,3 +1,5 @@
+import { nextStop, routes, stops } from "./flow";
+import { fare } from "./economy";
 import { streets } from "./streets";
 import type { Density } from "./flow";
 import * as T from "three";
@@ -385,7 +387,16 @@ export function play(
     walkSpeed = 0;
     nextHud = 0;
   }
+  let reply = 0,
+    reach = false,
+    entry = 0,
+    origin = new T.Vector3();
   function interact() {
+    const wallet = life.wallet;
+    if (wallet.ride) {
+      const to = wallet.request();
+      return say("Stop requested · " + to?.name);
+    }
     if (lift.riding || handover()) return;
     if (!current && lift.board()) {
       walkSpeed = 0;
@@ -417,7 +428,30 @@ export function play(
       return say("Move to a clearer spot");
     }
     if (!nearest) {
+      const shop = life.market(foot()),
+        bay = life.atStop(foot());
+      if (shop) {
+        reply = 1.45;
+        reach = true;
+        yaw = Math.atan2(foot().x - shop.x, foot().z - shop.z);
+        return say(life.buy(shop));
+      }
+      if (bay) {
+        const bus = life.bus(bay);
+        if (!bus)
+          return say("Wait for the yellow " + routes[bay.route]!.name + " bus");
+        if (!wallet.board(bus)) return say("Fare · ₦" + fare);
+        origin = root.position.clone();
+        entry = 0.78;
+        physics.primary.setSeated(true, origin);
+        return say("Fare paid · ₦" + wallet.balance + " left");
+      }
       const neighbour = life.closest(foot());
+      if (neighbour) {
+        yaw = Math.atan2(foot().x - neighbour.x, foot().z - neighbour.z);
+        reply = 1.6;
+        reach = false;
+      }
       return say(neighbour ? life.greet(neighbour) : "Walk closer to a car");
     }
     const eye = foot(),
@@ -454,6 +488,10 @@ export function play(
   }
   function step() {
     const dt = physicsStep;
+    const wallet = life.wallet,
+      bus = wallet.ride;
+    reply = Math.max(0, reply - dt);
+    entry = Math.max(0, entry - dt);
     const forward = Number(keys.has("KeyW")) - Number(keys.has("KeyS"));
     const strafe = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
     const motion = { x: 0, z: 0, jump: input.jump && !current };
@@ -468,7 +506,7 @@ export function play(
     }
     const start = foot();
     if (lift.riding) motion.jump = false;
-    if (!current && !lift.riding) {
+    if (!current && !lift.riding && !bus) {
       yaw -= strafe * dt * 2.15;
       const speed = forward * (keys.has("ShiftLeft") ? 5.3 : 2.35);
       motion.x = -Math.sin(yaw) * speed;
@@ -489,11 +527,11 @@ export function play(
         1,
       );
     }
-    const focus = current?.motor.body.translation() ?? start;
+    const focus = bus ?? current?.motor.body.translation() ?? start;
     life.step(
       dt,
       focus,
-      current ? undefined : start,
+      current || bus ? undefined : start,
       vehicles.map((v) => {
         const { x, z } = v.motor.body.translation();
         const { width, length } = v.data.dimensions;
@@ -510,6 +548,32 @@ export function play(
       }),
       density(),
     );
+    if (bus) {
+      physics.primary.setSeated(true, {
+        x: bus.x,
+        y: elevation(bus.x, bus.z) + 1,
+        z: bus.z,
+      });
+      const bay = wallet.requested;
+      if (bay && bus.stopId === bay.id && bus.dwell > 0 && entry <= 0) {
+        for (const offset of [1.7, -1.65, 3.7, -3.7]) {
+          const q = routes[bay.route]!.pose(
+            bay.s + offset,
+            1,
+            -bay.curb - 0.91,
+          );
+          const p = new T.Vector3(q.x, elevation(q.x, q.z) + 1, q.z);
+          const h = physics.firstFixedHit(p, down, 1.8);
+          if (h === undefined || h < 0.53) continue;
+          p.y += characterFootOffset + 0.05 - h;
+          if (wallet.alight(physics.canPlaceCharacter(p, physics.primary))) {
+            leave(p);
+            say(bay.name + " · Mind the traffic");
+            break;
+          }
+        }
+      }
+    }
     physics.step(dt, motion);
     if (!current) {
       const p = foot();
@@ -531,6 +595,7 @@ export function play(
     elapsed += dt;
     if (input.reset || input.suite) {
       life.reset(density());
+      entry = reply = 0;
       const suite = input.suite;
       input.suite = false;
       lift.reset(suite ? guestY : 0);
@@ -617,7 +682,23 @@ export function play(
           180;
     }
     legs.reset();
-    if (current) {
+    const bus = life.wallet.ride;
+    if (bus) {
+      yaw += wrap(bus.yaw + Math.PI - yaw) * (1 - Math.exp(-dt * 4.5));
+      root.position.set(
+        bus.x - 0.43 * bus.dz - 0.5 * bus.dx,
+        elevation(bus.x, bus.z) + 0.32,
+        bus.z + 0.43 * bus.dx - 0.5 * bus.dz,
+      );
+      root.position.lerp(origin, T.MathUtils.smoothstep(entry, 0, 0.78));
+      root.rotation.y = bus.yaw + Math.PI;
+      animation.update(
+        dt,
+        entry > 0.3 ? 1.65 : 0,
+        true,
+        entry > 0.3 ? "Stroll" : "Sit",
+      );
+    } else if (current) {
       const a = vehicleYaw(current.motor.body);
       yaw += wrap(a - yaw) * (1 - Math.exp(-dt * 5));
       if (pose && boarding) {
@@ -647,6 +728,7 @@ export function play(
         dt,
         walkSpeed,
         lift.riding || physics.primary.isGrounded,
+        reply > 0 && walkSpeed < 0.2 ? (reach ? "Reach" : "Nod") : undefined,
       );
     }
     const target = (current?.frame.position ?? root.position).clone();
@@ -697,17 +779,24 @@ export function play(
       initial.y += 1.29;
       target.lerp(initial, approach);
     }
-    const distCam = current
-      ? 7.7 - 4.25 * orbit - 3.55 * approach
-      : cabin
-        ? 1.54
-        : inside
-          ? 2.74
-          : 4.15;
+    const distCam = bus
+      ? 8.3
+      : current
+        ? 7.7 - 4.25 * orbit - 3.55 * approach
+        : cabin
+          ? 1.54
+          : inside
+            ? 2.74
+            : 4.15;
     const cameraYaw = yaw + 1.27 * orbit;
     const dir = new T.Vector3(
       Math.sin(cameraYaw),
-      input.pitch + (current ? 0.25 - 0.12 * orbit - 0.13 * approach : 0.12),
+      input.pitch +
+        (bus?.speed !== undefined
+          ? 0.31
+          : current
+            ? 0.25 - 0.12 * orbit - 0.13 * approach
+            : 0.12),
       Math.cos(cameraYaw),
     ).normalize();
     const hit = physics.firstFixedHit(target, dir, distCam);
@@ -784,12 +873,28 @@ export function play(
             : "Kalos Grand · Lobby";
       }
       canvas.dataset.y = root.position.y.toFixed(2);
-      const km = Math.round((current?.motor.speed() ?? 0) * 3.6);
-      canvas.dataset.mode = handover()
-        ? "boarding"
-        : current
-          ? "drive"
-          : "foot";
+      const km = Math.round((bus?.speed ?? current?.motor.speed() ?? 0) * 3.6);
+      const bay = !inside && !current && !bus ? life.atStop(foot()) : undefined;
+      const shop =
+        !inside && !current && !bus ? life.market(foot()) : undefined;
+      const wallet = life.wallet;
+      const destinationStop = bus
+        ? (wallet.requested ?? nextStop(bus.route, bus.s))
+        : undefined;
+      const rideHint = bus
+        ? (bus.dwell ? "At " + stops[bus.stopId]!.name + " · " : "") +
+          (wallet.requested ? "Stopping at " : "Next ") +
+          destinationStop?.name
+        : "";
+      canvas.dataset.cash = String(wallet.balance);
+      canvas.dataset.items = String(wallet.basket.length);
+      canvas.dataset.mode = bus
+        ? "bus"
+        : handover()
+          ? "boarding"
+          : current
+            ? "drive"
+            : "foot";
       canvas.dataset.x = x.toFixed(2);
       canvas.dataset.z = z.toFixed(2);
       canvas.dataset.motion = root.userData.motion;
@@ -802,39 +907,57 @@ export function play(
       hud({
         road,
         cars: vehicles.map((v) => [v.frame.position.x, v.frame.position.z]),
-        mode: current?.data.name ?? "Charles",
+        mode: bus
+          ? routes[bus.route]!.name + " danfo"
+          : (current?.data.name ?? "Charles"),
         light: !gl,
-        action: handover()
-          ? "Boarding"
-          : current
-            ? "Exit"
-            : destination ||
-              (nearest
-                ? "Enter"
-                : !inside && life.closest(foot())
-                  ? "Greet"
-                  : "Find car"),
-        speed: current ? km + " km/h" : "On foot",
+        action: bus
+          ? wallet.requested
+            ? "Requested"
+            : "Stop"
+          : handover()
+            ? "Boarding"
+            : current
+              ? "Exit"
+              : destination ||
+                (nearest
+                  ? "Enter"
+                  : shop
+                    ? "Buy"
+                    : bay
+                      ? life.bus(bay)
+                        ? "Board"
+                        : "Wait"
+                      : !inside && life.closest(foot())
+                        ? "Greet"
+                        : "Find car"),
+        speed: current || bus ? km + " km/h" : "On foot",
         hint:
           until > clock
             ? alert
-            : inside
-              ? cabin
-                ? lift.riding
-                  ? "Lift in motion"
-                  : "Select your destination"
-                : high
-                  ? "Room 601 · Follow the runner to the lift"
-                  : lift.moving
-                    ? "Lift called"
-                    : "Lift to floor 6 · Grand Court outside"
-              : current
-                ? ""
-                : nearest
-                  ? nearest.data.name
-                  : "Cars at Kalos Grand · " +
-                    Math.round(Math.hypot(928 - x, 4121 - z)) +
-                    " m",
+            : bus
+              ? rideHint
+              : shop
+                ? shop.product + " · ₦" + shop.price + "  /  ₦" + wallet.balance
+                : bay
+                  ? bay.name + " · ₦" + fare + "  /  ₦" + wallet.balance
+                  : inside
+                    ? cabin
+                      ? lift.riding
+                        ? "Lift in motion"
+                        : "Select your destination"
+                      : high
+                        ? "Room 601 · Follow the runner to the lift"
+                        : lift.moving
+                          ? "Lift called"
+                          : "Lift to floor 6 · Grand Court outside"
+                    : current
+                      ? ""
+                      : nearest
+                        ? nearest.data.name
+                        : "Cars at Kalos Grand · " +
+                          Math.round(Math.hypot(928 - x, 4121 - z)) +
+                          " m",
       });
     }
   }

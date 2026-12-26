@@ -1,5 +1,11 @@
 # Progress tracker
 
+## West Island routes and neighbourhoods · 26 December 2026
+
+[Explore the expanded island](kalos-handoff/15-west-island.md). Four traffic lines, four pedestrian crossings, 19 stops and 12 produce stands are available in free roam. Charles can pay for a ride, request a stop, buy produce and greet neighbours. The other districts retain their existing access.
+
+Both builds and 168 unit tests passed. A scripted drive covered turning at the hotel, queuing at the light, reaching Marina Drive and buying plantain. A separate playthrough verified a single fare, a stop request and a clear landing at Marina. A review moved Eka’s stand away from a building. The network tests now check all stalls and stops against lot envelopes.
+
 ## West Island street activity · 26 December 2026
 
 The [West Island pilot](kalos-handoff/15-west-island.md) adds a 3.41 km two-way circuit, signals at Court and Marina, a minibus stop and a pedestrian crossing near Kalos Grand. Charles can greet people on foot. Street activity has three session settings. Existing guided drives and district boundaries stay in place.

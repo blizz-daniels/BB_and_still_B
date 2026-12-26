@@ -1,8 +1,10 @@
 # Known issues and limits
 
-## West Island street activity · 26 December 2026
+## West Island transport and crowds · 26 December 2026
 
-Traffic uses one two-way circuit and one controlled junction. A blocked lane can queue until cleared. Alternate routing, driver ownership transfers, bus boarding, fares and emergency dispatch remain open. Pedestrians have local routines, short greetings and hazard reactions. They do not yet keep persistent daily schedules. Only the first Grand Court crossing has active pedestrians. Moving traffic and walkers use kinematic collision bodies, so responses to deliberate high-speed impacts are limited. Validate the Busy setting on physical phones and the 4 GB Windows target before raising the defaults.
+Four fixed circuits serve West Island. Cars can queue and pass stopped vehicles on selected wide sections. Drivers do not dynamically choose a new path through the whole road graph. Narrow lanes can stay blocked until the obstruction moves. The buses have a simplified boarding transition. The ambient vehicles and pedestrians use local kinematic bodies, so collision responses are limited. Only the nine player cars use the full driving model.
+
+Routines and recognition are local to this session. The island cash balance, fares and purchases are separate from the story save. The crowd reuses character appearances. Emergency dispatch, long-term schedules and ownership transfers are still open. Hardware performance on physical phones and a 4 GB Windows machine is unverified.
 
 ## West Island pilot · 26 December 2026
 

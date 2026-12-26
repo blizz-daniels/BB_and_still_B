@@ -1,5 +1,7 @@
 # Brief for the next agent
 
+**26 December 2026 · [West Island transport and street trade](15-west-island.md)** — Explore West Island has four traffic circuits, 19 danfo stops and 12 vendors. White squares on the pause map show bus stops. Red dots show stalls. Test the Grand to Marina leg before changing the survey.
+
 **26 December 2026 · [West Island street life](15-west-island.md)** — Open Explore West Island. Use Map & pause → Street activity. Walk from Kalos Grand to the yellow bus shelter and continue to the stripes. Check both directions at the Court Avenue lights before extending the network.
 
 **26 December 2026 · [West Island lighting and driving](15-west-island.md)** — Switch between Balanced and High from Map & pause. Approach the driver’s door and select Enter for the boarding sequence.

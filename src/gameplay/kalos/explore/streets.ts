@@ -1,3 +1,5 @@
+import { fitStreet } from "./streetFurniture";
+import { markets, trading } from "./economy";
 import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import type { PhysicsWorld } from "../../../engine/physics/physics-world";
@@ -9,10 +11,12 @@ import { elevation } from "../roads";
 import { surface } from "../motor";
 import { batch, cube, pole, stone } from "../street";
 import {
+  giveWay,
   traffic,
   pose,
   signals,
-  stop,
+  routes,
+  stops,
   type Place,
   type Obstacle,
   type Driver,
@@ -30,13 +34,6 @@ const distance = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.z - b.z);
 function furniture(group: T.Group) {
   const b = batch(group),
     lights: { axis: number; red: T.Mesh; green: T.Mesh }[] = [];
-  const bay = pose(stop, 1, -9.85);
-  b.set(bay.x, bay.z, bay.yaw - Math.PI / 2);
-  for (const x of [-2.25, 2.25])
-    b.add(x, 1.54, 0, 0.115, 3, 0.115, "#25393c", pole);
-  b.add(0, 2.98, 0.65, 4.98, 0.18, 1.92, "#f7b926");
-  b.add(0, 2.68, 1.51, 4.96, 0.54, 0.13, "#155356");
-  b.sign("GRAND   /   MARINA", 0, 2.69, 1.59, 4.76, 0.48, "#155356");
   for (const [axis, j] of signals.entries())
     for (const dir of [-1, 1]) {
       const p = pose(j - 11 * dir, dir, axis === 0 ? 8.65 : 7.1);
@@ -157,6 +154,7 @@ export function streets(
 ) {
   const group = new T.Group();
   exterior.add(group);
+  fitStreet(group, physics);
   const lights = furniture(group);
   const models = new Map<string, ReturnType<typeof vehicle>[]>(),
     cast = new Map<number, ReturnType<typeof actor>>();
@@ -165,7 +163,9 @@ export function streets(
   const bodies = new Map<number, RAPIER.RigidBody>();
   const rotation = new T.Quaternion(),
     up = new T.Vector3(0, 1, 0);
-  let sim = traffic(),
+  let lines = routes.map((_, i) => traffic("normal", i)),
+    fleet = lines.flatMap((l) => l.cars),
+    wallet = trading(),
     people = population(),
     first = true,
     time = 0;
@@ -178,7 +178,9 @@ export function streets(
       a.alarm = false;
     }
     people = population();
-    sim = traffic(density);
+    lines = routes.map((_, i) => traffic(density, i));
+    fleet = lines.flatMap((l) => l.cars);
+    wallet = trading();
     first = true;
     time = 0;
   }
@@ -223,7 +225,7 @@ export function streets(
     body.setNextKinematicRotation(rotation);
   }
   const ground = (c: Driver) =>
-    elevation(c.x, c.z) + (c.s < 275 ? surface(c.s) : 0.03);
+    elevation(c.x, c.z) + (!c.route && c.s < 275 ? surface(c.s) : 0.03);
   function step(
     dt: number,
     focus: Place,
@@ -238,30 +240,73 @@ export function streets(
       focus,
       foot,
       obstacles,
-      sim.walking,
+      lines.map((l) => l.walking),
       density,
       first,
-      sim.cars.find((c) => c.dwell > 0),
+      fleet.find((c) => c.dwell > 0 && distance(c, focus) < 20),
     );
     first = false;
+    // One commuter takes the kerb seat on a leg. At the next stop
+    // they walk back to the shelter before joining the new queue.
+    for (const p of people)
+      if (p.behind && !p.back && p.pause > 0 && distance(p, p.a) < 0.18) {
+        p.behind = 0;
+        p.role = "wait";
+        p.back = false;
+        p.b = routes[p.route]!.pose(stops[p.stop]!.s + 2, 1, -2);
+        p.line = "I’m catching the next bus.";
+      }
+    for (const c of fleet) {
+      if (!c.dwell) continue;
+      const bay = stops[c.stopId]!;
+      const seat = people.find((p) => p.aboard === c.id);
+      if (seat && seat.stop !== bay.id && c.dwell > 0.42) {
+        const r = routes[c.route]!;
+        const start = r.pose(bay.s + 1.85, 1, -bay.curb - 0.64);
+        seat.aboard = -1;
+        seat.x = start.x;
+        seat.z = start.z;
+        seat.stop = bay.id;
+        seat.a = start;
+        seat.b = r.pose(bay.s + 8, 1, -bay.curb - 0.88);
+        seat.back = false;
+        seat.role = "walk";
+        seat.behind = 1;
+        seat.line = "Thanks, I’m getting off here.";
+      } else if (!seat && c.dwell > 1.4 && c.dwell < 3.2) {
+        const rider = people.find(
+          (p) =>
+            p.stop === bay.id && p.aboard < 0 && p.role === "wait" && !p.talk,
+        );
+        if (rider) rider.aboard = c.id;
+      }
+    }
     if (foot) obstacles.push({ ...foot, radius: 0.39 });
     for (const p of people)
-      if (!p.enabled && bodies.has(-1 - p.id)) {
+      if ((!p.enabled || p.aboard >= 0) && bodies.has(-1 - p.id)) {
         physics.world.removeRigidBody(bodies.get(-1 - p.id)!);
         bodies.delete(-1 - p.id);
-      } else if (p.enabled) {
+      } else if (
+        p.enabled &&
+        p.aboard < 0 &&
+        (bodies.has(-1 - p.id) || distance(p, focus) < 49 || p.walking)
+      ) {
         if (p.walking || distance(p, focus) < 46)
           obstacles.push({ x: p.x, z: p.z, radius: 0.34 });
         nearby(-1 - p.id, p, focus, elevation(p.x, p.z) + 0.9, p.yaw);
       }
-    sim.update(
-      dt,
-      obstacles,
-      focus,
-      density,
-      people.some((p) => p.walking),
-    );
-    for (const c of sim.cars)
+    const holds = giveWay(lines);
+    for (const [index, line] of lines.entries()) {
+      line.update(
+        dt,
+        obstacles,
+        focus,
+        density,
+        people.some((p) => p.route === index && p.walking),
+        holds[index],
+      );
+    }
+    for (const c of fleet)
       if (!c.enabled && bodies.has(c.id)) {
         physics.world.removeRigidBody(bodies.get(c.id)!);
         bodies.delete(c.id);
@@ -278,13 +323,13 @@ export function streets(
   function draw(dt: number, focus: Place, high: boolean) {
     let cars = 0,
       walkers = 0;
-    lights(sim.green);
+    lights(lines[0]!.green);
     for (const pool of models.values())
       for (const m of pool) {
         m.used = false;
         m.rig.root.visible = false;
       }
-    for (const c of sim.cars) {
+    for (const c of fleet) {
       if (!c.enabled) continue;
       const range = distance(c, focus);
       if (range > (high ? 150 : 96)) continue;
@@ -310,6 +355,7 @@ export function streets(
       const { root, wheels } = m.rig;
       root.visible = true;
       root.position.set(c.x, ground(c), c.z);
+      const { pose } = routes[c.route]!;
       const front = pose(c.s + 2 * c.dir, c.dir),
         back = pose(c.s - 2 * c.dir, c.dir);
       const steer = front.yaw - back.yaw;
@@ -330,10 +376,26 @@ export function streets(
       m.brakes.visible = c.braking;
     }
     for (const p of people) {
-      const range = distance(p, focus);
+      const bus =
+        p.aboard < 0 ? undefined : fleet.find((c) => c.id === p.aboard);
+      const range = distance(bus ?? p, focus);
       let a = cast.get(p.id);
       if (!p.enabled || range > (high ? 78 : 54)) {
-        if (a) a.root.visible = false;
+        if (a) {
+          a.root.visible = false;
+          if (range > 104) {
+            group.remove(a.root);
+            a.anim.dispose();
+            a.root.traverse((o) => {
+              if (o instanceof T.SkinnedMesh) {
+                o.skeleton.dispose();
+                o.geometry.dispose();
+                o.material.dispose();
+              }
+            });
+            cast.delete(p.id);
+          }
+        }
         continue;
       }
       walkers++;
@@ -344,6 +406,16 @@ export function streets(
       }
       const { root, anim } = a;
       root.visible = true;
+      if (bus) {
+        root.position.set(
+          bus.x + 0.43 * bus.dz - 0.55 * bus.dx,
+          ground(bus) + 0.31,
+          bus.z - 0.43 * bus.dx - 0.55 * bus.dz,
+        );
+        root.rotation.y = bus.yaw + Math.PI;
+        anim.update(dt, 0, true, "Sit");
+        continue;
+      }
       const h = elevation(p.x, p.z);
       const hit = physics.firstFixedHit(
         { x: p.x, y: h + 0.48, z: p.z },
@@ -362,17 +434,23 @@ export function streets(
           a.elapsed,
           p.pace,
           true,
-          p.talk || chat
-            ? "Talk"
-            : p.pace > 0
-              ? p.role === "run"
-                ? undefined
-                : "Stroll"
-              : p.role === "door"
-                ? "Formal"
-                : p.role === "wait"
-                  ? "Fold"
-                  : undefined,
+          p.role === "sell" && p.talk > 1.3
+            ? "Reach"
+            : p.role === "porter" && p.pace
+              ? "Carry"
+              : p.role === "wait" && Math.floor(time + p.id) % 12 === 0
+                ? "Nod"
+                : p.talk || chat
+                  ? "Talk"
+                  : p.pace > 0
+                    ? p.role === "run"
+                      ? undefined
+                      : "Stroll"
+                    : p.role === "door"
+                      ? "Formal"
+                      : p.role === "wait"
+                        ? "Fold"
+                        : undefined,
         );
         a.elapsed = 0;
       }
@@ -381,7 +459,7 @@ export function streets(
       cars,
       walkers,
       walking: people.filter((p) => p.walking).length,
-      stopped: sim.cars.filter(
+      stopped: fleet.filter(
         (c) => c.enabled && c.speed < 0.2 && distance(c, focus) < 70,
       ).length,
     };
@@ -391,6 +469,26 @@ export function streets(
     step,
     draw,
     closest: (p: Place) => closest(people, p),
+    get wallet() {
+      return wallet;
+    },
+    atStop: (p: Place) => stops.find((b) => distance(p, b) < 3.4),
+    bus: (b: (typeof stops)[number]) =>
+      fleet.find(
+        (c) =>
+          c.stopId === b.id && c.dwell > 0 && c.dwell < 4.1 && c.speed < 0.25,
+      ),
+    market: (p: Place) =>
+      markets.find(
+        (m) => distance(p, m.customer) < 1.95 && distance(p, m) > 1.1,
+      ),
+    buy: (m: (typeof markets)[number]) => {
+      const seller = people.find(
+        (p) => p.market === m.id && p.role === "sell",
+      )!;
+      seller.talk = 2.4;
+      return wallet.buy(m);
+    },
     greet,
     dispose: () => {
       for (const a of cast.values()) a.anim.dispose();

@@ -107,7 +107,8 @@ it("lets both walkers finish, stops the danfo and arbitrates the two approaches"
   expect(following).toBeGreaterThan(1.9);
   expect(minGap).toBeGreaterThan(3.5);
   expect(served).toBeGreaterThan(4);
-  expect(bus.served).toBe(true);
+  expect(bus.lastServed).toBe(0);
+  expect(bus.stopId).toBe(1);
   expect(green).toEqual(new Set([1, -1, 0]));
   expect(overlap).toBe(false);
 });

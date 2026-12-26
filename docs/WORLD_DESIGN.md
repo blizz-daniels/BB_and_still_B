@@ -2,9 +2,9 @@
 
 ## West Island street activity
 
-Kalos Grand is the busiest pedestrian area in this first pass. Staff, guests and commuters share the forecourt. The Grand / Marina stop draws yellow minibuses, and the two-way crossing connects the pavements beyond it. Smaller groups walk along Marina Drive and the streets beside the junction.
+The Grand, Shore, Palm and Club circuits spread traffic across the island. The Grand line runs through South Quay and Yacht Club Lane to leave the coastal road clear for Shore. Palm Circus and the eastern garden streets have shorter services. Drivers wait for both directions at crossings, yield at shared bends and can use available kerb space around a stationary obstruction on selected wide roads.
 
-The traffic loop links Grand Court, Lagoon Gardens, Seaview Road, Garden Boulevard, Court Avenue, Lower Terrace, Shore Drive and Marina Drive. Its two approaches to the same junction share one light controller. The capital causeways remain closed in free roam. See [West Island](kalos-handoff/15-west-island.md) for the controls and route checks.
+Pedestrian routes follow the verges and avoid cutting across junctions. Staff, jogging groups, shoppers, commuters, sellers and people carrying goods share the streets. The [West Island handoff](kalos-handoff/15-west-island.md) records the service map, controls and reset totals. The causeways and Lagoon Bridge stay closed in free roam.
 
 ## West Island light and materials
 
