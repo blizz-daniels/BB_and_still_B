@@ -1,6 +1,6 @@
 # Kings of Kala · Kalos Capital handoff
 
-**26 December 2026 · [Portside update](07-portside.md)** — Continue on `feature/kalos-capital-portside` or a descendant. The owner wants to finish the capital districts before enabling exploration in stages. Portside has a separate chauffeur drive and atlas sheet. The following three-district notes remain the reference for the original rides.
+**26 December 2026 · [Portside update](07-portside.md)** — Continue on `feature/kalos-capital-portside` or a descendant. The owner wants to finish the capital districts before enabling exploration in stages. The isometric atlas covers all four districts. Portside also has a separate chauffeur drive and street plan. The following three-district notes remain the reference for the original rides.
 
 **25 December 2026 · West Island, Old Town and University Hill**
 

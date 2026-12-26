@@ -15,6 +15,10 @@ test('opens the port sheet and the independent waterfront ride, then returns to 
   });
   await page.getByRole('button', { name: 'Map', exact: true }).click();
   const atlas = page.frameLocator('iframe[title="Kalos Capital atlas"]');
+  await atlas.locator('[data-n="4"]').click();
+  await expect(atlas.locator('#mag')).toHaveText('2.7×');
+  await atlas.locator('[data-n="0"]').click();
+  await expect(atlas.locator('#mag')).toHaveText('1×');
   await atlas.locator('#port-sheet').click();
   await page.getByRole('button', { name: 'All districts' }).click();
   await page.getByRole('button', { name: '‹ Atlas' }).click();

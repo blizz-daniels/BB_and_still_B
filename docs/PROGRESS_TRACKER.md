@@ -1,5 +1,11 @@
 # Progress tracker
 
+## Kalos Capital · 26 December 2026
+
+Portside junctions now use rounded block corners, setback lane markings and clear approaches. The isometric atlas shows West Island, Old Town, University Hill and Portside together. The waterfront drive still runs separately from the hotel tour. See [Portside](kalos-handoff/07-portside.md) for the map and street rebuild instructions.
+
+Type checking, 129 unit tests, both Vite builds, the six reference snapshots and the Portside and West Island browser tests passed. Offline Chromium checks covered the drive with WebGL and its overhead fallback, plus portrait and landscape atlas layouts. Physical testing on the 4 GB Windows target remains open.
+
 ## Kalagun walking, jogging and sprinting · 24 December 2026
 
 Charles and Reggie now use a walk below 2 m/s, a jog from 2 to below 3.9 m/s and a sprint from 3.9 m/s. Footsteps use the same speed bands. The public check passed 117 unit tests. The private motion build passed 19 targeted tests.

@@ -1,4 +1,5 @@
-import {coast, streets, path} from './portside/route';
+import {coast, streets} from './portside/route';
+import {pavePort} from './portside/junctions';
 import * as T from 'three';
 import { corners } from './junctions';
 import city from './city.json';
@@ -94,8 +95,7 @@ export function terrain(root:T.Group){
   for(const road of networks)if(!road.campusRoute)ribbon(road.v,road.w);
   for(const road of links)ribbon(road.v,road.w);
   for(const road of streets)ribbon(road.v,road.w);
-  // Fillet the tight turns across the existing junction mouths.
-  ribbon(path,7.6);
+  pavePort(root);
   ribbon(campus.points.map(({x,z})=>[x,z]),0,campus.segments);
   const fillets=sheet(root,'#686564');
   for(const [centre,...arc] of corners){

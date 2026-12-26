@@ -2,6 +2,7 @@ import { networks, links, westShore, type XY } from '../roads';
 import { points } from '../trip';
 import { lots } from '../blocks';
 import { coast, path, pose, streets, stops } from './route';
+import kerbs from './curbs.json';
 import { plots, quay } from './land';
 type View = 'mini' | 'map' | 'route' | 'city';
 const roads = [...networks, ...links, ...streets, { w: 14, v: points.map((p) => [p.x, p.z] as XY) }];
@@ -93,11 +94,17 @@ export function chart(
     c.fillRect(-r.w / 2, -r.d / 2, r.w, r.d);
     c.restore();
   }
-  for (const { w: breadth, v } of roads) {
-    if (local && !v.some(([x, z]) => Math.abs(x - cx) < 380 && Math.abs(z - cz) < 380)) continue;
-    line(v, '#263937', breadth + 1.4 / scale);
-    line(v, mini ? '#889784' : '#b2ae92', Math.max(breadth, 1 / scale));
-  }
+  const visible = local
+    ? roads.filter(({ v }) => v.some(([x, z]) => Math.abs(x - cx) < 380 && Math.abs(z - cz) < 380))
+    : roads;
+  const pavement = mini ? '#889784' : '#b2ae92';
+  for (const { w, v } of visible) line(v, '#263937', w + 1.4 / scale);
+  for (const { w, v } of visible) line(v, pavement, Math.max(w, 1 / scale));
+  if (local)
+    for (const v of kerbs.fills as XY[][]) {
+      const [x, z] = v[0]!;
+      if (Math.abs(x - cx) < 400 && Math.abs(z - cz) < 400) line(v, pavement, 0.15, pavement);
+    }
   c.fillStyle = '#d85c44';
   c.fillRect(2124, 5958, 28, 173);
   c.fillStyle = '#fff1c8';

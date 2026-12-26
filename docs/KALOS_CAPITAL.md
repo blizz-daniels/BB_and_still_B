@@ -4,7 +4,7 @@ Choose **Kalos Capital** on the title screen, or use the existing `#west-island`
 
 ## Pause and navigation
 
-**Map** pauses the ride. Select a district or tap **My car** to centre the vehicle. Use two fingers to zoom and drag to pan. Keyboard controls include M for the map, 0 for the full city, 1–3 for the districts and Escape to return. The **Street guide** retains the searchable West Island and Old Town plans. The Kalagun pause menu opens the city overview without a car marker and retains its local route planner.
+**Map** pauses the ride. Select a district or tap **My car** to centre the vehicle. Use two fingers to zoom and drag to pan. Keyboard controls include M for the map, 0 for the full city, 1–4 for the districts and Escape to return. The **Street guide** retains the searchable West Island and Old Town plans. The Kalagun pause menu opens the city overview without a car marker and retains its local route planner.
 
 ## Testing the route
 
@@ -16,4 +16,4 @@ The capital is a chauffeur ride. Manual driving and on-foot controls stay in the
 
 Choose **Portside** from the paused Kalos Capital menu. This opens a separate 4.52 km chauffeur trip. Leave Repair Alley, pass the fish landing and container cranes, visit Dockworkers’ Quarter and the freight district, wait at Customs, then finish at Harbour Lookout. Back returns to the hotel in a fresh paused session. The original campus and Mega Park timelines keep their existing destinations.
 
-The atlas now has a **Portside** sheet. Choose **All districts** to see how the route joins the existing city. The original three-district relief stays available via **Atlas**. See [the waterfront handoff](kalos-handoff/07-portside.md) for exact build and test instructions.
+Choose **Portside** or press **4** on the isometric atlas to zoom to the waterfront. The coral line starts on Repair Alley and ends at Harbour Lookout. **Portside street plan** opens a separate overhead view. Use **All districts** on that plan for the wider road network or **Atlas** to return to the isometric map. See [the waterfront handoff](kalos-handoff/07-portside.md) for exact build and test instructions.

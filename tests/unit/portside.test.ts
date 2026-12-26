@@ -12,6 +12,9 @@ import {
   easternGate,
   junction,
 } from '../../src/gameplay/kalos/portside/route';
+import curbs from '../../src/gameplay/kalos/portside/curbs.json';
+import atlas from '../../src/gameplay/kalos/atlas/projection.json';
+import { nearJunction } from '../../src/gameplay/kalos/portside/junctions';
 import { plots, shore } from '../../src/gameplay/kalos/portside/land';
 
 it('connects both gates to the existing capital geometry and protects the quay', () => {
@@ -53,4 +56,29 @@ it('drives continuously, stops for customs, seeks to each stop and parks by the 
   expect(drive(duration + 1)).toEqual({ s: total, v: 0, a: 0 });
   expect(duration).toBeGreaterThan(510);
   expect(total).toBeGreaterThan(4500);
+});
+
+it('keeps the Wharf Road and Freight Avenue junctions open and the relief in sync', () => {
+  for (const [x, z] of [[2340, 5435], [3033, 6073], easternGate] as const) {
+    expect(nearJunction(x, z)).toBe(true);
+  }
+  // Check entire segments, including long straight dashes with distant endpoints.
+  for (const lines of [curbs.edges, curbs.spans]) {
+    let closest = Infinity;
+    for (const points of lines) {
+      for (let i = 1; i < points.length; i++) {
+        const [x, z] = points[i - 1]! as [number, number];
+        const dx = points[i]![0]! - x, dz = points[i]![1]! - z;
+        for (const [u, v] of curbs.zones as [number, number, number][]) {
+          const t = Math.max(0, Math.min(1, ((u - x) * dx + (v - z) * dz) / (dx * dx + dz * dz)));
+          closest = Math.min(closest, Math.hypot(x + t * dx - u, z + t * dz - v));
+        }
+      }
+    }
+    expect(closest).toBeGreaterThan(lines === curbs.edges ? 4 : 12);
+  }
+  expect(atlas.legs[2]).toBeCloseTo(total, 3);
+  const last = atlas.routes[2]!.at(-1)!;
+  expect(last[0]).toBeCloseTo(atlas.knot.lookout[0]!, 2);
+  expect(last[1]).toBeCloseTo(atlas.knot.lookout[1]!, 2);
 });

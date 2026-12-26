@@ -3,7 +3,8 @@ import { batch, building, plant, cube, disc, pole, stone, type Batch } from '../
 import { lots } from '../blocks';
 import { terrain } from '../terrain';
 import { harbour, container } from './harbour';
-import { sample, offset, total, hold, streets } from './route';
+import { sample, offset, total, hold } from './route';
+import { nearJunction } from './junctions';
 import { clear, plots, width, shore } from './land';
 
 const navy = '#173944',
@@ -113,13 +114,14 @@ export function district(scene: T.Scene) {
   for (let s = 0; s < total; s += 4) {
     const b = place(s, 0, 0, true),
       w = width(s);
-    if (s % 12 === 0) b.add(0, 0.024, 0, 0.16, 0.023, 4.5, cream);
+    const mid = sample(s);
+    if (nearJunction(mid.x, mid.z)) continue;
     for (const side of [-1, 1]) {
-      b.add(side * (w - 1), 0.021, 0, 0.13, 0.021, 4.07, '#e9dfa9');
+      if (mid.z < 4820) b.add(side * (w - 1), 0.021, 0, 0.13, 0.021, 4.07, '#e9dfa9');
       const p = offset(s, side * (w + 1.5));
       if (!clear(p.x, p.z, 0.2)) continue;
-      b.add(side * (w + 0.8), 0.033, 0, 1.58, 0.15, 4.12, '#bda98e');
-      b.add(side * (w + 0.08), 0.105, 0, 0.24, 0.19, 4.1, s % 8 === 0 ? cream : '#35383a');
+      if (mid.z < 4820) b.add(side * (w + 0.8), 0.033, 0, 1.58, 0.15, 4.12, '#bda98e');
+      if (mid.z < 4820) b.add(side * (w + 0.08), 0.105, 0, 0.24, 0.19, 4.1, s % 8 === 0 ? cream : '#35383a');
       if (s % 52 === 0) {
         const x = side * (w + 1.4);
         b.add(x, 4.6, 0, 0.19, 9.2, 0.19, navy, pole);
@@ -137,30 +139,27 @@ export function district(scene: T.Scene) {
       }
     }
   }
-  // Dedicated east entrance and surface detail visible from the aerial view.
-  for (const street of streets)
-    for (let i = 0; i + 1 < street.v.length; i += 3) {
-      const [x, z] = street.v[i]!,
-        [a, d] = street.v[i + 1]!;
-      tile(x, z, Math.atan2(a - x, d - z)).add(0, 0.014, 0, 0.14, 0.015, 5, cream);
-    }
+  function open(s: number, extra = 0) {
+    const p = sample(s);
+    return !nearJunction(p.x, p.z, extra);
+  }
   for (let i = 0; i < 105; i++) {
     const s = 12 + i * 13;
-    if ((s > 185 && s < 865) || (s > 946 && s < 998)) continue;
+    if (!open(s) || (s > 185 && s < 865) || (s > 946 && s < 998)) continue;
     for (const side of [-1, 1]) {
       const p = offset(s, side * (width(s) + 5));
       if (clear(p.x, p.z, 2.4)) stall(place(s, side * (width(s) + 5), (-side * Math.PI) / 2), i);
     }
   }
-  for (let i = 0; i < 13; i++) stall(place(1472 + 17 * i, 12, -Math.PI / 2), i);
-  for (let s = 2570; s < 2940; s += 31) stall(place(s, 12, -Math.PI / 2), s);
+  for (let i = 0; i < 13; i++) if (open(1472 + 17 * i)) stall(place(1472 + 17 * i, 12, -Math.PI / 2), i);
+  for (let s = 2570; s < 2940; s += 31) if (open(s)) stall(place(s, 12, -Math.PI / 2), s);
   for (let i = 0; i < 8; i++) {
     const s = 3080 + 33 * i,
       side = i % 2 ? 1 : -1;
-    truck(place(s, side * 12, side < 0 ? 0 : Math.PI), i);
+    if (open(s, 8)) truck(place(s, side * 12, side < 0 ? 0 : Math.PI), i);
   }
-  for (let i = 0; i < 5; i++) truck(place(1980 + i * 38, 13, Math.PI), i);
-  for (let i = 0; i < 8; i++) truck(place(3670 + i * 25, 14, Math.PI), i + 3);
+  for (let i = 0; i < 5; i++) if (open(1980 + i * 38, 8)) truck(place(1980 + i * 38, 13, Math.PI), i);
+  for (let i = 0; i < 8; i++) if (open(3670 + i * 25, 8)) truck(place(3670 + i * 25, 14, Math.PI), i + 3);
   for (const [s, title, sub, c] of [
     [95, 'PORTSIDE   ↑', 'PORT ROAD    •    700 m', green],
     [813, 'PORTSIDE', 'KALOS  •  HARBOUR AUTHORITY', navy],
@@ -183,7 +182,8 @@ export function district(scene: T.Scene) {
   }
   for (const s of [128, 514, 1217, 1530, 2600, 2810, hold - 13]) {
     const b = place(s, 0, 0, true);
-    for (let j = -5; j <= 5; j++) b.add(j * 0.64, 0.04, 0, 0.37, 0.025, 3.82, cream);
+    const n = Math.floor((width(s) - 0.68) / 0.74);
+    for (let j = -n; j <= n; j++) b.add(j * 0.74, 0.035, 0, 0.39, 0.018, 3.6, cream);
   }
   // Passenger landing, ticket roof, timber steps and mooring bollards.
   const dock = tile(2110, 5560, 0);
@@ -194,7 +194,9 @@ export function district(scene: T.Scene) {
   const board = tile(2126, 5560, Math.PI / 2);
   board.sign('KALOS   •   FERRY', 0, 4.2, 0, 17, 2, green);
   for (let i = 0; i < 18; i++) {
-    const b = tile(2250 + i * 18, 6320, 0);
+    const x = 2250 + i * 18;
+    if (!clear(x, 6320, 9)) continue;
+    const b = tile(x, 6320, 0);
     b.add(0, 1, 0, 0.23, 2, 0.23, navy);
     b.add(0, 1, 0, 18, 1.4, 0.16, green);
   }
@@ -207,7 +209,7 @@ export function district(scene: T.Scene) {
     b.add(0, 0.55, 0, 0.17, 1.25, 0.17, navy, pole);
     for (const y of [0.36, 1.09]) b.add(0, y, 0, 0.12, 0.12, 8.22, navy);
   }
-  for (let i = 0; i < 14; i++) stall(place(4270 + i * 9, 13, -Math.PI / 2), i);
+  for (let i = 0; i < 14; i++) if (open(4270 + i * 9)) stall(place(4270 + i * 9, 13, -Math.PI / 2), i);
   // Five-a-side pitch at the recreation ground behind the food kiosks.
   const pitch = tile(2140, 6362, 0);
   pitch.add(0, -0.08, 0, 91, 0.14, 59, '#ae8966');
@@ -289,7 +291,7 @@ export function district(scene: T.Scene) {
   }
   // Keep stacks behind a security fence. Break it at the loading apron.
   for (let s = 1760; s < 2200; s += 5) {
-    if (s > 1900 && s < 1950) continue;
+    if (!open(s) || (s > 1900 && s < 1950)) continue;
     const b = place(s, -11);
     b.add(0, 1.18, 0, 0.19, 2.52, 0.19, navy);
     b.add(0, 0.35, 0, 0.23, 0.74, 5.12, '#978574');

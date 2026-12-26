@@ -1,18 +1,17 @@
 // Geographic coordinates are already projected in the same isometric frame as the relief.
 const navy='#0a282d',ivory='#fff5db',gold='#ffce69',amber='#ffb631',mint='#52f5cf',sea='#9ed1c9';
 const tau=Math.PI*2,pi=Math.PI, clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
-const names=['Overview','West Island','Old Town','University Hill'];
-const sum=meta.legs.reduce((a,b)=>a+b);
+const names=['Overview','West Island','Old Town','University Hill','Portside'];
+const coral='#ff795c',colours=[amber,mint,coral];
 const km=d=>(d/1000).toFixed(2)+' km';
 const $=id=>document.getElementById(id);
-const [MW,MH]=[1600,1000];
 const bg=new Image;
 bg.src=meta.relief;
 const chart=$('chart'),C=chart.getContext('2d',{alpha:false});
 let showRoute=true,showNames=true,zoom=1,cx=800,cy=500,portrait=false,sm=1,ow=1600,oh=1000,goal=0;
 let fit=1,cw=1600,ch=1000,pixel=1,offsetX=0,offsetY=0,active=0;
 const records=[],hits=[];
-function startXY(x,y){return portrait?[924-y,x]:[x,y]}
+function startXY(x,y){return portrait?[1000-y,x]:[x,y]}
 function plot(p){let [x,y]=startXY(...p);return [(x-cx)*zoom+ow/2,(y-cy)*zoom+oh/2]}
 function look(t){return[(t[0]-ow/2)/zoom+cx,(t[1]-oh/2)/zoom+cy]}
 function rgb(c){C.fillStyle=c}
@@ -62,7 +61,7 @@ function title(){
  C.restore()
 }
 function distance(x,y){
- const w=.211*500*zoom;
+ const w=meta.projection.S*500*zoom;
  C.save();C.translate(x,y);type(13,1);
  for(let k=0;k<4;k++)rect(k*w/4,0,w/4,4,0,k%2?'#65918b':ivory);
  for(let i=0;i<3;i++)line([[i*w/2,3],[i*w/2,-3]],ivory,.92);
@@ -71,14 +70,13 @@ function distance(x,y){
 }
 function legend(x,y,scale){
  C.save();C.translate(x,y);C.scale(scale,scale);
- type(14.7,2.25);text('DRIVING ROUTE',0,0,gold);
- type(17.5,.15);text(km(sum),359,1,ivory,'right');
+ type(14.7,2.25);text('DRIVE ROUTES',0,0,gold);
  line([[0,17],[359,17]],'#a2d4c86b',1);
- for(let i=0;i<2;i++){
-    const b=41+i*34,colour=[amber,mint][i];
+ for(let i=0;i<3;i++){
+    const b=41+i*34,colour=colours[i],origin=i===2?2:i+1;
     line([[3,b],[34,b]],colour,3.9);dot(4,b,3.9,navy,colour,1.7);dot(34,b,3.9,navy,colour,1.7);
-    type(16.3,-.3);text(names[i+1],54,b+6,ivory);
-    const a=C.measureText(names[i+1]).width+65;
+    type(16.3,-.3);text(names[origin],54,b+6,ivory);
+    const a=C.measureText(names[origin]).width+65;
     line([[a,b+.4],[a+13,b+.4],[a+8,b-4.25]],sea,1.51);line([[a+13,b+.4],[a+8,b+5.2]],sea,1.51);
     text(names[i+2],a+23,b+6,ivory);
     type(15.8,0);text(km(meta.legs[i]),359,b+6,'#b6d8ce','right')
@@ -90,7 +88,6 @@ function region(n,x,y,p,align='left',ss=1){
  C.save();C.translate(x,y);C.scale(ss,ss);
  type(49,-1.1,true);
  const w=C.measureText(lab).width,s=align==='left'?0:-w;
- const anchor=(align==='left'?0:-1);
  const segment=[s,12],end=[s+w,12],cp=[(p[0]-x)/ss,(p[1]-y)/ss];
  const leaderX=clamp(cp[0],segment[0],end[0]);
  line([segment,end],'#deca8f99',1.2);line([[leaderX,12],cp],gold,1.35);
@@ -104,13 +101,15 @@ function region(n,x,y,p,align='left',ss=1){
 }
 function regions(){
  if(portrait){
-    region(1,78,142,[339,224],'left',1.02);
-    region(2,48,343,[197,431],'left',1.05);
-    region(3,828,1484,[582,1320],"right",.90);
+    region(1,567,147,[623,305]);
+    region(2,48,1125,[325,966]);
+    region(3,920,1523,[703,1401],'right');
+    region(4,49,135,[174,248]);
  }else{
-    region(1,97,291,[296,350]);
-    region(2,1103,829,[1034,765]);
-    region(3,967,157,[1119,241]);
+    region(1,76,307,[291,364]);
+    region(2,1164,698,[1000,659]);
+    region(3,965,135,[1130,228]);
+    region(4,51,927,[267,853]);
  }
 }
 function route(){
@@ -118,7 +117,7 @@ function route(){
  for(let a of screenRoutes)line(a,'#0c2127ec',w*1.95)
  for(let a of screenRoutes)line(a,'#fffbe798',w*1.33)
  screenRoutes.forEach((a,i)=>{
-   let col=i?mint:amber;
+   let col=colours[i];
    line(a,col,w);
    let dt=0;
    for(let j=1;j<a.length;j++){
@@ -128,16 +127,16 @@ function route(){
       line([[-2.75,-3],[1.2,0],[-2.75,3]],'#13282a',2);C.restore()
    }
  });
- for(let [p,c]of [[screenRoutes[0][0],amber],[screenRoutes[0].at(-1),ivory],[screenRoutes[1].at(-1),mint]]){
+ for(let [p,c]of [[screenRoutes[0][0],amber],[screenRoutes[0].at(-1),ivory],[screenRoutes[1].at(-1),mint],[screenRoutes[2][0],coral],[screenRoutes[2].at(-1),coral]]){
     dot(...p,w*1.8,navy);dot(...p,w*1.35,c);dot(...p,w*.64,navy)
  }
 }
 const plan=[
- ['hotel','Kalos Grand Hotel',-34,-56],['bridge','Lagoon Bridge',73,-39],['market','Brass Market',-21,59],['bank','Upper Bank',73,29],['gate','University Gate',-22,-62],['stadium','Hill Stadium',-1,-58],['senate','Senate House',88,33]
+ ['fish','Fish Market',-33,-62],['crane','Container Quay',-96,-16],['dock','Dockworkers’ Quarter',53,64],['hotel','Kalos Grand Hotel',-34,-56],['bridge','Lagoon Bridge',73,-39],['market','Brass Market',-21,59],['bank','Upper Bank',73,29],['gate','University Gate',-22,-62],['stadium','Hill Stadium',-1,-58],['senate','Senate House',88,33]
 ];
-const full=[['palm','Palm Circus',31,-43],['quay','Quayside',-34,44],['hostel','Student Halls',12,-39],['turn','University Road',-28,-44]];
+const full=[['lookout','Harbour Lookout',-37,-44],['customs','Customs',40,-35],['freight','East Gate',55,39],['south','South Causeway',28,-45],['palm','Palm Circus',31,-43],['quay','Quayside',-34,44],['hostel','Student Halls',12,-39],['turn','University Road',-28,-44]];
 const portraitPlan=[
- ['hotel','Kalos Grand Hotel',63,-57],['bridge','Lagoon Bridge',91,38],['market','Brass Market',-73,-56],['bank','Upper Bank',-44,61],['gate','University Gate',70,-63],['stadium','Hill Stadium',129,-69],['senate','Senate House',-60,64]
+ ['fish','Fish Market',44,17],['crane','Container Quay',-6,-65],['dock','Dockworkers’ Quarter',-37,97],['hotel','Kalos Grand Hotel',63,-57],['bridge','Lagoon Bridge',91,38],['market','Brass Market',-73,-56],['bank','Upper Bank',-44,61],['gate','University Gate',70,-63],['stadium','Hill Stadium',129,-69],['senate','Senate House',-60,64]
 ];
 function overlap(box,buff=4){return records.some(t=>t.x+t.w+buff>box.x&&box.x+box.w+buff>t.x&&t.y+t.h+buff>box.y&&box.y+box.h+buff>t.y)}
 function pin([key,title,dx,dy]){
@@ -149,7 +148,7 @@ function pin([key,title,dx,dy]){
  const box={x:x-w/2,y:y-h/2,w,h};
  if(box.x < -offsetX/fit+3 || box.x+w > ow+offsetX/fit-3 || box.y < -offsetY/fit+3 || box.y+h > oh+offsetY/fit-3)return;
  if(overlap(box))return;
- const k=['hotel','market','bridge','quay','palm'].includes(key)?gold:key==='bank'?ivory:mint;
+ const k=['fish','crane','dock','lookout','customs','freight'].includes(key)?coral:['hotel','market','bridge','quay','palm'].includes(key)?gold:key==='bank'?ivory:mint;
  const b=clamp(ax,box.x+7*ss,box.x+w-7*ss);
  const e=[b,y-Math.sign(dy)*h/2];
  const routeStop=showRoute&&(key==='bank'||key==='hotel'||key==='senate');
@@ -178,28 +177,18 @@ function roads(){
  }
 }
 function overview(){
- if(wide){
-    C.save();C.translate(54,26);crown(0,14,1.4);type(45,-.85,true);text('Kalos Capital',69,29,ivory);C.restore();
-    compass(1493,81,1.16);
-    if(showNames){
-      region(1,102,136,[284,210],'left',1.08);
-      region(2,1120,675,[1027,614],'left',1.06);
-      region(3,891,79,[1116,103],'left',1.08);
-    }
-    if(showRoute)legend(44,631,1.06);
-    return
- }
  if(!portrait){
-    title();compass(1479,105,1.12);distance(1422,934);
-    if(showRoute)legend(66,835,1.06);
+    title();compass(1479,105,1.12);distance(1422,941);
+    if(showRoute)legend(1110,774,1.12);
     if(showNames){
-     C.save();C.translate(643,403);C.rotate(-.55);type(14.7,3.2);
+     C.save();C.translate(743,389);C.rotate(-.55);type(14.7,3.2);
      text('KALOS',0,0,'#c8efe5c0','center');text('LAGOON',0,21,'#c8efe5c0','center');C.restore();
-     type(12.5,1.72);text('NORTH CAUSEWAY',707,301,'#dbf1dfcf','center',1.6);
+     type(12.5,1.72);text('NORTH CAUSEWAY',767,278,'#dbf1dfcf','center',1.6);
+     C.save();C.translate(136,548);C.rotate(-.987);text('SOUTH CAUSEWAY',0,0,'#dbf1dfcf','center',1.6);C.restore();
     }
  }else{
-    compass(757,100,1.03);
-    if(showRoute)legend(23,1473,1.12);
+    compass(880,105,1);
+    if(showRoute)legend(49,1394,1.19);
  }
  if(showNames)regions()
 }
@@ -208,7 +197,7 @@ function paint(){
  C.fillStyle='#0b323d';C.fillRect(0,0,cw,ch);
  C.translate(offsetX,offsetY);C.scale(fit,fit);
  C.save();C.translate(ow/2,oh/2);C.scale(zoom,zoom);C.translate(-cx,-cy);
- if(portrait){C.translate(924,0);C.rotate(pi/2)}
+ if(portrait){C.translate(1000,0);C.rotate(pi/2)}
  C.drawImage(bg,0,0,1600,1000);
  C.restore();records.length=0;hits.length=0;
  if(showRoute)route();
@@ -225,7 +214,8 @@ function paint(){
 // Position sampled from the car at pause time, in the same world frame as the relief.
 function carPoint(){
  const {x,z,height}=meta.here;
- return [890+.211*Math.sqrt(3)/2*(x-z),480+.1055*(x+z-5160)-.211*height*1.91];
+ const {X0,Y0,S}=meta.projection;
+ return [X0+S*Math.sqrt(3)/2*(x-z),Y0+S*((x+z)/2-height*1.91)];
 }
 function carMarker(){
  if(!meta.here)return;
@@ -238,13 +228,13 @@ function carMarker(){
  dot(0,0,16,'#02273455');dot(0,0,12.6,'#0a3740','#fff9e6',1.95);
  poly([[10,0],[-6,-6.3],[-3,0],[-6,6.3]],'#ffe392');C.restore();
 }
-let wide=false,ready=false,finger=new Map(),press=null,painting=0,timer=0;
+let ready=false,finger=new Map(),press=null,painting=0,timer=0;
 function sync(){
  for(let btn of document.querySelectorAll('[data-n]'))btn.setAttribute('aria-pressed',String(+btn.dataset.n===active));
  $('mag').value=+(zoom.toFixed(1))+'×';$('in').disabled=zoom>=4.999;$('out').disabled=zoom<=1.001;
  $('route').setAttribute('aria-pressed',String(showRoute));$('labels').setAttribute('aria-pressed',String(showNames))
 }
-const center=()=>portrait?[425,800]:wide?[800,529]:[800,500];
+const center=()=>portrait?[500,800]:[800,500];
 const cap=()=>{
  const [x,y]=center(),w=ow*(1-1/zoom)/2,h=oh*(1-1/zoom)/2;
  cx=clamp(cx,x-w,x+w);cy=clamp(cy,y-h,y+h);
@@ -255,21 +245,19 @@ function draw(){
  if(!painting)painting=requestAnimationFrame(()=>{painting=0;paint()})
 }
 function focusAt(n){
- active=n;const arr=[[800,500,1],[314,459,2.6],[757,653,2.03],[1096,419,1.86]];
+ active=n;const arr=[[800,500,1],[437,400,2.55],[835,602,2.25],[1150,368,2.0],[485,740,2.7]];
  let [u,v,k]=arr[n];
- if(wide&&n)k*=.98;
  [cx,cy]=n?startXY(u,v):center();
  zoom=k;draw();
 }
 function resize(){
  if(!ready)return;finger.clear();press=null;
- const [u,v]=portrait?[cy,924-cx]:[cx,cy];
+ const [u,v]=portrait?[cy,1000-cx]:[cx,cy];
  cw=chart.clientWidth;ch=chart.clientHeight;
  portrait=cw/ch<.92;
- wide=cw/ch>1.91;
- ow=portrait?850:1600;oh=portrait?1600:wide?761:1000;
+ ow=portrait?1000:1600;oh=portrait?1600:1000;
  fit=Math.min(cw/ow,ch/oh);pixel=Math.min(devicePixelRatio||1,2.5,Math.sqrt(5000000/(ch*cw)));
- sm=clamp((portrait?.525:.63)/fit,1,portrait?1.22:1.44);
+ sm=clamp((portrait?.525:.63)/fit,1,portrait?1.15:1.18);
  offsetX=(cw-ow*fit)/2;offsetY=(ch-oh*fit)/2;
  chart.width=Math.round(cw*pixel);chart.height=Math.round(ch*pixel);
  if(active>=0)focusAt(active);
@@ -321,7 +309,7 @@ document.onfullscreenchange=()=>{$('full').setAttribute('aria-label',document.fu
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  const key=e.key.toLowerCase();
- if(/^[0-3]$/.test(key))focusAt(+key);
+ if(/^[0-4]$/.test(key))focusAt(+key);
  if(key==='r')$('route').click();if(key==='l')$('labels').click();
  if(key==='+'||key==='=')$('in').click();if(key==='-')$('out').click();
  if(key==='home')focusAt(0);
@@ -343,4 +331,5 @@ Promise.all([bg.decode(),document.fonts.load('700 18px Atlas').catch(()=>{}),doc
  ready=true;resize();requestAnimationFrame(()=>{$('cover').hidden=true;$('chart').focus({preventScroll:true})});
 }).catch(()=>{$('cover').textContent='Map unavailable. Use Back to return.'});
 
+$('port-sheet').hidden=parent===window;
 $('port-sheet').onclick=()=>parent.postMessage({type:'port-sheet'},'*');

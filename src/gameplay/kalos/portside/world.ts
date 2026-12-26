@@ -9,6 +9,7 @@ import { shuttle } from '../life';
 import { fleet } from '../fleet';
 import { elevation } from '../roads';
 import { drive, offset, pose, total, hold } from './route';
+import { nearJunction } from './junctions';
 import { width } from './land';
 import { district } from './district';
 
@@ -136,7 +137,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
       c.root.visible =
         u > 0 &&
         u < total - 64 &&
-        (!parked || (u > 250 && Math.abs(u - hold) > 35)) &&
+        (!parked || (u > 250 && Math.abs(u - hold) > 35 && !nearJunction(pose(u).x, pose(u).z, 5))) &&
         (reverse || parked || u < hold - 18 || s > hold - 2);
       if (c.root.visible)
         c.place(
@@ -157,6 +158,10 @@ export function createWorld(canvas: HTMLCanvasElement) {
         u > 0 && u < total && Math.abs(u - hold - 7) > 5 && !(u > 1800 && u < 2400 && i % 3 !== 0);
       if (!root.visible) return;
       const q = offset(u, side * (width(u) + 0.85));
+      if (nearJunction(q.x, q.z, 2)) {
+        root.visible = false;
+        return;
+      }
       root.position.set(q.x, elevation(q.x, q.z) + 0.11, q.z);
       root.rotation.y = q.yaw + (speed === 0 ? (-side * Math.PI) / 2 : dir > 0 ? Math.PI : 0);
       if (dt < 0) animation.reset();

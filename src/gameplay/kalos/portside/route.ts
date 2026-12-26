@@ -1,5 +1,5 @@
-import { networks, links, spline, distance, type XY } from '../roads';
-import city from '../city.json';
+import { networks, links, spline, distance, type XY } from '../roads.ts';
+import city from '../city.json' with { type: 'json' };
 
 // Keep all street joins in the capital's metre grid. Reuse the sampled southern
 // ring and eastern approach so both the map and the pavement meet precisely.
@@ -21,24 +21,26 @@ const fish: XY[] = [
   [2156, 5510],
   [2200, 5680],
   [2249, 5850],
-  [2271, 5905],
+  [2260, 5907],
+  [2284, 5938],
   at(south, 5960),
 ];
 const quarter: XY[] = [
-  at(south, 6430),
+  at(south, 6425),
+  [2350, 6447],
   [2390, 6474],
   [2585, 6510],
   [2725, 6502],
   [2850, 6455],
   [2920, 6395],
   [2998, 6190],
-  [3050, 6050],
+  [3033, 6073],
 ];
 const freight: XY[] = [
   easternGate,
   [3450, 5940],
   [3210, 5962],
-  [3050, 6050],
+  [3033, 6073],
   [2870, 6150],
   [2650, 6240],
   [2520, 6272],
@@ -66,14 +68,15 @@ const avenues: [string, number, XY[]][] = [
     [
       [3030, 5210],
       [3030, 5600],
-      [3050, 6050],
+      [3020, 5870],
+      [3033, 6073],
     ],
   ],
   ['Depot Road', 13, [[3410, 5400], [3380, 5720], [3450, 5940], [3420, 6200], at(east, 6430)]],
   [
     'Harbour Way',
     12,
-    [at(south, 5660), [2540, 5650], [2580, 5890], [2650, 6240], [2585, 6510], [2670, 6700], at(south, 6910)],
+    [[2540, 5650], [2580, 5890], [2650, 6240], [2585, 6510], [2670, 6700], at(south, 6910)],
   ],
   ['Dry Dock Lane', 12, lookout],
   [
@@ -85,7 +88,7 @@ const avenues: [string, number, XY[]][] = [
       [2520, 6272],
     ],
   ],
-  ['Shuttle Row', 10, [[2850, 6455], [2940, 6605], at(east, 6720)]],
+  ['Shuttle Row', 10, [[2850, 6455], [2940, 6605], [3160, 6530], at(east, 6650)]],
   [
     'Anchor Street',
     11,
@@ -101,12 +104,12 @@ const avenues: [string, number, XY[]][] = [
     'Basin Road',
     12,
     [
-      [3050, 6050],
+      [3210, 5962],
       [3220, 6180],
       [3420, 6200],
     ],
   ],
-  ['Southern Gate', 15, [[2670, 6700], [2940, 6605], [3070, 6760], junction]],
+  ['Southern Gate', 15, [[2670, 6700], [2940, 6605], [3020, 6770], junction]],
   [
     'Tin Roof Close',
     9,
@@ -123,10 +126,10 @@ const avenues: [string, number, XY[]][] = [
     [
       [2580, 5890],
       [2740, 5920],
-      [3050, 6050],
+      [3020, 5870],
     ],
   ],
-  ['Slipway', 10, [[2200, 5680], at(south, 5740)]],
+  ['Slipway', 10, [[2200, 5680], at(south, 5780)]],
   ['Cold Store Lane', 11, [[3450, 5940], [3590, 5830], at(east, 5750)]],
 ];
 export const streets = avenues.map(([name, w, nodes]) => ({ name, w, v: spline(nodes, 5).v }));
@@ -145,21 +148,32 @@ const raw: XY[] = [
   ...part(alley, start[1], 4694),
   [2939, 4715],
   ...part(port, 4738, 5320),
-  [2613, 5345],
-  [2585, 5375],
+  [2608, 5356],
+  [2585, 5378],
   ...streets[0]!.v.filter((p) => p[0] < 2550 && p[1] < 5925),
-  ...part(south, 5960, 6375),
-  [2300, 6410],
-  [2330, 6440],
-  ...streets[1]!.v.filter((p) => p[0] > 2360 && p[1] > 6110),
-  [3030, 6084],
-  [3028, 6070],
-  [3011, 6070],
+  [2283, 5937],
+  [2296, 5948],
+  [2302, 5956],
+  [2305, 5965],
+  ...part(south, 5978, 6400),
+  [2299, 6410],
+  [2310, 6423],
+  [2325, 6433],
+  [2341, 6441],
+  ...streets[1]!.v.filter((p) => p[0] > 2360 && p[1] > 6109),
+  [3024, 6097],
+  [3025, 6089],
+  [3020, 6082],
+  [3011, 6081],
+  [2996, 6090],
   ...streets[2]!.v.filter((p) => p[0] < 2980),
   ...streets[8]!.v.slice(1),
 ];
 // Smooth curvature across the cut points at road joins.
-const control = raw.filter((_, i) => i === raw.length - 1 || (i % 3 === 0 && i < raw.length - 2));
+const control: XY[] = [raw[0]!];
+for (const p of raw.slice(1, -1)) if (distance(control.at(-1)!, p) > 8) control.push(p);
+if (distance(control.at(-1)!, raw.at(-1)!) < 4) control.pop();
+control.push(raw.at(-1)!);
 export const path = spline(control, 2, false, 0.99).v;
 const lengths = [0];
 for (let i = 1; i < path.length; i++) lengths.push(lengths[i - 1]! + distance(path[i - 1]!, path[i]!));
