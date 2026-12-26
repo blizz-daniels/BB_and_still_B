@@ -51,8 +51,8 @@ function reserve(x: number, z: number, yaw: number, kind: Kind, w: number, d: nu
   plots.push({ x, z, yaw, kind, w, d, k: Math.floor(roll() * 9000), name, s });
   add(x, z, Math.hypot(w, d) * 0.55 + 1);
 }
-reserve(4660, 5922, 0, 'hall', 36, 17, 'OWU COMMUNITY HALL');
-reserve(4428, 6081, 0, 'school', 33, 14, 'OWU COMMUNITY SCHOOL');
+reserve(4660, 5922, 0, 'hall', 36, 17, 'OWUNARA COMMUNITY HALL');
+reserve(4428, 6081, 0, 'school', 33, 14, 'OWUNARA COMMUNITY SCHOOL');
 add(4660, 5990, 29);
 add(3850, 6002, 16);
 const names = [
@@ -102,7 +102,7 @@ function along(s: number, side: number, kind: Kind, name = '') {
 for (let s = 685; s < 815; s += 8) along(s, 1, 'market');
 for (let s = 1120; s < 1210; s += 9) along(s, -1, 'market');
 along(marks[7]! + 10, 1, 'potter', 'OWU CLAY WORKS');
-along(508, 1, 'shop', 'OWU MOTOR PARK');
+along(508, 1, 'shop', 'OWUNARA MOTOR PARK');
 along(1360, -1, 'shop', 'ADU TAILORS');
 for (let side of [-1, 1]) {
   for (let s = 6; s < total - 48; ) {

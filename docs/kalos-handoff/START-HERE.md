@@ -1,6 +1,6 @@
 # Brief for the next agent
 
-**26 December 2026 · [Owu](08-village.md)** — The fifth district has a chauffeur preview from Portside and a lilac route on the atlas. Choose Owu at the hotel or press 5 on the atlas. Keep exploration closed while the capital is under construction.
+**26 December 2026 · [Owunara](08-village.md)** — The fifth district has a chauffeur preview from Portside and a lilac route on the atlas. Choose Owunara at the hotel or press 5 on the atlas. Keep exploration closed while the capital is under construction.
 
 **26 December 2026 · [Portside update](07-portside.md)** — Continue on `feature/kalos-capital-portside` or a descendant. The owner wants to finish the capital districts before enabling exploration in stages. Portside also has a separate chauffeur drive and street plan. The following three-district notes remain the reference for the original rides.
 

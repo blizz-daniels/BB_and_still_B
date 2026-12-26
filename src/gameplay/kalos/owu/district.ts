@@ -1,3 +1,5 @@
+import { gateway } from './gateway';
+import { gatewayStation } from './identity';
 import * as T from 'three';
 import { batch, cube, crown, stone, disc, pole, type Batch } from '../street';
 import { plots, trees, nearJunction, random } from './land';
@@ -147,18 +149,7 @@ export function district(scene: T.Scene) {
     add(-18, 0.86, 0, 0.1, 0.074, 21, wood);
   }
   // Gateway and local bus stop
-  const arch = place(340, 0, Math.PI);
-  for (let side of [-1, 1]) {
-    arch.add(side * 7, 3.3, 0, 1.19, 6.6, 1.32, red);
-    for (let i = 0; i < 6; i++)
-      arch.add(side * 7, i + 0.42, 0.67, 0.67, 0.67, 0.11, i % 2 ? cream : gold, cube, 0, 0.785);
-    arch.add(side * 7, 6.7, 0, 1.78, 0.37, 1.85, cream);
-    arch.add(side * 7, 7.27, 0, 1.15, 1.3, 1.15, green, crown);
-  }
-  arch.add(0, 6.14, 0, 13.54, 1.76, 0.55, green);
-  arch.add(0, 7.16, 0, 14.1, 0.25, 1, red);
-  arch.sign('OWU', 0, 6.45, 0.3, 4.1, 1.06, green);
-  arch.sign('ANCIENT VILLAGE OF OLD', 0, 5.62, 0.3, 7.91, 0.5, green);
+  gateway(scene, place(gatewayStation, 0, Math.PI));
   for (const [s, d] of [
     [532, 8],
     [539, 8],

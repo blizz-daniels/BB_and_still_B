@@ -3,6 +3,7 @@ import { streets as roads, pose, path, stops } from './route';
 import { plots as roofs, colour, trees } from './land';
 const names: [string, number, number][] = [
   ['Portside', 3590, 5890],
+  ['Owunara Gateway', 3850, 6140],
   ['Owu Junction', 4060, 5880],
   ['Market Row', 4260, 6050],
   ['Founders’ Square', 4630, 5872],

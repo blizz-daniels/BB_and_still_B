@@ -209,7 +209,7 @@ const Portside=lazy(()=>import('./portside/Portside'));
 export default function KalosCapital(){
   const [port,setPort]=useState(false);
   const [owu,setOwu]=useState(false);
-  if(owu)return <Suspense fallback={<button onClick={()=>setOwu(false)}>Opening Owu… Back</button>}>
+  if(owu)return <Suspense fallback={<button onClick={()=>setOwu(false)}>Opening Owunara… Back</button>}>
     <Owu back={()=>setOwu(false)}/>
   </Suspense>;
 
@@ -304,7 +304,7 @@ function CapitalRide({openPort,openOwu}:{openPort:()=>void;openOwu:()=>void}){
           <button disabled={failed} onClick={()=>go('stadium')}>Stadium</button>
           <button disabled={failed} onClick={()=>go('senate')}>Senate House</button>
           <button onClick={openPort}>Portside</button>
-          <button onClick={openOwu}>Owu</button>
+          <button onClick={openOwu} title="Owunara · The Cradle of Kalos">Owunara</button>
           <button disabled={failed} onClick={()=>go('park')}>Mega Park prologue</button>
         </div>
       </>}

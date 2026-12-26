@@ -1,8 +1,8 @@
 # Decision log
 
-## Owu · 26 December 2026
+## Owunara · 26 December 2026
 
-Use Owu as the short name for the fictional fifth district. Keep the village inside the capital and the Industrial Belt within Portside. Use the existing Freight Avenue gate and retain the future Old Market Road approach. Vary surface material, wear, width and vehicle speed from the paved gateway to the farm tracks. The chauffeur preview remains separate from campaign saves and exploration.
+Name the fifth district **Owunara, the Cradle of Kalos**. Use Owunara for official signs and map labels. Keep Owu as the local short name in Owu Junction, Old Owu, New Owu, Owu Farmlands and shop names. Keep the internal `owu` key and export flag stable. Keep the village inside the capital and the Industrial Belt within Portside. Use the existing Freight Avenue gate and retain the future Old Market Road approach. Vary surface material, wear, width and vehicle speed from the paved gateway to the farm tracks. The chauffeur preview remains separate from campaign saves and exploration.
 
 ## Kalos Capital district plan · 26 December 2026
 

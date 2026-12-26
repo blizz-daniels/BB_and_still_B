@@ -1,7 +1,7 @@
 // Geographic coordinates are already projected in the same isometric frame as the relief.
 const navy='#0a282d',ivory='#fff5db',gold='#ffce69',amber='#ffb631',mint='#52f5cf',sea='#9ed1c9';
 const tau=Math.PI*2,pi=Math.PI, clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
-const names=['Overview','West Island','Old Town','University Hill','Portside','Owu'];
+const names=['Overview','West Island','Old Town','University Hill','Portside','Owunara'];
 const coral='#ff795c',lilac='#e9afff',colours=[amber,mint,coral,lilac];
 const km=d=>(d/1000).toFixed(2)+' km';
 const $=id=>document.getElementById(id);
@@ -94,6 +94,7 @@ function region(n,x,y,p,align='left',ss=1){
  diamond(cp[0],cp[1],5.3,navy);diamond(cp[0],cp[1],3.5,gold);
  C.shadowBlur=6;C.shadowColor='#001520cd';
  text(lab,s,0,ivory);
+ if(n===5){type(portrait?16:14,.95);text('THE CRADLE OF KALOS',s,39,gold,'left',2.2)}
  type(portrait?17:13.6,2.88);text('0'+n,s+1,-46,gold);
  line([[s+33,-51],[s+67,-51]],gold,1.52);diamond(s+70,-51,2.7,gold);
  C.restore()
@@ -105,13 +106,13 @@ function regions(){
     region(2,48,1125,[392,925]);
     region(3,920,1523,[643,1324],'right');
     region(4,49,135,[283,309]);
-    region(5,56,942,[122,751]);
+    region(5,36,945,[122,751],'left',.86);
  }else{
     region(1,76,307,[331,362]);
     region(2,1120,652,[996,592]);
     region(3,965,135,[1088,235]);
     region(4,127,897,[336,765]);
-    region(5,892,901,[761,866]);
+    region(5,851,901,[761,866],'left',.91);
  }
 }
 function route(){
@@ -136,7 +137,7 @@ function route(){
 const plan=[['square','Founders’ Square',100,-44],
  ['fish','Fish Market',-49,-52],['crane','Container Quay',-109,11],['dock','Dockworkers’ Quarter',53,42],['hotel','Kalos Grand Hotel',-34,-56],['bridge','Lagoon Bridge',73,-39],['market','Brass Market',-21,59],['bank','Upper Bank',73,29],['gate','University Gate',-22,-62],['stadium','Hill Stadium',-1,-58],['senate','Senate House',88,33]
 ];
-const full=[['school','Community School',28,-38],['farms','Owu Farmlands',-42,48],['newOwu','New Owu',-33,47],['gateway','Owu Gateway',18,-56],['lookout','Harbour Lookout',-37,-44],['customs','Customs',40,-35],['freight','East Gate',55,39],['south','South Causeway',28,-45],['palm','Palm Circus',31,-43],['quay','Quayside',-34,44],['hostel','Student Halls',12,-39],['turn','University Road',-28,-44]];
+const full=[['school','Community School',28,-38],['farms','Owu Farmlands',-42,48],['newOwu','New Owu',-33,47],['gateway','Owunara Gateway',18,-56],['lookout','Harbour Lookout',-37,-44],['customs','Customs',40,-35],['freight','East Gate',55,39],['south','South Causeway',28,-45],['palm','Palm Circus',31,-43],['quay','Quayside',-34,44],['hostel','Student Halls',12,-39],['turn','University Road',-28,-44]];
 const portraitPlan=[['square','Founders’ Square',32,63],
  ['fish','Fish Market',44,17],['crane','Container Quay',-6,-65],['dock','Dockworkers’ Quarter',-37,97],['hotel','Kalos Grand Hotel',63,-57],['bridge','Lagoon Bridge',91,38],['market','Brass Market',-73,-56],['bank','Upper Bank',-44,61],['gate','University Gate',70,-63],['stadium','Hill Stadium',129,-69],['senate','Senate House',-60,64]
 ];

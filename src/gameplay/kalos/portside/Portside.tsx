@@ -21,7 +21,7 @@ export function DriveFrame({ ride, back }: { ride: Ride; back: () => void }) {
   );
   return (
     <iframe
-      title={ride.village ? 'Owu chauffeur drive' : 'Portside chauffeur drive'}
+      title={ride.village ? 'Owunara chauffeur drive' : 'Portside chauffeur drive'}
       allowFullScreen
       srcDoc={view}
       style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, background: '#0a2121' }}

@@ -1,3 +1,4 @@
+import { villageName } from './identity.ts';
 import { spline, distance, links, type XY } from '../roads.ts';
 import { streets as port, easternGate } from '../portside/route.ts';
 import city from '../route.json' with { type: 'json' };
@@ -24,7 +25,13 @@ const east: XY = [4800, 6200],
   home: XY = [4660, 6023];
 const arterial = street('Freight Avenue', 16, 'tar', port[2]!.v.slice(0, 46).reverse(), true);
 street('Eastern Approach', 14, 'tar', links[3]!.v, true);
-const entrance = street('Owu Road', 12, 'tar', [gate, [3820, 6003], [3910, 5988], [4000, 5966], junction]);
+const entrance = street(villageName + ' Road', 12, 'tar', [
+  gate,
+  [3820, 6003],
+  [3910, 5988],
+  [4000, 5966],
+  junction,
+]);
 const market = street('Market Road', 10, 'worn', [
   junction,
   [4140, 5984],
@@ -200,7 +207,7 @@ function near(x: number, z: number) {
 }
 const places: [string, number][] = [
   ['Freight Avenue', 0],
-  ['Owu Gateway', near(3815, 6003)],
+  [villageName + ' Gateway', near(3815, 6003)],
   ['Owu Junction', near(4030, 5966)],
   ['Market Row', near(4240, 5996)],
   ['Red Earth Road', near(4450, 5985)],
@@ -219,7 +226,7 @@ export const stopFor = (s: number) => stops.reduce((a, b) => (b.s <= s ? b : a))
 export const hold = near(4644, 5957),
   pauseName = 'Market day',
   destination = 'Founders’ Square';
-export const districtName = (s: number) => (s < breaks[0]! ? 'Portside' : 'Owu');
+export const districtName = (s: number) => (s < breaks[0]! ? 'Portside' : villageName);
 export const label = (s: number) =>
   ({
     tar: 'Paved road',

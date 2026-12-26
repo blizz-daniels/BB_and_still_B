@@ -23,6 +23,6 @@ const template = await readFile('src/gameplay/kalos/portside/view.html', 'utf8')
 const page = drivePage(template, village);
 await writeFile(
   process.argv.slice(2).find((v) => v !== '--owu') ||
-    (village ? 'Portside-to-Owu.html' : 'Old-Town-to-Portside.html'),
+    (village ? 'Portside-to-Owunara.html' : 'Old-Town-to-Portside.html'),
   page.replace('<!--DRIVE-->', () => '<script>' + code + '\n/*' + license + '*/\n</script>'),
 );

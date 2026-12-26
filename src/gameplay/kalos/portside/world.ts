@@ -8,6 +8,7 @@ import { gripWheel } from '../driver';
 import { shuttle } from '../life';
 import { fleet } from '../fleet';
 import { elevation } from '../roads';
+import { gatewayStation } from '../owu/identity';
 import type { Ride } from './ride';
 const wrap = (a: number, b: number) => a - b * Math.floor(a / b);
 function skyAndWater(world: T.Scene) {
@@ -217,7 +218,15 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
       aim = target(14, 0);
       fov = 53;
     } else if (film && village) {
-      if (s > 1080 && s < 1245) {
+      if (s > gatewayStation - 50 && s < gatewayStation - 5) {
+        // Frame the entrance above the approaching car. Match the road tangent on both screen shapes.
+        const gate = offset(gatewayStation, 0),
+          progress = (s - gatewayStation + 50) / 45;
+        const reach = portrait ? 31 - 5 * progress : 25 - 9 * progress;
+        eye.set(gate.x - Math.sin(gate.yaw) * reach, 3.35, gate.z - Math.cos(gate.yaw) * reach);
+        aim.set(gate.x, 5.1, gate.z);
+        fov = portrait ? 68 : 37;
+      } else if (s > 1080 && s < 1245) {
         eye = spot(-13, 12, 0.45);
         aim = target(11, 2.5).lerp(new T.Vector3(4660, 4, 5990), 0.46);
         // The car waits beside the market. Keep the camera moving over the stalls.

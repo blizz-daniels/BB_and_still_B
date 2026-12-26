@@ -25,7 +25,7 @@ const districts: [string, number, number][] = [
   ['West Island', 870, 3640],
   ['Old Town', 3000, 3650],
   ['Portside', 2850, 5910],
-  ['Owu', 4490, 5790],
+  ['Owunara', 4490, 5790],
   ['South Causeway', 800, 5610],
 ];
 export function chart(

@@ -1,10 +1,10 @@
 # Progress tracker
 
-## Owu village · 26 December 2026
+## Owunara, the Cradle of Kalos · 26 December 2026
 
-The fifth district has a 3.06 km, 13-stop chauffeur preview from Portside through Owu Junction, the market, Old Owu, farmland, new construction and the school to Founders’ Square. The drive and atlas share the same road geometry. The wider Portside street plan now shows Owu. See the [Owu handoff](kalos-handoff/08-village.md) for review controls and scope.
+The fifth district has a 3.06 km, 13-stop chauffeur preview from Portside through Owu Junction, the market, Old Owu, farmland, new construction and the school to Founders’ Square. The drive and atlas share the same road geometry. The two-sided entrance displays the name and title. Cinema frames the sign at the second stop. The hotel menu, drive, Portside street plan, capital atlas and regional concept map now identify Owunara. See the [Owunara handoff](kalos-handoff/08-village.md) for review controls and scope.
 
-Type checking, 131 unit tests, both Vite builds, the read-only survey and the Owu, Portside and West Island browser checks passed. Standalone Chromium playback, seeking, sound controls and replay worked offline with WebGL and with the overhead fallback. Manual exploration, the Kalagun transfer and hardware performance on a 4 GB Windows machine remain unverified.
+Type checking, 131 unit tests, both Vite builds, the read-only survey and the Owunara, Portside and West Island browser checks passed. Standalone Chromium playback, seeking, sound controls and replay worked offline with WebGL and with the overhead fallback. Manual exploration, the Kalagun transfer and hardware performance on a 4 GB Windows machine remain unverified.
 
 ## Kalos Capital · 26 December 2026
 

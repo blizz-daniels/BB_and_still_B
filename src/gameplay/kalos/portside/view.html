@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b2122">
-<title>__ORIGIN__ to __DISTRICT__ · Kings of Kala</title>
+<title>__ORIGIN__ to __DISTRICT__ · __SUBTITLE__</title>
 <style>
 :root{color-scheme:dark;--gold:#ffcd71;--cream:#fff8e5;--dim:#bfd1c9;--ink:#0a2121;--pad:clamp(16px,3.1vw,54px)}
 *{box-sizing:border-box}
@@ -100,7 +100,7 @@ h1{font-size:25px}#district{font-size:9px}.tool{height:34px;min-width:34px;font-
 #stats{flex-direction:row;gap:16px}#mini{width:74px;order:2}#speed{font-size:28px}#left{font-size:11px}#finish{top:21%;padding:10px 17px}#finish strong{font-size:20px}
 }
 @media(min-width:740px){#finish{left:var(--pad);transform:none;top:23%;max-width:32%;padding:13px 18px}#finish strong{font-size:21px}#finish span{font-size:12px}}
-@media(max-width:739px) and (orientation:portrait){#finish{top:auto;bottom:16%;left:var(--pad);padding:8px;transform:none;background:#092626e8;border-radius:14px}#finish strong,#finish span{display:none}#replay{padding:8px 12px;font-size:12px}}
+@media(max-width:739px) and (orientation:portrait){#finish{top:auto;bottom:16%;left:var(--pad);padding:8px;transform:none;background:#092626e8;border-radius:14px}#finish strong{text-wrap:balance;max-width:min(52vw,200px);font-size:16px;line-height:1.2;margin-bottom:6px}#finish span{display:none}#replay{padding:8px 12px;font-size:12px}}
 @media(orientation:landscape) and (max-height:480px){#finish{left:var(--pad);transform:none;top:23%;padding:9px 11px}#finish strong{font-size:17px}#finish span{font-size:11px;margin-bottom:6px}#replay{padding:6px 11px;font-size:12px}}
 #exit{padding:0 9px}#stops button{flex-shrink:0}
 @media(max-width:550px){#exit:not([hidden])~#expand{display:none}#exit{font-size:12px}#brand strong{white-space:nowrap}#brand:has(+.tools #exit:not([hidden])) svg{display:none}}
@@ -109,6 +109,8 @@ h1{font-size:25px}#district{font-size:9px}.tool{height:34px;min-width:34px;font-
 #chapters>button{color:var(--gold);font:24px/1 system-ui;width:26px;align-self:stretch;padding-top:4px}
 #chapters>button:disabled{color:#ffffff45;cursor:default}
 @media(max-height:530px){#chapters>button{font-size:20px}}
+@media(max-width:410px){#brand svg{display:none}#brand strong{white-space:nowrap;font-size:13px}#brand{min-width:0}.tools{gap:3px}#exit{padding:0 6px}}
+@media(max-width:347px){#brand strong{font-size:12px}.tool{min-width:32px}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute;width:0;height:0"><defs>
@@ -150,7 +152,7 @@ h1{font-size:25px}#district{font-size:9px}.tool{height:34px;min-width:34px;font-
 <nav id="stops" aria-label="Jump to a landmark"></nav>
 <button id="nextStops" aria-label="More landmarks" hidden>›</button></div>
 </footer>
-<div id="loading"><div><svg><use href="#crown"/></svg><strong>__ORIGIN__ to __DISTRICT__</strong><small id="loadtext">Preparing Kalos Capital…</small><noscript>Open the downloaded file in a browser with JavaScript enabled.</noscript></div></div>
+<div id="loading"><div><svg><use href="#crown"/></svg><strong>__ORIGIN__ to __DISTRICT__</strong><small id="loadtext">__SUBTITLE__</small><noscript>Open the downloaded file in a browser with JavaScript enabled.</noscript></div></div>
 </main>
 <!--DRIVE-->
 </body></html>
