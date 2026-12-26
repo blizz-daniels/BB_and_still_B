@@ -77,6 +77,35 @@ The 25.67-second silent demonstration uses High graphics, Busy streets, a fixed 
 
 Both Vite builds and all 178 unit tests passed. Running nine targeted test files without the private packs passed 34 tests. The Chromium touch case boarded both passengers, held acceleration during handover, attempted a premature driver exit, dropped both off independently, then reset during rear boarding in rain. The scripted WebGL fixture checked three vehicles, a close greeting, an interruption, a purchase, carrying and clearing the parcel on reset. For isolated action checks the fixture positions Charles near the cars, Dayo and Eka. The full browser suite and physical phone checks remain outstanding.
 
+The follow-up recording lasts 31.8 seconds (477 silent H.264 frames, 832 × 468). It uses the private packs. The store exchange uses a generic bag, partly obscured beside Charles’s leg. Riders can stand close to the other door during release.
+
+The same Busy, Balanced 640 × 360 timing harness ran under Chromium 149 software WebGL. Both runs loaded the 16-action Creator pack and 11 additional Mixamo takes. The previous build drew 17–19 people and the new one drew 18–20. One run per build does not establish a speed improvement.
+
+| Timing in ms | Previous private build | Two-rider build |
+| --- | ---: | ---: |
+| Startup | 3254.3 | 2398.7 |
+| Median update, 184 samples | 14.4 | 10.1 |
+| 95th percentile update | 27.8 | 24.3 |
+| Median WebGL readback, 8 samples | 903.0 | 885.5 |
+
+### Replaying the Grand to Marina route
+
+From the repository root, use `node scripts/capture-west-route.mjs` with Playwright Chromium installed. Set `WEST_CHROMIUM` to override the executable. Pass a **new** directory name to export JPEGs and a trace, for example `node scripts/capture-west-route.mjs west-take`. Keep local exports outside source control. Without a path the script runs the same inputs without saving frames. The trace records the world position, speed, action prompts, both seat states and item count for each frame.
+
+The first pass followed the car ahead too closely. For the second take the script limits speed after leaving Grand Court to 5.2 m/s on the approach to the queue. This change affects the recording inputs only. The release video shows the comparison. Add `--traffic-only` after the new directory name to export only the junction shot. The entire simulation still runs and produces a full trace. The slower replay passed all checks, including 414 frames moving above 0.25 m/s with both passengers seated, both releases and the purchase at Eka’s stand.
+
+The fixture uses the running West Island free-roam controller, High graphics, Busy streets and the Grand spawn. It presses movement and action controls at a fixed 15 Hz, follows the Marina road coordinates with steering input, brakes before unloading, then walks to the counter. Passing traffic, resident motion, physics and wallet updates run in game. The steering helper, camera angles, time compression by cuts, captions and frame selection are for recording only. The cut omits most of a traffic-light wait. Playback rate describes the exported file. For performance measurements use the separate benchmark with no capture or other tests running.
+
+### Animation coverage by gameplay context
+
+| Context | Available now in West Island | Work still open |
+| --- | --- | --- |
+| On foot | Idle and breathing variants, walk, jog, sprint, backstep, turning, braking, bank, jump and landing. Ground probes adjust the lead’s feet. | Dedicated confident walk, lateral strafing, stepped terrain, kerbs, full foot locking, walking phone calls. |
+| Vehicle | Charles enters at the driver’s side. The front and rear passenger-side seats accept nearby waiting residents. Steering and reversing influence hand and head poses. | Far rear door, route planning around obstructions, mirror and gear actions, motorcycle mounting, fuel and inspection interactions. |
+| Social | A close paired handshake and a longer-range greeting, short conversations with alternating gestures, remembered visits, seller response and parcel transfer. | Hugs, full finger contact, friend-specific greetings, argument and apology exchanges, giving cash and general item transfers. |
+| Street life | Bus waiting and hailing, simplified boarding, stand work, porter and phone poses, shopping and pedestrian crossings. | Dedicated bus steps and handrails, eating, sweeping, photography, dancing, queue spacing and broader occupational schedules. |
+| Reaction | Traffic, near misses, horn attention, turn and recovery overlays. Rain and evening presets influence selected routines. | Persistent moods, coordinated panic or evacuation, obstacle-specific evasive steps, continuous daily schedules and eye animation. |
+
 ## Remaining limitations
 
 At most two private passengers can ride at a time. Only the passenger side opens for riders. Drop-off checks ground and available space but cannot guarantee a safe kerb or obstacle-free onward route. The approach uses a short direct path. Door sweep and wheel contact are approximations. Hand, clothing, glass and foot clipping remain possible. Bus entry remains simplified. There is no general object grasp, individual eye or finger tracking, full foot locking, or navigation over arbitrary stairs.
