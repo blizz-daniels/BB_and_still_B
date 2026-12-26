@@ -1,5 +1,7 @@
 # Kalos Capital
 
+Choose **Kalagun Expressway** at the hotel for the [6.61 km drive from The Estates to Kalagun](kalos-handoff/13-expressway.md). Tap **Jump to expressway** during the opening shot to go straight to the Eastern Ring. The ride ends at 12 Road 8, New Haven.
+
 Open **Map → Emergency services** to locate [all 28 facilities](kalos-handoff/11-emergency-services.md). Filter by area or service and select a symbol to inspect the building. Kalagun appears in the New Haven inset.
 
 Choose **Kalos Capital** on the title screen, or use the existing `#west-island` link. Press **Ride** to leave Kalos Grand Hotel. After Lagoon Bridge, the car passes Brass Market and turns at Upper Bank onto the university road. At class change, the driver stops for students. The final leg passes Hill Stadium and ends at Senate House.
@@ -24,7 +26,7 @@ Choose **Portside** or press **4** on the isometric atlas to zoom to the waterfr
 
 Choose **Owunara** in the paused hotel menu. The 3.06 km drive leaves Portside on Freight Avenue and takes about 8 minutes 21 seconds. Select **Owunara Gateway** at 0:31 in Cinema to see the sign for Owunara, the Cradle of Kalos. Continue to Owu Junction. The driver pauses at Founders’ Square, visits the older houses and farmland, passes New Owu and the school, then returns to the square. Choose a stop on the timeline to jump ahead. **Overhead** shows a local moving view and **Full route** shows the loop. Use **Back** in the game to return to the hotel.
 
-The fifth district is inland from Portside. Press **5** on the isometric atlas to see its lilac route. Portside keeps its Industrial Belt. The connection to Kalagun remains a future project. See [Owunara](kalos-handoff/08-village.md) for the street layout and export commands.
+The fifth district is inland from Portside. Press **5** on the isometric atlas to see its lilac route. Portside keeps its Industrial Belt. See [Owunara](kalos-handoff/08-village.md) for the street layout and export commands.
 
 ## Old Town to Civic Heights
 

@@ -20,6 +20,10 @@ export type Ride = Pick<
   civic?: boolean;
   finance?: boolean;
   estates?: boolean;
+  express?: boolean;
+  entry?: number;
+  town?: number;
+  shot?: typeof import('../estates/camera').estateShot;
   onCircle?: (s: number) => boolean;
   height?: (s: number) => number;
   offsetHeight?: (s: number) => number;

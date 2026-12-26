@@ -1,5 +1,9 @@
 # Decision log
 
+## Kalagun Expressway · 26 December 2026
+
+Keep the [expressway](kalos-handoff/13-expressway.md) as a continuous chauffeur ride using the five planned road anchors. Reuse the Estates phone renderer and bake the existing apartment and grocer exteriors so the standalone file can reach the actual gate offline. The toll is scenic. Campaign travel, money and district access are unchanged.
+
 ## The Estates phone preview · 26 December 2026
 
 Keep [The Estates drive](kalos-handoff/12-estates.md) in 3D if WebGL fails. Reuse the existing models, timeline and camera transforms for the software renderer. Restrict the reduced geometry and new camera menu option to The Estates. The user reported that earlier districts worked on the same phone.

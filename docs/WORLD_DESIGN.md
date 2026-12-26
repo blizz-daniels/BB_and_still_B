@@ -1,5 +1,9 @@
 # World design
 
+## Crossing from Kalos to Kalagun
+
+The [Kalagun Expressway](kalos-handoff/13-expressway.md) leaves the Eastern Ring through Kalos East Toll. Dense forest breaks at a ranger post, the river bridge and roadside food stalls before the Kalagun gateway. The drive continues into New Haven and ends facing Charles and Reggie’s gate at 12 Road 8.
+
 ## Emergency services in every district
 
 Every district gets its own police station, fire station and hospital. All eight current capital districts and New Haven in Kalagun have these facilities. Owunara also has a separate local vigilante office. See the [site register and map controls](kalos-handoff/11-emergency-services.md). Apply the same coverage to each new district.

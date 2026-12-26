@@ -1,5 +1,7 @@
 # Kings of Kala · Kalos Capital handoff
 
+**26 December 2026 · [Kalos to Kalagun](13-expressway.md)** — Choose **Kalagun Expressway** at the hotel to ride from Alero Lake Club through the forest to Charles and Reggie’s gate at 12 Road 8. Use **Jump to expressway** to skip the city approach.
+
 **26 December 2026 · [The Estates](12-estates.md)** — Choose The Estates at the hotel for the 3.85 km drive from Bankers Way to Alero Lake Club. Press 8 on the atlas for the lime route. Keep the Amara gate moving with the chauffeur and the public services outside the gate.
 
 **26 December 2026 · [Emergency services](11-emergency-services.md)** — Choose **Map → Emergency services** to inspect all 28 sites. The gold eye marks Owu Vigilante HQ. New Haven has three staffed buildings and a separate local inset. Keep capital exploration closed.
@@ -41,6 +43,7 @@ The deployment may require a Vercel login. The source and local build work indep
 | [10 · Financial District](10-financial-district.md) | Flyover geometry, Stock Exchange, eastern interchange and Mega Park |
 | [11 · Emergency services](11-emergency-services.md) | Facility register, Kalagun inset and marker checks |
 | [12 · The Estates](12-estates.md) | Bankers Way, public services, Amara gate, Lake Club and eight-district atlas |
+| [13 · Kalagun Expressway](13-expressway.md) | Eastern Ring, forest, toll, bridge, New Haven and the Road 8 arrival |
 | [Data](data/) | Measured route anchors and shortcuts, vehicle and building catalogues, road index and trace samples |
 
 ## Five facts to keep in view

@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Kalagun Expressway · 26 December 2026
+
+The [forest drive](kalos-handoff/13-expressway.md) connects the Lake Club to the boys’ apartment. Type checking, 146 unit tests, six survey snapshots, both builds and the Estates and expressway browser tests passed. Inspected the toll, river bridge, gateway and apartment in WebGL and Light 3D. Tested the standalone file offline with WebGL blocked at launch and lost during the ride, including retry, rotation and replay. Physical Android and 4 GB Windows checks remain open.
+
 ## The Estates phone preview · 26 December 2026
 
 Reduced the mobile graphics budget and added automatic Light 3D recovery to [The Estates](kalos-handoff/12-estates.md). Type checking, 143 unit tests, both builds and the Estates and Financial District browser tests passed. Verified the standalone export offline with WebGL disabled at startup and forcibly lost at the gate, including four cameras, rotation, retry and replay. Checked all 18 shortcuts in Light 3D. These were emulated touch browser checks. The original phone and its exact failure cause remain unverified.

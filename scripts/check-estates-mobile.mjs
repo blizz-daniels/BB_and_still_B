@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 const file = pathToFileURL(process.argv[2] ?? 'Financial-District-to-The-Estates.html').href;
+const express = process.argv.includes('--express');
+const pause = express ? 355 : 244;
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
   for (const blocked of [true, false]) {
@@ -31,23 +33,27 @@ try {
     await page.waitForSelector('#loading[hidden]', { state: 'attached', timeout: 60000 });
     assert.equal(await camera.inputValue(), 'film');
     assert.equal(await world.getAttribute('data-renderer'), blocked ? 'software' : 'webgl');
-    assert.equal(await page.locator('#stops button').count(), 18);
+    assert.equal(await page.locator('#stops button').count(), express ? 20 : 18);
     await page.waitForFunction(() => +document.querySelector('#world').dataset.seconds > 0.1);
-    await page.evaluate(() => {
+    if (express) {
+      await page.click('#skipCity');
+      await page.waitForFunction(() => document.querySelector('#place').textContent === 'Eastern Ring');
+    }
+    await page.evaluate((pause) => {
       document.querySelector('#play').click();
       const seek = document.querySelector('#seek');
-      seek.value = 244;
+      seek.value = pause;
       seek.oninput();
-    });
-    await page.waitForFunction(() => +document.querySelector('#world').dataset.seconds === 244);
+    }, pause);
+    await page.waitForFunction((pause) => +document.querySelector('#world').dataset.seconds === pause, pause);
     if (!blocked) {
       await world.evaluate((c) => c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
       await page.waitForSelector('#world[data-renderer=software]');
     }
     await page.waitForFunction(() => document.querySelector('#world').height > 300);
-    assert.equal(await world.getAttribute('data-seconds'), '244');
+    assert.equal(await world.getAttribute('data-seconds'), String(pause));
     assert.equal(await camera.inputValue(), 'film');
-    assert.equal(await page.locator('#place').innerText(), 'Residents’ gate');
+    assert.equal(await page.locator('#place').innerText(), express ? 'Toll barrier' : 'Residents’ gate');
     const pixelChecks = new Set();
     for (const opt of ['film', 'chase', 'high', 'bonnet']) {
       if (opt === 'high') await page.setViewportSize({ width: 844, height: 390 });
@@ -75,7 +81,10 @@ try {
       await page.waitForSelector('#world[data-renderer=software]');
     }
     await page.locator('#stops button').last().click();
-    await page.waitForFunction(() => document.querySelector('#place').textContent === 'Lake Club');
+    await page.waitForFunction(
+      (name) => document.querySelector('#place').textContent === name,
+      express ? '12 Road 8' : 'Lake Club',
+    );
     await page.evaluate(() => {
       let e = document.querySelector('#seek');
       e.value = +e.max - 0.6;

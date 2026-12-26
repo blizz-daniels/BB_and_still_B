@@ -156,6 +156,8 @@ export function mount(doc: Document, ride: Ride, exit?: () => void) {
   seek.max = String(duration);
   byId('duration').textContent = clock(duration);
   byId('summary').textContent = distance(total) + '  •  ' + clock(duration) + '  •  ' + ride.destination;
+  const skip = doc.getElementById('skipCity');
+  if (skip) skip.onclick = () => jump(stops.find((p) => p.name === 'Eastern Ring')!.at, true);
   const strip = byId('stops');
   function pageStops(dir: number) {
     strip.scrollBy({ left: dir * strip.clientWidth * 0.76, behavior: 'smooth' });
@@ -185,6 +187,7 @@ export function mount(doc: Document, ride: Ride, exit?: () => void) {
   arrows();
   let active = -1;
   function hud(s: number, v: number) {
+    if (skip) skip.hidden = t > 15;
     byId('district').textContent = ride.districtName(s) + '  ·  ' + ride.label(s);
     const stop = stopFor(s);
     byId('place').textContent = t >= pauseAt && t < pauseAt + 6 ? ride.pauseName : stop.name;
