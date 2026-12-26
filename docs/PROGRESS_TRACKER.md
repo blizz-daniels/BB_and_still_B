@@ -1,5 +1,9 @@
 # Progress tracker
 
+## West Island animation inventory and recovery · 26 December 2026
+
+[Motion catalogue, private installation and baseline timings](CAST_AND_MOTION.md#west-island-motion-audit--26-december-2026). Recovered the 16-action Creator pack for local playtests, validated the shared 22-joint rig and verified fallback playback. The new vehicle and social sequences remain pending.
+
 ## West Island routes and neighbourhoods · 26 December 2026
 
 [Explore the expanded island](kalos-handoff/15-west-island.md). Four traffic lines, four pedestrian crossings, 19 stops and 12 produce stands are available in free roam. Charles can pay for a ride, request a stop, buy produce and greet neighbours. The other districts retain their existing access.

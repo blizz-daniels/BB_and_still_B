@@ -4,9 +4,8 @@ import * as T from "three";
 import { sharedLocomotion, gestures, gaitFor, type Gesture, type Gait } from "../../characters/locomotion";
 import { boneNames } from "./model";
 
-type Take = { frames: number; length: number; keys: string };
-type Pack = { version: number; bones: string[]; clips: Record<string, Take> };
-const local = Object.values(import.meta.glob<Pack>("./*.local.json", { eager: true, import: "default" }))[0];
+import { validatePack, type MotionPack } from "./motion-pack";
+const local = import.meta.glob<MotionPack>("./performance.local.json", { eager: true, import: "default" })["./performance.local.json"];
 export const hasPerformance = !!local;
 const library = new Map<string, T.AnimationClip>();
 // Tyron gestures retain the existing mission clock. Remove the rest height from the
@@ -29,19 +28,7 @@ export function adapt(clip: T.AnimationClip) {
 }
 for (const [name, c] of Object.entries({ ...sharedLocomotion, ...gestures })) library.set(name, adapt(c));
 if (local) {
-  const expected = [
-    "Hips",
-    "Spine",
-    "Spine1",
-    "Spine2",
-    "Neck",
-    "Head",
-    ...["Right", "Left"].flatMap((side) =>
-      ["UpLeg", "Leg", "Foot", "ToeBase", "Shoulder", "Arm", "ForeArm", "Hand"].map((n) => side + n),
-    ),
-  ];
-  if (local.version !== 1 || local.bones.join() !== expected.join())
-    throw Error("Rebuild the Kalagun performance pack");
+  validatePack(local);
   for (const [name, { length, frames, keys }] of Object.entries(local.clips)) {
     const data = new DataView(Uint8Array.from(atob(keys), (c) => c.charCodeAt(0)).buffer);
     const stride = 3 + boneNames.length * 4;
