@@ -25,6 +25,7 @@ test('opens the port sheet and the independent waterfront ride, then returns to 
   await atlas.locator('#back').click();
   await page.getByRole('button', { name: 'Portside', exact: true }).click();
   const drive = page.frameLocator('iframe[title="Portside chauffeur drive"]');
+  await expect(drive.locator('#world')).toBeAttached({ timeout: 45000 });
   await expect(drive.locator('#loading')).toBeHidden({ timeout: 45000 });
   await expect(drive.locator('#world')).toBeVisible();
   await drive.locator('#stops button').nth(5).click();

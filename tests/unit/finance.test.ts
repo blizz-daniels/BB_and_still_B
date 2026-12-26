@@ -29,7 +29,7 @@ it('connects to the surveyed Civic and prologue roads and the original park stop
   expect(streets[0]!.v).toContainEqual(path[0]);
   expect(path.at(-1)).toEqual([7920, 4000]);
   expect(zones.length).toBe(76);
-  expect(curbs.bars.length).toBe(117);
+  expect(curbs.bars.length).toBe(121); // Four new northern approaches.
   expect(plots.find((p) => p.kind === 'park')?.floors).toBe(6);
   expect(plots.find((p) => p.kind === 'exchange')?.name).toBe('Kalos Stock Exchange');
 });

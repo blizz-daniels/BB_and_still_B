@@ -9,6 +9,7 @@ import { shuttle } from '../life';
 import { fleet } from '../fleet';
 import { elevation } from '../roads';
 import { gatewayStation } from '../owu/identity';
+import { estateShot } from '../estates/camera';
 import { financeShot } from '../finance/camera';
 import { civicShot } from '../civic/camera';
 import type { Ride } from './ride';
@@ -112,13 +113,15 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
     if (i === 3 || i === 9 || i === 15)
       shuttle(
         m.root,
-        ride.finance
-          ? 'FINANCE  •  PARK'
-          : ride.civic
-            ? 'CIVIC  •  HEIGHTS'
-            : village
-              ? 'OWU • JUNCTION'
-              : 'PORTSIDE  •  TOWN',
+        ride.estates
+          ? 'PALM COURT  •  CROWN'
+          : ride.finance
+            ? 'FINANCE  •  PARK'
+            : ride.civic
+              ? 'CIVIC  •  HEIGHTS'
+              : village
+                ? 'OWU • JUNCTION'
+                : 'PORTSIDE  •  TOWN',
       );
     world.add(m.root);
     return m;
@@ -154,6 +157,11 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
           ? s - 52 + wrap(92 + 41 * i - t * 8.2 - s, 369)
           : s + 37 + (i - 9) * 42 + 5 * Math.sin(0.2 * t);
       c.root.visible =
+        (!ride.estates ||
+          (!parked &&
+            !(reverse && ride.onCircle?.(u)) &&
+            Math.abs(u - hold) > 22 &&
+            (u < hold || i % 3 === 1))) &&
         (!ride.finance || !parked) &&
         (!ride.civic || (!parked && u < hold - 36)) &&
         (!village || (u < 610 && !parked && i % 2 === 0)) &&
@@ -194,6 +202,7 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
         u > 0 &&
         u < total &&
         !ride.height?.(u) &&
+        !ride.onCircle?.(u) &&
         (village
           ? u < 1660 || u > 2190 || i % 6 === 0
           : Math.abs(u - hold - 7) > 5 && !(u > 1800 && u < 2400 && i % 3 !== 0));
@@ -241,6 +250,8 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
       eye = spot(-47, 62, 18);
       aim = target(14, 0);
       fov = 53;
+    } else if (film && ride.estates) {
+      ({ eye, aim, fov } = estateShot(s, portrait, spot));
     } else if (film && ride.finance) {
       ({ eye, aim, fov } = financeShot(s, portrait, spot));
     } else if (film && ride.civic) {

@@ -4,13 +4,22 @@ from pathlib import Path
 import shapely as geo
 from shapely.geometry.polygon import orient
 
+estates='--estates' in sys.argv
 finance='--finance' in sys.argv
-root=Path('src/gameplay/kalos')/('finance' if finance else 'civic')
+root=Path('src/gameplay/kalos')/('estates' if estates else 'finance' if finance else 'civic')
 source=json.loads(subprocess.check_output(['node','--input-type=module','-e',"""
 import {streets,path} from './DISTRICT/route.ts'
 console.log(JSON.stringify({roads:streets,path}))
 """.replace("DISTRICT",root.as_posix())]))
 roads=[(r['name'],r['w']/2,geo.LineString(r['v'])) for r in source['roads']]
+# Reserve the shared approaches in the adjacent previews without changing their route samples.
+if not estates:
+    if finance:
+        for x,w in [(6800,11),(7030,18),(7240,14),(7470,14)]:
+            roads.append(('Estates north',w/2,geo.LineString([(x,2770),(x,2540)])))
+    else:
+        for z,w in [(1700,13),(1980,15),(2190,13)]:
+            roads.append(('Estates east',w/2,geo.LineString([(5970,z),(6210,z)])))
 path=geo.LineString(source['path'])
 def parts(g):
     return [a for a in geo.get_parts(g) if not a.is_empty]
@@ -33,6 +42,12 @@ for poly in parts(deck.simplify(.045)):
     poly=orient(poly)
     edges.extend(coords(line) for line in [poly.exterior,*poly.interiors])
 outlines=edges
+if estates:
+    # Four public forecourts. Keep the pavement open across the vehicle entrances.
+    caps.extend([geo.box(7008,2240,7025,2269),geo.box(7036,2316,7050,2353),
+                 geo.box(6742,1984,6768,1996),geo.box(7138,1506,7164,1517)])
+    openings=geo.unary_union(caps)
+    outlines=[coords(line) for ring in edges for line in parts(geo.LineString(ring).difference(openings)) if line.length>.1]
 if finance:
     # Flush property crossings for the Mega Park apron and the KSE taxi loop.
     caps.extend([geo.box(7910,3987,7930,3998),geo.box(6374,3515,6386,3524),geo.box(6380,3575,6391,3584)])
@@ -83,6 +98,6 @@ for i,(name,h,l) in enumerate(roads):
         if seg.length>12:
             spans.append([h,coords(seg.simplify(.06))])
 out=dict(edges=edges,zones=zones,bars=bars,spans=spans)
-if finance: out['outlines']=outlines
+if finance or estates: out['outlines']=outlines
 (root/'curbs.json').write_text(json.dumps(out,separators=(',',':'))+'\n')
 print({k:len(v) for k,v in out.items()},path.length,path.distance(swept.boundary))

@@ -1,12 +1,12 @@
 # Kalos Capital
 
-Open **Map → Emergency services** to locate [all 25 facilities](kalos-handoff/11-emergency-services.md). Filter by area or service and select a symbol to inspect the building. Kalagun appears in the New Haven inset.
+Open **Map → Emergency services** to locate [all 28 facilities](kalos-handoff/11-emergency-services.md). Filter by area or service and select a symbol to inspect the building. Kalagun appears in the New Haven inset.
 
 Choose **Kalos Capital** on the title screen, or use the existing `#west-island` link. Press **Ride** to leave Kalos Grand Hotel. After Lagoon Bridge, the car passes Brass Market and turns at Upper Bank onto the university road. At class change, the driver stops for students. The final leg passes Hill Stadium and ends at Senate House.
 
 ## Pause and navigation
 
-**Map** pauses the ride. Select a district or tap **My car** to centre the vehicle. Use two fingers to zoom and drag to pan. Keyboard controls include M for the map, 0 for the full city, 1–7 for the districts and Escape to return. The **Street guide** retains the searchable West Island and Old Town plans. The Kalagun pause menu opens the city overview without a car marker and retains its local route planner.
+**Map** pauses the ride. Select a district or tap **My car** to centre the vehicle. Use two fingers to zoom and drag to pan. Keyboard controls include M for the map, 0 for the full city, 1–8 for the districts and Escape to return. The **Street guide** retains the searchable West Island and Old Town plans. The Kalagun pause menu opens the city overview without a car marker and retains its local route planner.
 
 ## Testing the route
 
@@ -33,3 +33,7 @@ Choose **Civic Heights** at the hotel or press **6** on the atlas. Follow the li
 ## Civic Heights to the Financial District
 
 Choose **Financial District** at the hotel or press **7** on the atlas to inspect the rose route. The 5.25 km drive passes under Skyline Flyover, pauses at the Kalos Stock Exchange, then loops through the Galleria and Silk Row to go over the same crossing. It continues down Bankers Way and under the Eastern Flyover to Mega Park. The [district handoff](kalos-handoff/10-financial-district.md) lists shortcuts, road geometry and export commands. Choose **Mega Park prologue** separately for the original story ride.
+
+## Financial District to The Estates
+
+Choose **The Estates** at the hotel or press **8** on the atlas for the lime route. Follow Bankers Way past Palm Court Flats and Crown Circle. The driver passes the shops and school, waits for the gate at Amara Gardens and continues to Alero Lake Club. The [3.85 km drive](kalos-handoff/12-estates.md) takes 8 minutes 13 seconds and offers 18 shortcuts.

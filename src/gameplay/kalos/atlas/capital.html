@@ -258,15 +258,24 @@ header svg{width:33px;height:33px;color:var(--warm)}
 @media(max-width:520px) and (orientation:portrait){nav button{padding:0 1px;white-space:normal;line-height:1.1}}
 @media(orientation:landscape) and (max-width:950px){nav button{font-size:10px;padding:0 3px;white-space:normal;line-height:1.13}nav button[data-n="0"]{font-size:0;gap:0}nav button[data-n="0"] svg{display:block}}
 @media(min-width:951px) and (max-width:1290px){nav button{padding:0 5px;font-size:11px}}
+@media(max-width:1400px){nav button{padding:0 5px;font-size:12px}}
+@media(max-width:1090px){nav button{padding:0 3px;font-size:10.5px;min-width:27px}}
+@media(max-width:940px){#deck{flex-wrap:wrap;padding:4px;gap:1px}nav{justify-content:center;width:100%;gap:2px}nav button{white-space:normal;line-height:1.05;min-height:30px}}
+@media(max-width:670px){nav{display:grid;grid-template-columns:repeat(5,1fr);width:100%;gap:1px}nav button:first-child{grid-row:span 2}nav button{font-size:10px;padding:0 2px;min-height:27px}}
+#sheets{display:flex;gap:6px;justify-content:center;background:#08282d;padding:4px 0 2px}
+#sheets button{min-height:29px!important}
+#deck{flex-wrap:wrap;justify-content:center}
+@media(max-height:420px){#sheets{padding:1px 0}#sheets button{min-height:24px!important;font-size:11px!important}}
+@media(min-width:941px) and (max-width:1200px){#deck{padding:5px;gap:1px}}
 </style></head>
 <body>
 <header><svg viewBox="0 0 36 28"><path d="M3 7 10 13 18 3 26 13 33 7 29 21H7Z M8 25H28 M17 15H19"/></svg><div><span>KINGS OF KALA</span><strong>Kalos Capital</strong></div></header>
-<main id="stage"><canvas id="chart" tabindex="0" aria-label="Isometric map of West Island, Old Town, University Hill, Portside, Owunara, Civic Heights and the Financial District. Zoom with plus or minus, move with the arrow keys and press 0 to reset."></canvas>
-<div style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:2;white-space:nowrap">
+<main id="stage"><canvas id="chart" tabindex="0" aria-label="Isometric map of West Island, Old Town, University Hill, Portside, Owunara, Civic Heights, the Financial District and The Estates. Zoom with plus or minus, move with the arrow keys and press 0 to reset."></canvas>
+<button id="back" type="button">‹ Back</button><button id="locate" type="button" hidden>My car</button><div id="cover">Kalos Capital</div><div id="help" role="status" hidden></div></main>
+<div id="sheets">
 <button type="button" id="port-sheet" style="padding:0 10px;font-size:clamp(10px,3vw,13px);border-radius:20px;border:1px solid #fed479ab;background:#10383e;color:#ffe2a1;z-index:2;min-height:35px">Portside street plan</button>
 <button type="button" id="services" style="padding:0 10px;font-size:clamp(10px,3vw,13px);border-radius:20px;border:1px solid #fed479ab;background:#10383e;color:#ffe2a1;z-index:2;min-height:35px">Emergency services</button>
 </div>
-<button id="back" type="button">‹ Back</button><button id="locate" type="button" hidden>My car</button><div id="cover">Kalos Capital</div><div id="help" role="status" hidden></div></main>
 <footer id="deck">
 <nav aria-label="Explore districts">
 <button data-n="0" aria-pressed="true" title="Centre the full map (0)"><svg viewBox="0 0 24 24"><path d="M3 6 9 3 15 6 21 3V18L15 21 9 18 3 21Z M9 3V18 M15 6V21"/></svg>Overview</button>
@@ -277,6 +286,7 @@ header svg{width:33px;height:33px;color:var(--warm)}
 <button data-n="5" aria-pressed="false" title="Owunara · The Cradle of Kalos (5)">Owunara</button>
 <button data-n="6" aria-pressed="false" title="Civic Heights (6)">Civic Heights</button>
 <button data-n="7" aria-pressed="false" title="Financial District (7)">Financial District</button>
+<button data-n="8" aria-pressed="false" title="The Estates (8)">The Estates</button>
 </nav>
 <div class="tools">
 <div class="group">

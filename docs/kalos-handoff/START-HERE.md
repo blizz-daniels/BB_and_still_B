@@ -1,6 +1,8 @@
 # Brief for the next agent
 
-**26 December 2026 · [Emergency services](11-emergency-services.md)** — Choose **Map → Emergency services** to inspect all 25 sites. The gold eye marks Owu Vigilante HQ. New Haven has three staffed buildings and a separate local inset. Keep capital exploration closed. The residential estates proposal awaits direction.
+**26 December 2026 · [The Estates](12-estates.md)** — Choose The Estates at the hotel for the 3.85 km drive from Bankers Way to Alero Lake Club. Press 8 on the atlas for the lime route. Keep the Amara gate moving with the chauffeur and the public services outside the gate.
+
+**26 December 2026 · [Emergency services](11-emergency-services.md)** — Choose **Map → Emergency services** to inspect all 28 sites. The gold eye marks Owu Vigilante HQ. New Haven has three staffed buildings and a separate local inset. Keep capital exploration closed.
 
 **26 December 2026 · [Financial District](10-financial-district.md)** — Choose Financial District at the hotel to travel from Civic Heights to Mega Park. Press 7 on the atlas for the rose route. Skyline Flyover carries the car over the avenue it passes under earlier. Continue building the capital before opening exploration in stages.
 

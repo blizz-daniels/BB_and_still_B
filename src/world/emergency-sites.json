@@ -332,6 +332,51 @@
   {
     "area": 8,
     "kind": "police",
+    "name": "Estates Police",
+    "location": "Chancery Gardens",
+    "detail": "Residents’ enquiries and neighbourhood patrol",
+    "x": 6755,
+    "z": 2011,
+    "w": 28,
+    "d": 18,
+    "yaw": 3.141593,
+    "elev": 0,
+    "gap": 14.5,
+    "property": ""
+  },
+  {
+    "area": 8,
+    "kind": "fire",
+    "name": "Crown Fire & Rescue",
+    "location": "Bankers Way North",
+    "detail": "Fire response for the flats and gated courts",
+    "x": 6996,
+    "z": 2254,
+    "w": 36,
+    "d": 19,
+    "yaw": 1.570796,
+    "elev": 0,
+    "gap": 15.5,
+    "property": ""
+  },
+  {
+    "area": 8,
+    "kind": "hospital",
+    "name": "Palm Court Hospital",
+    "location": "Bankers Way North",
+    "detail": "Emergency reception and maternity care",
+    "x": 7066,
+    "z": 2335,
+    "w": 42,
+    "d": 22,
+    "yaw": -1.570796,
+    "elev": 0,
+    "gap": 16,
+    "property": ""
+  },
+  {
+    "area": 9,
+    "kind": "police",
     "name": "New Haven Police",
     "location": "NH-054 · North side",
     "detail": "Community desk and patrol office",
@@ -345,7 +390,7 @@
     "property": "NH-054"
   },
   {
-    "area": 8,
+    "area": 9,
     "kind": "fire",
     "name": "New Haven Fire Station",
     "location": "NH-063 · South side",
@@ -360,7 +405,7 @@
     "property": "NH-063"
   },
   {
-    "area": 8,
+    "area": 9,
     "kind": "hospital",
     "name": "Kalagun General Hospital",
     "location": "NH-051 · West side",

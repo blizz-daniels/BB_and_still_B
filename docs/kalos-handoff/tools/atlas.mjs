@@ -28,6 +28,33 @@ if(rebuilt){
 const meta=JSON.stringify({...projection,here:null,relief:'data:image/webp;base64,'+relief}).replaceAll('<','\\u003c')
 const html=read('capital.html').replace('__PROJECTION__',()=>meta).replace('__DRAW__',()=>read('capital.js'))
   .replace('</head>','<style>#back{display:none!important}</style></head>')
+// The offline review can open the same directory without a second file or server.
+// Reuse the base map already embedded in the capital frame.
+let standalone=html
+if(process.argv.includes('--services')){
+ const {directory}=await import('../../../src/gameplay/kalos/atlas/services.ts')
+ const src=name=>'data:image/webp;base64,'+read(name+'.webp','base64')
+ const frame=directory(read('services.html'),read('capital.html'),'__RELIEF__',src('stations'),src('new-haven'))
+ const payload=JSON.stringify(frame).replaceAll('<','\\u003c')
+ standalone=html.replace('</body>',()=>`<script>
+ const button=document.getElementById('services');
+ button.hidden=false;
+ button.onclick=()=>{
+   const panel=document.createElement('iframe');
+   panel.title='Emergency services';
+   panel.sandbox='allow-scripts';
+   panel.style='position:fixed;inset:0;border:0;width:100%;height:100%;z-index:100';
+   panel.srcdoc=${payload}.replace('__RELIEF__',()=>meta.relief);
+   document.body.append(panel);panel.focus();
+   function receive(e){
+    if(e.source!==panel.contentWindow||e.data?.type!=='service-back')return;
+    window.removeEventListener('message',receive);
+    panel.remove();button.focus()
+   }
+   window.addEventListener('message',receive)
+ }
+ </script></body>`)
+}
 const result=join(folder,'Kalos-Capital.html')
-writeFileSync(result,html)
+writeFileSync(result,standalone)
 console.log(result)

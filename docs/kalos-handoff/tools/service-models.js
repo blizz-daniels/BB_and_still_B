@@ -12,7 +12,7 @@ const w = 620,
   grid = document.createElement('canvas'),
   ctx = grid.getContext('2d');
 grid.width = w * 5;
-grid.height = h * 5;
+grid.height = h * Math.ceil(stations.length / 5);
 const render = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 render.setSize(w, h);
 render.shadowMap.enabled = true;
@@ -23,7 +23,7 @@ function plate(v, i) {
   scene.add(root);
   let m = new T.Group();
   root.add(m);
-  if (v.area !== 8) {
+  if (!v.property) {
     const b = batch(m);
     station(b, v.x, v.z);
     b.finish();

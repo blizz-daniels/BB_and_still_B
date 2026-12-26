@@ -1,8 +1,14 @@
 # Progress tracker
 
+## The Estates · 26 December 2026
+
+Built [district eight](kalos-handoff/12-estates.md) with 733 plots, three public emergency facilities, shared roads to Civic Heights and the Financial District, and an 18-stop drive to Alero Lake Club. The eight-district atlas includes the 28-site emergency directory. Free roam and dispatch remain closed.
+
+TypeScript, 143 unit tests, six survey snapshots and both Vite builds passed. All six capital browser checks passed after fixing a loading race in the Portside test and repeating it with The Estates. The clearance check passed for 932 plots including the neighbouring streets. Checked the road clearance and the offline drive in both WebGL and map modes. All 28 markers opened their building views on desktop and in both phone orientations. Physical Windows 4 GB testing remains open.
+
 ## Emergency services · 26 December 2026
 
-Built [25 emergency facilities](kalos-handoff/11-emergency-services.md) across seven capital districts and New Haven. Added a filterable service map, building views, a Kalagun inset and local route stops. The three New Haven sites use the existing door, stair and staff systems. Capital free roam, dispatch, treatment and moving response vehicles remain deferred. The residential estates proposal awaits direction.
+Built [25 emergency facilities](kalos-handoff/11-emergency-services.md) across seven capital districts and New Haven. Added a filterable service map, building views, a Kalagun inset and local route stops. The three New Haven sites use the existing door, stair and staff systems. Capital free roam, dispatch, treatment and moving response vehicles remain deferred.
 
 TypeScript, 141 unit tests and ten focused browser tests passed. Both the development and player builds succeeded. The route survey matched all six snapshots. The offline export passed all 25 marker checks at 1360 × 768, 390 × 844 and 844 × 390. The physical Windows 4 GB check remains open.
 

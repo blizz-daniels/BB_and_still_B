@@ -204,6 +204,7 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
 }
 const IslandMap=lazy(()=>import('./atlas/IslandMap'));
 
+const Estates=lazy(()=>import('./estates/Estates'));
 const Finance=lazy(()=>import('./finance/Finance'));
 const Civic=lazy(()=>import('./civic/Civic'));
 const Owu=lazy(()=>import('./owu/Owu'));
@@ -213,6 +214,10 @@ export default function KalosCapital(){
   const [owu,setOwu]=useState(false);
   const [civic,setCivic]=useState(false);
   const [finance,setFinance]=useState(false);
+  const [estates,setEstates]=useState(false);
+  if(estates)return <Suspense fallback={<button onClick={()=>setEstates(false)}>Opening The Estates… Back</button>}>
+    <Estates back={()=>setEstates(false)}/>
+  </Suspense>;
   if(finance)return <Suspense fallback={<button onClick={()=>setFinance(false)}>Opening Financial District… Back</button>}>
     <Finance back={()=>setFinance(false)}/>
   </Suspense>;
@@ -226,10 +231,10 @@ export default function KalosCapital(){
   if(port)return <Suspense fallback={<button onClick={()=>setPort(false)}>Opening Portside… Back</button>}>
     <Portside back={()=>setPort(false)}/>
   </Suspense>;
-  return <CapitalRide openFinance={()=>setFinance(true)} openCivic={()=>setCivic(true)} openOwu={()=>setOwu(true)} openPort={()=>setPort(true)}/>;
+  return <CapitalRide openEstates={()=>setEstates(true)} openFinance={()=>setFinance(true)} openCivic={()=>setCivic(true)} openOwu={()=>setOwu(true)} openPort={()=>setPort(true)}/>;
 }
 
-function CapitalRide({openPort,openOwu,openCivic,openFinance}:{openFinance:()=>void;openCivic:()=>void;openPort:()=>void;openOwu:()=>void}){
+function CapitalRide({openPort,openOwu,openCivic,openFinance,openEstates}:{openEstates:()=>void;openFinance:()=>void;openCivic:()=>void;openPort:()=>void;openOwu:()=>void}){
   const canvas=useRef<HTMLCanvasElement>(null),info=useRef<HTMLDivElement>(null);
   const control=useRef({pause:true,view:0,jump:null as Stop|null,index:21,pace:1});
   const dialog=useRef<HTMLDialogElement>(null);
@@ -317,6 +322,7 @@ function CapitalRide({openPort,openOwu,openCivic,openFinance}:{openFinance:()=>v
           <button onClick={openOwu} title="Owunara · The Cradle of Kalos">Owunara</button>
           <button onClick={openCivic}>Civic Heights</button>
           <button onClick={openFinance}>Financial District</button>
+          <button onClick={openEstates}>The Estates</button>
           <button disabled={failed} onClick={()=>go('park')}>Mega Park prologue</button>
         </div>
       </>}

@@ -161,7 +161,7 @@ export function station(b: Batch, x: number, z: number) {
     watch(b, p);
     return true;
   }
-  const n = village ? 1 : fire ? 2 : police ? (area >= 6 ? 4 : 2) : [0, 4, 3, 6, 3, 1, 5, 7][area]!;
+  const n = village ? 1 : fire ? 2 : police ? (area >= 6 ? 4 : 2) : [0, 4, 3, 6, 3, 1, 5, 7, 4][area]!;
   const h = n * 3.65 + 1,
     front = f - (village ? 1.95 : fire ? 1.2 : 1);
   const bays = fire ? (w >= 24 ? 3 : 2) : 0;

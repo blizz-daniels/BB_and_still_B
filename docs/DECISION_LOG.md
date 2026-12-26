@@ -1,5 +1,9 @@
 # Decision log
 
+## The Estates · 26 December 2026
+
+Connect [The Estates](kalos-handoff/12-estates.md) to Civic Heights and the Financial District using shared approach streets. Keep the school, shops and emergency facilities on the public side of Amara Gardens. Put the gate stop on the Lake Club ride. Assign area 8 to the new district and reserve 9 for the New Haven directory inset while preserving Kalagun property IDs.
+
 ## Emergency services · 26 December 2026
 
 Use roadside plots in all seven capital districts and retain the IDs of the three repurposed New Haven buildings. Give Owunara a separate local vigilante headquarters. Keep physical facilities and dispatch gameplay separate. The [service directory](kalos-handoff/11-emergency-services.md) presents Kalagun as an inset because the two maps have separate coordinate systems.

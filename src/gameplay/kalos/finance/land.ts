@@ -112,3 +112,14 @@ for (let i = 0; i < 4700; i++) {
   if (!clear(x, z, 6)) continue;
   trees.push({ x, z, palm: rand() < 0.32, size: 0.95 + rand() * 0.84 });
 }
+
+// Clear only the new public approaches after sampling, preserving every other plot and seed.
+const approach=(x:number,z:number,r:number)=>z < 2770 && z > 2510 && [6800,7030,7240,7470].some(a=>Math.abs(a-x)<r+11);
+for (let i=plots.length-1;i>=0;i--){
+  const p=plots[i]!;
+  if(approach(p.x,p.z,Math.hypot(p.w,p.d)/2)) plots.splice(i,1);
+}
+for(let i=trees.length-1;i>=0;i--){
+  const p=trees[i]!;
+  if(approach(p.x,p.z,4))trees.splice(i,1);
+}

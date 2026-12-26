@@ -2,7 +2,7 @@
 
 ## Emergency services in every district
 
-Every district gets its own police station, fire station and hospital. All seven current capital districts and New Haven in Kalagun have these facilities. Owunara also has a separate local vigilante office. See the [site register and map controls](kalos-handoff/11-emergency-services.md). Apply the same coverage to each new district.
+Every district gets its own police station, fire station and hospital. All eight current capital districts and New Haven in Kalagun have these facilities. Owunara also has a separate local vigilante office. See the [site register and map controls](kalos-handoff/11-emergency-services.md). Apply the same coverage to each new district.
 
 ### Design guidance for each area
 
@@ -16,7 +16,7 @@ Every district gets its own police station, fire station and hospital. All seven
 | Civic Heights | A divisional police station, a public hospital and a fire station accessible without entering the gated government precinct. |
 | Financial District | A police station serving the banks, a high-rise rescue station with space for ladder trucks and a hospital served by a surface road clear of the ramps. |
 | Kalagun, starting with New Haven | Place police, fire and hospital entrances on accessible streets without blocking Road 8 or the compound. Retain Peace Clinic and New Haven Pharmacy as local businesses. |
-| Future residential estates, proposed | Keep the hospital and response vehicles accessible from public roads outside estate gates. Add smaller services such as a pharmacy or maternity clinic near the shops. |
+| The Estates | Keep police on Chancery Gardens and fire rescue and maternity care on Bankers Way North, outside the gates of Amara Gardens. |
 
 For the map build, give each facility a distinct building, legible sign, public entrance and map marker. Check ambulance drop-offs, fire engine turning space, pedestrian routes and junction sight lines. Check both the drive and the district map. Keep physical locations and working response systems tracked separately. No change to exploration or campaign access is implied.
 

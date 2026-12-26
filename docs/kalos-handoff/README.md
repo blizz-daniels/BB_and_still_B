@@ -1,6 +1,8 @@
 # Kings of Kala · Kalos Capital handoff
 
-**26 December 2026 · [Emergency services](11-emergency-services.md)** — Choose **Map → Emergency services** to inspect all 25 sites. The gold eye marks Owu Vigilante HQ. New Haven has three staffed buildings and a separate local inset. Keep capital exploration closed. The residential estates proposal awaits direction.
+**26 December 2026 · [The Estates](12-estates.md)** — Choose The Estates at the hotel for the 3.85 km drive from Bankers Way to Alero Lake Club. Press 8 on the atlas for the lime route. Keep the Amara gate moving with the chauffeur and the public services outside the gate.
+
+**26 December 2026 · [Emergency services](11-emergency-services.md)** — Choose **Map → Emergency services** to inspect all 28 sites. The gold eye marks Owu Vigilante HQ. New Haven has three staffed buildings and a separate local inset. Keep capital exploration closed.
 
 **26 December 2026 · [Financial District](10-financial-district.md)** — Choose Financial District at the hotel to travel from Civic Heights to Mega Park. Press 7 on the atlas for the rose route. Skyline Flyover carries the car over the avenue it passes under earlier. Continue building the capital before opening exploration in stages.
 
@@ -37,6 +39,8 @@ The deployment may require a Vercel login. The source and local build work indep
 | [08 · Owunara](08-village.md) | Village layout, road surfaces and preview controls |
 | [09 · Civic Heights](09-civic-heights.md) | Boulevard geometry, public buildings, diplomatic quarter and assembly drive |
 | [10 · Financial District](10-financial-district.md) | Flyover geometry, Stock Exchange, eastern interchange and Mega Park |
+| [11 · Emergency services](11-emergency-services.md) | Facility register, Kalagun inset and marker checks |
+| [12 · The Estates](12-estates.md) | Bankers Way, public services, Amara gate, Lake Club and eight-district atlas |
 | [Data](data/) | Measured route anchors and shortcuts, vehicle and building catalogues, road index and trace samples |
 
 ## Five facts to keep in view

@@ -8,6 +8,7 @@ export const districts = [
   'Owunara',
   'Civic Heights',
   'Financial District',
+  'The Estates',
   'Kalagun',
 ];
 export const stations = entries;

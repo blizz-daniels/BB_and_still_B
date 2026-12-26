@@ -14,11 +14,13 @@ import * as docks from '../../src/gameplay/kalos/portside/route';
 import * as village from '../../src/gameplay/kalos/owu/route';
 import * as heights from '../../src/gameplay/kalos/civic/route';
 import * as banks from '../../src/gameplay/kalos/finance/route';
+import {plots as estates} from '../../src/gameplay/kalos/estates/land';
+import * as gardens from '../../src/gameplay/kalos/estates/route';
 import pins from '../../src/gameplay/kalos/atlas/haven-pins.json';
 
 it('covers every area with a separate village watch and no duplicate site', () => {
-  expect(stations).toHaveLength(25);
-  expect(new Set(stations.map((s) => s.name)).size).toBe(25);
+  expect(stations).toHaveLength(28);
+  expect(new Set(stations.map((s) => s.name)).size).toBe(28);
   districts.forEach((name, i) => {
     const services = stations.filter((s) => s.area === i + 1);
     expect(services.map((s) => s.kind)).toEqual([
@@ -30,8 +32,8 @@ it('covers every area with a separate village watch and no duplicate site', () =
   });
 });
 it('matches the capital parcels and faces a road along the district drive', () => {
-  const parcels = [lots, lots, lots, port, owu, civic, finance];
-  const routes = [trip, trip, hill, docks, village, heights, banks];
+  const parcels = [lots, lots, lots, port, owu, civic, finance, estates];
+  const routes = [trip, trip, hill, docks, village, heights, banks, gardens];
   for (const s of stations.filter((s) => !s.property)) {
     const plot = parcels[s.area - 1]!.find((p) => stationAt(p.x, p.z) === s)!;
     expect(plot, s.name).toBeDefined();

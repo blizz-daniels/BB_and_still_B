@@ -145,3 +145,14 @@ for (let i = 0; i < 6100; i++) {
 }
 export const zones = curbs.zones as [number, number, number][];
 export const edges = curbs.edges as XY[][];
+
+// Clear only the new public approaches after sampling, preserving every other plot and seed.
+const approach=(x:number,z:number,r:number)=>x > 5970 && x < 6250 && [1700,1980,2190].some(a=>Math.abs(a-z)<r+10);
+for (let i=plots.length-1;i>=0;i--){
+  const p=plots[i]!;
+  if(approach(p.x,p.z,Math.hypot(p.w,p.d)/2)) plots.splice(i,1);
+}
+for(let i=trees.length-1;i>=0;i--){
+  const p=trees[i]!;
+  if(approach(p.x,p.z,4))trees.splice(i,1);
+}

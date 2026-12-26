@@ -33,7 +33,7 @@ try {
     await page.waitForFunction(() => vw === innerWidth);
     if (process.env.INSPECT) await page.screenshot({ path: resolve(folder, width + '.png') });
     assert.equal(await page.evaluate(() => document.body.scrollWidth), width);
-    for (let i = 0; i < 25; i++) {
+    for (let i = 0; i < 28; i++) {
       const { x, y, name } = await page.evaluate(
         (i) => ({ x: points[i].a * scale + dx, y: points[i].b * scale + dy, name: stations[i].name }),
         i,
@@ -47,7 +47,7 @@ try {
     await page.selectOption('#filter', 'watch');
     assert.equal(await page.locator('h1').textContent(), 'Owu Vigilante HQ');
     await page.click('#reset');
-    console.log(width, 'all 25 pins passed');
+    console.log(width, 'all 28 pins passed');
   }
 } finally {
   await browser.close();
