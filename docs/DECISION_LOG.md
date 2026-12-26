@@ -1,5 +1,9 @@
 # Decision log
 
+## Emergency services · 26 December 2026
+
+Include a police station, fire station and hospital in every district, including Kalagun. Give Owunara a separate small vigilante headquarters as well. Apply this to earlier districts and future builds. The [location suggestions](WORLD_DESIGN.md#emergency-services-in-every-district) are provisional.
+
 ## Financial District · 26 December 2026
 
 Keep the original Finance Avenue and Mega Park coordinates. Use a separate chauffeur loop through the commercial streets to show Skyline Flyover from both levels. The through route at the eastern interchange crosses above the garage approach. Bake kerbs only at street level so crossing traffic can pass below the decks. Leave the Eastern Ring available for the eventual Kalagun connection and preserve the prologue.

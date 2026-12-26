@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Emergency services planning · 26 December 2026
+
+Recorded [district coverage and proposed locations](WORLD_DESIGN.md#emergency-services-in-every-district). Physical facilities and map markers are pending for all seven capital districts and Kalagun. The residential estates proposal awaits direction. This planning update leaves the Financial District drive and atlas unchanged.
+
 ## Financial District · 26 December 2026
 
 The seventh district adds a 5.25 km chauffeur drive from Civic Heights to Mega Park, two grade-separated crossings and a rose route on the isometric atlas. See the [Financial District handoff](kalos-handoff/10-financial-district.md). Work started from `8b2828286abcd37a234c3372fafe8673461cbdb2` on `feature/kalos-capital-portside`.

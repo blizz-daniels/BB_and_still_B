@@ -1,5 +1,25 @@
 # World design
 
+## Emergency services in every district
+
+The Creative Director requires a police station, a fire station and a hospital in each existing and future district, including Kalagun. Owunara also gets a small local vigilante headquarters separate from its police station. These are planned additions. Existing clinic and pharmacy signs alone do not provide this coverage.
+
+### Proposed locations and local character
+
+| Area | Suggested treatment |
+| --- | --- |
+| West Island | A waterfront police station, a compact rescue station with lagoon access and a hospital with an ambulance entrance off the hotel route. |
+| Old Town | A market police station and neighbourhood hospital. Keep the fire engines on a wider street within reach of the market alleys. |
+| University Hill | A teaching hospital, a police station near the campus gate and a rescue crew with clear access to the hostels and stadium. |
+| Portside | A port police station, an industrial fire and rescue yard with water access and a trauma hospital away from truck queues. |
+| Owunara | A modest police station, a small firehouse and a cottage hospital on the tarred approach. Place the separate vigilante office near Founders’ Square with a shaded veranda, noticeboard and motorcycle parking. Preserve the unpaved lanes. |
+| Civic Heights | A divisional police station, a public hospital and a fire station accessible without entering the gated government precinct. |
+| Financial District | A police station serving the banks, a high-rise rescue station with space for ladder trucks and a hospital served by a surface road clear of the ramps. |
+| Kalagun, starting with New Haven | Place police, fire and hospital entrances on accessible streets without blocking Road 8 or the compound. Retain Peace Clinic and New Haven Pharmacy as local businesses. |
+| Future residential estates, proposed | Keep the hospital and response vehicles accessible from public roads outside estate gates. Add smaller services such as a pharmacy or maternity clinic near the shops. |
+
+For the map build, give each facility a distinct building, legible sign, public entrance and map marker. Check ambulance drop-offs, fire engine turning space, pedestrian routes and junction sight lines. Check both the drive and the district map. Keep physical locations and working response systems tracked separately. No change to exploration or campaign access is implied.
+
 ## Kalagun sound and movement · 22 December 2026
 
 Open the [interactive Kalagun atlas](Kalagun.html) for both routes from the compound, labelled addresses and project coordinates. The isometric renderer uses an orthographic projection of extruded footprints with stored floor counts, stylized roof details and sampled terrain. The 8,113 fixed box records include the 261 swinging leaves in their rest poses. See [controls and collision scope](KALAGUN_AUDIO.md).
