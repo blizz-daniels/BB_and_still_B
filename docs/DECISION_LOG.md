@@ -1,5 +1,9 @@
 # Decision log
 
+## West Island passenger and motion layers · 26 December 2026
+
+Preserve the Rapier controller, vehicle exports and existing cast. Reuse the street actor for a private lift. Use one reserved front seat, lock propulsion during the door transition and return the resident to street navigation at drop-off. Keep both optional motion files out of public Git history. [See the animation handoff](WEST_ISLAND_ANIMATION.md).
+
 ## Island expansion · 26 December 2026
 
 Keep Shore Drive available to the coastal line by rerouting the Grand service inland. Reuse the original survey and give a vehicle already turning at the two shared bends priority to clear. Use the same distance threshold to decide when a vehicle has committed and when a conflicting signal can go green. The original mismatch could hold the Grand bus at a red light for an extra cycle.

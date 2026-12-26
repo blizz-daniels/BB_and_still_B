@@ -1,0 +1,64 @@
+# West Island character animation · 26 December 2026
+
+## Playing the update
+
+In Capital drives, choose West Island and Explore West Island. Use C with forward to walk, Shift to sprint, S to back up and Space to jump. Walk over to Dayo and Bisi outside the Grand and press F to greet. Use F or Enter beside the driver’s door. Stop before using Exit. On touch screens the button label follows the available action.
+
+The first red car has a waiting passenger at the hotel. While stationary, use **Pick up** or P. The passenger needs a clear approach within six metres of the passenger side. The car remains braked during boarding. After driving, stop on level ground with enough space on that side, then use **Drop off** or P. Let the passenger finish before exiting. H sounds the horn. The map menu includes afternoon, evening and light rain presets. These are local session choices.
+
+## Source inventory and installation
+
+The [original 16-action inventory and public sources](CAST_AND_MOTION.md) remain in use. The second pack contains these eleven newly acquired, motion-only Adobe Mixamo FBX clips. All used 30 fps, binary format, no keyframe reduction and no mesh. Source names below are local filenames for the bake script. Mixamo showed a WebGL warning in the acquisition browser. Verification used decoded tracks and the game runtime. The first Driving download repeated the Exiting Car track and was discarded. The replacement lasts five seconds.
+
+| Mixamo catalogue title | Local FBX stem | Seconds used | In play |
+| --- | --- | --- | --- |
+| Entering Car | Entering-Car | 2.05–5.35 | Door and torso entry |
+| Exiting Car | Exiting-Car | 0.05–2.90 | Door and torso exit |
+| Driving | Steer | 0–5 | Driver upper body |
+| Sitting Talking | Rider | 2–10 | Passenger upper body |
+| Talking, general conversation | Converse | 0–10.26 | Speakers and shoppers |
+| Talking On A Cell Phone | Call | 4–12 | Waiting passenger |
+| Waving | Wave | 0–0.533 | Charles and hailing residents |
+| Terrified | Startled | 0.1–1.8 | Near misses |
+| Nervously Look Around | Observe | 0–6.26 | Waiting at crossings and watching disturbances |
+| Standing Greeting | Greet | 0.6–3.55 | Response to Charles |
+| Walking Backwards, male | Backstep | 0–1.5 | Full-body reverse gait |
+
+For an authorized development copy, unpack the private motion archive at the repository root before starting Vite. It supplies only the two ignored .local.json files and installation notes. Back up conflicting local copies. To rebuild the additional file from the listed FBXs use Node 24 and `node scripts/bake-west-actions.mjs /path/to/private/fbx`. The script refuses a conflicting output. Restart Vite or rebuild the local player.
+
+The new actions.local.json has 201,014 bytes and SHA-256 bf7c004f7627a5ae2f1704b3e46278d976fb58d3e0d4f947b15970bf1eba0f31. Do not commit the private bakes, raw FBXs, or local build output. Without the files the same controls work using the public library, reversed walk, procedural gestures and contact solvers. The captured poses require the private build.
+
+## Controller and simulation
+
+- The baker aligns child bone directions in bind space, applies the game facing basis, converts world rotations to parent-local quaternions and stores signed 16-bit keys. It removes root travel. The door actions use 24 samples per second and other overlays use 15. The cached upper-body tracks blend over the current locomotion, reach or sit action. The gameplay root stays under physics control.
+- The driver and passenger share a timed step, reach, hip drop, seat and door curve. Entry and exit have separate upper-body takes. The passenger uses the opposite hinge. Seat offsets, wheel grip and handle targets derive from the Creator platform and door geometry. The two-link solver limits reach and restores pre-solve transforms before each new mixer sample. Charles probes the surface under each foot when grounded.
+- Street actors retain their identity across pickup and release. A reservation removes the rider from bus queues, foot collisions and normal crowd updates. Reset releases the reservation and closes the doors. NPC bus boarding and alighting interpolate to and from the seat.
+- Nearby traffic and horns attract attention and interrupt phone calls. Paired speakers alternate, workers reach across stalls and waiting residents check their surroundings. Deterministic variation uses resident ID, role, temperament and current circumstances. Conditions affect walking pace and phone routines.
+- Distant actors sample less frequently. The renderer skips most off-camera skeleton updates past 22 metres, caches fixed ground heights and disposes distant skinned meshes. People in active conversations and immediate danger retain priority. Both motion packs load with the game module.
+
+## Validation and timing
+
+Run `npm run check`. Use `node scripts/benchmark-west-motion.mjs --verify` with Playwright Chromium for the scripted WebGL check. Set WEST_CHROMIUM for a local executable. The harness places Charles beside three cars to isolate entry and exits. It advances the actual simulation with keyboard actions and renders selected frames. The observed vehicles were Market Street Sedan, Highland Cruiser and Traffic Sprint. The harness exercised backward steps, walking, jogging, sprinting, stopping, jumping, landing, interruption, driving and exit. The unit contact test samples seven vehicle platforms and checks finite, reversible joint transforms. It cannot establish perfect visual contact.
+
+Two paired runs of `node scripts/benchmark-west-motion.mjs` used the same environment and hotel starting position with Busy streets, Balanced 640 × 360, Chromium 149 and software WebGL. The baseline restores the island and performance sources at 84c6470. There were 16–18 residents before and 17–19 after. Timings include the new passenger. The final fixed-ground cache and short ground grace interval followed these runs.
+
+| Configuration | Startup ms | Median update ms | p95 update ms | Median render with readback ms |
+| --- | ---: | ---: | ---: | ---: |
+| Public baseline 1 | 1728 | 9.1 | 54.0 | 435.9 |
+| Updated private 1 | 1937 | 12.0 | 19.8 | 656.8 |
+| Public baseline 2 | 2161 | 14.8 | 30.5 | 942.3 |
+| Updated private 2 | 2358 | 13.0 | 27.9 | 724.0 |
+
+The final rerun with the ground cache, ground grace interval and both packs active recorded 3254 ms startup, 14.4 ms median update, 27.8 ms p95 update and 903 ms median readback. It confirms the later build runs, with no reliable evidence of a speed gain.
+
+Each run uses 184 update-only samples and eight forced readbacks after warmup. Startup increased in both pairs. Update and rendering medians varied in both directions. These runs cannot predict device FPS. A Windows machine with 4 GB RAM and a real phone remain untested.
+
+TypeScript and 174 unit tests passed. A clean checkout without either pack passed 30 targeted tests. The touch driving, hotel suite and front passenger cases passed in Chromium. The suite case initially timed out during context creation and passed in isolation. The passenger case used the on-screen action, held acceleration during boarding, attempted early exit, dropped off a passenger and reset during a second pickup in rain. These were targeted browser runs. The full browser suite was not run.
+
+The 25.67-second silent demonstration uses High graphics, Busy streets, a fixed simulation clock and scripted inputs. External cameras, captions and cuts were used. Traffic and residents continued in the live simulation. The route was captured during the first seven-clip integration before the later four takes, weather, traffic-awareness and grounding adjustments. A subsequent replay checked the route and rendered sampled frames after the additional clips were installed.
+
+## Remaining limitations
+
+The player can carry one passenger in the front seat. Drop-off checks ground and available space but cannot guarantee a safe kerb or obstacle-free onward route. The approach uses a short direct path. Door sweep and wheel contact are approximations. Hand, clothing, glass and foot clipping remain possible. Bus entry remains simplified. There is no general object grasp, individual eye or finger tracking, full foot locking, or navigation over arbitrary stairs.
+
+Independent strafing, dedicated stair and kerb motion, refuelling, motorcycle interactions, rear seats, gear shifting, mirrored passenger-specific capture, paired handshakes and hugs, money handoffs, sweeping, photography and the wider activity list remain open. Weather and lighting presets do not provide a continuous clock or long-term NPC schedules. This work targets West Island free roam. It does not open other districts.

@@ -2,7 +2,7 @@
 
 ## West Island animation inventory and recovery · 26 December 2026
 
-[Motion catalogue, private installation and baseline timings](CAST_AND_MOTION.md#west-island-motion-audit--26-december-2026). Recovered the 16-action Creator pack for local playtests, validated the shared 22-joint rig and verified fallback playback. The new vehicle and social sequences remain pending.
+[Motion catalogue, private installation and baseline timings](CAST_AND_MOTION.md#west-island-motion-audit--26-december-2026). Recovered the 16-action Creator pack for local playtests, validated the shared 22-joint rig and verified fallback playback. The follow-up adds [11 private motion takes, a public fallback, hand and foot placement, street behaviour and front-seat passenger travel](WEST_ISLAND_ANIMATION.md). The broader animation catalogue remains open.
 
 ## West Island routes and neighbourhoods · 26 December 2026
 

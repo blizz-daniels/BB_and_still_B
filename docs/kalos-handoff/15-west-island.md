@@ -4,6 +4,7 @@
 
 Choose **Explore West Island**. Tap the contextual action or use **F**. Cars and lift controls take priority. The other capital districts retain their guided drives.
 
+- **Pick up** a waiting resident beside the passenger door while stopped. Tap **Drop off** at the destination. The red sedan outside the Grand starts beside a waiting passenger. [Motion pack, controls and validation](../WEST_ISLAND_ANIMATION.md).
 - **Greet** a neighbour beside the Grand. They turn to Charles and remember a previous greeting. A recent scare changes their reply.
 - **Buy** at the front of a produce stall. Stand close to the counter. The prompt shows the price and remaining cash. Aunty B sells pineapple near the Grand. Eka sells plantain along Marina Drive.
 - **Board** a stationary yellow minibus at a white square on the pause map. A single boarding costs ₦100. Tap **Stop** on the way to request the next stop. For a short test, board at Grand and request Marina. The bus waits at marked stops, and Charles needs an open landing on the pavement to exit.
@@ -11,9 +12,9 @@ Choose **Explore West Island**. Tap the contextual action or use **F**. Cars and
 
 | Setting | Vehicles on four two-way circuits | People across West Island |
 | --- | ---: | ---: |
-| Quiet | 194 | 255 |
-| Normal | 367 | 498 |
-| Busy | 488 | 605 |
+| Quiet | 194 | 256 |
+| Normal | 367 | 499 |
+| Busy | 488 | 606 |
 
 These are reset totals. Only nearby people and vehicles are drawn. Grand runs inland via South Quay and Yacht Club Lane. Shore follows the perimeter. Palm serves the hotels and East Terrace. Club links the eastern gardens to Seaview. The four circuits total 10.81 km measured down their centre lines. Each has a pedestrian crossing and a return service. Each colour on the pause map follows one circuit.
 
@@ -27,7 +28,7 @@ Run `npm run check` and `tests/browser/island-play.spec.ts`. Inspect a second si
 
 High uses a depth texture for contact shading, edge filtering, glow and tone mapping in the running game. Half-float colour buffers enable the lobby reflection. The reflection uses a second camera only when close to the lobby. Balanced releases these targets and retains textured ground, warm lighting and paint highlights. The maximum render widths are 960 on Balanced, 1280 on compact High and 1520 on desktop High. The actual size also depends on the viewport and pixel ratio. The live camera already sees many objects. Keep out-of-range mainland towers out of the island batch. During development the same forecourt view submitted about 259,000 triangles in its main pass after culling, down from about 2,088,000. These are geometry counts, not frame rates.
 
-To drive, approach the driver's side of the stopped vehicle. Tap **Enter** or press **F**. The camera swings to the door, Charles turns and lowers himself into the seat, and the brakes hold until the door closes. The nine driveable cars share this sequence. Opening the map pauses the transition. Reset clears it. Press **F** or tap **Exit** after stopping. The existing exit places the player beside the car.
+To drive, approach the driver's side of the stopped vehicle. Tap **Enter** or press **F**. The camera swings to the door, Charles turns and lowers himself into the seat, and the brakes hold until the door closes. The nine driveable cars share this sequence. Opening the map pauses the transition. Reset clears it. Press **F** or tap **Exit** after stopping. Charles opens the door and steps onto a checked spot on the driver’s side. Drop off any passenger first.
 
 For a repeatable review, walk from 601 via the lift, follow the lobby inlay to the forecourt, board the rust-red Market Street Sedan and take Marina Drive west to Shore Drive. The demonstration uses scripted input through the player controls with the HUD omitted. The WebGL camera supplies the image. Footsteps and car effects from the game's audio bank are mixed separately for the recording. The output frame rate is independent of live performance.
 
@@ -50,6 +51,9 @@ Open **Kalos Capital → Explore West Island** at the hotel. Start as Charles be
 | Walk, turn, accelerate or reverse | WASD or arrows | Hold arrows |
 | Look around | Drag the view | Swipe the view |
 | Enter or exit | F | Enter or Exit |
+| Passenger | P | Pick up or Drop off |
+| Horn | H | Horn when available |
+| Walk slowly | C and forward | Keyboard only |
 | Sprint or handbrake | Shift | Run or Slide |
 | Jump or brake | Space | Jump or Brake |
 | Pause and map | M or Escape | Map & pause |
