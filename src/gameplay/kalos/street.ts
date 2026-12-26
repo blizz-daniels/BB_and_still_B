@@ -1,3 +1,5 @@
+import {station} from './rescue';
+import {inApron} from '../../world/emergency';
 import * as campus from './campus';
 import * as main from './trip';
 import * as T from 'three';
@@ -210,6 +212,9 @@ function streetChunk(id: number,upper:boolean) {
       add(x - side * .54, .045, 0, .13, .015, 4.12, ivory);
       if (w >= 9)
         add(side * 3.65, .045, 0, .1, .016, 2, ivory);
+      const driveX = p.x+Math.cos(p.part.yaw)*(x+side*3);
+      const driveZ = p.z-Math.sin(p.part.yaw)*(x+side*3);
+      if(inApron(driveX,driveZ,1.8))continue;
       add(x, .085, 0, .29, .18, 4.04, (s % 8 === 2) ? '#eee4c8' : '#292d29');
       add(x + side * 1.7, .06, 0, 3.2, .12, 4.16, '#b5a592');
       if (water) {
@@ -314,7 +319,8 @@ function streetChunk(id: number,upper:boolean) {
       place(at);
     }
   }
-  for(const {s,side} of upper?hillStalls:stalls){
+  for(const {s,side,x,z} of upper?hillStalls:stalls){
+      if(inApron(x,z,2))continue;
       if(s<start||s>=end)continue;
       place(s,side*(sample(s).part.width/2+5),-side*Math.PI/2);
       const tint=side>0?'#c24323':'#0c706b';
@@ -328,6 +334,7 @@ function streetChunk(id: number,upper:boolean) {
   for(const lot of lots){
     if(lot.upper!==upper||lot.at<start||lot.at>=end)continue;
     set(lot.x,lot.z,lot.r);
+    if(station(b,lot.x,lot.z))continue;
     if(inOld(lot.at)){
       if(capitalTypes[lot.id]!.family==='Housing')compound(b,lot);
       else workshop(b,lot);

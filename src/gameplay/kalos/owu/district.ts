@@ -1,3 +1,5 @@
+import {station} from '../rescue';
+import {inApron} from '../../../world/emergency';
 import { gateway } from './gateway';
 import { gatewayStation } from './identity';
 import * as T from 'three';
@@ -124,10 +126,10 @@ export function district(scene: T.Scene) {
     return tile(p.x, p.z, p.yaw + turn);
   }
   for (let i = 0; i < trees.length; i++) {
-    const p = trees[i]!;
+    const p = trees[i]!;if(inApron(p.x,p.z,2))continue;
     canopy(tile(p.x, p.z), p.size, p.palm, i, i % 5 !== 0 && p.size < 9.6);
   }
-  for (const p of plots) house(tile(p.x, p.z, p.yaw), p);
+  for (const p of plots){const b=tile(p.x,p.z,p.yaw);if(!station(b,p.x,p.z))house(b,p)}
   // Bamboo fences follow the farm verges, with gaps at entrances.
   for (let s = 1712; s < 2160; s += 3) {
     const d = s < 1935 ? -1 : 1,
@@ -236,6 +238,7 @@ export function district(scene: T.Scene) {
       if ((paved !== 'tar' && paved !== 'worn') || (s > 565 && s < 850)) continue;
       const p = sample(s);
       if (nearJunction(p.x, p.z, 4)) continue;
+      const entry=offset(s,(width(s)+1.78)*d);if(inApron(entry.x,entry.z,1))continue;
       const { add } = place(s, (width(s) + 1.78) * d);
       add(0, 0.048, 0, 0.78, 0.05, 3.1, '#422f21');
       for (let j of [-1, 1]) add(j * 0.46, 0.14, 0, 0.16, 0.26, 3.14, '#967f64');
@@ -245,7 +248,7 @@ export function district(scene: T.Scene) {
     let last: ReturnType<typeof offset> | undefined;
     for (let s = start; s < start + (start === 949 ? 105 : 220); s += 28) {
       const p = offset(s, -width(s) - 2.7);
-      if (nearJunction(p.x, p.z, 2)) continue;
+      if (inApron(p.x,p.z,1)||nearJunction(p.x, p.z, 2)) continue;
       const { add } = tile(p.x, p.z, p.yaw);
       add(0, 4, 0, 0.22, 8, 0.22, '#8e795e', pole);
       add(0, 7.45, 0, 1.81, 0.12, 0.12, wood);
@@ -279,7 +282,7 @@ export function district(scene: T.Scene) {
   // Stones, grass tufts, short reeds and rain pools at the verge.
   for (let s = 30; s < total - 4; s += 0.78) {
     const q = sample(s);
-    if (nearJunction(q.x, q.z)) continue;
+    if (inApron(q.x,q.z,2)||nearJunction(q.x, q.z)) continue;
     for (const d of [-1, 1]) {
       const p = place(s, d * (width(s) + r() * 1.3 + 0.18));
       p.add(
@@ -319,7 +322,7 @@ export function district(scene: T.Scene) {
     if ((s > 600 && s < 850) || (s > 1080 && s < 1270)) continue;
     const side = r() < 0.5 ? -1 : 1,
       q = offset(s, (width(s) + 3 + r() * 3) * side);
-    if (nearJunction(q.x, q.z)) continue;
+    if (inApron(q.x,q.z,2)||nearJunction(q.x, q.z)) continue;
     const { add } = tile(q.x, q.z, q.yaw);
     for (let i = 0; i < 5; i++)
       add(

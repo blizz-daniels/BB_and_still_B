@@ -1,3 +1,5 @@
+import {station} from '../rescue';
+import {inApron} from '../../../world/emergency';
 import * as T from 'three';
 import { batch, disc, pole, cube, plant, stone, type Batch } from '../street';
 import { clear, nearJunction, plots, edges, trees } from './land';
@@ -64,9 +66,9 @@ export function district(scene: T.Scene) {
     const p = offset(s, d);
     return tile(p.x, p.z, p.yaw + a);
   }
-  for (const p of plots) architecture(p, tile(p.x, p.z, p.yaw), glass);
+  for(const p of plots){const b=tile(p.x,p.z,p.yaw);if(!station(b,p.x,p.z))architecture(p,b,glass)}
   glass.finish();
-  for (const t of trees) plant(tile(t.x, t.z), 0, 0, t.size, t.palm);
+  for (const t of trees) if(!inApron(t.x,t.z,2))plant(tile(t.x, t.z), 0, 0, t.size, t.palm);
   for (const [x, z, yaw, w] of data.bars as [number, number, number, number][]) {
     const d = -w - 1.78;
     const { add } = tile(x + Math.cos(yaw) * d, z - Math.sin(yaw) * d, yaw + Math.PI);
@@ -88,6 +90,7 @@ export function district(scene: T.Scene) {
     )
       continue;
     for (const side of [-1, 1]) {
+      const q=offset(s,side*(width(s)+4));if(inApron(q.x,q.z,5))continue;
       if (i % 3 === 0) {
         const { add } = place(s, side * (width(s) + 2.74));
         add(0, 4.35, 0, 0.18, 8.78, 0.19, ink, pole);

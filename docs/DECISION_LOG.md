@@ -2,7 +2,7 @@
 
 ## Emergency services · 26 December 2026
 
-Include a police station, fire station and hospital in every district, including Kalagun. Give Owunara a separate small vigilante headquarters as well. Apply this to earlier districts and future builds. The [location suggestions](WORLD_DESIGN.md#emergency-services-in-every-district) are provisional.
+Use roadside plots in all seven capital districts and retain the IDs of the three repurposed New Haven buildings. Give Owunara a separate local vigilante headquarters. Keep physical facilities and dispatch gameplay separate. The [service directory](kalos-handoff/11-emergency-services.md) presents Kalagun as an inset because the two maps have separate coordinate systems.
 
 ## Financial District · 26 December 2026
 

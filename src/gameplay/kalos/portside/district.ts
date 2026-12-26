@@ -1,3 +1,5 @@
+import {station} from '../rescue';
+import {inApron} from '../../../world/emergency';
 import * as T from 'three';
 import { batch, building, plant, cube, disc, pole, stone, type Batch } from '../street';
 import { lots } from '../blocks';
@@ -98,6 +100,7 @@ export function district(scene: T.Scene) {
   }
   plots.forEach(({ x, z, w, d, yaw, label, type, floors, industrial }, i) => {
     const b = tile(x, z, yaw);
+    if(station(b,x,z))return;
     if (industrial) {
       b.add(0, -0.095, 5, w + 5, 0.086, d + 18, '#a69882');
       factory(b, w, d, label, i);
@@ -119,7 +122,7 @@ export function district(scene: T.Scene) {
     for (const side of [-1, 1]) {
       if (mid.z < 4820) b.add(side * (w - 1), 0.021, 0, 0.13, 0.021, 4.07, '#e9dfa9');
       const p = offset(s, side * (w + 1.5));
-      if (!clear(p.x, p.z, 0.2)) continue;
+      if (inApron(p.x,p.z,3)||!clear(p.x, p.z, 0.2)) continue;
       if (mid.z < 4820) b.add(side * (w + 0.8), 0.033, 0, 1.58, 0.15, 4.12, '#bda98e');
       if (mid.z < 4820) b.add(side * (w + 0.08), 0.105, 0, 0.24, 0.19, 4.1, s % 8 === 0 ? cream : '#35383a');
       if (s % 52 === 0) {
@@ -148,7 +151,7 @@ export function district(scene: T.Scene) {
     if (!open(s) || (s > 185 && s < 865) || (s > 946 && s < 998)) continue;
     for (const side of [-1, 1]) {
       const p = offset(s, side * (width(s) + 5));
-      if (clear(p.x, p.z, 2.4)) stall(place(s, side * (width(s) + 5), (-side * Math.PI) / 2), i);
+      if (!inApron(p.x,p.z,2)&&clear(p.x, p.z, 2.4)) stall(place(s, side * (width(s) + 5), (-side * Math.PI) / 2), i);
     }
   }
   for (let i = 0; i < 13; i++) if (open(1472 + 17 * i)) stall(place(1472 + 17 * i, 12, -Math.PI / 2), i);
@@ -156,7 +159,7 @@ export function district(scene: T.Scene) {
   for (let i = 0; i < 8; i++) {
     const s = 3080 + 33 * i,
       side = i % 2 ? 1 : -1;
-    if (open(s, 8)) truck(place(s, side * 12, side < 0 ? 0 : Math.PI), i);
+    const q=offset(s,side*12);if (!inApron(q.x,q.z,6)&&open(s, 8)) truck(place(s, side * 12, side < 0 ? 0 : Math.PI), i);
   }
   for (let i = 0; i < 5; i++) if (open(1980 + i * 38, 8)) truck(place(1980 + i * 38, 13, Math.PI), i);
   for (let i = 0; i < 8; i++) if (open(3670 + i * 25, 8)) truck(place(3670 + i * 25, 14, Math.PI), i + 3);

@@ -1,5 +1,7 @@
 # Kings of Kala · Kalos Capital handoff
 
+**26 December 2026 · [Emergency services](11-emergency-services.md)** — Choose **Map → Emergency services** to inspect all 25 sites. The gold eye marks Owu Vigilante HQ. New Haven has three staffed buildings and a separate local inset. Keep capital exploration closed. The residential estates proposal awaits direction.
+
 **26 December 2026 · [Financial District](10-financial-district.md)** — Choose Financial District at the hotel to travel from Civic Heights to Mega Park. Press 7 on the atlas for the rose route. Skyline Flyover carries the car over the avenue it passes under earlier. Continue building the capital before opening exploration in stages.
 
 **26 December 2026 · [Civic Heights](09-civic-heights.md)** — Choose Civic Heights at the hotel for the sixth district, or press 6 on the atlas. Follow the light blue route from Old Town to the Grand Assembly. Continue building the capital before opening exploration in stages. The manual loop in the original notes below remains deferred.

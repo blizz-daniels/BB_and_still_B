@@ -1,8 +1,10 @@
 # Progress tracker
 
-## Emergency services planning · 26 December 2026
+## Emergency services · 26 December 2026
 
-Recorded [district coverage and proposed locations](WORLD_DESIGN.md#emergency-services-in-every-district). Physical facilities and map markers are pending for all seven capital districts and Kalagun. The residential estates proposal awaits direction. This planning update leaves the Financial District drive and atlas unchanged.
+Built [25 emergency facilities](kalos-handoff/11-emergency-services.md) across seven capital districts and New Haven. Added a filterable service map, building views, a Kalagun inset and local route stops. The three New Haven sites use the existing door, stair and staff systems. Capital free roam, dispatch, treatment and moving response vehicles remain deferred. The residential estates proposal awaits direction.
+
+TypeScript, 141 unit tests and ten focused browser tests passed. Both the development and player builds succeeded. The route survey matched all six snapshots. The offline export passed all 25 marker checks at 1360 × 768, 390 × 844 and 844 × 390. The physical Windows 4 GB check remains open.
 
 ## Financial District · 26 December 2026
 

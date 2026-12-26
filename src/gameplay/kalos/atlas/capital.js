@@ -341,5 +341,7 @@ Promise.all([bg.decode(),document.fonts.load('700 18px Atlas').catch(()=>{}),doc
  ready=true;resize();requestAnimationFrame(()=>{$('cover').hidden=true;$('chart').focus({preventScroll:true})});
 }).catch(()=>{$('cover').textContent='Map unavailable. Use Back to return.'});
 
+$('services').hidden=parent===window;
+$('services').onclick=()=>parent.postMessage({type:'show-services'},'*');
 $('port-sheet').hidden=parent===window;
 $('port-sheet').onclick=()=>parent.postMessage({type:'port-sheet'},'*');

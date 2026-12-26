@@ -64,11 +64,15 @@ const rad = Math.PI / 180,
   sin = Math.sin,
   cos = Math.cos,
   clamp = (x, l, h) => Math.min(h, Math.max(l, x));
+// Keep the building search, roof colours and interactive front-door pins in sync.
+const responders=[["NH-054", "New Haven Police", "Community desk and patrol office", "#17447c", "Duty officer"], ["NH-063", "New Haven Fire Station", "Fire watch and rescue equipment", "#bb3626", "Fire officer"], ["NH-051", "Kalagun General Hospital", "Reception, triage and inpatient wards", "#04705e", "Triage nurse"]];
+for(const [id,name,suite,trim,role] of responders)Object.assign(B.find(b=>b.id===id),{name,suite,trim,role,paint:'#f6e8cc',kind:'Public service'});
 const spots = [
   ["home", "Reggie & Charles", "The flat and unfinished upper deck"],
   ["shop", "Mommy Twins", "Provisions · 37 m from the gate"],
   ["works", "Sodiq & Sons", "Generator repairs · 213 m via Road 8"],
   ["park", "Motor park", "Danfo stand and dispatch desk"],
+  ...responders.map(r=>r.slice(0,3)),
   ["NH-020", "Peace Clinic", "Clinic reception"],
   ["NH-030", "First Light School", "School and classrooms"],
   ["NH-021", "Mama K Kitchen", "Hot food and takeaway"],

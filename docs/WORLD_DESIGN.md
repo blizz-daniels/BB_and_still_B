@@ -2,9 +2,9 @@
 
 ## Emergency services in every district
 
-The Creative Director requires a police station, a fire station and a hospital in each existing and future district, including Kalagun. Owunara also gets a small local vigilante headquarters separate from its police station. These are planned additions. Existing clinic and pharmacy signs alone do not provide this coverage.
+Every district gets its own police station, fire station and hospital. All seven current capital districts and New Haven in Kalagun have these facilities. Owunara also has a separate local vigilante office. See the [site register and map controls](kalos-handoff/11-emergency-services.md). Apply the same coverage to each new district.
 
-### Proposed locations and local character
+### Design guidance for each area
 
 | Area | Suggested treatment |
 | --- | --- |

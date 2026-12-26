@@ -88,6 +88,15 @@ test("isometric route planner keeps the two friends' pins separate", async ({ pa
     await expect(page.locator("iframe")).toHaveCount(0);
   };
   await open();
+  for (const [id, name] of [
+    ["NH-054", "New Haven Police"],
+    ["NH-063", "New Haven Fire Station"],
+    ["NH-051", "Kalagun General Hospital"],
+  ] as const) {
+    await atlas.locator(`[data-code="${id}"]`).first().click();
+    await expect(stops).toContainText(name);
+    await atlas.locator("#clear").click();
+  }
   await atlas.locator("[data-code=shop]").first().click();
   await atlas.locator("[data-code=works]").first().click();
   await expect(stops).toHaveCount(2);

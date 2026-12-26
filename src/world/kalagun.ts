@@ -1,3 +1,4 @@
+import {havenSites} from "./emergency";
 import expansion from "./haven-block.json";
 import layout from "./kalagun.json";
 
@@ -6,7 +7,8 @@ export type Place = XZ & { yaw: number };
 export const { seed } = layout;
 export const places = { ...layout.places, works: { ...layout.places.works, x: 352, z: 481 } };
 export const roads = [...layout.roads, ...expansion.roads];
-export const { plots, greens } = expansion;
+export const { greens } = expansion;
+export const plots=expansion.plots.map(b=>({...b,name:havenSites.get(b.id)?.name??b.name}));
 export function placed(site: Place, x: number, z: number) {
   const c = Math.cos(site.yaw),
     s = Math.sin(site.yaw);

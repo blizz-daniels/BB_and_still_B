@@ -2,7 +2,8 @@ import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import type { PhysicsWorld } from "../../engine/physics/physics-world";
 import { plots, elevation, placed, distance, inYard, inside as inBounds, home, type XZ } from "../../world/kalagun";
-import plans from "../../world/haven.json";
+import { planFor, fitStation } from "./emergency";
+import { havenSites } from "../../world/emergency";
 import { inGarage, inStore } from "./journey";
 import { streetIdentity } from "./people";
 import { createCitizen } from "../kalagos/citizen-model";
@@ -20,7 +21,7 @@ export function buildingOrigin(b: Plot) {
   return { x: b.x - (b.side * b.w) / 2, z: b.z - (b.side * b.d) / 2, yaw: b.side === 1 ? 0 : Math.PI };
 }
 export function planHouse(b: Plot) {
-  const p = plans[b.template]!,
+  const p = planFor(b),
     { w, d, n } = b;
   const outer = new T.Group(),
     inside = new T.Group(),
@@ -193,7 +194,12 @@ export function planHouse(b: Plot) {
       // Physical pieces share the building body. Stock and worktops keep their own shapes.
       const part = (color: number, dx: number, dy: number, dz: number, w: number, hh: number, d: number) =>
         panel(inside, color, x + dx, base + dy, z + dz, w, hh, d);
-      if (/shelf|display/.test(a.type)) {
+      if (havenSites.get(b.id)?.kind === "hospital" && a.name === "Executive desk") {
+        part(0x42616b,0,.35,0,1.91,.59,.91);
+        part(0xcceadf,0,.71,0,1.92,.18,.91);
+        part(0xffffef,.61,.87,0,.53,.15,.75);
+        part(0x2e938a,-.23,.83,0,1.08,.09,.94);
+      } else if (/shelf|display/.test(a.type)) {
         part(0x62472d, 0, h / 2, -l * 0.45, ww, h, 0.06);
         for (let v = 0; v < 4; v++) {
           part(c, 0, 0.08 + v * h * 0.24, 0, ww, 0.07, l);
@@ -240,6 +246,8 @@ export function planHouse(b: Plot) {
     panel(outer, trim, w * 0.8, rise * n + 0.35, d * 0.28, 2, 0.76, 2);
     for (let i = 0; i < 5; i++) panel(outer, 0x263b41, w * 0.8, rise * n + 0.9 + i * 0.25, d * 0.28, 1.56, 0.24, 1.56);
   }
+  const vehicle = fitStation(b.id, outer, inside, w, d, rise * n);
+  if (vehicle) colliders.push(vehicle);
   const exterior = batch(outer),
     interior = batch(inside);
   exterior.material.name = interior.material.name = "Masonry";
@@ -275,8 +283,9 @@ export function quarter(scene: T.Scene, physics: PhysicsWorld, d: Day, lots: rea
   const houses = lots.map((b) => {
     const origin = buildingOrigin(b),
       y = elevation(b.x, b.z);
-    const p = plans[b.template]!,
-      tag = p.id + String(b.retro);
+    const p = planFor(b),
+      service = havenSites.has(b.id),
+      tag = service ? b.id : p.id + String(b.retro);
     if (!templates.has(tag)) templates.set(tag, planHouse(b));
     const model = templates.get(tag)!;
     const base = group(scene, origin, origin.yaw, y);
@@ -287,9 +296,9 @@ export function quarter(scene: T.Scene, physics: PhysicsWorld, d: Day, lots: rea
       b.name.toUpperCase(),
       p.role ? p.suite.toUpperCase() : "NEW HAVEN   •   " + b.id,
       b.w / 2,
-      2.97,
-      b.d + 0.33,
-      Math.min(b.w * 0.58, 4),
+      service ? 3.46 : 2.97,
+      b.d + (service ? 0.62 : 0.33),
+      service ? 6.35 : Math.min(b.w * 0.58, 4),
       0,
       p.trim,
     );

@@ -1,5 +1,7 @@
 # Kalos Capital
 
+Open **Map → Emergency services** to locate [all 25 facilities](kalos-handoff/11-emergency-services.md). Filter by area or service and select a symbol to inspect the building. Kalagun appears in the New Haven inset.
+
 Choose **Kalos Capital** on the title screen, or use the existing `#west-island` link. Press **Ride** to leave Kalos Grand Hotel. After Lagoon Bridge, the car passes Brass Market and turns at Upper Bank onto the university road. At class change, the driver stops for students. The final leg passes Hill Stadium and ends at Senate House.
 
 ## Pause and navigation

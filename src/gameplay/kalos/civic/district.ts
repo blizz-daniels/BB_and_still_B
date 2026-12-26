@@ -1,3 +1,5 @@
+import {station} from '../rescue';
+import {inApron} from '../../../world/emergency';
 import * as T from 'three';
 import { batch, plant, pole, disc, cube, stone, type Batch } from '../street';
 import { nearJunction, plots, trees, rng, free } from './land';
@@ -89,11 +91,12 @@ export function district(scene: T.Scene) {
   }
   for (const p of plots) {
     const b = tile(p.x, p.z, p.yaw);
+    if(station(b,p.x,p.z))continue;
     architecture(b, p);
     frontage(b, p);
   }
   gardens(tile);
-  for (const t of trees) plant(tile(t.x, t.z), 0, 0, t.size, t.palm);
+  for (const t of trees) if(!inApron(t.x,t.z,2))plant(tile(t.x, t.z), 0, 0, t.size, t.palm);
   canopy(place(606, 0, Math.PI, true), true);
   canopy(tile(4992, 2141, Math.PI), false);
   for (const side of [-1, 1]) {
@@ -139,6 +142,7 @@ export function district(scene: T.Scene) {
     if (nearJunction(p.x, p.z, 4) || Math.abs(u - 606) < 17 || Math.abs(u - hold) < 30) continue;
     for (const side of [-1, 1]) {
       const d = side * (width(u) + 2.94);
+      const front=offset(u,d);if(inApron(front.x,front.z,6))continue;
       if (i % 3 === 0) lamp(place(u, d), side, (u > 400 && u < 2400) || u > 3760);
       else if (i % 4 === 1 && u > 360) bench(place(u, d, (-side * Math.PI) / 2));
       const q = offset(u, side * (width(u) + 5.5));

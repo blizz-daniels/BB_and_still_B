@@ -1,3 +1,4 @@
+import {stationAt} from '../../../world/emergency';
 import { tourDistrict, tourPose } from '../journey';
 import { corners } from '../junctions';
 import { capitalTypes } from '../capital-types';
@@ -19,6 +20,8 @@ export function atlasData(meters:number,old=false,tour=false){
     return b.at>=0?b.at>=start&&b.at<end:(b.x>1900)===old;
   })
     .map(({x,z,w,l,h,r,paint,trim,id})=>{
+      const site=stationAt(x,z);
+      if(site)return {x:round(x),z:round(z),w,l,h:round(h),r:-r,paint,trim,k:{use:site.name,family:'Emergency services',floors:site.kind==='fire'?2:site.kind==='hospital'?[0,4,3,6][site.area]!:2}};
       const {use,family,rise}=capitalTypes[id]!;
       return {x:round(x),z:round(z),w,l,h:round(h),r:-r,paint,trim,k:{use,family,floors:Math.round(h/rise)}};
     });

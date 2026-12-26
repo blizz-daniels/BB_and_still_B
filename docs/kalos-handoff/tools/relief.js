@@ -1,3 +1,4 @@
+import {stationAt} from '../../../src/world/emergency.ts'
 // Developer-only adaptation of the illustrated map renderer for the unified game sources.
 // Render once per fresh page. Never use the illustrative footprints as colliders.
 import { westShore, grounds, networks, links, elevation as E } from '../../../src/gameplay/kalos/roads.ts'
@@ -211,6 +212,7 @@ function arch(){
  const entries=lots;
 
  for(let {x,z,r,w,l,h,paint,id,at} of entries){
+   if(serviceRoof(x,z))continue;
    if(!inside([x,z],x<1690?westEdge:mainland))continue;
    const isl=x<1690, uni=!isl&&z<2900;
    if((isl&&Math.hypot(x-928,z-4088)<75)||(!isl&&(Math.hypot(x-2984,z-3976)<67||inReserve(x,z,8)||Math.hypot(x-gate[0],z-gate[1])<43)))continue;
@@ -437,6 +439,7 @@ window.landmarks=()=>{marina();hotel();market();arena();halls()}
 // Match the world plots, yard stacks, cargo ship, pier stations and estate pitch.
 function waterfront(){
  for(const {x,z,w,d,yaw,floors,industrial} of plots){
+   if(serviceRoof(x,z))continue;
    if(!inside([x,z],mainland))continue;
    const h=industrial?14+R()*7:5.25*floors;
    const v=shape(x,z,w,d,yaw),top=industrial?pick(['#497780','#86a2a9','#ced6cd','#467981','#889ea2','#dd7246']):pick(roofs);
@@ -526,6 +529,7 @@ function village(){
  }
  for(const p of villageTrees)if(p.x>3800&&p.size>6&&inside([p.x,p.z],mainland))tree(p.x,p.z,p.size*.127,p.palm)
  for(const {x,z,w,d,yaw,k,kind} of villagePlots){
+   if(serviceRoof(x,z))continue;
     const col=kind==='hall'||kind==='school'?'#24695b':roofs[k%roofs.length]
     const h=kind==='duplex'?14:kind==='hall'?16:8
     poly(shape(x,z,w+7,d+9,yaw),'#cd9756')
@@ -541,6 +545,7 @@ function heights(){
  C.save();C.clip(eastP)
  for(const {x,z,palm,size} of civicTrees)if(x>4090&&inside([x,z],mainland))tree(x,z,size,palm)
  for(const {x,z,w,d,floors,yaw,kind,k} of civicPlots){
+   if(serviceRoof(x,z))continue;
    if(x<4040||!inside([x,z],mainland))continue
    const slab=shape(x,z,w,d,yaw),h=floors*5.6;
    poly(shape(x,z,w+11,d+11,yaw),'#d6c395')
@@ -566,6 +571,7 @@ function financial(){
  C.save();C.clip(eastP)
  for(const t of financialTrees)if(inside([t.x,t.z],mainland)&&(t.x>6230||t.z>3520))tree(t.x,t.z,t.size,t.palm)
  for(const {x,z,w,d,floors,yaw,kind,k} of financialPlots){
+   if(serviceRoof(x,z))continue;
    if((x<6190&&z<3520)||!inside([x,z],mainland))continue
    const h=floors*3.6,slab=shape(x,z,w,d,yaw)
    poly(shape(x,z,w+6,d+8,yaw),'#d2ba94')
@@ -579,4 +585,18 @@ function financial(){
    })
  }
  C.restore()
+}
+
+function serviceRoof(x,z){
+ const p=stationAt(x,z);if(!p||p.property)return false
+ const {w,d,yaw,kind,area}=p
+ const colour={watch:'#eead3b',hospital:'#1f9a80',police:'#317bb3',fire:'#d24a32'}[kind]
+ const h=area===5?8:kind==='hospital'?32:16
+ queue(x,z,()=>{
+   box(shape(x,z,w,d,yaw),h,'#f7ecd4',colour,3)
+   const b=F([x,z],h+.9)
+   line([xy(b,-.7,0),xy(b,.7,0)],'#fff2cf',.37)
+   if(kind==='hospital')line([xy(b,0,-.62),xy(b,0,.62)],'#fff2cf',.38)
+ })
+ return true
 }

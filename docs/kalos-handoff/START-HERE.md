@@ -1,6 +1,6 @@
 # Brief for the next agent
 
-**26 December 2026 · [Emergency services in every district](../WORLD_DESIGN.md#emergency-services-in-every-district)** — Plan police stations, fire stations and hospitals throughout Kalos Capital and Kalagun. Owunara also needs a small independent vigilante headquarters. Revisit all seven existing capital districts and New Haven. These facilities are pending. The residential estates area is a proposed next district.
+**26 December 2026 · [Emergency services](11-emergency-services.md)** — Choose **Map → Emergency services** to inspect all 25 sites. The gold eye marks Owu Vigilante HQ. New Haven has three staffed buildings and a separate local inset. Keep capital exploration closed. The residential estates proposal awaits direction.
 
 **26 December 2026 · [Financial District](10-financial-district.md)** — Choose Financial District at the hotel to travel from Civic Heights to Mega Park. Press 7 on the atlas for the rose route. Skyline Flyover carries the car over the avenue it passes under earlier. Continue building the capital before opening exploration in stages.
 
