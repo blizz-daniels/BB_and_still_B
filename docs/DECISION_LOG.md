@@ -1,5 +1,9 @@
 # Decision log
 
+## The Estates phone preview · 26 December 2026
+
+Keep [The Estates drive](kalos-handoff/12-estates.md) in 3D if WebGL fails. Reuse the existing models, timeline and camera transforms for the software renderer. Restrict the reduced geometry and new camera menu option to The Estates. The user reported that earlier districts worked on the same phone.
+
 ## The Estates · 26 December 2026
 
 Connect [The Estates](kalos-handoff/12-estates.md) to Civic Heights and the Financial District using shared approach streets. Keep the school, shops and emergency facilities on the public side of Amara Gardens. Put the gate stop on the Lake Club ride. Assign area 8 to the new district and reserve 9 for the New Haven directory inset while preserving Kalagun property IDs.

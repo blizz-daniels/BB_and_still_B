@@ -1,5 +1,9 @@
 # Progress tracker
 
+## The Estates phone preview · 26 December 2026
+
+Reduced the mobile graphics budget and added automatic Light 3D recovery to [The Estates](kalos-handoff/12-estates.md). Type checking, 143 unit tests, both builds and the Estates and Financial District browser tests passed. Verified the standalone export offline with WebGL disabled at startup and forcibly lost at the gate, including four cameras, rotation, retry and replay. Checked all 18 shortcuts in Light 3D. These were emulated touch browser checks. The original phone and its exact failure cause remain unverified.
+
 ## The Estates · 26 December 2026
 
 Built [district eight](kalos-handoff/12-estates.md) with 733 plots, three public emergency facilities, shared roads to Civic Heights and the Financial District, and an 18-stop drive to Alero Lake Club. The eight-district atlas includes the 28-site emergency directory. Free roam and dispatch remain closed.

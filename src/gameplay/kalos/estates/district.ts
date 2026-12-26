@@ -6,8 +6,8 @@ import { architecture as consulate } from '../civic/architecture';
 import { towers } from '../finance/glass';
 import { inApron } from '../../../world/emergency';
 import { plots, edges, trees, neighbours, nearJunction, lake } from './land';
-import { offset, sample, width, total, pauseAt } from './route';
-import { home, green, night, ivory, brass } from './homes';
+import { path, offset, sample, width, total, pauseAt } from './route';
+import { silhouette, home, green, night, ivory, brass } from './homes';
 import data from './curbs.json';
 
 function finish(g: CanvasRenderingContext2D) {
@@ -172,8 +172,13 @@ function gate(tile: Tile) {
   b.add(0.89, 0.7, 3, 0.34, 1.4, 0.44, brass);
   return arm;
 }
-export function district(scene: T.Scene) {
-  ground(scene, { left: 5040, top: 630, plots, edges, data, finish });
+// A fixed route lets us choose detail once, with no transitions during a shot.
+const corridor = path.filter((_, i) => i % 6 === 0);
+function beside(x: number, z: number, r: number) {
+  return corridor.some(([a, b]) => (x - a) ** 2 + (z - b) ** 2 < r * r);
+}
+export function district(scene: T.Scene, compact = false, software = false) {
+  ground(scene, { compact, left: 5040, top: 630, plots, edges, data, finish });
   const glass = towers(scene);
   const cells = new Map<number, { x: number; z: number; group: T.Group; b: Batch }>();
   function tile(x: number, z: number, a = 0) {
@@ -190,13 +195,26 @@ export function district(scene: T.Scene) {
     return q;
   }
   for (const p of neighbours) {
+    if (compact && !beside(p.x, p.z, software ? 210 : 320)) continue;
     const b = tile(p.x, p.z, p.yaw);
     if (p.x < 6100) consulate(b, p);
     else bank(p, b, glass);
   }
   glass.finish();
-  for (const p of plots) home(tile(p.x, p.z, p.yaw), p);
-  for (const t of trees) plant(tile(t.x, t.z), 0, 0, t.size, t.palm);
+  for (const p of plots) {
+    if (compact && !p.name && !beside(p.x, p.z, software ? 210 : 320)) continue;
+    const b = tile(p.x, p.z, p.yaw);
+    if (compact && !p.name && !beside(p.x, p.z, software ? 36 : 79)) silhouette(b, p);
+    else home(b, p);
+  }
+  for (const t of trees) {
+    if (compact && !beside(t.x, t.z, software ? 190 : 280)) continue;
+    const b = tile(t.x, t.z);
+    if (compact && !beside(t.x, t.z, software ? 27 : 79)) {
+      b.add(0, 2 * t.size, 0, 0.36, 4 * t.size, 0.36, '#765239');
+      b.add(0, 4 * t.size, 0, 6 * t.size, 5 * t.size, 6 * t.size, '#527941', stone);
+    } else plant(b, 0, 0, t.size, t.palm);
+  }
   commons(tile);
   const arm = gate(tile);
   scene.add(arm);
@@ -319,11 +337,17 @@ export function district(scene: T.Scene) {
       if (i % 3 === 2) plant(q, 0, -2, 1.43, true);
     }
   }
-  for (const { b } of cells.values()) b.finish();
+  // Drop temporary matrices after packing the instance buffers.
+  const visible = Array.from(cells.values(), ({ b, group, x, z }) => {
+    b.finish();
+    return { group, x, z };
+  });
+  cells.clear();
+  const reach = software ? 245 : compact ? 348 : 493;
   return (s: number, t = 0) => {
     const u = Math.max(0, Math.min(1, (t - pauseAt - 2) / 2.9));
     arm.rotation.z = 1.54 * u * u * (3 - 2 * u);
     const p = sample(s);
-    for (const c of cells.values()) c.group.visible = (p.x - c.x) ** 2 + (p.z - c.z) ** 2 < 493 ** 2;
+    for (const c of visible) c.group.visible = (p.x - c.x) ** 2 + (p.z - c.z) ** 2 < reach ** 2;
   };
 }

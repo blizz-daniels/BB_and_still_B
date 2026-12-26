@@ -40,8 +40,8 @@ export function mount(doc: Document, ride: Ride, exit?: () => void) {
   const { drive, duration, pose, stops, stopFor, total, pauseAt, chart } = ride;
   const win = doc.defaultView!;
   const byId = <E extends HTMLElement = HTMLElement>(id: string) => doc.getElementById(id) as E;
-  const canvas = byId<HTMLCanvasElement>('world'),
-    map = byId<HTMLCanvasElement>('mapview'),
+  let canvas = byId<HTMLCanvasElement>('world');
+  const map = byId<HTMLCanvasElement>('mapview'),
     mini = byId<HTMLCanvasElement>('radar');
   const seek = byId<HTMLInputElement>('seek'),
     cam = byId<HTMLSelectElement>('camera'),
@@ -98,10 +98,54 @@ export function mount(doc: Document, ride: Ride, exit?: () => void) {
       world ? (view === 'map' || view === 'route' ? beforeMap : 'route') : view === 'map' ? 'route' : 'map',
     );
   }
+  const lite = doc.createElement('option');
+  lite.value = 'light3d';
+  lite.textContent = 'Use Light 3D';
+  if (ride.softwareRenderer) cam.append(lite);
+  // A canvas that has acquired WebGL cannot switch to a 2D drawing context.
+  // Replace just the drawing surface, retaining time, controls and camera.
+  function switchRenderer(light: boolean) {
+    const previousCanvas = canvas;
+    previousCanvas.removeEventListener('webglcontextlost', lost);
+    canvas = previousCanvas.cloneNode(false) as HTMLCanvasElement;
+    canvas.width = 300;
+    canvas.height = 150;
+    previousCanvas.replaceWith(canvas);
+    try {
+      world?.dispose();
+    } catch (e) {
+      console.warn(e);
+    }
+    world = undefined;
+    previousCanvas.width = previousCanvas.height = 1;
+    previous = 0;
+    quality = 1;
+    slow = 0;
+    try {
+      canvas.dataset.renderer = light ? 'software' : 'webgl';
+      if (!light) canvas.addEventListener('webglcontextlost', lost);
+      world = createWorld(canvas, ride, light);
+      for (const option of cam.options) option.disabled = false;
+      lite.textContent = light ? 'Retry WebGL 3D' : 'Use Light 3D';
+      camera(beforeMap);
+      message(light ? 'Light 3D active' : 'WebGL 3D active');
+    } catch (error) {
+      console.warn(error);
+      fallback();
+    }
+  }
   function fallback() {
+    if (ride.softwareRenderer && canvas.dataset.renderer !== 'software') {
+      switchRenderer(true);
+      return;
+    }
     world?.dispose();
     world = undefined;
     for (const option of cam.options) option.disabled = !['map', 'route'].includes(option.value);
+    if (ride.softwareRenderer) {
+      lite.disabled = false;
+      lite.textContent = 'Retry 3D';
+    }
     camera('map');
     message('3D unavailable here. Showing the overhead drive.');
   }
@@ -189,6 +233,10 @@ export function mount(doc: Document, ride: Ride, exit?: () => void) {
         } catch (error) {
           console.error(error);
           fallback();
+          // A paused seek still needs its first frame on the new surface.
+          previous = 0;
+          raf = win.requestAnimationFrame(tick);
+          return;
         }
       if (!map.hidden) chart(map, s, view === 'map' ? 'map' : 'route');
       if (dirty || now - lastHud > 65) {
@@ -207,7 +255,10 @@ export function mount(doc: Document, ride: Ride, exit?: () => void) {
   byId('play').onclick = () => play(!playing);
   byId('rewind').onclick = byId('replay').onclick = () => jump(0, true);
   seek.oninput = () => jump(duration - Number(seek.value) < 0.05 ? duration : Number(seek.value));
-  cam.onchange = () => camera(cam.value);
+  cam.onchange = () => {
+    if (cam.value === lite.value) switchRenderer(canvas.dataset.renderer !== 'software');
+    else camera(cam.value);
+  };
   rate.onchange = () => (byId('rateName').textContent = rate.selectedOptions[0]!.text);
   byId('mini').onclick = toggleMap;
   byId('sound').onclick = async () => {
@@ -250,11 +301,11 @@ export function mount(doc: Document, ride: Ride, exit?: () => void) {
         toggleMap();
         break;
       case 'c':
-        camera(
-          cam.options[(cam.selectedIndex + 1) % cam.options.length]!.disabled
-            ? 'map'
-            : cam.options[(cam.selectedIndex + 1) % cam.options.length]!.value,
-        );
+        const next =
+          cam.options[
+            (cam.selectedIndex + 1) % (ride.softwareRenderer ? cam.options.length - 1 : cam.options.length)
+          ]!;
+        camera(next.disabled ? 'map' : next.value);
         break;
       case 'escape':
         if (!map.hidden && world) camera(beforeMap);
@@ -283,6 +334,7 @@ export function mount(doc: Document, ride: Ride, exit?: () => void) {
   canvas.addEventListener('webglcontextlost', lost);
   raf = win.requestAnimationFrame(() => {
     try {
+      canvas.dataset.renderer = 'webgl';
       world = createWorld(canvas, ride);
     } catch (e) {
       console.warn(e);

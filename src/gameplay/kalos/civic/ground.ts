@@ -8,22 +8,23 @@ import { batch, disc, stone } from '../street';
 type Plan = {
   plots: Plot[];
   edges: XY[][];
+  compact?: boolean;
   left: number;
   top: number;
   finish?: (g: CanvasRenderingContext2D) => void;
   data: { spans: unknown; bars: number[][]; outlines?: number[][][] };
 };
-function surface(scene: T.Scene, { plots, edges, left, top, data, finish }: Plan) {
+function surface(scene: T.Scene, { plots, edges, left, top, data, finish, compact }: Plan) {
   const c = document.createElement('canvas');
-  c.width = 4096;
-  c.height = 3072;
+  c.width = compact ? 2048 : 4096;
+  c.height = compact ? 1536 : 3072;
   const g = c.getContext('2d')!,
     rand = rng(701);
-  g.scale(4096 / 3584, 3072 / 2688);
+  g.scale(c.width / 3584, c.height / 2688);
   g.translate(-left, -top);
   g.fillStyle = data.outlines ? '#879061' : '#879e59';
   g.fillRect(left, top, 3584, 2688);
-  for (let i = 0; i < 62000; i++) {
+  for (let i = 0; i < (compact ? 15500 : 62000); i++) {
     const x = rand() * 3584 + left,
       z = rand() * 2688 + top;
     g.fillStyle = rand() < 0.5 ? '#27583323' : '#f6dd771c';
@@ -66,7 +67,7 @@ function surface(scene: T.Scene, { plots, edges, left, top, data, finish }: Plan
   finish?.(g);
   const map = new T.CanvasTexture(c);
   map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 4;
+  map.anisotropy = compact ? 2 : 4;
   const mat = new T.MeshLambertMaterial({ map });
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader =

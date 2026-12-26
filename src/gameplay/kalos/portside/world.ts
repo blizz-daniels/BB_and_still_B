@@ -14,9 +14,9 @@ import { financeShot } from '../finance/camera';
 import { civicShot } from '../civic/camera';
 import type { Ride } from './ride';
 const wrap = (a: number, b: number) => a - b * Math.floor(a / b);
-function skyAndWater(world: T.Scene) {
+function skyAndWater(world: T.Scene, radius: number) {
   const sky = new T.Mesh(
-    new T.SphereGeometry(920, 32, 24),
+    new T.SphereGeometry(radius, 32, 24),
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
@@ -59,31 +59,48 @@ function skyAndWater(world: T.Scene) {
     water.material.uniforms.clock!.value = t;
   };
 }
-export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
+export function createWorld(canvas: HTMLCanvasElement, ride: Ride, software = false) {
   const { drive, offset, pose, total, hold, nearJunction, width, district, village } = ride;
   const mobile = matchMedia('(pointer:coarse)').matches || navigator.hardwareConcurrency <= 4;
-  const renderer = new T.WebGLRenderer({
+  const compact =
+    !!ride.estates &&
+    (mobile || software || navigator.maxTouchPoints > 0 || Math.min(innerWidth, innerHeight) < 600);
+  const options: T.WebGLRendererParameters = {
     canvas,
-    antialias: !mobile,
+    antialias: !mobile && !compact,
     alpha: false,
-    powerPreference: 'high-performance',
-  });
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFShadowMap;
+    powerPreference: compact ? 'default' : 'high-performance',
+  };
+  if (!software && ride.softwareRenderer) {
+    const gl = canvas.getContext('webgl2', {
+      antialias: !!options.antialias,
+      alpha: false,
+      powerPreference: options.powerPreference!,
+    });
+    if (!gl || gl.isContextLost()) throw new Error('WebGL 2 unavailable');
+    options.context = gl;
+  }
+  const gpu = software ? undefined : new T.WebGLRenderer(options);
+  const renderer = gpu ?? ride.softwareRenderer!(canvas);
+  if (gpu) {
+    gpu.shadowMap.enabled = !compact;
+    gpu.shadowMap.type = T.PCFShadowMap;
+  }
   const world = new T.Scene(),
     cam = new T.PerspectiveCamera(53, 1, 0.12, 1150);
   world.fog = new T.FogExp2('#ffe5c6', 0.0042);
-  const sky = skyAndWater(world);
+  cam.far = software ? 225 : compact ? 340 : 1150;
+  const sky = skyAndWater(world, Math.min(920, cam.far - 5));
   const sun = new T.DirectionalLight(0xffdfa6, 2.65);
-  sun.castShadow = true;
+  sun.castShadow = !compact;
   sun.shadow.mapSize.setScalar(mobile ? 512 : 1024);
   Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 2, far: 250 });
   sun.shadow.bias = -0.00024;
   sun.shadow.normalBias = 0.048;
   world.add(new T.HemisphereLight(0xc1e1ff, 0xffc28b, 1.68), sun, sun.target);
-  const update = district(world);
+  const update = district(world, compact, software);
   const spec = fleet[ride.finance ? 35 : 21]!,
-    car = vehicle(spec, true),
+    car = vehicle(spec, !software),
     chassis = new Chassis(spec);
   world.add(car.root);
   function person(index: number) {
@@ -94,38 +111,42 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
     body.castShadow = true;
     return { root, animation };
   }
-  const driver = person(126);
-  driver.animation.update(0.25, 0, true, 'Sit');
-  driver.root.rotation.y = Math.PI;
-  driver.root.updateMatrixWorld(true);
-  driver.root.position
-    .set(...spec.seats[0]!)
-    .sub(driver.root.getObjectByName('pelvis')!.getWorldPosition(new T.Vector3()));
-  gripWheel(driver.root, spec);
-  car.body.add(driver.root);
-  const walkers = Array.from({ length: mobile ? 12 : 20 }, (_, i) => {
+  const driver = software ? undefined : person(126);
+  if (driver) {
+    driver.animation.update(0.25, 0, true, 'Sit');
+    driver.root.rotation.y = Math.PI;
+    driver.root.updateMatrixWorld(true);
+    driver.root.position
+      .set(...spec.seats[0]!)
+      .sub(driver.root.getObjectByName('pelvis')!.getWorldPosition(new T.Vector3()));
+    gripWheel(driver.root, spec);
+    car.body.add(driver.root);
+  }
+  const walkers = Array.from({ length: software ? 0 : compact ? 6 : mobile ? 12 : 20 }, (_, i) => {
     const p = person(i * 7);
     world.add(p.root);
     return p;
   });
-  const cars = [0, 34, 61, 82, 41, 3, 86, 22, 57, 88, 14, 72, 12, 47, 9, 89, 67, 36].map((id, i) => {
-    const m = vehicle(fleet[id]!);
-    if (i === 3 || i === 9 || i === 15)
-      shuttle(
-        m.root,
-        ride.estates
-          ? 'PALM COURT  •  CROWN'
-          : ride.finance
-            ? 'FINANCE  •  PARK'
-            : ride.civic
-              ? 'CIVIC  •  HEIGHTS'
-              : village
-                ? 'OWU • JUNCTION'
-                : 'PORTSIDE  •  TOWN',
-      );
-    world.add(m.root);
-    return m;
-  });
+  const cars = [0, 34, 61, 82, 41, 3, 86, 22, 57, 88, 14, 72, 12, 47, 9, 89, 67, 36]
+    .slice(0, compact ? 12 : 18)
+    .map((id, i) => {
+      const m = vehicle(fleet[id]!);
+      if (i === 3 || i === 9 || i === 15)
+        shuttle(
+          m.root,
+          ride.estates
+            ? 'PALM COURT  •  CROWN'
+            : ride.finance
+              ? 'FINANCE  •  PARK'
+              : ride.civic
+                ? 'CIVIC  •  HEIGHTS'
+                : village
+                  ? 'OWU • JUNCTION'
+                  : 'PORTSIDE  •  TOWN',
+        );
+      world.add(m.root);
+      return m;
+    });
   let last = -1;
   function frame(t: number, view: string, quality: number) {
     const { s, v, a } = drive(t),
@@ -157,6 +178,7 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
           ? s - 52 + wrap(92 + 41 * i - t * 8.2 - s, 369)
           : s + 37 + (i - 9) * 42 + 5 * Math.sin(0.2 * t);
       c.root.visible =
+        (!compact || (Math.abs(u - s) < (software ? 85 : 172) && (!software || i % 2 === 1))) &&
         (!ride.estates ||
           (!parked &&
             !(reverse && ride.onCircle?.(u)) &&
@@ -223,7 +245,11 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    const factor = Math.min(devicePixelRatio, Math.sqrt((mobile ? 850000 : 1660000) / (w * h))) * quality;
+    const factor =
+      Math.min(
+        devicePixelRatio,
+        Math.sqrt((software ? 152000 : compact ? 460000 : mobile ? 850000 : 1660000) / (w * h)),
+      ) * quality;
     const ww = Math.round(w * factor),
       hh = Math.round(h * factor);
     if (canvas.width !== ww || canvas.height !== hh) renderer.setSize(ww, hh, false);
@@ -338,6 +364,9 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
           : eye.y > 15
             ? 0.00295
             : 0.00435;
+    if (compact) {
+      fog.density = eye.y > 18 ? 0.0049 : 0.0064;
+    }
     cam.position.copy(eye);
     cam.fov = fov;
     cam.updateProjectionMatrix();
@@ -348,7 +377,8 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
   return {
     frame,
     dispose() {
-      for (const p of [...walkers, driver]) p.animation.dispose();
+      driver?.animation.dispose();
+      for (const p of walkers) p.animation.dispose();
       sun.shadow.dispose();
       disposeMeshScene(world);
       renderer.dispose();

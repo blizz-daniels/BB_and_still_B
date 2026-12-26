@@ -8,14 +8,19 @@ export type Ride = Pick<
   typeof route,
   'drive' | 'pose' | 'offset' | 'total' | 'hold' | 'stops' | 'stopFor' | 'duration' | 'pauseAt'
 > & {
-  district: typeof district;
+  district: (
+    scene: Parameters<typeof district>[0],
+    compact?: boolean,
+    software?: boolean,
+  ) => ReturnType<typeof district>;
+  softwareRenderer?: typeof import('../estates/software').softwareRenderer;
   chart: (canvas: HTMLCanvasElement, s: number, view: 'mini' | 'map' | 'route') => void;
   width: (s: number) => number;
   nearJunction: typeof nearJunction;
   civic?: boolean;
   finance?: boolean;
-  estates?:boolean;
-  onCircle?:(s:number)=>boolean;
+  estates?: boolean;
+  onCircle?: (s: number) => boolean;
   height?: (s: number) => number;
   offsetHeight?: (s: number) => number;
   trafficLane?: (s: number, i: number, reverse: boolean) => number;

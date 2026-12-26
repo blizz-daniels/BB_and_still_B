@@ -140,6 +140,22 @@ function residence(b: Batch, p: Plot) {
   if (name) sign(name, 0, 3.63, f + 1.64, 8.7, 1.16, green);
 }
 
+// Distant homes retain their footprint, roof palette and floor count.
+export function silhouette(b: Batch, p: Plot) {
+  const { w, d, k, kind, floors: n } = p;
+  const h = n * 3.32,
+    f = d / 2,
+    roof = roofs[k % 5]!;
+  b.add(0, h / 2, 0, w, h, d, plaster[k % 6]!);
+  if (kind === 'flats') b.add(0, h, 0, w + 0.6, 0.5, d + 0.6, ivory);
+  else b.add(0, h + 1, 0, w + 1.2, 2.2, d + 1.2, roof, hip);
+  for (let i = 0; i < n; i++) {
+    b.add(0, i * 3.32 + 1.76, f + 0.04, w * 0.86, 1.55, 0.16, glass);
+    b.add(0, i * 3.32 + 3, f + 0.2, w, 0.22, 0.7, ivory);
+  }
+  b.add(0, h * 0.5, f + 0.33, 2.7, h, 0.55, roof);
+}
+
 export function home(b: Batch, p: Plot) {
   const { kind, name, w, d, floors } = p,
     { add, sign } = b;
