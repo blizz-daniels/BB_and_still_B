@@ -44,6 +44,26 @@ export type MotionPack = {
   clips: Record<string, { frames: number; length: number; keys: string }>;
 };
 export function validatePack(input: unknown): asserts input is MotionPack {
+  validate(input, requiredTakes);
+}
+export const actions = [
+  "Enter",
+  "Exit",
+  "Steer",
+  "Rider",
+  "Converse",
+  "Call",
+  "Wave",
+  "Startled",
+  "Observe",
+  "Greet",
+  "Backstep",
+] as const;
+export type ActionName = (typeof actions)[number];
+export function validateActions(input: unknown): asserts input is MotionPack {
+  validate(input, actions);
+}
+function validate(input: unknown, names: readonly string[]) {
   const p = input as MotionPack;
   if (
     p?.version !== 1 ||
@@ -52,7 +72,7 @@ export function validatePack(input: unknown): asserts input is MotionPack {
     sourceJoints.some((name, i) => name !== p.bones[i])
   )
     throw Error("The performance pack needs the Creator v1 joint order");
-  for (const name of requiredTakes) {
+  for (const name of names) {
     if (!Object.hasOwn(p.clips ?? {}, name))
       throw Error("Missing performance take " + name);
   }

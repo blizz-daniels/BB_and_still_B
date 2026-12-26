@@ -1,11 +1,21 @@
+import { layers, pack } from "./layers";
 import { strideGait } from "../../../engine/tyron/FootfallClock";
 import { reactionPoses } from "./reactions";
 import * as T from "three";
-import { sharedLocomotion, gestures, gaitFor, type Gesture, type Gait } from "../../characters/locomotion";
+import {
+  sharedLocomotion,
+  gestures,
+  gaitFor,
+  type Gesture,
+  type Gait,
+} from "../../characters/locomotion";
 import { boneNames } from "./model";
 
 import { validatePack, type MotionPack } from "./motion-pack";
-const local = import.meta.glob<MotionPack>("./performance.local.json", { eager: true, import: "default" })["./performance.local.json"];
+const local = import.meta.glob<MotionPack>("./performance.local.json", {
+  eager: true,
+  import: "default",
+})["./performance.local.json"];
 export const hasPerformance = !!local;
 const library = new Map<string, T.AnimationClip>();
 // Tyron gestures retain the existing mission clock. Remove the rest height from the
@@ -20,25 +30,41 @@ export function adapt(clip: T.AnimationClip) {
     }
     if (/^shoulder[RL]\.quaternion$/.test(t.name)) {
       const q = new T.Quaternion(),
-        offset = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), t.name.includes("R.") ? -0.36 : 0.36);
-      for (let i = 0; i < v.length; i += 4) q.fromArray(v, i).multiply(offset).toArray(v, i);
+        offset = new T.Quaternion().setFromAxisAngle(
+          new T.Vector3(0, 0, 1),
+          t.name.includes("R.") ? -0.36 : 0.36,
+        );
+      for (let i = 0; i < v.length; i += 4)
+        q.fromArray(v, i).multiply(offset).toArray(v, i);
     }
   }
   return result;
 }
-for (const [name, c] of Object.entries({ ...sharedLocomotion, ...gestures })) library.set(name, adapt(c));
-if (local) {
-  validatePack(local);
-  for (const [name, { length, frames, keys }] of Object.entries(local.clips)) {
-    const data = new DataView(Uint8Array.from(atob(keys), (c) => c.charCodeAt(0)).buffer);
+for (const [name, c] of Object.entries({ ...sharedLocomotion, ...gestures }))
+  library.set(name, adapt(c));
+if (local) validatePack(local);
+if (local || pack) {
+  for (const [name, { length, frames, keys }] of Object.entries({
+    ...local?.clips,
+    ...(pack ? { Backstep: pack.clips.Backstep! } : {}),
+  })) {
+    const data = new DataView(
+      Uint8Array.from(atob(keys), (c) => c.charCodeAt(0)).buffer,
+    );
     const stride = 3 + boneNames.length * 4;
-    if (data.byteLength !== (frames + 1) * stride * 2) throw Error("Invalid take " + name);
-    const times = Float32Array.from({ length: frames + 1 }, (_, i) => (length * i) / frames);
+    if (data.byteLength !== (frames + 1) * stride * 2)
+      throw Error("Invalid take " + name);
+    const times = Float32Array.from(
+      { length: frames + 1 },
+      (_, i) => (length * i) / frames,
+    );
     const values = (k: number, size: number) => {
       const a = new Float32Array(size * (frames + 1));
       const q = new T.Quaternion();
       for (let i = 0; i <= frames; i++) {
-        for (let j = 0; j < size; j++) a[i * size + j] = data.getInt16(2 * (i * stride + k + j), true) / 20000;
+        for (let j = 0; j < size; j++)
+          a[i * size + j] =
+            data.getInt16(2 * (i * stride + k + j), true) / 20000;
         if (size === 4)
           q.fromArray(a, i * 4)
             .normalize()
@@ -50,15 +76,33 @@ if (local) {
       name,
       new T.AnimationClip(name, length, [
         new T.VectorKeyframeTrack("sway.position", times, values(0, 3)),
-        ...boneNames.map((b, i) => new T.QuaternionKeyframeTrack(b + ".quaternion", times, values(3 + 4 * i, 4))),
+        ...boneNames.map(
+          (b, i) =>
+            new T.QuaternionKeyframeTrack(
+              b + ".quaternion",
+              times,
+              values(3 + 4 * i, 4),
+            ),
+        ),
       ]),
     );
   }
 }
 reactionPoses(library);
-export type Reaction = "Stop" | "Land" | "Flinch" | "Brace" | "Down" | "Rise" | "TurnL" | "TurnR" | "BankL" | "BankR";
+export type Reaction =
+  | "Stop"
+  | "Land"
+  | "Flinch"
+  | "Brace"
+  | "Down"
+  | "Rise"
+  | "TurnL"
+  | "TurnR"
+  | "BankL"
+  | "BankR";
 export function perform(root: T.Group, start: number, seatFade = 0) {
   const mixer = new T.AnimationMixer(root);
+  let overlay: ReturnType<typeof layers> | undefined;
   let current: Gait = "Idle",
     active: T.AnimationAction | undefined,
     phase = start % 1;
@@ -70,7 +114,10 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
   function react(name: Reaction) {
     if (!library.has(name)) return;
     if (transient === "Down" || transient === "Rise") return;
-    if ((cooldown > 0 || transient) && (name.startsWith("Turn") || name.startsWith("Bank") || name === "Flinch"))
+    if (
+      (cooldown > 0 || transient) &&
+      (name.startsWith("Turn") || name.startsWith("Bank") || name === "Flinch")
+    )
       return;
     transient = name;
     remaining = library.get(name)!.duration;
@@ -83,7 +130,12 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     // Existing rides cut to the seated pose. An on-foot boarding sequence can
     // blend the knees and torso out of the reach during the hip drop.
     const entering = name === "Sit" && seatFade > 0;
-    if (cut || (name === "Sit" && !entering) || root.userData.motion === "Sit") mixer.stopAllAction();
+    if (
+      cut ||
+      (name === "Sit" && !entering) ||
+      (root.userData.motion === "Sit" && !seatFade)
+    )
+      mixer.stopAllAction();
     const action = mixer.clipAction(clip);
     const once = name === "Jump" || name === transient || name === "Reach";
     action
@@ -92,9 +144,25 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       .setEffectiveWeight(1)
       .play();
     action.clampWhenFinished = once;
-    if (entering && prev?.enabled && !cut) action.crossFadeFrom(prev, seatFade, false);
-    else if (prev && prev !== action && prev.enabled && !cut && name !== "Sit" && root.userData.motion !== "Sit")
-      action.crossFadeFrom(prev, name === "Jump" || name === "Land" ? 0.085 : prev.isRunning() ? 0.14 : 0.12, false);
+    if (entering && prev?.enabled && !cut)
+      action.crossFadeFrom(prev, seatFade, false);
+    else if (
+      prev &&
+      prev !== action &&
+      prev.enabled &&
+      !cut &&
+      name !== "Sit" &&
+      (root.userData.motion !== "Sit" || seatFade > 0)
+    )
+      action.crossFadeFrom(
+        prev,
+        name === "Jump" || name === "Land"
+          ? 0.085
+          : prev.isRunning()
+            ? 0.14
+            : 0.12,
+        false,
+      );
     if (name === idle || name === "Stroll") action.time = start % clip.duration;
     root.userData.motion = name;
     active = action;
@@ -105,7 +173,16 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       return current;
     },
     react,
+    layer(
+      dt: number,
+      name?: import("./motion-pack").ActionName,
+      progress?: number,
+    ) {
+      if (!overlay && name) overlay = layers(root, start);
+      overlay?.update(dt, name, progress);
+    },
     reset() {
+      overlay?.reset();
       current = "Idle";
       active = undefined;
       transient = undefined;
@@ -113,7 +190,15 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       play(idle, true);
       mixer.update(0);
     },
-    update(dt: number, speed: number, ground: boolean, gesture?: Gesture, contact?: number) {
+    update(
+      dt: number,
+      speed: number,
+      ground: boolean,
+      gesture?: Gesture,
+      contact?: number,
+      backward = false,
+    ) {
+      overlay?.restore();
       cooldown = Math.max(0, cooldown - dt);
       if (transient && (remaining -= dt) <= 0) {
         const down = transient === "Down";
@@ -136,23 +221,41 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         transient = undefined;
       current = gaitFor(speed, ground);
       // The legacy Walk slot holds the jog. Stroll is the full walking stride.
-      const locomotion = current === "Idle" ? idle : current === "Walk" && strideGait(speed) === "walk" ? "Stroll" : current;
+      const locomotion =
+        current === "Idle"
+          ? idle
+          : current === "Walk" && strideGait(speed) === "walk"
+            ? "Stroll"
+            : current;
       const name =
         transient === "Down" || transient === "Rise"
           ? transient
           : (gesture ?? transient ?? locomotion);
-      const a = play(name);
+      const a = play(backward && name === "Stroll" && pack ? "Backstep" : name);
       const cycles = name === "Walk" && local ? 3 : 1;
-      if (name === "Walk" || name === "Run" || name === "Carry" || (name === "Stroll" && contact !== undefined)) {
+      if (
+        name === "Walk" ||
+        name === "Run" ||
+        name === "Carry" ||
+        (name === "Stroll" && contact !== undefined)
+      ) {
         const duration = a.getClip().duration,
           ref = name === "Run" ? 5.3 : name === "Carry" ? 1.52 : 2.7;
         if (contact !== undefined && contact >= 0) {
           if (contact + 0.5 < phase % 1) phase += 1;
           phase = (Math.floor(phase) + contact) % cycles;
-        } else phase = (phase + ((dt * speed) / (ref * duration)) * cycles) % cycles;
+        } else
+          phase = (phase + ((dt * speed) / (ref * duration)) * cycles) % cycles;
         a.setEffectiveTimeScale(0);
         a.time = (phase * duration) / cycles;
-      } else a.setEffectiveTimeScale(name === "Stroll" ? Math.max(0.38, speed / 1.33) : 1);
+      } else
+        a.setEffectiveTimeScale(
+          name === "Stroll" ? Math.max(0.38, speed / 1.33) : 1,
+        );
+      if (backward && name === "Stroll")
+        a.setEffectiveTimeScale(
+          pack ? Math.max(0.4, speed / 0.54) : -Math.max(0.38, speed / 1.33),
+        );
       mixer.update(dt);
     },
     dispose() {
