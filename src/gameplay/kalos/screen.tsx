@@ -128,7 +128,8 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
     if(view===6){eye=spot(-6,2.17,-1.37);aim=spot(8,1.69,-10.3)}
     if (view === 0 && s < 28) {
       const f = T.MathUtils.smoothstep(s, 4, 28);
-      eye.lerp(spot(9, 5, -13), 1 - f);
+      // Keep the lens on the road side of the drop-off garden.
+      eye.lerp(spot(7.2, 4.25, -7.2), 1 - f);
       aim.lerp(spot(0, 2.1, 4), 1 - f);
     }
     const tight=1-T.MathUtils.smoothstep(w/h,.6,1.55);

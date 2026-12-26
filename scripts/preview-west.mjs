@@ -1,6 +1,8 @@
 import { build } from "vite";
 import react from "@vitejs/plugin-react";
 import { readFile, writeFile } from "node:fs/promises";
+const capital = process.argv.includes("--capital");
+const title = capital ? "Kalos Capital" : "West Island";
 const result = await build({
   configFile: false,
   publicDir: false,
@@ -13,14 +15,19 @@ const result = await build({
     target: "es2022",
     write: false,
     minify: true,
+    rolldownOptions: { output: { codeSplitting: false } },
     lib: {
-      entry: "src/gameplay/kalos/explore/standalone.tsx",
+      entry: capital
+        ? "src/gameplay/kalos/explore/capital.tsx"
+        : "src/gameplay/kalos/explore/standalone.tsx",
       name: "WestIsland",
       formats: ["iife"],
     },
   },
 });
 const output = (Array.isArray(result) ? result[0] : result).output;
+if (output.filter((o) => o.type === "chunk").length !== 1)
+  throw Error("Expected a single offline script");
 const js = output
   .find((o) => o.type === "chunk")
   .code.replace(/<\/script/gi, "<\\/script");
@@ -33,6 +40,7 @@ const license = (
   )
 ).join("\n");
 await writeFile(
-  process.argv[2] || "West-Island.html",
-  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>West Island · Kings of Kala</title><style>body{margin:0;background:#142325}${css}</style><div id="play"></div><script>${js}</script><!--${license}--></html>`,
+  process.argv.slice(2).find((arg) => arg !== "--capital") ||
+    title.replace(" ", "-") + ".html",
+  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${title} · Kings of Kala</title><style>.rideMenu a[href="#"]{display:none}body{margin:0;background:#142325}${css}</style><div id="play"></div><script>${js}</script><!--${license}--></html>`,
 );
