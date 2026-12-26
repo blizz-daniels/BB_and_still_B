@@ -1,10 +1,16 @@
+import { drivePage } from './template';
 import { useEffect, useRef } from 'react';
-import view from './view.html?raw';
+import template from './view.html?raw';
+import { type Ride, portRide } from './ride';
 import { mount } from './player';
 
 // Isolate the exported preview's responsive styles from the campaign UI.
 // The original ride is unmounted so only one WebGL world owns the GPU.
 export default function Portside({ back }: { back: () => void }) {
+  return <DriveFrame ride={portRide} back={back} />;
+}
+export function DriveFrame({ ride, back }: { ride: Ride; back: () => void }) {
+  const view = drivePage(template, ride.village);
   const release = useRef<(() => void) | null>(null);
   useEffect(
     () => () => {
@@ -15,7 +21,7 @@ export default function Portside({ back }: { back: () => void }) {
   );
   return (
     <iframe
-      title="Portside chauffeur drive"
+      title={ride.village ? 'Owu chauffeur drive' : 'Portside chauffeur drive'}
       allowFullScreen
       srcDoc={view}
       style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, background: '#0a2121' }}
@@ -23,7 +29,7 @@ export default function Portside({ back }: { back: () => void }) {
         const doc = event.currentTarget.contentDocument;
         if (!doc?.getElementById('world')) return;
         release.current?.();
-        release.current = mount(doc, back);
+        release.current = mount(doc, ride, back);
       }}
     />
   );

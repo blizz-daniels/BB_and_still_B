@@ -8,11 +8,7 @@ import { gripWheel } from '../driver';
 import { shuttle } from '../life';
 import { fleet } from '../fleet';
 import { elevation } from '../roads';
-import { drive, offset, pose, total, hold } from './route';
-import { nearJunction } from './junctions';
-import { width } from './land';
-import { district } from './district';
-
+import type { Ride } from './ride';
 const wrap = (a: number, b: number) => a - b * Math.floor(a / b);
 function skyAndWater(world: T.Scene) {
   const sky = new T.Mesh(
@@ -59,7 +55,8 @@ function skyAndWater(world: T.Scene) {
     water.material.uniforms.clock!.value = t;
   };
 }
-export function createWorld(canvas: HTMLCanvasElement) {
+export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
+  const { drive, offset, pose, total, hold, nearJunction, width, district, village } = ride;
   const mobile = matchMedia('(pointer:coarse)').matches || navigator.hardwareConcurrency <= 4;
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -109,7 +106,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
   });
   const cars = [0, 34, 61, 82, 41, 3, 86, 22, 57, 88, 14, 72, 12, 47, 9, 89, 67, 36].map((id, i) => {
     const m = vehicle(fleet[id]!);
-    if (i === 3 || i === 9 || i === 15) shuttle(m.root, 'PORTSIDE  •  TOWN');
+    if (i === 3 || i === 9 || i === 15) shuttle(m.root, village ? 'OWU • JUNCTION' : 'PORTSIDE  •  TOWN');
     world.add(m.root);
     return m;
   });
@@ -125,6 +122,11 @@ export function createWorld(canvas: HTMLCanvasElement) {
     for (let k = 0; k < Math.max(1, Math.min(15, Math.ceil(60 * dt))); k++)
       chassis.step(s, v, a, 1 / 60, pose, []);
     car.place(s, -1.8, false, chassis, pose, []);
+    if (village && width(s) < 5) {
+      const rough = Math.min(1, v / 4);
+      car.body.position.y += rough * (0.017 * Math.sin(2.1 * s) + 0.012 * Math.sin(0.71 * s));
+      car.body.rotation.z += rough * 0.012 * Math.sin(1.4 * s);
+    }
     update(s, t);
     cars.forEach((c, i) => {
       const reverse = i < 9;
@@ -135,6 +137,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
           ? s - 52 + wrap(92 + 41 * i - t * 8.2 - s, 369)
           : s + 37 + (i - 9) * 42 + 5 * Math.sin(0.2 * t);
       c.root.visible =
+        (!village || (u < 610 && !parked && i % 2 === 0)) &&
         u > 0 &&
         u < total - 64 &&
         (!parked || (u > 250 && Math.abs(u - hold) > 35 && !nearJunction(pose(u).x, pose(u).z, 5))) &&
@@ -150,19 +153,32 @@ export function createWorld(canvas: HTMLCanvasElement) {
         );
     });
     walkers.forEach(({ root, animation }, i) => {
+      if (village && Math.hypot(p.x - 4660, p.z - 5990) < 120 && i < 10) {
+        const n = i % 5,
+          shop = i >= 5;
+        root.visible = true;
+        root.position.set(shop ? 4671 + n * 4.8 : 4634 + n * 4.7, 0.035, shop ? 5999.9 : 5973.4);
+        root.rotation.y = shop ? 0 : Math.PI;
+        animation.update(0.04, 0, true, 'Talk');
+        return;
+      }
       const dir = i % 3 === 0 ? -1 : 1,
         side = i % 2 ? 1 : -1,
         speed = i % 4 === 0 ? 0 : 1.08 + (i % 3) * 0.18;
       const u = s - 34 + wrap(i * 17.71 + dir * t * speed - s, 145);
       root.visible =
-        u > 0 && u < total && Math.abs(u - hold - 7) > 5 && !(u > 1800 && u < 2400 && i % 3 !== 0);
+        u > 0 &&
+        u < total &&
+        (village
+          ? u < 1660 || u > 2190 || i % 6 === 0
+          : Math.abs(u - hold - 7) > 5 && !(u > 1800 && u < 2400 && i % 3 !== 0));
       if (!root.visible) return;
       const q = offset(u, side * (width(u) + 0.85));
       if (nearJunction(q.x, q.z, 2)) {
         root.visible = false;
         return;
       }
-      root.position.set(q.x, elevation(q.x, q.z) + 0.11, q.z);
+      root.position.set(q.x, elevation(q.x, q.z) + (village ? 0.035 : 0.11), q.z);
       root.rotation.y = q.yaw + (speed === 0 ? (-side * Math.PI) / 2 : dir > 0 ? Math.PI : 0);
       if (dt < 0) animation.reset();
       animation.update(Math.min(0.11, Math.max(0.001, dt)), speed, true, speed ? undefined : 'Talk');
@@ -200,6 +216,28 @@ export function createWorld(canvas: HTMLCanvasElement) {
       eye = spot(-47, 62, 18);
       aim = target(14, 0);
       fov = 53;
+    } else if (film && village) {
+      if (s > 1080 && s < 1245) {
+        eye = spot(-13, 12, 0.45);
+        aim = target(11, 2.5).lerp(new T.Vector3(4660, 4, 5990), 0.46);
+        // The car waits beside the market. Keep the camera moving over the stalls.
+        if (t >= ride.pauseAt && t < ride.pauseAt + 6) {
+          const a = (t - ride.pauseAt) * 0.14;
+          eye.set(4660 - 17 * Math.cos(a), 4.4, 5990 - 17 * Math.sin(a) - 10);
+          aim.set(4660, 4.45, 5990);
+          fov = portrait ? 51 : 46;
+        }
+      } else if (s > total - 64) {
+        const rise = Math.max(0, Math.min(1, (s - total + 64) / 63));
+        eye = spot(-9, 5, 0).lerp(new T.Vector3(4631, 18, 6044), rise);
+        aim = target(9, 2).lerp(new T.Vector3(4660, 4, 5990), rise);
+      } else if ((s > 1730 && s < 2100) || (s > 2300 && s < 2400)) {
+        eye = spot(-26, 19, 5);
+        aim = target(22, 1.5);
+      } else if ((s > 630 && s < 898) || (s > 1320 && s < 1550) || (s > 2620 && s < 2760)) {
+        eye = spot(-7, 2.7, 1.9);
+        aim = target(12, 1.8);
+      }
     } else if (film) {
       if ((s > 1435 && s < 1715) || (s > 1860 && s < 2295) || end) {
         if (s < 1715) {
@@ -237,7 +275,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
     }
     if (view === 'bonnet') eye.y += chassis.heave;
     const fog = world.fog as T.FogExp2;
-    fog.density = eye.y > 15 ? 0.00295 : 0.00435;
+    fog.density = village ? (eye.y > 15 ? 0.006 : 0.0076) : eye.y > 15 ? 0.00295 : 0.00435;
     cam.position.copy(eye);
     cam.fov = fov;
     cam.updateProjectionMatrix();

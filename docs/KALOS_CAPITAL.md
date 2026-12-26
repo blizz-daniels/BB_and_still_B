@@ -4,7 +4,7 @@ Choose **Kalos Capital** on the title screen, or use the existing `#west-island`
 
 ## Pause and navigation
 
-**Map** pauses the ride. Select a district or tap **My car** to centre the vehicle. Use two fingers to zoom and drag to pan. Keyboard controls include M for the map, 0 for the full city, 1–4 for the districts and Escape to return. The **Street guide** retains the searchable West Island and Old Town plans. The Kalagun pause menu opens the city overview without a car marker and retains its local route planner.
+**Map** pauses the ride. Select a district or tap **My car** to centre the vehicle. Use two fingers to zoom and drag to pan. Keyboard controls include M for the map, 0 for the full city, 1–5 for the districts and Escape to return. The **Street guide** retains the searchable West Island and Old Town plans. The Kalagun pause menu opens the city overview without a car marker and retains its local route planner.
 
 ## Testing the route
 
@@ -18,6 +18,8 @@ Choose **Portside** from the paused Kalos Capital menu. This opens a separate 4.
 
 Choose **Portside** or press **4** on the isometric atlas to zoom to the waterfront. The coral line starts on Repair Alley and ends at Harbour Lookout. **Portside street plan** opens a separate overhead view. Use **All districts** on that plan for the wider road network or **Atlas** to return to the isometric map. See [the waterfront handoff](kalos-handoff/07-portside.md) for exact build and test instructions.
 
-## Wider district plan
+## Portside to Owu
 
-Portside keeps the Industrial Belt. The separate industrial district in the wider plan becomes an older village within Kalos Capital, with family compounds, local landmarks and new housing growing around the original settlement. The [village brief](kalos-handoff/08-village.md) covers the proposed layout. The current rides and atlas still cover four districts.
+Choose **Owu** in the paused hotel menu. The 3.06 km drive leaves Portside on Freight Avenue and takes about 8 minutes 21 seconds. Follow the road through the gateway and Owu Junction. The driver pauses at Founders’ Square, visits the older houses and farmland, passes New Owu and the school, then returns to the square. Choose a stop on the timeline to jump ahead. **Overhead** shows a local moving view and **Full route** shows the loop. Use **Back** in the game to return to the hotel.
+
+The fifth district is inland from Portside. Press **5** on the isometric atlas to see its lilac route. Portside keeps its Industrial Belt. The connection to Kalagun remains a future project. See [Owu](kalos-handoff/08-village.md) for the street layout and export commands.

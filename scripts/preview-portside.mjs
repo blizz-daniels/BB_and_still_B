@@ -1,7 +1,9 @@
+import { drivePage } from '../src/gameplay/kalos/portside/template.ts';
 // Rebuild the self-contained file with the same renderer and timeline as the game.
 import { build } from 'vite';
 import { readFile, writeFile } from 'node:fs/promises';
-const base = 'src/gameplay/kalos/portside/';
+const village = process.argv.includes('--owu');
+const base = 'src/gameplay/kalos/' + (village ? 'owu/' : 'portside/');
 const result = await build({
   configFile: false,
   publicDir: false,
@@ -17,8 +19,10 @@ const chunks = out.output.filter((x) => x.type === 'chunk');
 if (chunks.length !== 1) throw Error('Expected one offline bundle');
 const license = await readFile('node_modules/three/LICENSE', 'utf8');
 const code = chunks[0].code.replace(/<\/script/gi, '<\\/script');
-const page = await readFile(base + 'view.html', 'utf8');
+const template = await readFile('src/gameplay/kalos/portside/view.html', 'utf8');
+const page = drivePage(template, village);
 await writeFile(
-  process.argv[2] || 'Old-Town-to-Portside.html',
+  process.argv.slice(2).find((v) => v !== '--owu') ||
+    (village ? 'Portside-to-Owu.html' : 'Old-Town-to-Portside.html'),
   page.replace('<!--DRIVE-->', () => '<script>' + code + '\n/*' + license + '*/\n</script>'),
 );

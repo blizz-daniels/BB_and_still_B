@@ -1,5 +1,4 @@
-import { chart } from './chart';
-import { drive, duration, marks, pose, stops, stopFor, total, pauseAt } from './route';
+import type { Ride } from './ride';
 import { createWorld } from './world';
 
 const clock = (t: number) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
@@ -37,7 +36,8 @@ function motor() {
     },
   };
 }
-export function mount(doc: Document, exit?: () => void) {
+export function mount(doc: Document, ride: Ride, exit?: () => void) {
+  const { drive, duration, pose, stops, stopFor, total, pauseAt, chart } = ride;
   const win = doc.defaultView!;
   const byId = <E extends HTMLElement = HTMLElement>(id: string) => doc.getElementById(id) as E;
   const canvas = byId<HTMLCanvasElement>('world'),
@@ -111,7 +111,7 @@ export function mount(doc: Document, exit?: () => void) {
   }
   seek.max = String(duration);
   byId('duration').textContent = clock(duration);
-  byId('summary').textContent = distance(total) + '  •  ' + clock(duration) + '  •  Harbour Lookout';
+  byId('summary').textContent = distance(total) + '  •  ' + clock(duration) + '  •  ' + ride.destination;
   const strip = byId('stops');
   function pageStops(dir: number) {
     strip.scrollBy({ left: dir * strip.clientWidth * 0.76, behavior: 'smooth' });
@@ -141,9 +141,9 @@ export function mount(doc: Document, exit?: () => void) {
   arrows();
   let active = -1;
   function hud(s: number, v: number) {
-    byId('district').textContent = (s < marks[1]! ? 'Old Town' : 'Portside') + '  ·  Kalos Capital';
+    byId('district').textContent = ride.districtName(s) + '  ·  ' + ride.label(s);
     const stop = stopFor(s);
-    byId('place').textContent = t >= pauseAt && t < pauseAt + 6 ? 'Customs check' : stop.name;
+    byId('place').textContent = t >= pauseAt && t < pauseAt + 6 ? ride.pauseName : stop.name;
     byId('speed').textContent = String(Math.round(v * 3.6));
     byId('left').textContent = t >= duration ? 'Arrived' : distance(total - s) + ' left';
     byId('time').textContent = clock(t);
@@ -167,7 +167,7 @@ export function mount(doc: Document, exit?: () => void) {
     canvas.dataset.seconds = String(t);
     canvas.dataset.meters = String(s);
     canvas.dataset.location = JSON.stringify(pose(s));
-    canvas.dataset.district = s < marks[1]! ? 'Old Town' : 'Portside';
+    canvas.dataset.district = ride.districtName(s);
     volume();
   }
   function tick(now: number) {
@@ -283,7 +283,7 @@ export function mount(doc: Document, exit?: () => void) {
   canvas.addEventListener('webglcontextlost', lost);
   raf = win.requestAnimationFrame(() => {
     try {
-      world = createWorld(canvas);
+      world = createWorld(canvas, ride);
     } catch (e) {
       console.warn(e);
       fallback();

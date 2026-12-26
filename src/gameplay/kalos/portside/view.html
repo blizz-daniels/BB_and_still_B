@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b2122">
-<title>Old Town to Portside · Kings of Kala</title>
+<title>__ORIGIN__ to __DISTRICT__ · Kings of Kala</title>
 <style>
 :root{color-scheme:dark;--gold:#ffcd71;--cream:#fff8e5;--dim:#bfd1c9;--ink:#0a2121;--pad:clamp(16px,3.1vw,54px)}
 *{box-sizing:border-box}
@@ -121,10 +121,10 @@ h1{font-size:25px}#district{font-size:9px}.tool{height:34px;min-width:34px;font-
 </defs></svg>
 <main id="app">
 <section id="stage">
-<canvas id="world" aria-label="3D chauffeur drive from Repair Alley to Harbour Lookout in Portside"></canvas>
+<canvas id="world" aria-label="3D chauffeur drive from __START__ to __END__ in __DISTRICT__"></canvas>
 <canvas id="mapview" aria-label="Animated overhead drive" hidden></canvas>
 <header id="top">
-<div id="brand"><svg><use href="#crown"/></svg><div><small>KINGS OF KALA</small><strong>Old Town <b>→</b> Portside</strong></div></div>
+<div id="brand"><svg><use href="#crown"/></svg><div><small>KINGS OF KALA</small><strong>__ORIGIN__ <b>→</b> __DISTRICT__</strong></div></div>
 <div class="tools"><button class="tool" id="exit" hidden aria-label="Return to Kalos Capital">‹ Back</button>
 <label class="tool cam" title="Change camera (C)"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="13" rx="3"/><path d="m16 11 6-4v11l-6-4"/></svg><span id="cameraName">Cinema</span><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg><select id="camera" aria-label="Camera view"><option value="film">Cinema</option><option value="chase">Chase</option><option value="bonnet">Bonnet</option><option value="high">Aerial</option><option value="map">Overhead</option><option value="route">Full route</option></select></label>
 <button id="sound" class="tool" title="Engine and road sound" aria-label="Engine and road sound" aria-pressed="false"><svg><use id="speaker" href="#off"/></svg></button>
@@ -132,10 +132,10 @@ h1{font-size:25px}#district{font-size:9px}.tool{height:34px;min-width:34px;font-
 </div>
 </header>
 <div id="notice" hidden></div>
-<div id="where"><div id="district">Old Town</div><h1 id="place">Repair Alley</h1></div>
-<div id="stats"><div id="meter"><span id="speed">0</span><small>km/h</small><span id="left">4.52 km left</span></div>
+<div id="where"><div id="district">__ORIGIN__</div><h1 id="place">__START__</h1></div>
+<div id="stats"><div id="meter"><span id="speed">0</span><small>km/h</small><span id="left"></span></div>
 <button id="mini" title="Switch between map and drive (M)" aria-label="Switch between map and drive"><canvas id="radar" width="320" height="320"></canvas></button></div>
-<div id="finish" hidden><strong>Welcome to Portside</strong><span id="summary"></span><button id="replay"><svg><use href="#again"/></svg>Drive again</button></div>
+<div id="finish" hidden><strong>__ARRIVAL__</strong><span id="summary"></span><button id="replay"><svg><use href="#again"/></svg>Drive again</button></div>
 </section>
 <footer id="panel">
 <div id="bar">
@@ -150,7 +150,7 @@ h1{font-size:25px}#district{font-size:9px}.tool{height:34px;min-width:34px;font-
 <nav id="stops" aria-label="Jump to a landmark"></nav>
 <button id="nextStops" aria-label="More landmarks" hidden>›</button></div>
 </footer>
-<div id="loading"><div><svg><use href="#crown"/></svg><strong>Old Town to Portside</strong><small id="loadtext">Preparing Kalos Capital…</small><noscript>Open the downloaded file in a browser with JavaScript enabled.</noscript></div></div>
+<div id="loading"><div><svg><use href="#crown"/></svg><strong>__ORIGIN__ to __DISTRICT__</strong><small id="loadtext">Preparing Kalos Capital…</small><noscript>Open the downloaded file in a browser with JavaScript enabled.</noscript></div></div>
 </main>
 <!--DRIVE-->
 </body></html>

@@ -1,3 +1,4 @@
+import { streets as owuRoads, path as owuDrive } from '../owu/route';
 import { networks, links, westShore, type XY } from '../roads';
 import { points } from '../trip';
 import { lots } from '../blocks';
@@ -24,6 +25,7 @@ const districts: [string, number, number][] = [
   ['West Island', 870, 3640],
   ['Old Town', 3000, 3650],
   ['Portside', 2850, 5910],
+  ['Owu', 4490, 5790],
   ['South Causeway', 800, 5610],
 ];
 export function chart(
@@ -45,7 +47,7 @@ export function chart(
     canvas.height = Math.round(h * ratio);
   }
   const p = here ?? pose(s ?? 0);
-  const cx = local ? p.x : city ? 2430 : 2670,
+  const cx = local ? p.x : city ? 2540 : 2670,
     cz = local ? p.z : city ? 4000 : 5630;
   const scale = mini
     ? 0.48
@@ -112,6 +114,12 @@ export function chart(
   for (let i = 0; i < 4; i++) {
     c.fillStyle = '#f8b746';
     c.fillRect(2126, 5906 + i * 68, 94, 9);
+  }
+  if (city) {
+    for (const r of owuRoads.slice(2))
+      line(r.v, r.surface === 'tar' ? '#b8b4af' : '#d6ad73', Math.max(r.w, 1 / scale));
+    line(owuDrive, '#342b33', 7 / scale);
+    line(owuDrive, '#e9afff', 3.5 / scale);
   }
   line(path, '#312e25', 8 / scale);
   line(path, '#ffcf69', 4 / scale);

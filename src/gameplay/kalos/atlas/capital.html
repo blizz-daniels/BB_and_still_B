@@ -251,10 +251,12 @@ header svg{width:33px;height:33px;color:var(--warm)}
 }
 @media(max-width:340px){nav button{font-size:9.5px;padding:0 2px}}
 @media(orientation:landscape) and (max-width:530px){#deck{flex-direction:column}nav{width:100%}}
+@media(max-width:410px){nav button{padding:0 2px;font-size:clamp(9px,2.7vw,11px)}}
+@media(orientation:landscape) and (max-width:635px){nav button{font-size:9px;padding:0 3px}}
 </style></head>
 <body>
 <header><svg viewBox="0 0 36 28"><path d="M3 7 10 13 18 3 26 13 33 7 29 21H7Z M8 25H28 M17 15H19"/></svg><div><span>KINGS OF KALA</span><strong>Kalos Capital</strong></div></header>
-<main id="stage"><canvas id="chart" tabindex="0" aria-label="Isometric map of West Island, Old Town, University Hill and Portside. Zoom with plus or minus, move with the arrow keys and press 0 to reset."></canvas>
+<main id="stage"><canvas id="chart" tabindex="0" aria-label="Isometric map of West Island, Old Town, University Hill, Portside and Owu. Zoom with plus or minus, move with the arrow keys and press 0 to reset."></canvas>
 <button type="button" id="port-sheet" style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);border-radius:20px;border:1px solid #fed479ab;background:#10383e;color:#ffe2a1;z-index:2;min-height:35px">Portside street plan</button>
 <button id="back" type="button">‹ Back</button><button id="locate" type="button" hidden>My car</button><div id="cover">Kalos Capital</div><div id="help" role="status" hidden></div></main>
 <footer id="deck">
@@ -264,6 +266,7 @@ header svg{width:33px;height:33px;color:var(--warm)}
 <button data-n="2" aria-pressed="false" title="Old Town (2)">Old Town</button>
 <button data-n="3" aria-pressed="false" title="University Hill (3)">University Hill</button>
 <button data-n="4" aria-pressed="false" title="Portside (4)">Portside</button>
+<button data-n="5" aria-pressed="false" title="Owu (5)">Owu</button>
 </nav>
 <div class="tools">
 <div class="group">

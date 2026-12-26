@@ -1,4 +1,18 @@
-# 08 · The village inside Kalos Capital
+# 08 · Owu, Ancient Village of Old
+
+## Current build · 26 December 2026
+
+The fifth district is a fictional community inside Kalos. Use **Kalos Capital → Owu** in the paused hotel menu for the 3D chauffeur preview. On the isometric atlas, choose **Owu** or press **5**. A lilac line marks the drive. The Old Market Road junction points toward a future connection. There is no playable transfer to Kalagun.
+
+- [Route](../../src/gameplay/kalos/owu/route.ts) follows the end of Freight Avenue in reverse through the existing East Gate. The car crosses Owu Junction, passes along the north side of Founders’ Square, pauses for six seconds, then circles through Old Owu, farms, New Owu and School Lane to the south side of the square. The 3,064 m preview has 13 chapter buttons and runs for 501.49 seconds at normal speed.
+- [Land](../../src/gameplay/kalos/owu/land.ts) reserves space for road widths and junctions before placing lots and trees. [Homes](../../src/gameplay/kalos/owu/homes.ts) and [district](../../src/gameplay/kalos/owu/district.ts) render the buildings, school, assembly hall, sculpture, traders, fields, drains and roadside fixtures. The square centres on X 4660, Z 5990. The First Trader sculpture and the village story are fictional.
+- [Ground](../../src/gameplay/kalos/owu/ground.ts) draws continuous junctions, irregular shoulders, patched tarmac, paired wheel tracks, sandy lanes and footpaths. The surface type sets the speed cap and appears on the HUD. Uneven motion on unpaved sections is visual. There is no independent tyre or soil simulation.
+- The Owu and Portside previews share the player, vehicle and camera controls. Use **C** to change views, **M** to inspect the route, Space to pause and the arrow keys to seek. Full-route and overhead views work without WebGL 2. Use `node scripts/preview-portside.mjs --owu` with Node 24 for a self-contained HTML file. Omitting the flag exports the Portside ride.
+- Rebuild the relief using the [Portside handoff](07-portside.md) whenever road or lot geometry changes. Run `npm run check`, the six-snapshot survey and both Vite builds. Run the Owu, Portside and West Island Playwright tests. Check the camera at the gateway, the square pause, the potters’ yard and the final turn on a phone-sized screen.
+
+The street scenery is for review. Manual transport, building interiors, full collisions, campaign integration, a physical 4 GB Windows test and public deployment remain outside this build.
+
+## Original concept
 
 ## District decision · 26 December 2026
 
@@ -6,7 +20,7 @@ Keep the Industrial Belt in Portside, including its existing drive stop, warehou
 
 The owner's references are Alimosho, Ijegun and White Sands in Lagos. Draw on the mix of old housing, local architecture, community landmarks and streets at different stages of development. The district should still feel rural a short walk from its main road.
 
-The district name, boundaries and road connections remain open. The four-district atlas shows the built areas only. The following design ideas are proposals for the next layout.
+The original brief below records the direction behind the first drive. The current build above describes what can be visited now.
 
 ## A drive through the village
 
@@ -23,4 +37,4 @@ The district name, boundaries and road connections remain open. The four-distric
 - Trace an arrival and return on the capital road network before fixing the boundary. Use an existing approach where it fits. Preserve the Portside freight route and the approach to Mega Park.
 - Use irregular plots, shared yards, short lanes and open ground to distinguish the village from Old Town's dense commercial streets. Show occupied and carefully maintained homes alongside construction.
 - Test the square from a passenger's view and from above. The fork, statue, tree and hall should make it easy to find the way back without labels.
-- Keep the district in planning until it has geometry. Continue building the capital before opening exploration in stages.
+- Continue building the capital before opening exploration in stages.

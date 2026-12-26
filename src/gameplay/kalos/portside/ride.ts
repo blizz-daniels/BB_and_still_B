@@ -1,0 +1,32 @@
+import * as route from './route';
+import { nearJunction } from './junctions';
+import { width } from './land';
+import { district } from './district';
+import { chart } from './chart';
+
+export type Ride = Pick<
+  typeof route,
+  'drive' | 'pose' | 'offset' | 'total' | 'hold' | 'stops' | 'stopFor' | 'duration' | 'pauseAt'
+> & {
+  district: typeof district;
+  chart: (canvas: HTMLCanvasElement, s: number, view: 'mini' | 'map' | 'route') => void;
+  width: (s: number) => number;
+  nearJunction: typeof nearJunction;
+  village: boolean;
+  destination: string;
+  districtName: (s: number) => string;
+  label: (s: number) => string;
+  pauseName: string;
+};
+export const portRide: Ride = {
+  ...route,
+  nearJunction,
+  width,
+  district,
+  chart,
+  village: false,
+  destination: 'Harbour Lookout',
+  districtName: (s) => (s < route.marks[1]! ? 'Old Town' : 'Portside'),
+  label: () => 'Kalos Capital',
+  pauseName: 'Customs check',
+};

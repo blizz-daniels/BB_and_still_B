@@ -1,5 +1,11 @@
 # Progress tracker
 
+## Owu village · 26 December 2026
+
+The fifth district has a 3.06 km, 13-stop chauffeur preview from Portside through Owu Junction, the market, Old Owu, farmland, new construction and the school to Founders’ Square. The drive and atlas share the same road geometry. The wider Portside street plan now shows Owu. See the [Owu handoff](kalos-handoff/08-village.md) for review controls and scope.
+
+Type checking, 131 unit tests, both Vite builds, the read-only survey and the Owu, Portside and West Island browser checks passed. Standalone Chromium playback, seeking, sound controls and replay worked offline with WebGL and with the overhead fallback. Manual exploration, the Kalagun transfer and hardware performance on a 4 GB Windows machine remain unverified.
+
 ## Kalos Capital · 26 December 2026
 
 Portside junctions now use rounded block corners, setback lane markings and clear approaches. The isometric atlas shows West Island, Old Town, University Hill and Portside together. The waterfront drive still runs separately from the hotel tour. See [Portside](kalos-handoff/07-portside.md) for the map and street rebuild instructions.

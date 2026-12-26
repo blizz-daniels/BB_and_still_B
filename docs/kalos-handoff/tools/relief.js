@@ -2,20 +2,22 @@
 // Render once per fresh page. Never use the illustrative footprints as colliders.
 import { westShore, grounds, networks, links, elevation as E } from '../../../src/gameplay/kalos/roads.ts'
 import { lots, blocksRoad, inReserve } from '../../../src/gameplay/kalos/blocks.ts'
+import * as owu from '../../../src/gameplay/kalos/owu/route.ts'
+import {trees as villageTrees,plots as villagePlots} from '../../../src/gameplay/kalos/owu/land.ts'
 import * as port from '../../../src/gameplay/kalos/portside/route.ts'
 import {plots,clear} from '../../../src/gameplay/kalos/portside/land.ts'
 import kerbs from '../../../src/gameplay/kalos/portside/curbs.json'
 import * as route from '../../../src/gameplay/kalos/trip.ts'
 import * as ridge from '../../../src/gameplay/kalos/campus.ts'
 const xz=({x,z})=>[x,z]
-const routes=[route.points.slice(0,route.knots[9]+1).map(xz),ridge.points.slice(0,ridge.knots[32]+1).map(xz),port.path]
-const legs=[route.marks[9],ridge.end,port.total],gate=xz(ridge.sample(ridge.gate))
+const routes=[route.points.slice(0,route.knots[9]+1).map(xz),ridge.points.slice(0,ridge.knots[32]+1).map(xz),port.path,owu.path]
+const legs=[route.marks[9],ridge.end,port.total,owu.total],gate=xz(ridge.sample(ridge.gate))
 const site=i=>xz(ridge.sample(ridge.marks[i]))
 const eastWall=route.points.slice(route.knots[9],route.knots[10]+1).map(xz)
 const cvs=document.createElement('canvas'),ctx=cvs.getContext('2d',{alpha:false});
 const C=ctx,T=Math.PI*2,pi=Math.PI,clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
-let seed=147573;const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),pick=a=>a[Math.floor(R()*a.length)],S=0.184,cos=Math.cos,sin=Math.sin;
-const A=0.8660254038*S, B=S*.5, H=S, X0=943,Y0=-41;
+let seed=147573;const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),pick=a=>a[Math.floor(R()*a.length)],S=0.154,cos=Math.cos,sin=Math.sin;
+const A=0.8660254038*S, B=S*.5, H=S, X0=900,Y0=8;
 function P([x,z],y=0){return [X0+A*(x-z),Y0+B*(x+z)-H*y]}
 const alt=([x,z])=>E(x,z)*1.91;
 const F=(p,above=0)=>P(p,alt(p)+above),xy=(p,x,y)=>[p[0]+x,p[1]+y]
@@ -32,16 +34,16 @@ function inside([x,z],v){let yes=false;for(let i=0,j=v.length-1;i<v.length;j=i++
 }return yes}
 function interp(v,n=22){let a=[];for(let i=1;i<v.length;i++){let [X,Z]=v[i-1],[x,z]=v[i],N=Math.ceil(Math.hypot(X-x,Z-z)/n);for(let j=0;j<N;j++)a.push([X+(x-X)*j/N,Z+(z-Z)*j/N])}return a.concat([v.at(-1)])}
 const coast=interp([[1070,6560],[1110,6530],...port.coast.slice(2,-1).reverse(),[2275,570]]);
-const clip=interp([[2275,570],[4115,570],[4195,2465],[4440,4120],[4210,5275],[3880,6070],[3360,7040],[3160,7220],[2790,7180],[1830,6915],[1220,6690],[1070,6560]]);
+const clip=interp([[2275,570],[4115,570],[4195,2465],[4440,4120],[4350,5010],[5050,5460],[5290,6200],[5100,6770],[4600,7030],[3930,7200],[3360,7240],[3160,7220],[2790,7180],[1830,6915],[1220,6690],[1070,6560]]);
 const mainland=[...coast,...clip.slice(1)],westEdge=westShore;
 const westP=path(pp(westEdge),true),eastP=path(pp(mainland),true),islands=new Path2D();islands.addPath(westP);islands.addPath(eastP);
 const hills=path(pp(interp([...grounds,grounds[0]])),true);
-const roads=[...port.streets.map(r=>({...r,district:"port"})),...networks.filter(r=>!r.campusRoute),...links.slice(0,5).map((r,i)=>({...r,district:'ring',name:'Ring'+i})),
+const roads=[...owu.streets.slice(2).map(r=>({...r,district:'owu'})),...port.streets.map(r=>({...r,district:"port"})),...networks.filter(r=>!r.campusRoute),...links.slice(0,5).map((r,i)=>({...r,district:'ring',name:'Ring'+i})),
 {name:'Grand Court',district:'west',w:14,v:routes[0].filter(p=>p[0]<=1680)}, {name:'Old Town Rise',district:'old',w:10.8,v:routes[0].filter(p=>p[0]>=2280)}, {name:'East Wall link',district:'old',w:10.8,v:eastWall},
 {name:'University Road',district:'hill',w:13,v:routes[1].concat([[3707,1840]])}];
 const bridge=routes[0].filter(p=>p[0]>=1668&&p[0]<=2290);
 roads.forEach(r=>{r.p=path(pp(r.v));r.bold=r.w>=13||r.name==='Old Town Rise'||r.name==='Quayside';r.size=(r.w*.154+.63)*(r.bold?1.12:1)});
-const pins={fish:[2180,5480],crane:[2187,6042],dock:[2640,6490],customs:xz(port.sample(port.hold)),lookout:port.path.at(-1),freight:port.easternGate,south:[840,5660],hotel:[928,4088],bridge:[1850,4104],quay:[2288,4088],market:[2984,3976],bank:[3544,3136],gate,hostel:site(15),stadium:[2850,1510],senate:[3755,1840],palm:[880,3368],lagoon:[1440,4460],turn:[2295,3140]};
+const pins={square:[4660,5990],school:[4428,6081],farms:[4490,6500],newOwu:[4170,6360],gateway:[3860,6000],fish:[2180,5480],crane:[2187,6042],dock:[2640,6490],customs:xz(port.sample(port.hold)),lookout:port.path.at(-1),freight:port.easternGate,south:[840,5660],hotel:[928,4088],bridge:[1850,4104],quay:[2288,4088],market:[2984,3976],bank:[3544,3136],gate,hostel:site(15),stadium:[2850,1510],senate:[3755,1840],palm:[880,3368],lagoon:[1440,4460],turn:[2295,3140]};
 const knot=Object.fromEntries(Object.entries(pins).map(([k,p])=>[k,F(p)]));
 const metadata={projection:{S,X0,Y0},routes:routes.map(v=>pp(v.filter((p,i)=>i%3==0||i===v.length-1)).map(a=>a.map(n=>+n.toFixed(3)))),legs,knot,roads:roads.filter(r=>(r.v.length>70||r.district==='port')&&!r.name.startsWith('Ring')).map(r=>({n:r.name,x:F(r.v[Math.floor(r.v.length/2)])[0],y:F(r.v[Math.floor(r.v.length/2)])[1]}))};
 window.meta=metadata;
@@ -108,6 +110,7 @@ function parkland(){
  }
  for(const r of roads){
    if(r.name.startsWith('Ring'))continue;
+   if(r.district==='owu')continue;
    const urban=r.district==='old',w=urban?14:r.district==='west'?19:21;
    stroke(r.p,urban?'#c6ad78b3':'#d7d18d6b',w)
  }
@@ -122,7 +125,11 @@ function parkland(){
 function streets(){
  C.save();C.clip(islands);
  for(const [extra,c] of [[1.95,'#53513c8c'],[1.43,'#f3dfab'],[0,'#525456']])
-  for(let r of roads)stroke(r.p,extra===0&&r.district==='old'?'#695c51':c,r.size+extra)
+  for(let r of roads){
+     const earth=r.district==='owu'&&r.surface!=='tar'
+     const col=r.surface==='laterite'?'#ac5e37':r.surface==='worn'?'#886551':'#dfb36f'
+     stroke(r.p,earth?col:extra===0&&r.district==='old'?'#695c51':c,r.size+(earth?.27:extra))
+   }
  for(const r of roads){
    if(!r.bold)continue;stroke(r.p,'#ecd694b0',.34,[2.36,2.1]);
  }
@@ -274,7 +281,7 @@ function grove(){
     }
  }
  for(const r of roads){
-   if(r.name.startsWith('Ring')||r.name.includes('Causeway'))continue;
+   if(r.district==='owu'||r.name.startsWith('Ring')||r.name.includes('Causeway'))continue;
    let t=0;
    for(let i=2;i<r.v.length;i++){
      let [x,z]=r.v[i],dx=x-r.v[i-1][0],dz=z-r.v[i-1][1],l=Math.hypot(dx,dz);
@@ -295,7 +302,7 @@ function grove(){
    }
  }
 }
-window.scenery=()=>{arch();grove();waterfront();if(window.landmarks)window.landmarks();objects.sort((a,b)=>a.key-b.key);for(const b of objects)b.fn()}
+window.scenery=()=>{arch();grove();waterfront();village();if(window.landmarks)window.landmarks();objects.sort((a,b)=>a.key-b.key);for(const b of objects)b.fn()}
 const shape=(x,z,w,d,a=0,h=0)=>rect(x,z,w,d,a).map(p=>F(p,h))
 function marina(){
  for(let i=0;i<6;i++){
@@ -438,7 +445,7 @@ function waterfront(){
  for(let i=0;i<6600;i++){
    const x=1060+3150*R(),z=4860+2320*R();
    if(!inside([x,z],mainland)||!clear(x,z,5)||blocksRoad(x,z,6))continue;
-   if(x<2540&&z>5740&&z<6450||x<2230&&z<5750||x>3900&&z<5050)continue;
+   if(x>3720||x<2540&&z>5740&&z<6450||x<2230&&z<5750||x>3900&&z<5050)continue;
    if(sin(x*.018)+cos(z*.026)<-.25)continue;
    tree(x,z,.82+R()*1.75,R()<.19);
  }
@@ -499,4 +506,25 @@ function waterfront(){
  poly(shape(2140,6362,80,48),'#409657',ivory,.41);
  line([F([2140,6338]),F([2140,6386])],ivory,.36);
  for(let i=0;i<16;i++)tree(1990+i*12,6325+R()*6,2,true)
+}
+
+function village(){
+ C.save();C.clip(eastP)
+ for(let i=0;i<56;i++){
+   let x=3950+R()*975,z=6595+R()*290
+   let v=shape(x,z,72+R()*51,51+R()*53,R()*.42)
+   poly(v,pick(['#b69a52','#8a9935','#bd7644','#92894a']),'#ead382',.33)
+   for(let j=.1;j<1;j+=.16)line([interp2(v[0],v[3],j),interp2(v[1],v[2],j)],'#644f3566',.4)
+ }
+ for(const p of villageTrees)if(p.x>3800&&p.size>6&&inside([p.x,p.z],mainland))tree(p.x,p.z,p.size*.127,p.palm)
+ for(const {x,z,w,d,yaw,k,kind} of villagePlots){
+    const col=kind==='hall'||kind==='school'?'#24695b':roofs[k%roofs.length]
+    const h=kind==='duplex'?14:kind==='hall'?16:8
+    poly(shape(x,z,w+7,d+9,yaw),'#cd9756')
+    queue(x,z,()=>hip(box(shape(x,z,w*1.28,d*1.3,yaw),h,'#eeb57a',col),col))
+ }
+ dot(F([4660,5990]),7,3.9,'#efb873')
+ tree(4643,5990,3)
+ queue(4660,5990,()=>{box(shape(4660,5990,13,13),12,'#bd673e',ivory);line([F([4660,5990],12),F([4660,5990],38)],'#75432d',1.5)})
+ C.restore()
 }

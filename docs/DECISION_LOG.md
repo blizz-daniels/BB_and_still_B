@@ -1,5 +1,9 @@
 # Decision log
 
+## Owu · 26 December 2026
+
+Use Owu as the short name for the fictional fifth district. Keep the village inside the capital and the Industrial Belt within Portside. Use the existing Freight Avenue gate and retain the future Old Market Road approach. Vary surface material, wear, width and vehicle speed from the paved gateway to the farm tracks. The chauffeur preview remains separate from campaign saves and exploration.
+
 ## Kalos Capital district plan · 26 December 2026
 
 Retain Portside's Industrial Belt. Replace the separately planned industrial district with a partly developed village inside the capital. Its identity comes from older homes, local structures, public sculpture and community life. See the [village brief](kalos-handoff/08-village.md) for the owner's references and proposed street design. This decision leaves the existing four districts and Kalagun unchanged.
