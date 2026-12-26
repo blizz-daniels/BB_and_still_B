@@ -1,3 +1,4 @@
+import {tide} from './models/marine';
 import { elevation } from './roads';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import * as T from 'three';
@@ -64,7 +65,7 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
     });
   }
   seat();
-  const street = createStreet(world), trip = new Journey();
+  const street = createStreet(world),sway=tide(world), trip = new Journey();
   const upperBumps=campus.crossings.map(at=>junction+at);
   function advance(){
     const speed=trip.speed;
@@ -160,6 +161,7 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
     camera.position.copy(eye);
     camera.lookAt(aim);
     sky.position.copy(eye);
+    sway(performance.now()*.001);
     renderer.render(world, camera);
     const time = Math.floor(trip.elapsed + 1e-6);
     const label=trip.label;
@@ -210,13 +212,18 @@ const Finance=lazy(()=>import('./finance/Finance'));
 const Civic=lazy(()=>import('./civic/Civic'));
 const Owu=lazy(()=>import('./owu/Owu'));
 const Portside=lazy(()=>import('./portside/Portside'));
+const West=lazy(()=>import('./explore/West'));
 export default function KalosCapital(){
+ const [west,setWest]=useState(false);
   const [port,setPort]=useState(false);
   const [owu,setOwu]=useState(false);
   const [civic,setCivic]=useState(false);
   const [finance,setFinance]=useState(false);
   const [estates,setEstates]=useState(false);
   const [express,setExpress]=useState(false);
+  if(west)return <Suspense fallback={<button onClick={()=>setWest(false)}>Opening West Island… Back</button>}>
+    <West back={()=>setWest(false)}/>
+  </Suspense>;
   if(express)return <Suspense fallback={<button onClick={()=>setExpress(false)}>Opening Kalagun Expressway… Back</button>}>
     <Express back={()=>setExpress(false)}/>
   </Suspense>;
@@ -236,10 +243,10 @@ export default function KalosCapital(){
   if(port)return <Suspense fallback={<button onClick={()=>setPort(false)}>Opening Portside… Back</button>}>
     <Portside back={()=>setPort(false)}/>
   </Suspense>;
-  return <CapitalRide openExpress={()=>setExpress(true)} openEstates={()=>setEstates(true)} openFinance={()=>setFinance(true)} openCivic={()=>setCivic(true)} openOwu={()=>setOwu(true)} openPort={()=>setPort(true)}/>;
+  return <CapitalRide explore={()=>setWest(true)} openExpress={()=>setExpress(true)} openEstates={()=>setEstates(true)} openFinance={()=>setFinance(true)} openCivic={()=>setCivic(true)} openOwu={()=>setOwu(true)} openPort={()=>setPort(true)}/>;
 }
 
-function CapitalRide({openExpress,openPort,openOwu,openCivic,openFinance,openEstates}:{openExpress:()=>void;openEstates:()=>void;openFinance:()=>void;openCivic:()=>void;openPort:()=>void;openOwu:()=>void}){
+function CapitalRide({explore,openExpress,openPort,openOwu,openCivic,openFinance,openEstates}:{explore:()=>void;openExpress:()=>void;openEstates:()=>void;openFinance:()=>void;openCivic:()=>void;openPort:()=>void;openOwu:()=>void}){
   const canvas=useRef<HTMLCanvasElement>(null),info=useRef<HTMLDivElement>(null);
   const control=useRef({pause:true,view:0,jump:null as Stop|null,index:21,pace:1});
   const dialog=useRef<HTMLDialogElement>(null);
@@ -312,6 +319,7 @@ function CapitalRide({openExpress,openPort,openOwu,openCivic,openFinance,openEst
         </select>
       </label>
       {paused&&<>
+        <button onClick={explore}>Explore West Island</button>
         <button disabled={failed} onClick={()=>go(tour?'hotel':'park',false)}>Restart</button>
         <button onClick={()=>openMap(true)}>Street guide</button>
         <a href="#">Menu</a>

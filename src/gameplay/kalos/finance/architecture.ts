@@ -1,3 +1,4 @@
+import {exterior} from '../models/facades';
 import { type Batch, plant, pole, disc, cube, stone } from '../street';
 import type { Plot } from '../civic/land';
 import type { towers } from './glass';
@@ -109,6 +110,7 @@ export function architecture(p: Plot, b: Batch, glass: ReturnType<typeof towers>
     park(b);
     return;
   }
+  exterior(b,w,d,6.62,k,'glass');
   if (kind === 'exchange') {
     glass.add(p, 0, 35, w, d, blue);
     exchange(b);

@@ -2,7 +2,7 @@
 
 [Handoff index](README.md) · [Engineering guide](03-engine.md) · [Test procedures](05-validation.md)
 
-The capital currently offers a directed ride with review tools. In the proposed first test, a player drives off that path, parks, gets out and returns to the same car by the hotel. The steps below are recommendations for a future implementation task. They do not grant permission to change production or alter campaign progression.
+The first manual loop is now in [West Island free roam](15-west-island.md). Use the original plan below as a review checklist. The separate campaign and guided drives remain available.
 
 ## Milestone A · One controllable street
 

@@ -1,3 +1,4 @@
+import {finishLot} from './geometry';
 import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import type { PhysicsWorld } from "../../engine/physics/physics-world";
@@ -246,6 +247,7 @@ export function planHouse(b: Plot) {
     panel(outer, trim, w * 0.8, rise * n + 0.35, d * 0.28, 2, 0.76, 2);
     for (let i = 0; i < 5; i++) panel(outer, 0x263b41, w * 0.8, rise * n + 0.9 + i * 0.25, d * 0.28, 1.56, 0.24, 1.56);
   }
+  finishLot(outer,w,d,rise*n,b.template);
   const vehicle = fitStation(b.id, outer, inside, w, d, rise * n);
   if (vehicle) colliders.push(vehicle);
   const exterior = batch(outer),

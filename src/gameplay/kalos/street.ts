@@ -1,3 +1,5 @@
+import {exterior} from './models/facades';
+import {buildBoat,vessels} from './models/marine';
 import {station} from './rescue';
 import {inApron} from '../../world/emergency';
 import * as campus from './campus';
@@ -7,7 +9,7 @@ import { capitalTypes } from './capital-types';
 import { sample, marks, total } from './trip';
 import { surface } from './motor';
 import { blocksRoad, lots, stalls, hillStalls, studentArea, type Lot } from './blocks';
-import { elevation } from './roads';
+import { networks,elevation } from './roads';
 import { terrain } from './terrain';
 type Piece = {
   matrix: T.Matrix4;
@@ -28,6 +30,26 @@ for (let j = 0; j < 12; j++) {
 palmGeometry.setAttribute('position', new T.Float32BufferAttribute(leaves, 3));
 palmGeometry.computeVertexNormals();
 const mat = new T.MeshLambertMaterial({ side: T.DoubleSide });
+// Fine masonry grain in metres, stable while the camera moves. Mipmaps
+// smooth out the finish in the distance without per-building textures.
+const grit=Uint8Array.from({length:128*128},(_,i)=>Math.floor(198+57*(.5+.5*Math.sin(i*774.13+Math.sin(i*5.82)*521))));
+const grain=new T.DataTexture(grit,128,128,T.RedFormat);
+grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.magFilter=T.LinearFilter;
+grain.generateMipmaps=true;grain.minFilter=T.LinearMipmapLinearFilter;grain.needsUpdate=true;
+mat.onBeforeCompile=shader=>{
+ shader.uniforms.grain={value:grain};
+ shader.vertexShader='varying vec3 masonry;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+ #include <project_vertex>
+ #ifdef USE_INSTANCING
+ masonry=(instanceMatrix*vec4(transformed,1.)).xyz;
+ #else
+ masonry=transformed;
+ #endif`);
+ shader.fragmentShader='uniform sampler2D grain;varying vec3 masonry;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+ #include <color_fragment>
+ vec2 uvStone=vec2(masonry.x+.71*masonry.z,masonry.y+.67*masonry.z);
+ diffuseColor.rgb*=.58+.47*texture2D(grain,uvStone*.43).r+.13*(texture2D(grain,uvStone*.019).r-.88);`);
+};
 const dark = '#293434', glass = '#305565', ivory = '#ffedc8', asphalt = '#515054';
 export function batch(root: T.Group) {
   const data = new Map<T.BufferGeometry, Piece[]>();
@@ -75,7 +97,11 @@ export function batch(root: T.Group) {
       root.add(mesh);
     }
   }
-  return { add, set, finish, sign };
+  function attach(obj:T.Object3D,x=0,y=0,z=0,yaw=0){
+    obj.position.set(x,y,z);obj.rotation.y=yaw;
+    obj.applyMatrix4(base);root.add(obj);return obj;
+  }
+  return { add, set, finish, sign, attach };
 }
 function randFor(n: number) { return () => ((n = Math.imul(n, 1664525) + 1013904223 >>> 0) / 4294967296); }
 export type Batch = ReturnType<typeof batch>;
@@ -83,6 +109,7 @@ export function building(b: Batch, index: number, label = '', dims?: number[],ap
   const k = capitalTypes[index]!, w = dims?.[0] ?? k.width, d = dims?.[1] ?? k.depth, f = dims?.[2] ?? k.floors;
   const { add, sign } = b, hotel = label === 'Kalos Grand', park = label === 'Mega Park', trim = hotel ? '#96502a' : park ? '#bc6337' : k.trim;
   const paint = hotel ? '#eec28d' : park ? '#b3a48c' : k.paint, r = label ? 3.15 : k.rise, h = r * f, front = d / 2;
+  exterior(b,w,d,h,index,hotel?'civic':'capital');
   add(0, h / 2 - 1, 0, w, h + 2, d, paint);
   for (let i = 0; i < f; i++) {
     let y = r * i;
@@ -145,6 +172,7 @@ export function plant(b: Batch, x: number, z: number, scale: number, palm: boole
 function compound(b:Batch,lot:Lot){
   const {w,l,h,paint,trim}=lot,{add}=b;
   const wing=(x:number,z:number,width:number,depth:number)=>{
+    exterior(b,width,depth,h,lot.id,'haven',x,z);
     add(x,h/2-.8,z,width,h+1.6,depth,paint);
     add(x,h+.17,z,width+.32,.36,depth+.35,trim);
     for(let y=1.55;y<h;y+=3.3)add(x,y,z+depth/2,width*.53,1.45,.14,glass);
@@ -160,6 +188,7 @@ function compound(b:Batch,lot:Lot){
 function workshop(b:Batch,lot:Lot){
   const {w,l,h,id,paint,trim}=lot,{add,sign}=b;
   const d=l/2,shop=capitalTypes[id]!;
+  exterior(b,w,l,h,id,'port');
   add(0,h/2-.8,0,w,h+1.6,l,paint);
   // Steel shutters below the verandah and a patchwork of tin roofs.
   for(let j=-1;j<=1;j++){
@@ -345,7 +374,7 @@ function streetChunk(id: number,upper:boolean) {
   b.finish();
   return group;
 }
-export function createStreet(scene: T.Scene) {
+export function createStreet(scene: T.Scene,island=false) {
   const base = new T.Group(), b = batch(base), { set, add } = b;
   scene.add(base);
   terrain(base);
@@ -363,25 +392,25 @@ export function createStreet(scene: T.Scene) {
   for(let j=0;j<7;j++)plant(b,14*Math.cos(j*.9),14*Math.sin(j*.9),1.5,true);
   for(let i=0;i<6;i++){
     for(const old of [true,false]){
-      set(old?2094-i*9:829+i*43,old?4025+i*42:5035,old?-Math.PI/2:0);
+      const x=old?2014-i*4:829+i*43,z=old?4310+i*40:5044;
+      set(x,z,old?-Math.PI/2:0,false,0);
       add(0,.01,38,4,.88,119,'#946c4b');
       for(let j=0;j<4;j++){
-        add(6,-.23,32+j*17,5,1.6,13,old?'#9e5032':ivory);
-        add(6,1,33+j*17,3.45,1.4,6,old?'#50777a':glass);
-        if(!old)add(6,5,29+j*17,.13,10,.13,ivory,pole);
+        b.attach(buildBoat(vessels[old?2:4]!),6,-.56,32+j*17);
       }
     }
   }
   const arena=new T.Group(),hall=new T.Group();
   base.add(arena,hall);
-  makeStadium(arena);makeHall(hall);
+  if(!island){makeStadium(arena);makeHall(hall);}
   // Keep the neighbourhoods batched by block. Do not submit thousands
   // of remote buildings to the depth and shadow passes behind the fog.
   const tiles=new Map<number,{cx:number;cz:number;group:T.Group;builder:Batch}>();
   for(const lot of lots){
-    if(lot.at>=0)continue;
+    if(lot.at>=0||(island&&lot.x>1710))continue;
     const {x,z,w,l,h,r,paint,trim}=lot;
-    const cx=Math.floor(x/256)*256+128,cz=Math.floor(z/256)*256+128;
+    const size=x<1710?104:192;
+    const cx=Math.floor(x/size)*size+size/2,cz=Math.floor(z/size)*size+size/2;
     const key=cx*10000+cz;
     if(!tiles.has(key)){
       const group=new T.Group();
@@ -389,9 +418,23 @@ export function createStreet(scene: T.Scene) {
     }
     const builder=tiles.get(key)!.builder,{add}=builder;
     builder.set(x,z,r);
+    if(x<1710){
+      // Walks and planted boundaries run between the entrance and the public footway.
+      builder.set(x,z,r,true);
+      const n=lot.id%3;
+      const gap=Math.max(1,21-l/2);
+      add(0,-.097,l/2+gap/2,2.75,.16,gap,'#c9b297');
+      for(const side of [-1,1]){
+        add(side*w*.31,.21,l/2+1.7,w*.32,.67,.78,'#4b6b35');
+        add(side*w*.31,.08,l/2+1.7,w*.33,.45,1.04,'#b2a68c');
+        if(w>10)plant(builder,side*(w/2-1.9),l/2+3,1+n*.14,n===1);
+      }
+      builder.set(x,z,r);
+    }
     if(!lot.campus&&x>1900&&capitalTypes[lot.id]!.family==='Housing'){
       compound(builder,lot);continue;
     }
+    exterior(builder,w,l,h,lot.id+x,lot.campus?'civic':'capital',0,0,true);
     add(0,h/2-1,0,w,h+2,l,paint);
     add(0,h+.17,0,w+.61,.4,l+.6,trim);
     if(lot.campus){
@@ -404,6 +447,33 @@ export function createStreet(scene: T.Scene) {
       add(0,2.98,l/2+.8,w,.27,2,trim);
       add(0,1.32,l/2,w*.68,2.64,.16,'#50514b');
     }else for(let y=3;y<h;y+=3.6)add(0,y,0,w+.3,1.6,l+.3,'#476375');
+  }
+  // Secondary streets and the original tour use the same world survey.
+  for(const road of networks){
+    if(road.district!=='west')continue;
+    for(let j=1;j<road.v.length;j++){
+      const [x,z]=road.v[j]!,[u,v]=road.v[j-1]!;
+      if(z<2950||z>5010||Math.hypot(x-928,z-4144)<14)continue;
+      const a=Math.atan2(x-u,z-v);
+      const cx=Math.floor(x/104)*104+52,cz=Math.floor(z/104)*104+52,key=cx*10000+cz;
+      if(!tiles.has(key)){
+       const group=new T.Group();base.add(group);tiles.set(key,{cx,cz,group,builder:batch(group)});
+      }
+      const q=tiles.get(key)!.builder;
+      q.set((u+x)/2,(v+z)/2,a,true);
+      if(j%2===0)q.add(0,.021,0,.13,.025,3.9,'#f3e5c6');
+      for(const sign of [-1,1]){
+       const off=(road.w*.5+2.55)*sign;
+       if(blocksRoad(x+Math.cos(a)*off,z-Math.sin(a)*off,1.6))continue;
+       q.add((road.w*.5-.21)*sign,.017,0,.095,.03,Math.hypot(x-u,z-v)+.03,'#dfd1ac');
+       if(j%5===0)plant(q,off,0,1.28,j%3===0);
+       else if(j%8===2){
+        q.add(off,3.15,0,.13,6.55,.13,'#333f40',pole);
+        q.add(off-sign*.71,6.24,0,1.55,.12,.17,'#344246');
+        q.add(off-sign*1.25,6.15,0,.79,.11,.32,ivory);
+       }
+      }
+    }
   }
   for(const t of tiles.values())t.builder.finish();
   const blocks=[...tiles.values()].map(({cx,cz,group})=>({cx,cz,group}));
@@ -418,6 +488,7 @@ export function createStreet(scene: T.Scene) {
       if (blocksRoad(p.x + Math.cos(p.part.yaw) * x, p.z - Math.sin(p.part.yaw) * x, 26))
         continue;
       set(p.x + Math.cos(p.part.yaw) * x, p.z - Math.sin(p.part.yaw) * x, p.part.yaw);
+      exterior(b,33,28,h,s,'glass',0,0,true);
       add(0, h / 2, 0, 33, h, 28, '#aca991');
       for (let y = 3; y < h; y += 4.3)
         add(0, y, 0, 33.4, 2.6, 28.4, '#51727c');
@@ -437,9 +508,23 @@ export function createStreet(scene: T.Scene) {
       add(side * 30, .04, -13, 20, .18, 9, '#91a253');
     }
   }
+  // Grand Court drop-off garden. Leave the centre clear for turning.
+  for(const side of [-1,1]){
+    for(let j=0;j<6;j++){
+      const x=928+side*(10+j*6.1),z=4158+Math.sin(j)*1.5;
+      if(blocksRoad(x,z,2.7))continue;
+      set(x,z,0,true);plant(b,0,0,1.46,j%3!==0);
+      add(0,.2,0,4.95,.57,1.32,'#486332');
+      add(0,.01,0,5.1,.36,1.54,ivory);
+    }
+  }
   set(928, 4088, 0);
   building(b, 75, 'Kalos Grand', [42, 26, 9]);
   add(0, .008, 31, 61, .045, 35, '#bea88b');
+  for(let i=-6;i<=6;i++){
+    add(1+i*3.35,.046,33,.09,.018,6.1,'#f5e6c6');
+    if(i<6)add(2.65+i*3.35,.046,30,3.36,.018,.11,'#f5e6c6');
+  }
   for (let x of [-23, -14, 14, 23]) {
     plant(b, x, 24, 1.4, true);
     add(x, .27, 24, 4, .53, 4, ivory, disc);
@@ -463,27 +548,33 @@ export function createStreet(scene: T.Scene) {
       }
     });
   }
-  return { update(s: number, upper=false) {
-      const {x,z}=(upper?campus.sample:sample)(s);
+  return { update(s: number, upper=false, eye?:{x:number,z:number}) {
+      const {x,z}=eye??(upper?campus.sample:sample)(s);
       arena.visible=Math.hypot(x-2850,z-1510)<570;
       hall.visible=Math.hypot(x-3755,z-1840)<560;
-      for(const t of blocks)t.group.visible=(t.cx-x)**2+(t.cz-z)**2<650**2;
+      for(const t of blocks)t.group.visible=(t.cx-x)**2+(t.cz-z)**2<(island?328:490)**2;
       const wanted=new Set<number>();
       function neighbourhood(m:number,branch:boolean){
         const n=Math.floor(m/128),limit=branch?campus.total:total;
-        for(let i=Math.max(0,n-2);i<=n+2&&i*128<limit;i++){
+        for(let i=Math.max(0,n-(island?0:2));i<=n+(island?0:2)&&i*128<limit;i++){
           const key=branch?-1-i:i;
           wanted.add(key);
           if(live.has(key))continue;
           const g=streetChunk(i,branch);scene.add(g);live.set(key,g);
         }
       }
-      neighbourhood(s,upper);
+      if(island){
+        for(let m=0;m<=marks[2]!;m+=128){
+          neighbourhood(m,false);
+          const here=sample(m+64);
+          live.get(m/128)!.visible=Math.hypot(x-here.x,z-here.z)<375;
+        }
+      }else neighbourhood(s,upper);
       // Stream both sides before the turn. Keep one WebGL context throughout.
       if(Math.hypot(x-3544,z-3136)<265)neighbourhood(upper?marks[9]!:0,!upper);
       for(const [i,g] of live)if(!wanted.has(i)){remove(g);live.delete(i)}
     }, dispose() { live.forEach(remove); remove(base); for (let g of [cube, stone, crown, pole, disc, palmGeometry])
-      g.dispose(); mat.dispose(); } };
+      g.dispose(); grain.dispose(); mat.dispose(); } };
 }
 const green='#10534e',red='#a64d30',brass='#e5ae47',tile='#fff1ce',shade='#234145';
 function floweringTree(b:Batch,x:number,z:number,k:number,variant:number){
@@ -536,6 +627,7 @@ function college(b:Batch,lot:Lot){
  const order=lots.filter(l=>l.upper&&l.at>=0&&l.at<at&&studentArea(l.at)===hostel&&l.campus).length;
  const index=order+(lot.r>campus.sample(at).part.yaw?1:0);
  const label=hostel?names[index%names.length]!:uses[index%uses.length]!;
+ exterior(b,w,l,h,index,'civic');
  add(0,h/2-1.4,0,w,h+2.8,l,paint);
  add(0,-.65,d+2,w+1,1.52,5.4,'#bda885');
  for(let i=0;i<floors;i++){
@@ -574,6 +666,7 @@ function makeHall(root:T.Group){
  const b=batch(root),{add,sign}=b;
  b.set(3755,1840,-Math.PI/2);
  add(0,-1.78,0,132,3.45,64,'#c6b38e');
+ exterior(b,107,29,17,31,'civic');
  add(0,8,0,107,19,29,red);
  add(0,17,0,112,.6,32,tile);add(0,17.84,0,110,1.2,30,green);
  for(let j=-11;j<=11;j++){

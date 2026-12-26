@@ -1,26 +1,17 @@
+import {parked,creatorRig} from '../models/creator';
 import * as T from 'three';
-import { batch, disc, pole, type Batch } from '../street';
+import { batch, pole, type Batch } from '../street';
 import { bridges, deckPosition, level, type Bridge } from './route';
 const gold = '#f6b247',
   rail = '#ebe0c9',
   steel = '#344b55',
   tar = '#55575c',
   ice = '#fff3d4';
-// Small instanced cars for the distant cross traffic and the parked rows.
-export function sedan(b: Batch, x: number, y: number, z: number, i: number) {
-  const { add } = b;
-  const paint = ['#ffb523', '#252f3e', '#e9dfca', '#994039', '#3c6870', '#9babb1'][i % 6]!;
-  add(x, y + 0.62, z, 1.94, 0.75, 4.67, paint);
-  add(x, y + 1.14, z - 0.21, 1.73, 0.77, 2.81, '#213844');
-  add(x, y + 1.55, z - 0.2, 1.76, 0.11, 2.68, paint);
-  add(x, y + 1.24, z - 0.32, 1.77, 0.68, 0.17, paint);
-  if (i % 6 === 0) add(x, y + 1.78, z, 0.73, 0.33, 0.41, ice);
-  for (const side of [-1, 1]) {
-    for (const end of [-1, 1])
-      add(x + side * 0.93, y + 0.36, z + end * 1.46, 0.72, 0.21, 0.72, '#20242a', disc, 0, Math.PI / 2);
-    add(x + side * 0.6, y + 0.76, z + 2.35, 0.57, 0.24, 0.06, ice);
-    add(x + side * 0.6, y + 0.76, z - 2.35, 0.57, 0.24, 0.06, '#e03829');
-  }
+const paints=['#ffb523','#252f3e','#e9dfca','#994039','#3c6870','#9babb1'];
+const types=[2,3,1,4,13,2];
+export function sedan(b:Batch,x:number,y:number,z:number,i:number){
+ const k=Math.abs(Math.floor(i))%6;
+ b.attach(parked(types[k]!,paints[k]!),x,y,z);
 }
 function build(scene: T.Scene, b: Bridge) {
   const xyz: number[] = [],
@@ -115,21 +106,19 @@ function build(scene: T.Scene, b: Bridge) {
   }
   q.finish();
   const traffic = Array.from({ length: 12 }, (_, i) => {
-    const root = new T.Group();
-    scene.add(root);
-    const model = batch(root);
-    sedan(model, 0, 0, 0, i);
-    model.finish();
-    return root;
+    const rig=creatorRig(types[i%6]!,paints[i%6]!);
+    scene.add(rig.root);
+    return rig;
   });
   return (s: number, t: number) => {
     const active = b.axis ? s > 4090 : s < 2110;
-    for (const [i, car] of traffic.entries()) {
+    for (const [i, {root:car,wheels}] of traffic.entries()) {
       const sign = i % 2 ? -1 : 1;
       const u = ((((i * 61 + t * sign * 14) % (b.length + 130)) + (b.length + 130)) % (b.length + 130)) - 65;
       car.visible = !!active;
       if (!active) continue;
       const [x, z] = deckPosition(b, u, -sign * (i % 4 < 2 ? 2.5 : 6.4));
+      for(const {wheel,radius} of wheels)wheel.rotation.x=t*14/radius;
       car.position.set(x, level(b, u), z);
       car.rotation.set(
         -sign * Math.atan2(level(b, u + 1) - level(b, u - 1), 2),

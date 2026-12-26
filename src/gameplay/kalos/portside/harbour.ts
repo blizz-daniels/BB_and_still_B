@@ -1,3 +1,4 @@
+import {buildBoat,vessels} from '../models/marine';
 import * as T from 'three';
 import { batch, cube, disc, pole, type Batch } from '../street';
 import { sample, hold, pauseAt } from './route';
@@ -64,48 +65,11 @@ function gantry(b: Batch, x: number, z: number, i: number) {
   b.sign('KC  •  0' + (i + 1), 0, 9, 0, 8, 2.6, navy);
 }
 function vessel(b: Batch, x: number, z: number) {
-  b.set(x, z, 0);
-  const { add } = b;
-  // Taper the bow in horizontal slices and rake the stem above the waterline.
-  for (let j = 0; j < 8; j++) {
-    const w = 24 + j * 0.65;
-    add(0, j * 0.93 - 0.5, 0, w, 0.96, 154 + j, j < 2 ? red : navy);
-    for (let k = 0; k < 10; k++)
-      add(0, j * 0.93 - 0.5, 77 + j * 0.5 + k * 2.6, w * (1 - k * 0.094), 0.97, 3.4, j < 2 ? red : navy);
-  }
-  add(0, 6.7, 0, 29, 0.36, 162, white);
-  for (let k = -4; k <= 4; k++)
-    for (let i = 0; i < 10; i++)
-      for (let j = 0; j < 2 + ((i + Math.abs(k) * 3) % 3); j++)
-        container(b, k * 2.7, 7 + j * 2.62, -43 + i * 12.22, i * 7 + j * 9 + k * 3, false);
-  for (let j = 0; j < 5; j++) {
-    add(0, 8 + j * 3, -64, 21, 3, 13, white);
-    add(0, 8.5 + j * 3, -64, 21.1, 1.1, 13.1, ink);
-    add(0, 10 + j * 3, -64, 23, 0.29, 15, white);
-  }
-  add(0, 23, -64, 27, 3.2, 12, white);
-  add(0, 23.5, -64, 27.2, 1.55, 12.2, '#2d6272');
-  add(0, 29, -64, 0.36, 10, 0.36, ink);
-  add(0, 32, -64, 8, 0.35, 0.4, white);
-  add(0, 15, -75, 6, 17, 6, red);
-  add(0, 23, -75, 6.2, 2.8, 6.2, ink);
-  for (let k = 0; k < 9; k++) add(13, 7.2, k * 17 - 67, 0.16, 1.27, 0.18, white);
-  b.set(x + 14.5, z, Math.PI / 2);
-  b.sign('KALA   •   ATLANTIC', 0, 3.6, 0, 29, 3, navy);
+  b.set(x,z,0,false,0);
+  b.attach(buildBoat(vessels[5]!),0,-.56);
 }
-function fishingBoat(b: Batch, i: number) {
-  const color = paint[i % paint.length]!;
-  for (let k = -6; k <= 6; k++) {
-    const u = k / 6;
-    b.add(0, 0.04 + 0.4 * u * u, k * 0.85, 2.8 * (1 - 0.88 * u * u), 0.91, 0.94, color);
-    b.add(0, 0.53 + 0.4 * u * u, k * 0.85, 2.94 * (1 - 0.88 * u * u), 0.145, 0.95, white);
-  }
-  b.add(0, 0.72, 0, 2.2, 0.22, 6, '#885239');
-  for (const u of [-1, 1]) for (const v of [-1, 1]) b.add(u, 1.47, v * 1.7, 0.1, 2, 0.1, ink);
-  b.add(0, 2.45, 0, 3, 0.26, 4.6, i % 2 ? yellow : '#007673');
-  b.add(0, 1.2, -4.7, 0.73, 1, 0.65, ink);
-  b.add(0.94, 2.2, 3.6, 0.08, 3.6, 0.08, white);
-  b.add(1.42, 3.35, 3.6, 1, 0.6, 0.07, red);
+function fishingBoat(b:Batch,i:number){
+  b.attach(buildBoat({...vessels[i%2]!,paint:paint[i%paint.length]!}),0,-.56);
 }
 export function harbour(scene: T.Scene) {
   const root = new T.Group();
@@ -153,7 +117,9 @@ export function harbour(scene: T.Scene) {
   }
   for (let k = 0; k < 6; k++) {
     const z = 5494 + k * 46,
-      x = 2106 + (z - 5500) * 0.28;
+      // Match the interpolated mainland edge. Keep the launch beam and
+      // bow swing clear even at the southern end of the fishing wharf.
+      x = 2072 + (z - 5376) * (2164 - 2072) / (5770 - 5376);
     set(x - 21, z, 0);
     add(0, -0.05, 0, 63, 0.5, 5, '#885537');
     for (let i = -13; i < 15; i++) {

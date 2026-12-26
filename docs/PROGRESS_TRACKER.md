@@ -1,5 +1,9 @@
 # Progress tracker
 
+## West Island gameplay · 26 December 2026
+
+[Play and rebuild the pilot](kalos-handoff/15-west-island.md). The first district has on-foot controls, nine drivable vehicles and a local map. The shared exterior, road vehicle and watercraft passes also reach the guided districts and Kalagun. The Creator workshop has six hulls. Type checking and 154 unit tests passed, with 14 tests in the Creator repository.
+
 ## Kalagun streets and terrain · 26 December 2026
 
 The [43-road network](kalos-handoff/14-kalagun.md) now has rounded intersections, continuous grades and three outer links. Updated the New Haven map and inspected the Road 8 arrival in both 3D modes. Type checking, 150 unit tests, all six survey snapshots and both builds passed. Eight browser cases passed during development. After the final scenery adjustments the expressway and free drive passed again. The route planner timed out once while switching characters and passed on an isolated rerun. Checked the offline town atlas in Chromium from 320 to 1180 pixels wide. Physical Android and 4 GB Windows performance remain unverified.

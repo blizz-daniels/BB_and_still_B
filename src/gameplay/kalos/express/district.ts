@@ -1,3 +1,4 @@
+import {exterior} from '../models/facades';
 import * as T from 'three';
 import { batch, plant, pole, cube, stone, disc } from '../street';
 import { paveNetwork } from '../kerbs';
@@ -158,6 +159,7 @@ function neighbourhood(tile: Tile) {
     const b = tile(X + p.x, Z + p.z, p.side === 1 ? 0 : Math.PI),
       h = p.n * 3.15,
       c = ['#f0bb80', '#bd6946', '#ead7ac', '#bdc886', '#b0c9be', '#d3a681'][p.template % 6]!;
+    exterior(b,p.w,p.d,h,p.template,'haven');
     b.add(0, h / 2, 0, p.w, h, p.d, c);
     b.add(0, h + 0.19, 0, p.w + 0.94, 0.38, p.d + 0.8, p.template % 2 ? '#704037' : '#56696b');
     const f = p.d / 2;
@@ -185,6 +187,7 @@ function neighbourhood(tile: Tile) {
       z = 314 + x / 18;
     for (const side of [1, -1]) {
       const b = tile(X + x, Z + z + side * (19 + rand() * 5), side > 0 ? Math.PI - 0.055 : -0.055);
+      exterior(b,11.2,12,4.1,j,'haven');
       b.add(0, 2.05, 0, 11.2, 4.1, 12, j % 2 ? '#d48c54' : '#d9be94');
       b.add(0, 4.38, 0, 12, 0.65, 13, '#87442c');
       b.add(0, 1.45, 6.12, 8.91, 2.86, 0.4, night);
@@ -262,6 +265,7 @@ function neighbourhood(tile: Tile) {
   }
   for (let i = 0; i < 7; i++) {
     const q = tile(X + 157 + 4.18 * i, Z + 340);
+    exterior(q,3,3,2.7,i,'owu',0,0,true);
     q.add(0, 1.37, 0, 3, 2.7, 3, '#cf9163');
     q.add(0, 2.9, 0, 3.8, 0.32, 4, i % 2 ? green : '#953c25');
   }

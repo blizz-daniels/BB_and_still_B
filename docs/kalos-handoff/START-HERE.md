@@ -1,5 +1,7 @@
 # Brief for the next agent
 
+**26 December 2026 · [West Island free roam](15-west-island.md)** — Start here for the current scope. Nine Creator cars, Charles and an independent island map are available. The remaining capital districts retain their guided rides.
+
 **26 December 2026 · [Kalagun streets and terrain](14-kalagun.md)** — The two bypasses and eastern link now close the street network. Use the shared street survey for the expressway arrival, free drive and New Haven maps.
 
 **26 December 2026 · [Kalos to Kalagun](13-expressway.md)** — Choose **Kalagun Expressway** at the hotel to ride from Alero Lake Club through the forest to Charles and Reggie’s gate at 12 Road 8. Use **Jump to expressway** to skip the city approach.
@@ -18,7 +20,7 @@
 
 > Continue Kings of Kala inside **blizz-daniels/BB_and_still_B**. Read the project instructions and the Kalos handoff before editing. Find the branch containing the integrated three-district chauffeur tour and the isometric pause atlas. Confirm the current checkout includes commit `a3aea456fa3aca06ba1cdaf75f21b51c2ed08c25` and inspect later changes. Work from that line of development. Preserve user edits, asset IDs, Kalagun saves, campaign access rules and both automatic rides.
 >
-> Reproduce the existing ride and map through the main menu. Then, when the owner asks for implementation, make **one real manual loop at Kalos Grand Hotel**. Drive from the forecourt, take a side road, brake, park, get out, walk around the same car, re-enter and return. Keep the player, car, camera, colliders, streaming and map in agreement. Use the existing Rapier and Kalagun systems where appropriate. Do not move the chauffeur along its spline with the arrow keys and call it free driving.
+> Reproduce the existing ride and map through the main menu. Then verify the existing **Explore West Island** loop at Kalos Grand Hotel. Drive from the forecourt, take a side road, brake, park, get out, walk around the same car, re-enter and return. Keep the player, car, camera, colliders, streaming and map in agreement. Use the existing Rapier and Kalagun systems where appropriate. Do not move the chauffeur along its spline with the arrow keys and call it free driving.
 >
 > Expand through West Island, Lagoon Bridge, Old Town, Upper Bank and University Hill in tested steps. Preserve the 14-minute minimum for the Mega Park story ride. Show actual gameplay from the build under test, identify scripted movement clearly and distinguish a Vercel preview from production. Keep the design recognisably Nigerian, give each district its own reason to visit and make the roads feel engineered.
 

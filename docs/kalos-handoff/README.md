@@ -1,5 +1,7 @@
 # Kings of Kala · Kalos Capital handoff
 
+**26 December 2026 · [West Island free roam](15-west-island.md)** — Use Explore West Island at Kalos Grand for the first playable district. Older capital closure notes below describe earlier milestones.
+
 **26 December 2026 · [Kalagun streets and terrain](14-kalagun.md)** — The two bypasses and eastern link now close the street network. Use the shared street survey for the expressway arrival, free drive and New Haven maps.
 
 **26 December 2026 · [Kalos to Kalagun](13-expressway.md)** — Choose **Kalagun Expressway** at the hotel to ride from Alero Lake Club through the forest to Charles and Reggie’s gate at 12 Road 8. Use **Jump to expressway** to skip the city approach.

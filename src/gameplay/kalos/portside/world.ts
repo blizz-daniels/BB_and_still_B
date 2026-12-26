@@ -1,3 +1,4 @@
+import {tide} from '../models/marine';
 import * as T from 'three';
 import { createSkin, neighbourRecipe } from '../../kalagun/cast/model';
 import { neighbours } from '../../kalagun/neighbours';
@@ -14,7 +15,7 @@ import { financeShot } from '../finance/camera';
 import { civicShot } from '../civic/camera';
 import type { Ride } from './ride';
 const wrap = (a: number, b: number) => a - b * Math.floor(a / b);
-function skyAndWater(world: T.Scene, radius: number) {
+export function skyAndWater(world: T.Scene, radius: number) {
   const sky = new T.Mesh(
     new T.SphereGeometry(radius, 32, 24),
     new T.ShaderMaterial({
@@ -102,6 +103,8 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride, software = fa
   const spec = fleet[ride.finance ? 35 : 21]!,
     car = vehicle(spec, !software),
     chassis = new Chassis(spec);
+  const sway=tide(world),stored:T.Object3D[]=[];
+  world.traverse(o=>{if(o instanceof T.Mesh&&o.userData.creatorId)stored.push(o)});
   world.add(car.root);
   function person(index: number) {
     const n = neighbours[index % neighbours.length]!;
@@ -130,7 +133,7 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride, software = fa
   const cars = [0, 34, 61, 82, 41, 3, 86, 22, 57, 88, 14, 72, 12, 47, 9, 89, 67, 36]
     .slice(0, compact ? 12 : 18)
     .map((id, i) => {
-      const m = vehicle(fleet[id]!);
+      const m = vehicle(fleet[id]!,false,i===3||i===9||i===15);
       if (i === 3 || i === 9 || i === 15)
         shuttle(
           m.root,
@@ -383,6 +386,8 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride, software = fa
     cam.updateProjectionMatrix();
     cam.lookAt(aim);
     sky(eye, t);
+    sway(t);
+    for(const o of stored)o.visible=o.position.distanceToSquared(eye)<(software?75:mobile?135:225)**2;
     renderer.render(world, cam);
   }
   return {

@@ -1,3 +1,4 @@
+import {parked} from '../kalos/models/creator';
 import type { Group } from 'three';
 import { box } from './geometry';
 import { havenSites } from '../../world/emergency';
@@ -78,20 +79,9 @@ export function fitStation(id: string, outer: Group, inside: Group, w: number, d
   const half = fire ? 1.96 : 2.22;
   const x = w - half - 0.24,
     z = d + 2.11;
-  box(outer, steel, x, 0.54, z, half * 2, 0.48, 1.68);
-  box(outer, fire ? tint : white, x, 1.02, z, half * 2, 0.73, 1.74);
-  box(outer, tint, x, 1.07, z, half * 2 + 0.02, 0.22, 1.77);
-  box(outer, 0x294553, x - 0.19, 1.54, z, half * 1.44, 0.72, 1.6);
-  box(outer, fire ? tint : white, x - 0.19, 1.98, z, half * 1.48, 0.17, 1.68);
-  if (!police) box(outer, fire ? 0x9c3024 : white, x + half * 0.46, 1.91, z, half, 1.21, 1.73);
-  for (const s of [-1, 1]) {
-    box(outer, s < 0 ? 0xdf3b27 : 0x1674ba, x - 0.79, 2.19, z + s * 0.32, 0.32, 0.2, 0.62);
-    for (const a of [-1, 1]) {
-      const axle = x + a * half * 0.62;
-      box(outer, 0x22282d, axle, 0.44, z + s * 0.8, 0.71, 0.77, 0.26);
-      box(outer, 0xb2b5ae, axle, 0.44, z + s * 0.94, 0.38, 0.38, 0.07);
-    }
-  }
+  const unit=parked(fire?12:police?2:11,fire?'#bc3527':police?'#184479':'#fff1d4',{width:1.74,length:half*2,height:fire?2.54:police?1.65:2.12});
+  unit.rotation.y=-Math.PI/2;unit.position.set(x,.04,z);outer.add(unit);
+  for(const s of [-1,1])box(outer,s<0?0xdf3b27:0x1674ba,x-.63,fire?2.63:police?1.77:2.24,z+s*.32,.32,.2,.62);
   if (fire) {
     for (let i = 0; i < 7; i++) box(outer, white, x - 0.68 + i * 0.38, 2.69, z, 0.09, 0.09, 1.02);
     for (const s of [-1, 1]) box(outer, steel, x + 0.45, 2.67, z + s * 0.49, 2.55, 0.12, 0.1);

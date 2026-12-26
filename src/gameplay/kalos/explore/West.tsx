@@ -1,0 +1,238 @@
+import { useEffect, useRef, useState } from "react";
+import { initializePhysics } from "../../../engine/physics/physics-world";
+import { play, type Controls, type Display } from "./island";
+import { networks, westShore, type XY } from "../roads";
+import { marks, sample } from "../trip";
+import "./west.css";
+
+const path = (points: XY[]) => points.map((p) => p.join(",")).join(" ");
+const shore = path(westShore);
+const grid = networks.filter((r) => r.district === "west");
+const causeway = path(
+  Array.from({ length: 110 }, (_, i) => {
+    const p = sample((marks[2]! * i) / 109);
+    return [p.x, p.z];
+  }),
+);
+
+export default function West({ back }: { back?: () => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const controls = useRef<Controls>({
+    keys: new Set(),
+    look: 0,
+    pitch: 0.084,
+    action: false,
+    jump: false,
+    reset: false,
+    paused: false,
+  }).current;
+  const [display, setDisplay] = useState<Display>(),
+    [error, setError] = useState(""),
+    [menu, setMenu] = useState(false);
+  const driving = display?.action === "Exit";
+  function toggle() {
+    controls.keys.clear();
+    controls.action = false;
+    controls.jump = false;
+    controls.paused = !controls.paused;
+    setMenu(controls.paused);
+  }
+  useEffect(() => {
+    let dead = false,
+      stop: (() => void) | undefined;
+    initializePhysics()
+      .then(() => {
+        if (!dead) stop = play(canvas.current!, controls, setDisplay);
+      })
+      .catch((e) => setError(String(e)));
+    const key = (e: KeyboardEvent) => {
+      const code =
+        (
+          {
+            ArrowUp: "KeyW",
+            ArrowDown: "KeyS",
+            ArrowLeft: "KeyA",
+            ArrowRight: "KeyD",
+          } as Record<string, string>
+        )[e.code] ?? e.code;
+      if (e.type === "keyup") {
+        controls.keys.delete(code);
+        return;
+      }
+      if (code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
+      if (e.repeat) return;
+      if (code === "Escape" || code === "KeyM") toggle();
+      else if (!controls.paused) {
+        if (code === "KeyF") controls.action = true;
+        if (code === "KeyR") controls.reset = true;
+        if (code === "Space") controls.jump = true;
+        controls.keys.add(code);
+      }
+    };
+    const blur = () => {
+      controls.keys.clear();
+      if (document.hidden && !controls.paused) toggle();
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("keyup", key);
+    window.addEventListener("blur", blur);
+    document.addEventListener("visibilitychange", blur);
+    return () => {
+      dead = true;
+      stop?.();
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("keyup", key);
+      window.removeEventListener("blur", blur);
+      document.removeEventListener("visibilitychange", blur);
+    };
+  }, [controls]);
+  const hold = (code: string, label: string, title: string) => (
+    <button
+      aria-label={title}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        controls.keys.add(code);
+        if (code === "Space") controls.jump = true;
+      }}
+      onLostPointerCapture={() => controls.keys.delete(code)}
+    >
+      {label}
+    </button>
+  );
+  const drag = useRef([0, 0]);
+  return (
+    <main className="westPlay" onContextMenu={(e) => e.preventDefault()}>
+      <canvas
+        aria-label="West Island free roam"
+        ref={canvas}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = [e.clientX, e.clientY];
+        }}
+        onPointerMove={(e) => {
+          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+          controls.look -= (e.clientX - drag.current[0]!) * 0.008;
+          controls.pitch = Math.max(
+            -0.12,
+            Math.min(
+              0.72,
+              controls.pitch + (e.clientY - drag.current[1]!) * 0.004,
+            ),
+          );
+          drag.current = [e.clientX, e.clientY];
+        }}
+      />
+      {!display && (
+        <div className="wLoad">
+          {error || "Arriving at Kalos Grand…"}
+          {error && back && <button onClick={back}>Back</button>}
+        </div>
+      )}
+      {display && (
+        <>
+          <header>
+            <div>
+              <small>WEST ISLAND{display.light ? " · LIGHT 3D" : ""}</small>
+              <strong>{display.road}</strong>
+            </div>
+            <button onClick={toggle}>Map & pause</button>
+          </header>
+          <aside>
+            {display.mode}　<b>{display.speed}</b>
+            {display.hint && <span>{display.hint}</span>}
+          </aside>
+          <div className="wPad">
+            {hold("KeyA", "‹", "Left")}
+            {hold("KeyD", "›", "Right")}
+          </div>
+          <div className="wPad right">
+            <button
+              className="getIn"
+              onClick={() => {
+                if (display.action === "Find car") toggle();
+                else controls.action = true;
+              }}
+            >
+              {display.action}
+            </button>
+            {hold("KeyW", "↑", "Forward")}
+            {hold(
+              "ShiftLeft",
+              driving ? "Slide" : "Run",
+              "Sprint or handbrake",
+            )}
+            {hold("Space", driving ? "Brake" : "Jump", "Jump or brake")}
+            {hold("KeyS", "↓", "Reverse")}
+          </div>
+        </>
+      )}
+      {menu && (
+        <section role="dialog" aria-label="Island map">
+          <svg viewBox="130 2800 1650 2330" aria-label="West Island roads">
+            <polygon points={shore} fill="#426456" />
+            {[...grid.map((r) => path(r.v)), causeway].map((v, i) => (
+              <polyline
+                key={i}
+                points={v}
+                stroke="#ccd2b1"
+                strokeWidth="15"
+                fill="none"
+              />
+            ))}
+            <g fill="white" fontSize="66" fontWeight="600">
+              <text x="560" y="3270">
+                Palm Circus
+              </text>
+              <text x="516" y="4842">
+                Marina
+              </text>
+              <text x="585" y="4040">
+                Kalos Grand
+              </text>
+            </g>
+            {display?.cars.map(([x, z], i) => (
+              <circle key={i} cx={x} cy={z} r="34" fill="#ffbd47" />
+            ))}
+            <circle
+              cx={canvas.current?.dataset.x}
+              cy={canvas.current?.dataset.z}
+              r="39"
+              fill="#17eec9"
+              stroke="white"
+              strokeWidth="13"
+            />
+          </svg>
+          <article>
+            <small>KALOS CAPITAL　 /　 01</small>
+            <h2>West Island</h2>
+            <p>
+              Green marks your location. Gold marks cars. Three start at Kalos
+              Grand. The causeways and Lagoon Bridge are closed.
+            </p>
+            <p>
+              Drag to look around. Hold the arrows to move and steer. Use Enter
+              or Exit beside a stopped car.
+            </p>
+            <p>
+              WASD · Move　 F · Enter / exit
+              <br />
+              Shift · Run / slide　 Space · Jump / brake
+            </p>
+            <button className="getIn" onClick={toggle}>
+              Resume
+            </button>
+            <button
+              onClick={() => {
+                controls.reset = true;
+                toggle();
+              }}
+            >
+              Reset at hotel
+            </button>
+            {back && <button onClick={back}>Capital drives</button>}
+          </article>
+        </section>
+      )}
+    </main>
+  );
+}

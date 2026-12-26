@@ -1,3 +1,4 @@
+import {exterior} from '../models/facades';
 import * as T from 'three';
 import { type Batch, disc, cube, pole, stone, crown, plant } from '../street';
 import type { Plot } from './land';
@@ -70,6 +71,7 @@ function parliament(b: Batch) {
     add(x, 0.72, 46, 53, 0.8, 10, agate);
     add(x, 1.16, 46, 51, 0.12, 8, '#55cbd6');
   }
+  exterior(b,63,62,27,2,'civic');
   add(0, 14, 0, 63, 26, 62, limestone);
   add(0, 14, 31.5, 55, 21, 1, glass);
   for (let i = -13; i <= 13; i++) add(i * 2, 13, 32.06, 0.093, 20, 0.14, brass);
@@ -108,6 +110,7 @@ function parliament(b: Batch) {
 function court(b: Batch, w: number, d: number) {
   const { add, sign } = b;
   add(0, 0.02, 0, w + 21, 0.3, d + 37, '#c9ad87');
+  exterior(b,w,d,18,3,'civic');
   add(0, 9, 0, w, 18, d, '#dcb888');
   for (let i = -8; i <= 8; i++)
     for (let j = 0; j < 3; j++) {
@@ -181,6 +184,7 @@ function residence(b: Batch, p: Plot) {
     h = special ? 11 : 7.7,
     col = ['#954733', '#365668', '#b26842', agate][k % 4]!;
   add(0, 0.02, 0, w + 5, 0.18, d + 12, '#c2ae83');
+  exterior(b,w,d,h,k,'estate');
   add(0, h * 0.45, 0, w, h + 1, d, white);
   for (let i = 0; i < (special ? 3 : 2); i++) {
     add(0, 2.4 + i * 3.41, d / 2, w * 0.92, 2.3, 0.21, glass);
@@ -215,6 +219,7 @@ export function architecture(b: Batch, p: Plot) {
     front = d / 2;
   const color = kind === 'museum' ? '#b85735' : [limestone, white, '#db9a6a', '#c8b89e', '#f6d4af'][k % 5]!,
     trim = [agate, '#a44e29', '#b2753e', '#385165'][k % 4]!;
+  exterior(b,w,d,h,k,'civic');
   add(0, h / 2 - 1, 0, w, h + 2, d, color);
   const special = !!name;
   for (let i = 0; i < floors; i++) {

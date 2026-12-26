@@ -1,3 +1,5 @@
+import {exterior} from '../models/facades';
+import {buildBoat,vessels} from '../models/marine';
 import * as T from 'three';
 import { batch, disc, pole, stone, cube, plant, type Batch } from '../street';
 import { sedan } from '../finance/bridges';
@@ -149,6 +151,7 @@ function rest(tile: Tile, s: number, stop: boolean) {
   const b = place(tile, s, -29, Math.PI / 2);
   b.add(0, 0.014, 0, 92, 0.04, 39, '#bc8b5f');
   const roof = stop ? '#ae4728' : pine;
+  exterior(b,23,9,4,s,'haven',0,-4);
   b.add(0, 2.01, -4, 23, 4, 9, cream);
   b.add(0, 0.68, -4, 23.2, 1.4, 9.15, roof);
   b.add(0, 4.43, -4, 26, 0.81, 12, roof);
@@ -223,10 +226,7 @@ export function forest(scene: T.Scene, tile: Tile, compact: boolean, software: b
   for (let i = 0; i < 4; i++) {
     const x = (i % 2 ? 1 : -1) * (39 + rand() * 55),
       z = rand() * 78 - 39;
-    water.add(x, -7.36, z, 8.8, 0.8, 1.91, i % 2 ? '#d07136' : gold, disc);
-    water.add(x, -6.94, z, 6.89, 0.18, 1.44, dark, disc);
-    water.add(x, -6.51, z, 2.7, 1.35, 1.39, cream);
-    water.add(x, -5.77, z, 3.22, 0.22, 1.82, pine);
+    water.attach(buildBoat({...vessels[1]!,paint:i%2?'#d07136':gold}),x,-7.685,z,Math.PI/2);
   }
   for (let s = entry + 1.5; s < town; s += 3) {
     const q = place(tile, s, 0);

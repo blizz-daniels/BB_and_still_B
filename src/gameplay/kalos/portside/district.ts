@@ -1,3 +1,5 @@
+import {exterior} from '../models/facades';
+import {parked} from '../models/creator';
 import {station} from '../rescue';
 import {inApron} from '../../../world/emergency';
 import * as T from 'three';
@@ -40,14 +42,11 @@ function stall(b: Batch, i: number) {
   }
 }
 function truck(b: Batch, k: number) {
-  b.add(0, 1, 0, 2.55, 0.46, 16, navy);
-  container(b, 0, 1.28, -1.78, k);
-  b.add(0, 2, 6.3, 2.68, 3.2, 3.5, k % 2 ? red : cream);
-  b.add(0, 2.68, 6.4, 2.75, 1.17, 3.4, glass);
-  b.add(0, 1.36, 8.08, 2.1, 0.7, 0.12, navy);
+  b.attach(parked(12,k%2?red:cream,{length:5.6,width:2.4,height:2.9}),0,0,5.4);
+  b.add(0, 1, -2.83, 2.55, 0.46, 12.1, navy);
+  container(b, 0, 1.28, -2.94, k);
   for (const side of [-1, 1]) {
-    b.add(side * 1.1, 1.08, 8.13, 0.36, 0.27, 0.15, cream);
-    for (const z of [-6.4, -5, -0.3, 1.2, 6.7]) {
+    for (const z of [-7.4,-6,0,1.4]) {
       b.add(side * 1.15, 0.63, z, 1.28, 0.48, 1.28, '#20232b', disc, 0, Math.PI / 2);
       b.add(side * 1.41, 0.63, z, 0.68, 0.06, 0.68, '#b8ad9b', disc, 0, Math.PI / 2);
     }
@@ -57,6 +56,7 @@ function factory(b: Batch, w: number, d: number, label: string, k: number) {
   const { add } = b,
     h = 8 + (k % 5),
     c = [green, '#336994', red, navy][k % 4]!;
+  exterior(b,w,d,h,k,'port');
   add(0, h / 2 - 0.1, 0, w, h + 0.2, d, '#dacbb4');
   add(0, h, 0, w + 1, 0.56, d + 1, c);
   for (const side of [-1, 1]) {
@@ -244,6 +244,7 @@ export function district(scene: T.Scene) {
   landing.add(0, -0.123, 0, 135, 0.12, 77, '#c0ae91');
   for (let k = 0; k < 5; k++) {
     const b = tile(2075 + k * 22, 6230, 0);
+    exterior(b,18,13,4,k,'port');
     b.add(0, 2, 0, 18, 4.3, 13, cream);
     b.add(0, 2.3, 6.51, 17, 1.62, 0.15, glass);
     b.add(0, 4.3, 1, 20, 0.46, 17, k % 2 ? red : green);

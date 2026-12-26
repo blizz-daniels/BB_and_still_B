@@ -149,10 +149,18 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
     if (!batch && !clip.intersectsSphere(sphere.copy(base).applyMatrix4(object.matrixWorld))) return;
     bitmap = material.map?.image instanceof HTMLCanvasElement ? texture(material.map) : undefined;
     const m = mv.elements;
+    // Skin once per vertex on devices without a WebGL context.
+    let skinned:Float32Array|undefined;
+    if(object instanceof T.SkinnedMesh){
+      object.skeleton.update();
+      skinned=new Float32Array(pos.count*3);
+      const v=new T.Vector3();
+      for(let i=0;i<pos.count;i++)object.getVertexPosition(i,v).toArray(skinned,i*3);
+    }
     function point(p: Vertex, i: number) {
-      const x = pos.getX(i),
-        y = pos.getY(i),
-        z = pos.getZ(i);
+      const x = skinned?.[3*i]??pos.getX(i),
+        y = skinned?.[3*i+1]??pos.getY(i),
+        z = skinned?.[3*i+2]??pos.getZ(i);
       p.x = m[0] * x + m[4] * y + m[8] * z + m[12];
       p.y = -(m[1] * x + m[5] * y + m[9] * z + m[13]);
       p.z = -(m[2] * x + m[6] * y + m[10] * z + m[14]);

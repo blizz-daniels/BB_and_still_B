@@ -42,7 +42,7 @@ function sheet(root:T.Group,color:string){
       const geometry=new T.BufferGeometry();
       geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
       geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();
-      const m=new T.Mesh(geometry,material);m.receiveShadow=true;root.add(m);
+      const m=new T.Mesh(geometry,material);m.userData.ground=true;m.receiveShadow=true;root.add(m);
     }
   }
   return {row,finish};
@@ -53,6 +53,7 @@ function sheet(root:T.Group,color:string){
 function land(root:T.Group,outline:XY[],mainland:boolean){
   const soil=sheet(root,mainland?'#899a59':'#879758');
   const rows=new Set(outline.map(p=>p[1]));
+  if(mainland)rows.add(6199.99);
   for(let z=370;z<5000;z+=11)rows.add(z);
   let first=true;
   for(const z of [...rows].sort((a,b)=>a-b)){

@@ -1,3 +1,4 @@
+import {exterior} from '../models/facades';
 import * as T from 'three';
 import { type Batch, pole, stone, plant, disc } from '../street';
 import type { Plot } from '../civic/land';
@@ -71,6 +72,7 @@ function residence(b: Batch, p: Plot) {
     flats = kind === 'flats',
     villa = kind === 'villa',
     terrace = kind === 'terrace';
+  exterior(b,w,d,h,k,'estate');
   const paint = plaster[k % 6]!,
     roof = roofs[k % 5]!,
     trim = flats ? ['#b96a45', '#3c777b', '#da952f', '#9e574a'][k % 4]! : roof;
@@ -146,6 +148,7 @@ export function silhouette(b: Batch, p: Plot) {
   const h = n * 3.32,
     f = d / 2,
     roof = roofs[k % 5]!;
+  exterior(b,w,d,h,k,'estate');
   b.add(0, h / 2, 0, w, h, d, plaster[k % 6]!);
   if (kind === 'flats') b.add(0, h, 0, w + 0.6, 0.5, d + 0.6, ivory);
   else b.add(0, h + 1, 0, w + 1.2, 2.2, d + 1.2, roof, hip);
@@ -166,6 +169,7 @@ export function home(b: Batch, p: Plot) {
     club = kind === 'club',
     school = kind === 'school',
     shops = kind === 'shops';
+  exterior(b,w,d,h,p.k,'estate');
   const col = club ? green : school ? '#c3662a' : shops ? '#8e4331' : green;
   add(0, h / 2, 0, w, h, d, ivory);
   add(0, 0.075, f + 5, w, 0.15, 11, '#d9c596');

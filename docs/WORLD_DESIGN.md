@@ -1,5 +1,9 @@
 # World design
 
+## West Island at Kalos Grand
+
+[The West Island pilot](kalos-handoff/15-west-island.md) starts beside the hotel forecourt. Explore the shore road, Palm Circus and Marina Drive on foot or by car. Public service vehicles stay on their aprons. The coast and bridge limits separate the playable streets from future areas. The guided rides still cross the capital.
+
 ## The hills of Kalagun
 
 [First Avenue](kalos-handoff/14-kalagun.md) enters from the west and dips into New Haven before rising towards the eastern hills. The northern and southern bypasses meet the eastern link beyond the built-up streets. The outer roads pass through wooded land. New Haven retains the apartment on Road 8, the motor park and its service buildings.

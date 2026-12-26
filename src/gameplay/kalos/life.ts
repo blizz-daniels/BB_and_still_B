@@ -16,7 +16,7 @@ export function islandLife(scene:T.Scene){
   const group=new T.Group();
   scene.add(group);
   const cars=[80,7,35,48,61,55,90,12,39,84,69,41,3,94,73,27,10,57,88,65,17,50,24,81].map((id,i)=>{
-    const model=vehicle(fleet[id]!);
+    const model=vehicle(fleet[id]!,false,i===3||i===7);
     if(i===3||i===7)shuttle(model.root);
     group.add(model.root);
     return model;
@@ -88,51 +88,15 @@ export function islandLife(scene:T.Scene){
 // This minibus uses the vehicle's road tangent, wheel path and suspension.
 export function shuttle(root:T.Group, destination='KALOS   •   CAMPUS'){
 
- // Preserve the original chassis group but replace its shell.
  const cabin=new T.Group();root.add(cabin);
- for(const c of root.children)if(c!==cabin&&!(c instanceof T.Mesh&&c.geometry.type==='PlaneGeometry'))c.visible=false;
- const box=new T.BoxGeometry(1,1,1),mats=new Map<string,T.MeshLambertMaterial>();
- function panel(x:number,y:number,z:number,w:number,h:number,d:number,tint:string){
-   if(!mats.has(tint))mats.set(tint,new T.MeshLambertMaterial({color:tint}));
-   const mesh=new T.Mesh(box,mats.get(tint));mesh.position.set(x,y,z);mesh.scale.set(w,h,d);
-   mesh.castShadow=true;cabin.add(mesh);
- }
- const paint='#e9ad2e',trim='#114d45',dark='#23393e',cream='#fff3ce';
- panel(0,1.39,0,2.33,2.12,5.96,paint);
- panel(0,1.86,0,2.36,1.01,5.99,dark);
- panel(0,2.45,0,2.38,.23,6.03,cream);
- panel(0,.91,0,2.37,.41,6.02,trim);
- panel(0,.41,0,2.39,.21,6.08,'#343939');
- panel(0,.84,3.03,1.13,.45,.1,'#233331');
- for(let j=0;j<3;j++)panel(0,.7+j*.125,3.091,1.08,.038,.021,'#a5aea3');
- panel(0,.45,3.065,.46,.16,.04,cream);
- panel(0,1.67,3.018,.068,.89,.06,trim);
- for(const side of [-1,1]){
-    panel(.563*side,1.72,3.015,1,.67,.023,'#355b61');
-    panel(.55*side,1.53,3.037,.32,.29,.03,'#203539');
-    panel(.55*side,1.79,3.037,.2,.23,.03,'#203539');
-    panel(1.26*side,1.83,2.82,.22,.085,.1,dark);
-    panel(1.35*side,1.82,2.86,.153,.33,.17,trim);
-    panel(.72*side,.84,3.038,.19,.22,.12,cream);
- }
- for(let i=-3;i<=3;i++)panel(0,1.88,i*.981,2.4,1,.089,paint);
- for(let side of [-1,1]){
-   panel(side*.84,.79,3.038,.4,.23,.11,cream);
-   panel(side*.89,.87,-3.038,.26,.49,.11,'#bc3622');
-   for(let k of [-1,1]){
-     const wheel=new T.Mesh(new T.CylinderGeometry(.48,.48,.26,14),mats.get('#343939'));
-     wheel.rotation.z=Math.PI/2;wheel.position.set(side*1.11,.48,k*1.96);cabin.add(wheel);
-     const cap=new T.Mesh(new T.CylinderGeometry(.23,.23,.27,12),mats.get(cream));
-     cap.rotation.z=Math.PI/2;cap.position.set(side*1.12,.48,k*1.96);cabin.add(cap);
-   }
- }
+ const trim='#114d45',cream='#fff3ce';
  const sign=document.createElement('canvas');sign.width=384;sign.height=68;
  const ctx=sign.getContext('2d')!;ctx.fillStyle=trim;ctx.fillRect(0,0,384,68);ctx.fillStyle=cream;
  ctx.font='bold 44px sans-serif';ctx.fillText(destination,12,50,358);
  const texture=new T.CanvasTexture(sign);texture.colorSpace=T.SRGBColorSpace;
  const mat=new T.MeshBasicMaterial({map:texture});
  for(let side of [-1,1]){
-   const m=new T.Mesh(new T.PlaneGeometry(2.18,.39),mat);
-   m.position.set(0,2.31,side*3.032);m.rotation.y=side<0?Math.PI:0;cabin.add(m);
+   const m=new T.Mesh(new T.PlaneGeometry(1.63,.26),mat);
+   m.position.set(0,2.23,side*2.676);m.rotation.y=side<0?Math.PI:0;cabin.add(m);
  }
 }

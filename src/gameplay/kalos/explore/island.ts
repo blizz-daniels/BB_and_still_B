@@ -1,0 +1,577 @@
+import * as T from "three";
+import {
+  PhysicsWorld,
+  characterFootOffset,
+} from "../../../engine/physics/physics-world";
+import {
+  createVehiclePhysics,
+  chassisHeight,
+  chassisRotation,
+  vehicleYaw,
+  parked,
+} from "../../vehicles/vehicle-physics";
+import { freshCondition, applyImpact } from "../../vehicles/vehicle-condition";
+import { fromExport, type VehicleSpec } from "../../vehicles/handling";
+import { physicsStep } from "../../../engine/core/fixed-step";
+import { disposeMeshScene } from "../../../engine/rendering/dispose-scene";
+import { createLead } from "../../kalagun/cast/model";
+import { perform } from "../../kalagun/cast/performance";
+import { defaultWardrobe } from "../../characters/wardrobe-schema";
+import { skyAndWater } from "../portside/world";
+import { softwareRenderer } from "../estates/software";
+import { batch, createStreet, cube, pole } from "../street";
+import { elevation, westShore, networks } from "../roads";
+import { blocksRoad, lots, offset } from "../blocks";
+import { creatorRig, platform } from "../models/creator";
+import { sample, crossings } from "../trip";
+import { inApron } from "../../../world/emergency";
+import { tide } from "../models/marine";
+
+const up = new T.Vector3(0, 1, 0);
+const down = { x: 0, y: -1, z: 0 };
+const spawn = () =>
+  new T.Vector3(
+    928.65,
+    elevation(928, 4120) + characterFootOffset + 0.22,
+    4120,
+  );
+const wrap = (n: number) => Math.atan2(Math.sin(n), Math.cos(n));
+export type Controls = {
+  keys: Set<string>;
+  look: number;
+  pitch: number;
+  action: boolean;
+  jump: boolean;
+  reset: boolean;
+  paused: boolean;
+};
+export type Display = {
+  mode: string;
+  road: string;
+  action: string;
+  speed: string;
+  hint: string;
+  light: boolean;
+  cars: [number, number][];
+};
+
+function solids(world: T.Scene, physics: PhysicsWorld) {
+  const box = (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    yaw = 0,
+  ) => physics.addBox({ x, y, z }, { x: w, y: h, z: d }, chassisRotation(yaw));
+  // Use the original triangulation including cambers and corner fillets.
+  world.updateMatrixWorld(true);
+  const m = new T.Matrix4(),
+    scale = new T.Vector3(),
+    p = new T.Vector3(),
+    q = new T.Quaternion();
+  world.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return;
+    if (o.userData.ground) {
+      const g = o.geometry as T.BufferGeometry;
+      g.computeBoundingBox();
+      const bounds = g.boundingBox!;
+      if (bounds.min.x < 1720 && bounds.max.z > 2860 && bounds.min.z < 5100)
+        physics.addTerrain(
+          new Float32Array(g.attributes.position!.array),
+          new Uint32Array(g.index!.array),
+        );
+    } else if (o.userData.creatorId && o.position.x < 1710) {
+      const bounds = new T.Box3().setFromObject(o);
+      bounds.getCenter(p);
+      bounds.getSize(scale);
+      box(p.x, p.y, p.z, scale.x, scale.y, scale.z);
+    } else if (
+      o instanceof T.InstancedMesh &&
+      (o.geometry === cube || o.geometry === pole)
+    ) {
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m);
+        m.premultiply(o.matrixWorld);
+        m.decompose(p, q, scale);
+        if (
+          p.x > 1710 ||
+          p.z < 2890 ||
+          p.z > 5070 ||
+          p.y - scale.y / 2 > elevation(p.x, p.z) + 1.1
+        )
+          continue;
+        // Poles, palms, kiosks, gateposts and standalone walls.
+        if (
+          scale.y > 1.1 &&
+          scale.y < 24 &&
+          Math.min(scale.x, scale.z) < 2 &&
+          Math.max(scale.x, scale.z) < 12
+        )
+          box(
+            p.x,
+            p.y,
+            p.z,
+            Math.max(0.22, scale.x),
+            scale.y,
+            Math.max(0.22, scale.z),
+            new T.Euler().setFromQuaternion(q, "YXZ").y,
+          );
+      }
+    }
+  });
+  for (const { x, z, w, h, l, r } of lots)
+    if (x < 1710) box(x, elevation(x, z) + h / 2 - 1, z, w, h + 2, l, r);
+  box(928, elevation(928, 4088) + 13, 4088, 42, 30, 26);
+  box(928, elevation(928, 4088) - 0.04, 4119, 61, 0.14, 35);
+  // Water remains outside the first walkable district. A low sea wall marks the edge.
+  const wall = new T.Group(),
+    b = batch(wall);
+  world.add(wall);
+  for (let i = 1; i < westShore.length; i++) {
+    const [x, z] = westShore[i - 1]!,
+      [u, v] = westShore[i]!;
+    const a = Math.atan2(u - x, v - z),
+      l = Math.hypot(x - u, z - v);
+    b.set((x + u) / 2, (z + v) / 2, a, false, 0);
+    b.add(0, 0.22, 0, 0.64, 1.51, l + 0.25, "#a6937b");
+    b.add(0, 1, 0, 0.71, 0.14, l + 0.28, "#f6d5a1");
+    box((x + u) / 2, 2, (z + v) / 2, 0.65, 8, l + 0.23, a);
+  }
+  for (const [x, z, yaw] of [
+    [1640, 4052, 2.28],
+    [897, 2940, 2.94],
+    [613, 5020, -0.1],
+  ] as const) {
+    b.set(x, z, yaw);
+    b.add(0, 1.3, 0, 0.16, 2.6, 0.16, "#354147");
+    b.sign("WEST ISLAND   /   TURN BACK", 0, 2.1, 0, 6.5, 1.12, "#863e22");
+  }
+  b.finish();
+}
+
+export function play(
+  canvas: HTMLCanvasElement,
+  input: Controls,
+  hud: (data: Display) => void,
+) {
+  const compact = innerWidth < 900 || matchMedia("(pointer:coarse)").matches;
+  const gl = canvas.getContext("webgl2", { antialias: !compact, alpha: false });
+  const renderer = gl
+    ? new T.WebGLRenderer({ canvas, context: gl })
+    : softwareRenderer(canvas);
+  const world = new T.Scene(),
+    cam = new T.PerspectiveCamera(57, 1, 0.09, gl ? 680 : 185);
+  world.background = new T.Color("#a6d5e5");
+  world.fog = new T.FogExp2("#f6ddc0", 0.0054);
+  const sun = new T.DirectionalLight("#ffdaa3", 2.48);
+  sun.castShadow = true;
+  sun.shadow.mapSize.setScalar(compact ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, {
+    left: -38,
+    right: 38,
+    top: 38,
+    bottom: -38,
+    near: 1,
+    far: 165,
+  });
+  sun.shadow.normalBias = 0.045;
+  sun.shadow.bias = -0.00015;
+  if (renderer instanceof T.WebGLRenderer) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFShadowMap;
+  }
+  world.add(new T.HemisphereLight(0xd6ecff, 0xf5bb92, 1.56), sun, sun.target);
+  const sky = gl ? skyAndWater(world, 630) : () => {};
+  const street = createStreet(world, true);
+  street.update(0, false, spawn());
+  const wave = tide(world);
+  const physics = new PhysicsWorld(spawn());
+  solids(world, physics);
+  const lead = createLead("charles", defaultWardrobe.charles),
+    root = lead.root,
+    animation = perform(root, 0);
+  world.add(root);
+  root.traverse((o) => {
+    if (o instanceof T.Mesh) o.castShadow = true;
+  });
+  const parking: [number, number, number, string, number, number][] = [
+    [2, 930.67, 4121, "#b5422a", Math.PI, elevation(928, 4088) + 0.03],
+    [4, 940.73, 4121, "#16434a", Math.PI, elevation(928, 4088) + 0.03],
+    [13, 917.27, 4121, "#e8b641", Math.PI, elevation(928, 4088) + 0.03],
+  ];
+  // Use the chauffeur's parking strips and junction clearances. Each car
+  // retains its own position, wheel state and damage when the driver leaves.
+  for (const [s, side, n, color] of [
+    [89, 1, 5, "#25625f"],
+    [145, -1, 3, "#40454e"],
+    [325, 1, 1, "#e5e2ce"],
+    [422, -1, 11, "#3576a5"],
+    [565, 1, 4, "#d1aa70"],
+    [633, -1, 2, "#ac4230"],
+  ] as const) {
+    const [x, z] = offset(s, side * 5.04);
+    if (
+      inApron(x, z, 4) ||
+      blocksRoad(x, z, 4, true) ||
+      crossings.some((t) => Math.abs(t - s) < 8)
+    )
+      continue;
+    parking.push([
+      n,
+      x,
+      z,
+      color,
+      sample(s).part.yaw + (side > 0 ? 0 : Math.PI),
+      elevation(x, z) + 0.03,
+    ]);
+  }
+  const vehicles = parking.map(([n, x, z, paint, angle, ground]) => {
+    const data = platform(n).drive,
+      profile = fromExport(data as VehicleSpec);
+    const at = { x, y: ground + chassisHeight + 0.12, z };
+    const motor = createVehiclePhysics(
+      physics.world,
+      profile,
+      at,
+      angle,
+      false,
+      (x, z) => ({
+        surface:
+          blocksRoad(x, z, 0.25) ||
+          (Math.abs(x - 928) < 31 && Math.abs(z - 4119) < 18)
+            ? "asphalt"
+            : "grass",
+      }),
+    );
+    const rig = creatorRig(n, paint, !!gl),
+      frame = new T.Group();
+    rig.root.rotation.y = Math.PI;
+    frame.add(rig.root);
+    world.add(frame);
+    const wheels = rig.wheels.map((w) => ({
+      ...w,
+      base: w.mount.position.y,
+      index: data.wheels.findIndex((a) => a.nodeName === w.wheel.name),
+    }));
+    const brakes = new T.Group();
+    frame.add(brakes);
+    for (const side of [-1, 1]) {
+      const lamp = new T.Mesh(
+        new T.BoxGeometry(0.31, 0.085, 0.04),
+        new T.MeshBasicMaterial({ color: "#ff4a27" }),
+      );
+      lamp.position.set(
+        side * profile.width * 0.355,
+        data.dimensions.height * 0.46,
+        profile.length * 0.5 + 0.015,
+      );
+      brakes.add(lamp);
+    }
+    const contact = new T.Mesh(
+      new T.CircleGeometry(1, 24).rotateX(-Math.PI / 2),
+      new T.MeshBasicMaterial({
+        color: "#211821",
+        transparent: true,
+        opacity: 0.39,
+        depthWrite: false,
+      }),
+    );
+    contact.scale.set(profile.width * 0.6, 1, profile.length * 0.56);
+    contact.position.y = 0.045;
+    frame.add(contact);
+    return {
+      motor,
+      rig,
+      wheels,
+      frame,
+      data,
+      at,
+      angle,
+      brakes,
+      condition: freshCondition(),
+      door: 0,
+    };
+  });
+  const keys = input.keys;
+  let current: (typeof vehicles)[number] | undefined,
+    nearest = current as (typeof vehicles)[number] | undefined;
+  let yaw = Math.PI,
+    clock = 0,
+    elapsed = 0,
+    last = performance.now(),
+    raf = 0,
+    nextHud = 0,
+    walkSpeed = 0,
+    alert = "",
+    until = 0;
+  const say = (message: string) => {
+    alert = message;
+    until = clock + 2;
+    nextHud = 0;
+  };
+  const foot = () => new T.Vector3().copy(physics.probe.translation());
+  function leave(place: T.Vector3) {
+    if (current) {
+      current.motor.rebalance(0);
+      current.door = 0.55;
+      current = undefined;
+    }
+    physics.primary.setSeated(false, place);
+    world.add(root);
+    root.scale.setScalar(1);
+    root.rotation.set(0, yaw, 0);
+    walkSpeed = 0;
+    nextHud = 0;
+  }
+  function interact() {
+    if (current) {
+      const { motor } = current;
+      if (motor.speed() > 0.65) return say("Stop before getting out");
+      for (const side of [1, -1]) {
+        const p = new T.Vector3(
+          side * (current.data.dimensions.width / 2 + 0.74),
+          1,
+          -0.38,
+        )
+          .applyAxisAngle(up, vehicleYaw(motor.body))
+          .add(motor.body.translation());
+        const t = physics.firstFixedHit(p, down, 3);
+        if (t === undefined || t < 0.7) continue;
+        const edge = physics.firstFixedHit(
+          { x: p.x + 0.22, y: p.y, z: p.z + 0.22 },
+          down,
+          3,
+        );
+        if (edge === undefined || Math.abs(edge - t) > 0.2) continue;
+        p.y += characterFootOffset + 0.036 - t;
+        if (physics.canPlaceCharacter(p, physics.primary)) return leave(p);
+      }
+      return say("Move to a clearer spot");
+    }
+    if (!nearest) return say("Walk closer to a car");
+    const eye = foot(),
+      delta = new T.Vector3().copy(nearest.motor.body.translation()).sub(eye);
+    const range = delta.length();
+    if (
+      physics.firstFixedHit(eye, delta.normalize(), range - 0.45) !== undefined
+    )
+      return say("Move to the door");
+    current = nearest;
+    const { motor, frame, data } = current;
+    motor.rebalance(1);
+    current.door = 0.5;
+    physics.primary.setSeated(true, motor.body.translation());
+    yaw = vehicleYaw(motor.body);
+    frame.add(root);
+    root.scale.setScalar(0.96);
+    root.rotation.set(0, 0, 0);
+    root.position.set(
+      -data.seat[0]!,
+      data.seat[1]! - 0.977,
+      -data.seat[2]! + 0.085,
+    );
+    nextHud = 0;
+  }
+  function step() {
+    const dt = physicsStep;
+    const forward = Number(keys.has("KeyW")) - Number(keys.has("KeyS"));
+    const strafe = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
+    const motion = { x: 0, z: 0, jump: input.jump && !current };
+    input.jump = false;
+    const start = foot();
+    if (!current) {
+      yaw -= strafe * dt * 2.15;
+      const speed = forward * (keys.has("ShiftLeft") ? 5.3 : 2.35);
+      motion.x = -Math.sin(yaw) * speed;
+      motion.z = -Math.cos(yaw) * speed;
+    }
+    for (const v of vehicles) {
+      v.motor.prepare(
+        dt,
+        v === current
+          ? {
+              forward,
+              strafe,
+              brake: keys.has("Space"),
+              handbrake: keys.has("ShiftLeft"),
+            }
+          : parked,
+        v.condition,
+        1,
+      );
+    }
+    physics.step(dt, motion);
+    if (!current) {
+      const p = foot();
+      walkSpeed = Math.hypot(start.x - p.x, start.z - p.z) / dt;
+    }
+    for (const v of vehicles) {
+      const impact = v.motor.impact();
+      if (impact) v.condition = applyImpact(v.condition, impact);
+    }
+  }
+  function frame(now: number) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.max(0, Math.min(0.12, (now - last) / 1000));
+    last = now;
+    if (input.paused) return;
+    clock += dt;
+    elapsed += dt;
+    if (input.reset) {
+      input.reset = false;
+      keys.clear();
+      leave(spawn());
+      yaw = Math.PI;
+      for (const v of vehicles) {
+        v.motor.body.setTranslation(v.at, true);
+        v.motor.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        v.motor.parkAt(v.at, v.angle);
+        v.condition = freshCondition();
+      }
+      say("Kalos Grand");
+    }
+    nearest = undefined;
+    let dist = 3.85;
+    for (const v of vehicles) {
+      const d = foot().distanceTo(v.motor.body.translation());
+      if (d < dist && v.motor.speed() < 0.7) {
+        dist = d;
+        nearest = v;
+      }
+    }
+    if (input.action) {
+      input.action = false;
+      interact();
+    }
+    yaw += input.look;
+    input.look = 0;
+    while (elapsed >= physicsStep) {
+      step();
+      elapsed -= physicsStep;
+    }
+    for (const v of vehicles) {
+      const { motor, frame, rig } = v;
+      v.brakes.visible = motor.telemetry.braking > 200;
+      frame.quaternion.copy(motor.body.rotation());
+      frame.position
+        .set(0, -chassisHeight, 0)
+        .applyQuaternion(frame.quaternion)
+        .add(motor.body.translation());
+      for (const { mount, wheel, base, index } of v.wheels) {
+        const w = motor.telemetry.wheels[index]!;
+        mount.position.y = base + w.compression;
+        mount.rotation.y = w.steer;
+        wheel.rotation.x = w.spin;
+      }
+      v.door = Math.max(0, v.door - dt);
+      const door = rig.doors.find((d) => d.door.name === "door_front_left");
+      if (door)
+        door.door.rotation.y =
+          (Math.sin((v.door / 0.55) * Math.PI) * door.angle * Math.PI) / 180;
+    }
+    if (current) {
+      const a = vehicleYaw(current.motor.body);
+      yaw += wrap(a - yaw) * (1 - Math.exp(-dt * 5));
+      animation.update(dt, 0, true, "Sit");
+    } else {
+      root.position.copy(foot());
+      root.position.y -= characterFootOffset;
+      root.rotation.y = yaw + (keys.has("KeyS") ? Math.PI : 0);
+      animation.update(dt, walkSpeed, physics.primary.isGrounded);
+    }
+    const target = (current?.frame.position ?? root.position).clone();
+    const { x, z } = target;
+    if (target.y < -3) input.reset = true;
+    street.update(0, false, target);
+    for (const v of vehicles)
+      v.frame.visible =
+        v.frame.position.distanceToSquared(target) < (gl ? 180 : 78) ** 2;
+    sun.target.position.copy(target);
+    sun.position.copy(target).add(new T.Vector3(-48, 57, 26));
+    target.y += current ? 1.24 : 1.29;
+    const distCam = current ? 7.7 : 4.15;
+    const dir = new T.Vector3(
+      Math.sin(yaw),
+      input.pitch + (current ? 0.25 : 0.12),
+      Math.cos(yaw),
+    ).normalize();
+    const hit = physics.firstFixedHit(target, dir, distCam);
+    cam.position
+      .copy(target)
+      .addScaledVector(dir, Math.max(0.45, (hit ?? distCam + 0.2) - 0.2));
+    cam.lookAt(target);
+    const aspect =
+      Math.max(1, canvas.clientWidth) / Math.max(1, canvas.clientHeight);
+    const w = Math.max(
+      1,
+      Math.floor(
+        Math.min(
+          gl ? (compact ? 960 : 1520) : 520,
+          aspect * (gl ? 1000 : 720),
+          canvas.clientWidth * (gl ? Math.min(devicePixelRatio, 1.45) : 1),
+        ),
+      ),
+    );
+    const h = Math.max(1, Math.floor(w / aspect));
+    if (canvas.width !== w || canvas.height !== h) {
+      renderer.setSize(w, h, false);
+      cam.aspect = aspect;
+      cam.updateProjectionMatrix();
+    }
+    wave(clock);
+    sky(cam.position, clock);
+    renderer.render(world, cam);
+    if (clock >= nextHud) {
+      nextHud = clock + 0.16;
+      let road = "West Island",
+        d = 50;
+      for (const r of networks)
+        if (r.district === "west")
+          for (const [u, v] of r.v) {
+            const a = Math.hypot(x - u, z - v);
+            if (a < d) {
+              d = a;
+              road = r.name;
+            }
+          }
+      if (Math.abs(x - 928) < 32 && Math.abs(z - 4119) < 24)
+        road = "Kalos Grand";
+      const km = Math.round((current?.motor.speed() ?? 0) * 3.6);
+      canvas.dataset.mode = current ? "drive" : "foot";
+      canvas.dataset.x = x.toFixed(2);
+      canvas.dataset.z = z.toFixed(2);
+      canvas.dataset.motion = root.userData.motion;
+      canvas.dataset.speed = String(km);
+      hud({
+        road,
+        cars: vehicles.map((v) => [v.frame.position.x, v.frame.position.z]),
+        mode: current?.data.name ?? "Charles",
+        light: !gl,
+        action: current ? "Exit" : nearest ? "Enter" : "Find car",
+        speed: current ? km + " km/h" : "On foot",
+        hint:
+          until > clock
+            ? alert
+            : current
+              ? ""
+              : nearest
+                ? nearest.data.name
+                : "Cars at Kalos Grand · " +
+                  Math.round(Math.hypot(928 - x, 4121 - z)) +
+                  " m",
+      });
+    }
+  }
+  raf = requestAnimationFrame(frame);
+  return () => {
+    cancelAnimationFrame(raf);
+    animation.dispose();
+    physics.dispose();
+    street.dispose();
+    disposeMeshScene(world);
+    sun.shadow.dispose();
+    renderer.dispose();
+  };
+}

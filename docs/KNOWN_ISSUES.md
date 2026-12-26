@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## West Island pilot · 26 December 2026
+
+The island has exterior collision envelopes. Detailed doorways and interior access remain future work. The interactive cars and their damage reset on leaving. Boats have a workshop helm and remain moored on the map. Phone-sized browser checks leave real Android and 4 GB Windows performance unverified. See [scope and rebuild instructions](kalos-handoff/15-west-island.md).
+
 ## Public Kalagun build · 22 December 2026
 
 The default audio is synthesized. Footsteps and ambient sound differ from the private recorded playtest. The public game uses the existing retargeted animation library without the private performance bake. The same Creator character meshes and Kalagun gameplay run in both builds.

@@ -1,3 +1,4 @@
+import {parked} from '../models/creator';
 import {station} from '../rescue';
 import {inApron} from '../../../world/emergency';
 import { gateway } from './gateway';
@@ -49,21 +50,7 @@ function monument(b: Batch) {
     );
 }
 function keke(b: Batch, k: number) {
-  const { add } = b,
-    yellow = k % 2 ? '#efad24' : '#d99b0e';
-  add(0, 0.57, 0, 1.49, 0.28, 2.53, yellow);
-  add(0, 1.21, -1.04, 1.55, 1.21, 0.28, yellow);
-  add(0, 1.03, 0.91, 1.32, 0.89, 0.42, yellow);
-  add(0, 1.58, 0.89, 1.33, 0.61, 0.14, '#37606a');
-  add(0, 2, 0, 1.68, 0.23, 2.43, black);
-  add(0, 0.96, -0.47, 1.3, 0.17, 0.7, black);
-  for (let i of [-1, 0, 1]) {
-    add(i * 0.66, 0.36, i === 0 ? 1.15 : -0.78, 0.65, 0.23, 0.65, black, disc, 0, Math.PI / 2);
-    if (i) {
-      add(i * 0.71, 1.47, 0.31, 0.09, 1.07, 0.07, black);
-      add(i * 0.42, 1.06, 1.13, 0.18, 0.18, 0.05, cream);
-    }
-  }
+  b.attach(parked(9,k%2?'#f7ab23':'#db7a13'));
 }
 function canopy(b: Batch, h: number, palm: boolean, k: number, low = false) {
   const { add } = b;

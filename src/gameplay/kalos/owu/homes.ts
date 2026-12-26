@@ -1,3 +1,4 @@
+import {exterior} from '../models/facades';
 import * as T from 'three';
 import { cube, stone, crown, disc, pole, type Batch } from '../street';
 import type { Lot } from './land';
@@ -61,6 +62,12 @@ function veranda(b: Batch, w: number, z: number, h: number, c: string, k: number
 }
 function buildingSite(b: Batch, w: number, d: number, k: number) {
   const { add } = b;
+  // Paired trestles and timber staging along the incomplete wall.
+  for(const dx of [-1,1]){
+    for(const dz of [-1,1])add(dx*1.38,1.17,-d*.5+1+dz*.38,.096,2.26,.11,wood);
+    add(dx*1.38,2.28,-d*.5+1,.13,.14,1.14,wood);
+  }
+  for(const n of [-1,0,1])add(0,2.4,-d*.5+1+n*.29,3.77,.09,.27,n?wood:'#bc8653');
   add(0, 0.21, 0, w, 0.42, d, '#96785b');
   for (let s of [-1, 1])
     for (let t of [-1, 0, 1]) {
@@ -99,6 +106,11 @@ export function market(b: Batch, k: number) {
     add((i - 4) * 0.5, 2.67, 0, 0.5, 0.1, 3.7, i % 2 ? chalk : c);
     add((i - 4) * 0.5, 2.47, 1.79, 0.5, 0.39, 0.11, i % 2 ? chalk : c);
   }
+  add(0,1.89,-1.23,3.78,.089,.11,wood);
+  for(let j=-2;j<=2;j++){
+    add(j*.67,1.49,-1.19,.023,.78,.024,wood);
+    for(let n=0;n<3;n++)add(j*.67,1.32-n*.16,-1.15,.19,.26,.15,j%2?'#d19937':'#bf4e24',crown);
+  }
   add(0, 0.79, 0.9, 3.9, 0.17, 1.45, wood);
   for (let i = -2; i <= 2; i++) {
     const x = i * 0.72;
@@ -131,6 +143,7 @@ export function house(b: Batch, p: Lot) {
     yard = kind === 'yard';
   const h = large ? 4.9 : kind === 'factory' ? 7.8 : two ? 6.7 : 3.4,
     z = d / 2;
+  exterior(b,w,d,h,k,kind==='factory'?'port':'owu');
   add(0, h / 2, 0, w, h, d, col);
   add(0, 0.42, 0, w + 0.09, 0.85, d + 0.09, trim);
   if (kind === 'factory') {

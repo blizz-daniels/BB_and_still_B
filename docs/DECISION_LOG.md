@@ -1,5 +1,9 @@
 # Decision log
 
+## West Island pilot · 26 December 2026
+
+Keep [island gameplay](kalos-handoff/15-west-island.md) independent of the story save and guided timeline. The manual mode reads the surveyed terrain and Creator mechanical specifications. Existing tours retain scripted travel. Both paths use the same vehicle geometry. Keep the next district gated until its physical route is tested.
+
 ## Kalagun streets · 26 December 2026
 
 Derive a [continuous street surface](kalos-handoff/14-kalagun.md) from the editable roads. Form kerbs only at its edges and leave junctions unstriped. Share the surface across the drive, ground checks and maps. Keep story access within New Haven while the surrounding roads form complete loops.

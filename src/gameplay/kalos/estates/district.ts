@@ -1,3 +1,5 @@
+import {parked} from '../models/creator';
+import {buildBoat,vessels} from '../models/marine';
 import * as T from 'three';
 import { batch, plant, disc, stone, cube, pole, type Batch } from '../street';
 import { ground } from '../civic/ground';
@@ -271,10 +273,8 @@ export function district(scene: T.Scene, compact = false, software = false) {
   // Park the buses in the school yard, away from the through traffic.
   for (let j = 0; j < 2; j++) {
     const q = tile(6377 + j * 36, 1959, Math.PI / 2);
-    q.add(0, 1.61, 0, 2.36, 2.54, 7.92, '#f1a32a');
-    q.add(0, 2.07, 0, 2.44, 1, 8, night);
-    for (let a = -3; a <= 3; a++) q.add(0, 2.07, a, 2.46, 1.03, 0.11, ivory);
-    for (const k of [-1, 1]) q.add(0, 0.58, k * 2.65, 1.06, 2.62, 1.06, night, disc, 0, 1.57);
+    q.attach(parked(8,'#f1a32a',{length:6.55,width:2.22,height:2.63}));
+    q.sign('SCHOOL',0,2.25,3.29,1.56,.28,night);
   }
   for (let i = 0; i < 55; i++) {
     const z = 1100 + i * 7.3;
@@ -291,10 +291,7 @@ export function district(scene: T.Scene, compact = false, software = false) {
   }
   for (let i = 0; i < 3; i++) {
     const q = tile(7092 + i * 26, 1320 - i * 18, 0.25 * i);
-    q.add(0, 0.38, 0, 2.71, 0.7, 6.6, i === 0 ? green : ivory, disc);
-    q.add(0, 3.94, 0, 0.11, 7.86, 0.11, night);
-    for (let k = 0; k < 18; k++)
-      q.add(0.09 * k, 7.56 - k * 0.35, 0, 0.185 * k + 0.12, 0.37, 0.11, i === 1 ? brass : ivory);
+    q.attach(buildBoat({...vessels[3]!,paint:i===0?green:ivory}),0,.04);
   }
 
   // Shelter the greens at the four approaches without obstructing the exits.

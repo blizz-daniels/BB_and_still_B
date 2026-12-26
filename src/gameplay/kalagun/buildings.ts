@@ -1,3 +1,4 @@
+import {finishLot} from './geometry';
 import { passage } from "./passage";
 import * as T from "three";
 import { inShop, atHome, home, shop, works, placed, sites, distance, type Place } from "../../world/kalagun";
@@ -9,6 +10,9 @@ export function buildings(scene: T.Scene, physics: PhysicsWorld, pack: Pack, d: 
   const house = group(scene, home, home.yaw),
     market = group(scene, shop, shop.yaw),
     garage = group(scene, works, works.yaw);
+  finishLot(house,12,8.5,3,1);
+  finishLot(market,10.75,8,3,2);
+  finishLot(garage,10,8,3.3,3,0,0);
   const hinges: ReturnType<typeof passage>[] = [];
   const wall = (s: Place, x: number, z: number, w: number, l: number, h = 2.95, y = h / 2) =>
     solid(physics, placed(s, x, z), y, w, h, l, s.yaw);

@@ -1,3 +1,5 @@
+import {exterior} from './models/facades';
+import {parked} from './models/creator';
 import { stationAt, type Station } from '../../world/emergency';
 import { cube, disc, pole, stone, type Batch } from './street';
 import { elevation } from './roads';
@@ -13,7 +15,7 @@ const bone = '#fff2db',
   wood = '#81472c';
 
 // Park within the plot, behind the pavement. Narrow firehouses keep the engine nose just outside the bay.
-function vehicle({ add, sign }: Batch, x: number, z: number, kind: string, ladder = false) {
+function vehicle({ add, sign, attach }: Batch, x: number, z: number, kind: string, ladder = false) {
   const engine = kind === 'fire',
     ambulance = kind === 'hospital',
     w = engine ? 2.46 : 2.09,
@@ -22,15 +24,12 @@ function vehicle({ add, sign }: Batch, x: number, z: number, kind: string, ladde
   const y = 0.17,
     h = engine ? 2.96 : ambulance ? 2.45 : 1.76;
   const front = z + L / 2;
-  add(x, y + 0.76, z, w, 0.89, L, color);
-  add(x, y + 0.55, z, w + 0.05, 0.23, L + 0.08, steel);
-  add(x, y + 1.24, z, w + 0.05, 0.21, L + 0.04, engine ? gold : ambulance ? green : bone);
+  attach(parked(engine?12:ambulance?11:2,color,{width:w,height:h,length:L}),x,y,z);
+  add(x,y+h*.46,z,w+.02,.12,L*.79,engine?gold:ambulance?green:bone);
   const cab = engine ? 2.37 : ambulance ? 1.85 : 3.03,
     cz = front - cab * 0.5 - (engine ? 0 : 0.73);
-  add(x, y + h * 0.5 + 0.65, cz, w - 0.1, h - 1.18, cab, glass);
-  add(x, y + h, cz, w, 0.16, cab + 0.05, color);
   if (engine || ambulance) {
-    add(x, y + h * 0.5 + 0.61, z - cab * 0.5, w, h - 1.2, L - cab - 0.12, color);
+    if(engine)add(x, y + h * 0.5 + 0.61, z - cab * 0.5, w, h - 1.2, L - cab - 0.12, color);
     for (const side of [-1, 1]) {
       const edge = x + side * (w / 2 + 0.023);
       if (engine)
@@ -46,13 +45,6 @@ function vehicle({ add, sign }: Batch, x: number, z: number, kind: string, ladde
     }
   }
   for (let s of [-1, 1]) {
-    for (let t of [-1, 1]) {
-      const ax = x + s * w * 0.48,
-        az = z + t * L * 0.32;
-      add(ax, y + 0.43, az, 0.89, 0.29, 0.89, dark, disc, 0, Math.PI / 2);
-      add(ax + s * 0.157, y + 0.43, az, 0.48, 0.079, 0.48, '#b2bcc2', disc, 0, Math.PI / 2);
-    }
-    add(x + s * 0.73, 1.06, front + 0.065, 0.42, 0.26, 0.13, bone);
     add(x + s * 0.46, h + 0.43, cz, 0.78, 0.26, 0.38, s < 0 ? '#ef4738' : '#2096eb');
     add(x + s * (w / 2 + 0.06), 1.66, front - 0.67, 0.24, 0.26, 0.23, dark);
   }
@@ -84,6 +76,7 @@ function mast(b: Batch, x: number, y: number, z: number) {
 function watch(b: Batch, p: Station) {
   const { add, sign } = b,
     f = p.d * 0.5 - 1.8;
+  exterior(b,p.w-1,p.d-1.6,3.18,5,'owu',0,-1);
   add(0, 1.56, -1, p.w - 1, 3.24, p.d - 1.6, '#d2945e');
   add(0, 0.19, f + 1.4, p.w, 0.28, 3.42, '#b77c51');
   for (let s of [-1, 1]) {
@@ -117,15 +110,7 @@ function watch(b: Batch, p: Station) {
   for (let i = 0; i < 2; i++) {
     const x = 2.6 + i * 1.49,
       z = f + 4.57;
-    for (const end of [-1, 1]) {
-      add(x, 0.53, z + end * 0.77, 0.74, 0.19, 0.74, dark, disc, 0, 1.571);
-      add(x, 0.53, z + end * 0.77, 0.47, 0.22, 0.47, '#8b9394', disc, 0, 1.571);
-    }
-    add(x, 0.84, z, 0.35, 0.41, 1.46, i ? navy : green);
-    add(x, 1.08, z - 0.29, 0.45, 0.19, 0.92, dark);
-    add(x, 1.1, z + 0.64, 0.09, 0.99, 0.12, steel);
-    add(x, 1.47, z + 0.64, 0.99, 0.09, 0.1, steel);
-    add(x, 1.29, z + 0.78, 0.31, 0.31, 0.23, bone);
+    b.attach(parked(10,i?navy:green),x,.17,z);
   }
 }
 export function station(b: Batch, x: number, z: number) {
@@ -164,6 +149,7 @@ export function station(b: Batch, x: number, z: number) {
   const n = village ? 1 : fire ? 2 : police ? (area >= 6 ? 4 : 2) : [0, 4, 3, 6, 3, 1, 5, 7, 4][area]!;
   const h = n * 3.65 + 1,
     front = f - (village ? 1.95 : fire ? 1.2 : 1);
+  exterior(b,w-.38,front+f,h,area,village?'owu':'civic',0,(front-f)/2);
   const bays = fire ? (w >= 24 ? 3 : 2) : 0;
   add(0, h / 2 - 0.42, (front - f) / 2, w - 0.38, h + 0.93, front + f, wall);
   for (let j = 0; j < n; j++) {
