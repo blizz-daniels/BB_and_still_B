@@ -1,9 +1,10 @@
 import { Vector3 as V } from 'three';
-import { entry, hold, town, gate, river, pose, total, offset } from './route';
+import { elevation } from '../../../world/kalagun';
+import { X, Z, entry, hold, town, gate, river, pose, total, offset } from './route';
 export function shot(s: number, portrait: boolean, spot: (a: number, b: number, c: number) => V) {
   const at = (u: number, h: number, d = 0) => {
     const p = offset(u, d);
-    return new V(p.x, h, p.z);
+    return new V(p.x, h + (p.x > X ? elevation(p.x - X, p.z - Z) : 0), p.z);
   };
   const see = (eye: V, aim: V, fov = 55) => ({ eye, aim, fov: fov + (portrait ? 15 : 0) });
   if (s < 18) return see(new V(7240 + s * 0.42, 36, 1558), new V(7202 + s, 5, 1503), 60);

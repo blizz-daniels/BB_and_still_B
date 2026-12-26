@@ -1,5 +1,7 @@
 # Brief for the next agent
 
+**26 December 2026 · [Kalagun streets and terrain](14-kalagun.md)** — The two bypasses and eastern link now close the street network. Use the shared street survey for the expressway arrival, free drive and New Haven maps.
+
 **26 December 2026 · [Kalos to Kalagun](13-expressway.md)** — Choose **Kalagun Expressway** at the hotel to ride from Alero Lake Club through the forest to Charles and Reggie’s gate at 12 Road 8. Use **Jump to expressway** to skip the city approach.
 
 **26 December 2026 · [The Estates](12-estates.md)** — Choose The Estates at the hotel for the 3.85 km drive from Bankers Way to Alero Lake Club. Press 8 on the atlas for the lime route. Keep the Amara gate moving with the chauffeur and the public services outside the gate.

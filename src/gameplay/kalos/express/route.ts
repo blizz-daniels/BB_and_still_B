@@ -3,7 +3,7 @@ import { streets as banking } from '../finance/route.ts';
 import { streets as estates } from '../estates/route.ts';
 import plan from '../route.json' with { type: 'json' };
 import haven from '../../../world/kalagun.json' with { type: 'json' };
-import block from '../../../world/haven-block.json' with { type: 'json' };
+import streets from '../../../world/kalagun-streets.json' with { type: 'json' };
 
 export const X = plan.kalagunOrigin[0]!,
   Z = plan.kalagunOrigin[2]!;
@@ -249,7 +249,7 @@ export function drive(t: number) {
 export const urban = [...estates.filter((r) => !r.existing), ...banking].filter((r) =>
   r.v.some(([x, z]) => x > 6780 && z < 4700),
 );
-export const localRoads = [...haven.roads, ...block.roads].map((r) => ({
+export const localRoads = streets.roads.map((r) => ({
   name: r.id,
   w: r.width,
   v: r.points.map(([x, z]) => local(x!, z!)),

@@ -32,8 +32,8 @@ const dark = '#293434', glass = '#305565', ivory = '#ffedc8', asphalt = '#515054
 export function batch(root: T.Group) {
   const data = new Map<T.BufferGeometry, Piece[]>();
   let base = new T.Matrix4();
-  const set = (x: number, z: number, a: number, follow=false) => {
-    const h=elevation(x,z);
+  const set = (x: number, z: number, a: number, follow=false, grade?:number) => {
+    const h=grade??elevation(x,z);
     base=new T.Matrix4().makeRotationY(a).setPosition(x,h,z);
     if(follow){
       const c=Math.cos(a),s=Math.sin(a);

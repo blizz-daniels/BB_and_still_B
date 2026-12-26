@@ -1,5 +1,9 @@
 # Decision log
 
+## Kalagun streets · 26 December 2026
+
+Derive a [continuous street surface](kalos-handoff/14-kalagun.md) from the editable roads. Form kerbs only at its edges and leave junctions unstriped. Share the surface across the drive, ground checks and maps. Keep story access within New Haven while the surrounding roads form complete loops.
+
 ## Kalagun Expressway · 26 December 2026
 
 Keep the [expressway](kalos-handoff/13-expressway.md) as a continuous chauffeur ride using the five planned road anchors. Reuse the Estates phone renderer and bake the existing apartment and grocer exteriors so the standalone file can reach the actual gate offline. The toll is scenic. Campaign travel, money and district access are unchanged.

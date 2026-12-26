@@ -1,5 +1,9 @@
 # World design
 
+## The hills of Kalagun
+
+[First Avenue](kalos-handoff/14-kalagun.md) enters from the west and dips into New Haven before rising towards the eastern hills. The northern and southern bypasses meet the eastern link beyond the built-up streets. The outer roads pass through wooded land. New Haven retains the apartment on Road 8, the motor park and its service buildings.
+
 ## Crossing from Kalos to Kalagun
 
 The [Kalagun Expressway](kalos-handoff/13-expressway.md) leaves the Eastern Ring through Kalos East Toll. Dense forest breaks at a ranger post, the river bridge and roadside food stalls before the Kalagun gateway. The drive continues into New Haven and ends facing Charles and Reggie’s gate at 12 Road 8.

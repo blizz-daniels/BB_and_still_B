@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Kalagun streets and terrain · 26 December 2026
+
+The [43-road network](kalos-handoff/14-kalagun.md) now has rounded intersections, continuous grades and three outer links. Updated the New Haven map and inspected the Road 8 arrival in both 3D modes. Type checking, 150 unit tests, all six survey snapshots and both builds passed. Eight browser cases passed during development. After the final scenery adjustments the expressway and free drive passed again. The route planner timed out once while switching characters and passed on an isolated rerun. Checked the offline town atlas in Chromium from 320 to 1180 pixels wide. Physical Android and 4 GB Windows performance remain unverified.
+
 ## Kalagun Expressway · 26 December 2026
 
 The [forest drive](kalos-handoff/13-expressway.md) connects the Lake Club to the boys’ apartment. Type checking, 146 unit tests, six survey snapshots, both builds and the Estates and expressway browser tests passed. Inspected the toll, river bridge, gateway and apartment in WebGL and Light 3D. Tested the standalone file offline with WebGL blocked at launch and lost during the ride, including retry, rotation and replay. Physical Android and 4 GB Windows checks remain open.

@@ -230,7 +230,7 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride, software = fa
       root.visible =
         u > 0 &&
         u < total &&
-        !ride.height?.(u) &&
+        (ride.express || !ride.height?.(u)) &&
         !ride.onCircle?.(u) &&
         (!ride.express || ((u < ride.entry! - 10 || u > ride.town! + 25) && u < total - 41)) &&
         (village
@@ -242,7 +242,7 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride, software = fa
         root.visible = false;
         return;
       }
-      root.position.set(q.x, elevation(q.x, q.z) + (village ? 0.035 : 0.11), q.z);
+      root.position.set(q.x, elevation(q.x, q.z) + (ride.express ? ride.height?.(u) ?? 0 : 0) + (village ? 0.035 : 0.11), q.z);
       root.rotation.y = q.yaw + (speed === 0 ? (-side * Math.PI) / 2 : dir > 0 ? Math.PI : 0);
       if (dt < 0) animation.reset();
       animation.update(Math.min(0.11, Math.max(0.001, dt)), speed, true, speed ? undefined : 'Talk');

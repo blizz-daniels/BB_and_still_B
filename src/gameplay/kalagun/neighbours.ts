@@ -104,8 +104,8 @@ const rows: Row[] = [
     "tools",
     252.5,
     401.5,
-    257.0,
-    401.0,
+    256.2,
+    401.1,
     "Bring that old radio. It might only need a solder joint.",
   ],
   [

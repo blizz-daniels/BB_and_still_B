@@ -7,8 +7,9 @@ import { architecture } from '../finance/architecture';
 import { sedan } from '../finance/bridges';
 import { lake, plots, trees } from '../estates/land';
 import { home, silhouette, green, ivory, night, brass } from '../estates/homes';
-import { entry, gate, localRoads, urban, X, Z, path, sample, town, nearJunction } from './route';
-import { plots as homes, atHome, home as base, inShop, shop } from '../../../world/kalagun';
+import { entry, gate, urban, X, Z, path, sample, town, nearJunction } from './route';
+import { paintStreets } from '../../../world/kalagun-surface';
+import { elevation, plots as homes, atHome, home as base, inShop, shop } from '../../../world/kalagun';
 import { sign } from '../../kalagun/geometry';
 import { forest, place, seeded, type Tile } from './forest';
 import data from './kerbs.json';
@@ -66,15 +67,20 @@ function surface(
   }
   c.lineJoin = 'round';
   c.lineCap = 'round';
-  for (const edge of [true, false])
-    for (const r of local ? localRoads : urban) {
-      c.lineWidth = r.w + (edge ? (local ? 5 : 5.9) : 0.39);
-      c.strokeStyle = edge ? (local ? '#c09760' : '#c2b398') : local && r.w < 7 ? '#917460' : '#525559';
-      c.beginPath();
-      for (const [x, z] of r.v) c.lineTo(x, z);
-      c.stroke();
-    }
+  if (!local)
+    for (const edge of [true, false])
+      for (const r of urban) {
+        c.lineWidth = r.w + (edge ? 5.9 : 0.39);
+        c.strokeStyle = edge ? (local ? '#c09760' : '#c2b398') : '#525559';
+        c.beginPath();
+        for (const [x, z] of r.v) c.lineTo(x, z);
+        c.stroke();
+      }
   if (local) {
+    c.save();
+    c.translate(X, Z);
+    paintStreets(c);
+    c.restore();
     c.fillStyle = '#c39f74';
     c.fillRect(gate[0] - 7, gate[1] - 0.2, 12, 17);
     for (let i = 0; i < 600; i++) {
@@ -98,11 +104,17 @@ function surface(
   const material = new T.MeshLambertMaterial({ map });
   for (let i = 0; i < 8; i++)
     for (let j = 0; j < 8; j++) {
-      const g = new T.PlaneGeometry(w / 8, d / 8);
+      const n = local ? (compact ? 12 : 20) : 1;
+      const g = new T.PlaneGeometry(w / 8, d / 8, n, n);
       g.rotateX(-Math.PI / 2);
       g.translate(left + ((i + 0.5) * w) / 8, -0.016, top + ((j + 0.5) * d) / 8);
       const uv = g.attributes.uv!;
-      for (let k = 0; k < 4; k++) uv.setXY(k, (i + uv.getX(k)) / 8, 1 - (j + 1 - uv.getY(k)) / 8);
+      const position = g.attributes.position!;
+      for (let k = 0; k < uv.count; k++) {
+        uv.setXY(k, (i + uv.getX(k)) / 8, 1 - (j + 1 - uv.getY(k)) / 8);
+        if (local) position.setY(k, elevation(position.getX(k) - X, position.getZ(k) - Z) - 0.016);
+      }
+      if (local) g.computeVertexNormals();
       const obj = new T.Mesh(g, material);
       obj.receiveShadow = true;
       scene.add(obj);
@@ -275,8 +287,7 @@ export function district(scene: T.Scene, compact = false, software = false) {
   surface(scene, 6480, 2850, 2080, 1900, compact);
   surface(scene, X, 3930, 670, 690, compact, true);
   paveNetwork(scene, data.city, true);
-  // Keep the local unpaved lanes clear of capital kerbs and painted lines.
-  paveNetwork(scene, { ...data.town, edges: [] }, true);
+
   const cells = new Map<number, { group: T.Group; b: ReturnType<typeof batch>; x: number; z: number }>();
   const tile: Tile = (x, z, a = 0) => {
     const i = Math.floor(x / 96),
@@ -288,7 +299,7 @@ export function district(scene: T.Scene, compact = false, software = false) {
       cells.set(id, { group, b: batch(group), x: i * 96 + 48, z: j * 96 + 48 });
     }
     const b = cells.get(id)!.b;
-    b.set(x, z, a);
+    b.set(x, z, a, false, x >= X ? elevation(x - X, z - Z) : undefined);
     return b;
   };
   const corridor = path.filter((_, i) => i % 9 === 0);

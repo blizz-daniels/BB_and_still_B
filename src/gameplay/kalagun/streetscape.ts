@@ -1,6 +1,6 @@
 import * as T from "three";
 import { SeededRandom } from "../../engine/tyron/random";
-import { elevation, seed, roadSurface, sites, inYard, distance } from "../../world/kalagun";
+import { countryside, elevation, seed, roadSurface, sites, inYard, distance } from "../../world/kalagun";
 import { neighbours } from "./neighbours";
 import { inStore, inGarage } from "./journey";
 import type { PhysicsWorld } from "../../engine/physics/physics-world";
@@ -21,7 +21,7 @@ const ochre = 0xdf922c,
   steel = 0x536367;
 const tones = [0x299278, 0xe6a031, 0xae462f, 0x377f91, 0xb4536b, 0x4b8764];
 export const sitesInProgress = [
-  [283, 411],
+  [281, 411],
   [302, 422],
   [269, 363],
 ] as const;
@@ -30,7 +30,7 @@ export const pitches = [
   [224, 405, 0xf29c22],
   [239.4, 402.2, 0x147c6e],
   [248.9, 403, red],
-  [258, 403.8, blue],
+  [256.6, 404.8, blue],
   [272, 381.2, red],
   [278, 384, 0x317456],
   [247, 430, 0xe79925],
@@ -38,11 +38,14 @@ export const pitches = [
   [330, 363, red],
   [256, 374.5, leaf],
   [232, 361, 0xc33725],
-  [287, 399, blue],
+  [286, 399, blue],
   [220, 423, 0x347044],
 ] as const;
 const greens = [0x376638, 0x829b34, 0x4b7f33, 0x225c3d, 0x719536, 0x95a746];
-export const streetLamps = Array.from({ length: 9 }, (_, i) => new T.Vector3(218 + i * 13, 5.75, 393.96 - i * 1.38));
+export const streetLamps = Array.from(
+  { length: 9 },
+  (_, i) => new T.Vector3(218 + i * 13 - (i === 6 ? 6 : 0), 5.75, 393.96 - i * 1.38 + (i === 6 ? 0.637 : 0)),
+);
 // All shapes use world metres. Combine equal-distance pieces by 24 m cell and share the shader.
 // k.x = bend weight, k.y = material response (0 matte, 1 metal, 2 pane, 3 light).
 export function dressDistrict(
@@ -209,13 +212,13 @@ export function dressDistrict(
     [216, 407],
     [234, 412],
     [245, 403],
-    [261, 399],
+    [264, 400],
     [252, 376],
-    [326, 362],
-    [316, 367],
+    [326, 365],
+    [319, 368],
     [282, 395],
     [272, 427],
-    [312, 349],
+    [308, 346],
     [239, 359],
     [218, 389],
     [222, 428],
@@ -269,8 +272,8 @@ export function dressDistrict(
     [261.2, 385],
     [273, 403],
     [290, 381],
-    [314, 370.6],
-    [259, 419],
+    [318, 371],
+    [256, 419],
     [231, 421],
     [249, 359],
     [216, 360],
@@ -464,7 +467,20 @@ export function dressDistrict(
           metal(steel, end + k * 0.064, y + 1.88, z + offset + u * 0.26, 0.032, 1.29, 0.034);
       }
       for (let m = 0; m < 9; m++)
-        place("orb", greens[m % 6]!, end, y + roll(0.26, 1.18), z - 2.9 + m * 0.06, 0.43, 0.84, 0.52, 0, 0, 0, 0.065);
+        place(
+          "orb",
+          greens[m % 6]!,
+          end,
+          y + roll(0.26, 1.18),
+          z - 2.9 + m * 0.06,
+          0.43,
+          0.84,
+          0.52,
+          0,
+          0,
+          0,
+          0.065,
+        );
     }
     if (h > 5) {
       block(cream, x, y + 3.89, F + s * 0.49, 10.3, 0.17, 1.48);
@@ -472,7 +488,19 @@ export function dressDistrict(
       metal(0x202e35, x, y + 4.86, F + s * 1.12, 10, 0.08, 0.092);
       block(black, x, y + 5.54, F + s * 0.74, 8.2, 0.029, 0.03);
       for (let j = -4; j <= 4; j++)
-        block(tones[(j + 5 + i) % 6]!, x + j * 0.79, y + 5.19, F + s * 0.74, 0.58, 0.71, 0.037, 0, 0.07 * j, 0, -0.165);
+        block(
+          tones[(j + 5 + i) % 6]!,
+          x + j * 0.79,
+          y + 5.19,
+          F + s * 0.74,
+          0.58,
+          0.71,
+          0.037,
+          0,
+          0.07 * j,
+          0,
+          -0.165,
+        );
     }
     for (const off of [-3, 0, 3]) {
       block(i % 2 ? 0xedc676 : 0xf0a562, x + off, y + 2.47, F + 0.08 * s, 0.89, 0.086, 0.14, 0, 0, 0, 0, 3);
@@ -488,11 +516,20 @@ export function dressDistrict(
         dx = Math.sin(a),
         dz = Math.cos(a);
       const tone = j % 2 ? cream : col;
-      ribbon(tone, [x + dx * 1.48, y + 2.12, z + dz * 1.48], [x, y + 2.73, z], 0, dz * 0.405, -dx * 0.405, 0.023);
+      ribbon(
+        tone,
+        [x + dx * 1.48, y + 2.12, z + dz * 1.48],
+        [x, y + 2.73, z],
+        0,
+        dz * 0.405,
+        -dx * 0.405,
+        0.023,
+      );
       block(tone, x + dx * 1.47, y + 2.05, z + dz * 1.47, 0.82, 0.19, 0.045, a, 0, 0, 0.062);
     }
     block(wood, x, y + 0.81, z, 2.34, 0.13, 1.15);
-    for (const q of [-1, 1]) for (const r of [-1, 1]) block(wood, x + q * 0.94, y + 0.42, z + r * 0.4, 0.1, 0.81, 0.11);
+    for (const q of [-1, 1])
+      for (const r of [-1, 1]) block(wood, x + q * 0.94, y + 0.42, z + r * 0.4, 0.1, 0.81, 0.11);
     for (let j = 0; j < 3; j++) {
       const X = x + (j - 1) * 0.72;
       place("bowl", 0xb68144, X, y + 0.95, z, 0.7, 0.19, 0.71);
@@ -539,7 +576,15 @@ export function dressDistrict(
     for (let i = 0; i < 5; i++)
       block(i % 2 ? 0xab9980 : 0x9a907a, x - 1.5, y + 0.58 + i * 0.26, z - 2.35, 2.9, 0.235, 0.29);
     for (let j = 0; j < 26; j++)
-      block(0xb2a18a, x - 3 + (j % 5) * 0.48, y + 0.114 + Math.floor(j / 5) * 0.235, z + 3.4, 0.458, 0.218, 0.24);
+      block(
+        0xb2a18a,
+        x - 3 + (j % 5) * 0.48,
+        y + 0.114 + Math.floor(j / 5) * 0.235,
+        z + 3.4,
+        0.458,
+        0.218,
+        0.24,
+      );
     place("cone", 0xe3aa55, x + 2, y + 0.54, z + 3.6, 3.24, 1.13, 2.79);
     for (let j = 0; j < 14; j++) plants(x - 3 + roll(-1, 1), z + roll(-3, 3), roll(0.4, 1.12), j % 2);
   }
@@ -549,7 +594,8 @@ export function dressDistrict(
     wall(x + 1.32, z, 1.42, 1, 0.98);
     wall(x - 1.23, z, 1.35, 0.91, 0.1);
     const y = elevation(x, z);
-    for (let i = 0; i < 4; i++) place("ring", 0x2b2826, x, y + 0.12 + i * 0.218, z, 0.84, 0.84, 0.84, 0, 1.57);
+    for (let i = 0; i < 4; i++)
+      place("ring", 0x2b2826, x, y + 0.12 + i * 0.218, z, 0.84, 0.84, 0.84, 0, 1.57);
     for (let j = 0; j < 7; j++) block(wood, x + 1.3, y + 0.16, z - 0.5 + j * 0.16, 1.42, 0.13, 0.128);
     for (let j = 0; j < 3; j++)
       block(0xb8773c, x + 0.95 + j * 0.36, y + 0.44 + (j % 2) * 0.4, z, 0.58, 0.47, 0.47, j * 0.42);
@@ -578,12 +624,12 @@ export function dressDistrict(
   }
   generator(232, 415);
   generator(265, 437);
-  generator(258, 402);
+  generator(255.8, 401.5);
   // Pin the hoist at the pole and match bend weights at strip boundaries.
   for (const [x, z] of [
-    [313.1, 355.3],
+    [317.3, 355.7],
     [254.8, 370.2],
-    [217.5, 400.6],
+    [219.5, 401.7],
   ] as const) {
     const y = elevation(x, z);
     wall(x, z, 0.08, 5.1, 0.08);
@@ -637,7 +683,7 @@ export function dressDistrict(
   for (const [x, z] of [
     [233, 401],
     [267, 402],
-    [330, 358],
+    [328, 355.8],
     [239, 422],
     [270, 431],
     [286, 377],
@@ -663,7 +709,17 @@ export function dressDistrict(
     [231, 364, "KALA TOP UP", "AIRTIME   /   DATA"],
   ] as const) {
     for (const s of [-1, 1])
-      sign(scene, text, line, x, 2.12, z + s * 1.23, 3.22, s < 0 ? Math.PI : 0, s < 0 ? "#9c3926" : "#11614c");
+      sign(
+        scene,
+        text,
+        line,
+        x,
+        2.12,
+        z + s * 1.23,
+        3.22,
+        s < 0 ? Math.PI : 0,
+        s < 0 ? "#9c3926" : "#11614c",
+      );
     for (let j = 0; j < 8; j++)
       block(j % 2 ? ochre : cream, x - 1.44 + 0.41 * j, 2.42, z, 0.42, 0.073, 2.51, 0, -0.12, 0, 0.032);
   }
@@ -673,7 +729,8 @@ export function dressDistrict(
       z = i % 3 ? 399 - ((x - 210) * 9) / 82 + (i % 2 ? -1 : 1) * roll(3.43, 5.17) : roll(400, 442);
     if (inYard({ x, z }) || inStore({ x, z }) || inGarage({ x, z })) continue;
     const y = elevation(x, z);
-    if (i % 6 === 0) place("tube", i % 2 ? 0x6d998f : 0x9ababa, x, y + 0.052, z, 0.088, 0.252, 0.081, i, 1.45);
+    if (i % 6 === 0)
+      place("tube", i % 2 ? 0x6d998f : 0x9ababa, x, y + 0.052, z, 0.088, 0.252, 0.081, i, 1.45);
     else
       block(
         [0xf3e7c9, 0x477a45, 0xa05e2a, 0xbb9759, 0xbbd4cc][i % 5]!,
@@ -695,15 +752,39 @@ export function dressDistrict(
       const z = i % 2 ? (i % 4 === 1 ? roll(464, 497) : roll(292, 326)) : roll(302, 495);
       const h = roll(7, 15) + (i % 7 === 0 ? 15 : 0),
         w = roll(6, 12);
-      if (openRoads && [-6, 0, 6].some((dx) => [-6, 0, 6].some((dz) => roadSurface({ x: x + dx, z: z + dz }))))
+      if (
+        openRoads &&
+        [-6, 0, 6].some((dx) => [-6, 0, 6].some((dz) => roadSurface({ x: x + dx, z: z + dz })))
+      )
         continue;
-      block([0x978378, 0x968a7d, 0xbfc1b6, 0x778790, 0xb58062][i % 5]!, x, h * 0.5, z, w, h, 8);
-      block(steel, x, h + 0.18, z, w + 0.46, 0.43, 8.4);
+      const y = elevation(x, z);
+      block([0x978378, 0x968a7d, 0xbfc1b6, 0x778790, 0xb58062][i % 5]!, x, y + h * 0.5, z, w, h, 8);
+      block(steel, x, y + h + 0.18, z, w + 0.46, 0.43, 8.4);
       for (let j = 3; j < h; j += 2.9)
         for (const s of [-1, 1]) {
-          block(0x435461, x, j, z + s * 4.02, w * 0.8, 1.28, 0.12, 0, 0, 0, 0, 2);
-          block(0x516370, x + s * (w / 2 + 0.02), j, z, 0.12, 1.28, 6.8, 0, 0, 0, 0, 2);
+          block(0x435461, x, y + j, z + s * 4.02, w * 0.8, 1.28, 0.12, 0, 0, 0, 0, 2);
+          block(0x516370, x + s * (w / 2 + 0.02), y + j, z, 0.12, 1.28, 6.8, 0, 0, 0, 0, 2);
         }
+    }
+  if (openRoads)
+    for (const { x, y, z, h, species } of countryside()) {
+      place("tube", wood, x, y + h * 0.32, z, 0.35, h * 0.68, 0.35);
+      place("orb", greens[species]!, x, y + h * 0.74, z, h * 0.78, h * 0.64, h * 0.76, 0, 0, 0.25, 0.08);
+      if (tier > 0)
+        place(
+          "orb",
+          greens[(species + 1) % 6]!,
+          x - 0.6,
+          y + h * 0.92,
+          z + 0.2,
+          h * 0.54,
+          h * 0.48,
+          h * 0.55,
+          0,
+          0,
+          0.29,
+          0.1,
+        );
     }
   const parts: Array<{ mesh: T.Mesh; near: boolean; x: number; z: number }> = [];
   for (const [key, b] of batches) {
@@ -726,7 +807,8 @@ export function dressDistrict(
   return {
     mat,
     update(p: { x: number; z: number }, range: number) {
-      for (const part of parts) part.mesh.visible = distance(p, part) < (part.near ? 18 + tier * 6 : range) + 19;
+      for (const part of parts)
+        part.mesh.visible = distance(p, part) < (part.near ? 18 + tier * 6 : range) + 19;
     },
   };
 }
