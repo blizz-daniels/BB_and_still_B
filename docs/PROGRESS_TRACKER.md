@@ -1,5 +1,11 @@
 # Progress tracker
 
+## Financial District · 26 December 2026
+
+The seventh district adds a 5.25 km chauffeur drive from Civic Heights to Mega Park, two grade-separated crossings and a rose route on the isometric atlas. See the [Financial District handoff](kalos-handoff/10-financial-district.md). Work started from `8b2828286abcd37a234c3372fafe8673461cbdb2` on `feature/kalos-capital-portside`.
+
+Type checking, 138 unit tests, six data snapshots and both Vite builds passed. The Financial District, Civic Heights, Owunara and West Island browser tests passed. The Portside test caught a changed zoom level and passed on rerun after restoring 2.7×. Offline Chromium checks covered 3D, overhead fallback, jump buttons, replay and all seven district tabs in portrait, landscape and desktop sizes. Sampled surface lanes cleared the kerbs and medians, and the 798 building footprints had no overlaps. Manual exploration, intercity travel and a physical 4 GB Windows test remain pending.
+
 ## Civic Heights · 26 December 2026
 
 The sixth district adds a 4.44 km chauffeur preview from Old Town to the Grand Assembly and a fifth route on the capital atlas. The [handoff](kalos-handoff/09-civic-heights.md) covers the street layout, review controls and exports. Work started from `790f3e03b550b58e927f8b1b081f1a3af604140e` on `feature/kalos-capital-portside`.

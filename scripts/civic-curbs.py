@@ -1,14 +1,15 @@
 """From repo root, run with Node 24 and Shapely 2.1.2 after editing civic/route.ts."""
-import json, subprocess, math
+import json, subprocess, math, sys
 from pathlib import Path
 import shapely as geo
 from shapely.geometry.polygon import orient
 
-root=Path('src/gameplay/kalos/civic')
+finance='--finance' in sys.argv
+root=Path('src/gameplay/kalos')/('finance' if finance else 'civic')
 source=json.loads(subprocess.check_output(['node','--input-type=module','-e',"""
-import {streets,path} from './src/gameplay/kalos/civic/route.ts'
+import {streets,path} from './DISTRICT/route.ts'
 console.log(JSON.stringify({roads:streets,path}))
-"""]))
+""".replace("DISTRICT",root.as_posix())]))
 roads=[(r['name'],r['w']/2,geo.LineString(r['v'])) for r in source['roads']]
 path=geo.LineString(source['path'])
 def parts(g):
@@ -18,11 +19,25 @@ def coords(g):
 # Offset once around the entire network, then round the inside corners with a 10 m disc.
 raw=geo.unary_union([l.buffer(h) for _,h,l in roads])
 deck=raw.buffer(10,quad_segs=12).buffer(-10,quad_segs=12)
-assert deck.covers(path.buffer(3.7))
+# Do not union a raised deck into the roads below. Its four mouths are open.
+caps=[]
+swept=deck
+if finance:
+    for x,z,u,v in [(6090,3310,6670,3310),(7470,3690,7470,4300)]:
+        swept=swept.union(geo.LineString([(x,z),(u,v)]).buffer(9))
+        for a,b,d in [(x,z,1),(u,v,-1)]:
+            caps.append(geo.box(a-0.1*d,b-10,a+12*d,b+10) if x!=u else geo.box(a-10,b-0.1*d,a+10,b+12*d))
+assert swept.covers(path.buffer(3.7)),path.buffer(3.7).difference(swept).bounds
 edges=[]
 for poly in parts(deck.simplify(.045)):
     poly=orient(poly)
     edges.extend(coords(line) for line in [poly.exterior,*poly.interiors])
+outlines=edges
+if finance:
+    # Flush property crossings for the Mega Park apron and the KSE taxi loop.
+    caps.extend([geo.box(7910,3987,7930,3998),geo.box(6374,3515,6386,3524),geo.box(6380,3575,6391,3584)])
+    openings=geo.unary_union(caps)
+    outlines=[coords(line) for ring in edges for line in parts(geo.LineString(ring).difference(openings)) if line.length>.1]
 nodes={}
 zones=[]
 bars=[]
@@ -68,5 +83,6 @@ for i,(name,h,l) in enumerate(roads):
         if seg.length>12:
             spans.append([h,coords(seg.simplify(.06))])
 out=dict(edges=edges,zones=zones,bars=bars,spans=spans)
+if finance: out['outlines']=outlines
 (root/'curbs.json').write_text(json.dumps(out,separators=(',',':'))+'\n')
-print({k:len(v) for k,v in out.items()},path.length,path.distance(deck.boundary))
+print({k:len(v) for k,v in out.items()},path.length,path.distance(swept.boundary))

@@ -13,6 +13,9 @@ export type Ride = Pick<
   width: (s: number) => number;
   nearJunction: typeof nearJunction;
   civic?: boolean;
+  finance?: boolean;
+  height?: (s: number) => number;
+  offsetHeight?: (s: number) => number;
   trafficLane?: (s: number, i: number, reverse: boolean) => number;
   village: boolean;
   destination: string;

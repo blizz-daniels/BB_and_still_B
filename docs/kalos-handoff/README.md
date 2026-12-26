@@ -1,5 +1,7 @@
 # Kings of Kala · Kalos Capital handoff
 
+**26 December 2026 · [Financial District](10-financial-district.md)** — Choose Financial District at the hotel to travel from Civic Heights to Mega Park. Press 7 on the atlas for the rose route. Skyline Flyover carries the car over the avenue it passes under earlier. Continue building the capital before opening exploration in stages.
+
 **26 December 2026 · [Civic Heights](09-civic-heights.md)** — Choose Civic Heights at the hotel for the sixth district, or press 6 on the atlas. Follow the light blue route from Old Town to the Grand Assembly. Continue building the capital before opening exploration in stages. The manual loop in the original notes below remains deferred.
 
 **26 December 2026 · [Owunara](08-village.md)** — The fifth district has a chauffeur preview from Portside and a lilac route on the atlas. Choose Owunara at the hotel or press 5 on the atlas. Keep exploration closed while the capital is under construction.
@@ -32,6 +34,7 @@ The deployment may require a Vercel login. The source and local build work indep
 | [07 · Portside](07-portside.md) | Waterfront drive, junctions and four-district atlas |
 | [08 · Owunara](08-village.md) | Village layout, road surfaces and preview controls |
 | [09 · Civic Heights](09-civic-heights.md) | Boulevard geometry, public buildings, diplomatic quarter and assembly drive |
+| [10 · Financial District](10-financial-district.md) | Flyover geometry, Stock Exchange, eastern interchange and Mega Park |
 | [Data](data/) | Measured route anchors and shortcuts, vehicle and building catalogues, road index and trace samples |
 
 ## Five facts to keep in view

@@ -1,5 +1,9 @@
 # Decision log
 
+## Financial District · 26 December 2026
+
+Keep the original Finance Avenue and Mega Park coordinates. Use a separate chauffeur loop through the commercial streets to show Skyline Flyover from both levels. The through route at the eastern interchange crosses above the garage approach. Bake kerbs only at street level so crossing traffic can pass below the decks. Leave the Eastern Ring available for the eventual Kalagun connection and preserve the prologue.
+
 ## Civic Heights · 26 December 2026
 
 Keep the original Civic Boulevard alignment and its connection to East Gate Road. Turn the review drive through the diplomatic quarter and estates to face the Assembly at the end. Preserve the eastern continuation for the Financial District and leave the story route unchanged. Derive the kerbs and asphalt from one road union so the medians and minor-road markings leave turning space. The new preview uses the same isolated player as Portside and Owunara.

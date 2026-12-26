@@ -204,6 +204,7 @@ async function ride(canvas: HTMLCanvasElement, info: HTMLElement, controls: {
 }
 const IslandMap=lazy(()=>import('./atlas/IslandMap'));
 
+const Finance=lazy(()=>import('./finance/Finance'));
 const Civic=lazy(()=>import('./civic/Civic'));
 const Owu=lazy(()=>import('./owu/Owu'));
 const Portside=lazy(()=>import('./portside/Portside'));
@@ -211,6 +212,10 @@ export default function KalosCapital(){
   const [port,setPort]=useState(false);
   const [owu,setOwu]=useState(false);
   const [civic,setCivic]=useState(false);
+  const [finance,setFinance]=useState(false);
+  if(finance)return <Suspense fallback={<button onClick={()=>setFinance(false)}>Opening Financial District… Back</button>}>
+    <Finance back={()=>setFinance(false)}/>
+  </Suspense>;
   if(civic)return <Suspense fallback={<button onClick={()=>setCivic(false)}>Opening Civic Heights… Back</button>}>
     <Civic back={()=>setCivic(false)}/>
   </Suspense>;
@@ -221,10 +226,10 @@ export default function KalosCapital(){
   if(port)return <Suspense fallback={<button onClick={()=>setPort(false)}>Opening Portside… Back</button>}>
     <Portside back={()=>setPort(false)}/>
   </Suspense>;
-  return <CapitalRide openCivic={()=>setCivic(true)} openOwu={()=>setOwu(true)} openPort={()=>setPort(true)}/>;
+  return <CapitalRide openFinance={()=>setFinance(true)} openCivic={()=>setCivic(true)} openOwu={()=>setOwu(true)} openPort={()=>setPort(true)}/>;
 }
 
-function CapitalRide({openPort,openOwu,openCivic}:{openCivic:()=>void;openPort:()=>void;openOwu:()=>void}){
+function CapitalRide({openPort,openOwu,openCivic,openFinance}:{openFinance:()=>void;openCivic:()=>void;openPort:()=>void;openOwu:()=>void}){
   const canvas=useRef<HTMLCanvasElement>(null),info=useRef<HTMLDivElement>(null);
   const control=useRef({pause:true,view:0,jump:null as Stop|null,index:21,pace:1});
   const dialog=useRef<HTMLDialogElement>(null);
@@ -300,7 +305,7 @@ function CapitalRide({openPort,openOwu,openCivic}:{openCivic:()=>void;openPort:(
         <button disabled={failed} onClick={()=>go(tour?'hotel':'park',false)}>Restart</button>
         <button onClick={()=>openMap(true)}>Street guide</button>
         <a href="#">Menu</a>
-        <div className="rideStops" aria-label="Three-district tour">
+        <div className="rideStops" aria-label="Capital drives">
           <button disabled={failed} onClick={()=>go('hotel')}>West Island</button>
           <button disabled={failed} onClick={()=>go('old')}>Old Town</button>
           <button disabled={failed} onClick={()=>go('bank')}>Upper Bank</button>
@@ -311,6 +316,7 @@ function CapitalRide({openPort,openOwu,openCivic}:{openCivic:()=>void;openPort:(
           <button onClick={openPort}>Portside</button>
           <button onClick={openOwu} title="Owunara · The Cradle of Kalos">Owunara</button>
           <button onClick={openCivic}>Civic Heights</button>
+          <button onClick={openFinance}>Financial District</button>
           <button disabled={failed} onClick={()=>go('park')}>Mega Park prologue</button>
         </div>
       </>}

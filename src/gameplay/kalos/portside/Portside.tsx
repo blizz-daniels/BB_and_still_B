@@ -10,7 +10,7 @@ export default function Portside({ back }: { back: () => void }) {
   return <DriveFrame ride={portRide} back={back} />;
 }
 export function DriveFrame({ ride, back }: { ride: Ride; back: () => void }) {
-  const view = drivePage(template, ride.village, ride.civic);
+  const view = drivePage(template, ride.village, ride.civic, ride.finance);
   const release = useRef<(() => void) | null>(null);
   useEffect(
     () => () => {
@@ -22,11 +22,13 @@ export function DriveFrame({ ride, back }: { ride: Ride; back: () => void }) {
   return (
     <iframe
       title={
-        ride.civic
-          ? 'Civic Heights chauffeur drive'
-          : ride.village
-            ? 'Owunara chauffeur drive'
-            : 'Portside chauffeur drive'
+        ride.finance
+          ? 'Financial District chauffeur drive'
+          : ride.civic
+            ? 'Civic Heights chauffeur drive'
+            : ride.village
+              ? 'Owunara chauffeur drive'
+              : 'Portside chauffeur drive'
       }
       allowFullScreen
       srcDoc={view}

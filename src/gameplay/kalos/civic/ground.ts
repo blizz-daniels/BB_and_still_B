@@ -1,23 +1,31 @@
 import * as T from 'three';
 import { elevation, type XY } from '../roads';
 import { paveNetwork } from '../kerbs';
-import { plots, edges, rng } from './land';
+import { plots, edges, rng, type Plot } from './land';
 import data from './curbs.json';
 import { batch, disc, stone } from '../street';
 
-function surface(scene: T.Scene) {
+type Plan = {
+  plots: Plot[];
+  edges: XY[][];
+  left: number;
+  top: number;
+  finish?: (g: CanvasRenderingContext2D) => void;
+  data: { spans: unknown; bars: number[][]; outlines?: number[][][] };
+};
+function surface(scene: T.Scene, { plots, edges, left, top, data, finish }: Plan) {
   const c = document.createElement('canvas');
   c.width = 4096;
   c.height = 3072;
   const g = c.getContext('2d')!,
     rand = rng(701);
   g.scale(4096 / 3584, 3072 / 2688);
-  g.translate(-2944, -960);
-  g.fillStyle = '#879e59';
-  g.fillRect(2944, 960, 3584, 2688);
+  g.translate(-left, -top);
+  g.fillStyle = data.outlines ? '#879061' : '#879e59';
+  g.fillRect(left, top, 3584, 2688);
   for (let i = 0; i < 62000; i++) {
-    const x = rand() * 3584 + 2944,
-      z = rand() * 2688 + 960;
+    const x = rand() * 3584 + left,
+      z = rand() * 2688 + top;
     g.fillStyle = rand() < 0.5 ? '#27583323' : '#f6dd771c';
     g.beginPath();
     g.arc(x, z, rand() ** 3 * 33 + 1, 0, Math.PI * 2);
@@ -34,14 +42,15 @@ function surface(scene: T.Scene) {
     g.fillRect(-3, 0, 6, p.d / 2 + 19);
     g.restore();
   }
-  for (const x of [4952, 5032]) {
-    g.fillStyle = '#b5a684';
-    g.fillRect(x - 22, 2006, 44, 321);
-    for (let z = 2010; z < 2330; z += 24) {
-      g.fillStyle = '#548444';
-      g.fillRect(x - 18, z, 36, 20);
+  if (!data.outlines)
+    for (const x of [4952, 5032]) {
+      g.fillStyle = '#b5a684';
+      g.fillRect(x - 22, 2006, 44, 321);
+      for (let z = 2010; z < 2330; z += 24) {
+        g.fillStyle = '#548444';
+        g.fillRect(x - 18, z, 36, 20);
+      }
     }
-  }
   // The same complete polygon defines the asphalt and both sides of each kerb.
   g.beginPath();
   for (const loop of edges) {
@@ -54,6 +63,7 @@ function surface(scene: T.Scene) {
   g.strokeStyle = '#545659';
   g.lineWidth = 1.6;
   g.stroke();
+  finish?.(g);
   const map = new T.CanvasTexture(c);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
@@ -74,8 +84,8 @@ function surface(scene: T.Scene) {
   };
   for (let i = 0; i < 16; i++)
     for (let j = 0; j < 12; j++) {
-      const x = 2944 + 224 * i,
-        z = 960 + 224 * j,
+      const x = left + 224 * i,
+        z = top + 224 * j,
         steps = x < 4660 ? 64 : 1;
       const geo = new T.PlaneGeometry(224, 224, steps, steps);
       geo.rotateX(-Math.PI / 2);
@@ -86,7 +96,7 @@ function surface(scene: T.Scene) {
         const X = pos.getX(k),
           Z = pos.getZ(k);
         pos.setY(k, elevation(X, Z) - 0.003);
-        uv.setXY(k, (X - 2944) / 3584, 1 - (Z - 960) / 2688);
+        uv.setXY(k, (X - left) / 3584, 1 - (Z - top) / 2688);
       }
       geo.computeVertexNormals();
       const deck = new T.Mesh(geo, mat);
@@ -94,11 +104,12 @@ function surface(scene: T.Scene) {
       scene.add(deck);
     }
 }
-export function ground(scene: T.Scene) {
-  surface(scene);
+export function ground(scene: T.Scene, plan: Plan = { plots, edges, data, left: 2944, top: 960 }) {
+  surface(scene, plan);
+  const { data: network } = plan;
   const spans: XY[][] = [];
   const groups = new Map<number, ReturnType<typeof batch>>();
-  for (const [w, points] of data.spans as [number, XY[]][]) {
+  for (const [w, points] of network.spans as [number, XY[]][]) {
     if (w < 8) {
       spans.push(points);
       continue;
@@ -155,5 +166,5 @@ export function ground(scene: T.Scene) {
     spans.push(left, right);
   }
   for (const b of groups.values()) b.finish();
-  paveNetwork(scene, { fills: [], edges, spans, bars: data.bars }, true);
+  paveNetwork(scene, { fills: [], edges: network.outlines ?? plan.edges, spans, bars: network.bars }, true);
 }
