@@ -13,7 +13,7 @@ type SettingsService = ReturnType<typeof createSettingsService>;
 type PanelName = "settings" | "credits";
 
 function Arrow() {
-  return <span className="menu-arrow" aria-hidden="true">↗</span>;
+  return <svg className="menu-arrow" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" strokeWidth="1.75"/></svg>;
 }
 
 function Unavailable({ name, reason }: { name: string; reason: string }) {
@@ -137,7 +137,8 @@ function CreditsPanel({ close }: { close: () => void }) {
         <div><dt>Creative direction</dt><dd>Kings of Kala project owner</dd></div>
         <div><dt>Game development</dt><dd>Kings of Kala development team</dd></div>
         <div><dt>Kalagos menu concept art</dt><dd>Created for this project with OpenAI ImageGen</dd></div>
-        <div><dt>Engine &amp; audio</dt><dd>Tyron foundation and original footsteps. Temporary Flite guide voices.</dd></div>
+        <div><dt>Engine &amp; audio</dt><dd>Tyron engine, KoK sound design and owner-supplied footsteps. Temporary Flite guide voices.</dd></div>
+        <div><dt>Movement</dt><dd>KoK Character Creator, Adobe Mixamo and Quaternius</dd></div>
         <div><dt>Kala State lion</dt><dd>Original emblem created for Kings of Kala</dd></div>
       </dl>
     </Modal>
@@ -171,14 +172,16 @@ export function MainMenu({ settingsService }: { settingsService: SettingsService
               <span aria-hidden="true">KINGS <b>OF</b></span>
               <span aria-hidden="true">KALA</span>
             </h1>
-            <p>Chapter One · Enjoyment Don Finish</p>
+            <p>Kalos Capital · West Island</p>
           </div>
 
           <nav className="menu-navigation" aria-label="Main menu">
-            <a className="menu-row play-link" href="#new">New Game <small>Chapter One</small></a>
-            {slots.length ? <a href={"#day/"+slots[0]!.id} className="menu-row">Continue Game <Arrow /></a>
+            <a className="menu-row play-link" href="#play">Play Kalos <small>Free roam</small></a>
+            <a className="menu-row preview-link" href="#new">New Game <small>Chapter One</small></a>
+            {slots.length ? <a href={"#day/"+slots[0]!.id} className="menu-row preview-link">Continue Game <Arrow /></a>
               : <Unavailable name="Continue Game" reason="No saved day" />}
             <a className="menu-row preview-link" href="#drive">Free Drive <small>Kalagun</small></a>
+            <a className="menu-row preview-link" href="#west-island">Capital drives <small>Guided routes</small></a>
             <a className="menu-row preview-link" href="#kalagos">Explore Kalagos <small>Market preview</small></a>
             <button type="button" className="menu-row" onClick={() => setPanel("settings")}>
               Settings <Arrow />
@@ -199,20 +202,20 @@ export function MainMenu({ settingsService }: { settingsService: SettingsService
         </div>
 
         <footer className="build-info">
-          {import.meta.env.MODE === "player" ? "Chapter One preview" : "Development build · Chapter One"}
+          {import.meta.env.MODE === "player" ? "Kings of Kala · Kalos Capital" : "Development build · Chapter One"}
         </footer>
       </section>
       <figure className="menu-scene">
         <img
           className="menu-art"
           src={kalagosMenu}
-          alt="Charles tells a story while Reggie listens on a balcony overlooking Kalagos."
+          alt="Charles tells a story while Reggie listens on a balcony overlooking Kalos Capital."
           width="1536"
           height="1024"
           fetchPriority="high"
         />
         <figcaption>
-          <span className="location"><strong>Kalagos</strong><span>The State of Opportunity</span></span>
+          <span className="location"><strong>Kalos Capital</strong><span>The City of Opportunity</span></span>
           <blockquote>“as far say you dey active, way dey”</blockquote>
         </figcaption>
       </figure>

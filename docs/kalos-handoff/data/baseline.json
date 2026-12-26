@@ -1,0 +1,58 @@
+{
+  "routes": [
+    {
+      "name": "tour",
+      "metres": 8248.589,
+      "seconds": 1024.683,
+      "stationaryFramesBeforeFinish": 637,
+      "maxPlanarStepM": 0.198,
+      "maxHeadingStepRad": 0.009
+    },
+    {
+      "name": "prologue",
+      "metres": 9536.095,
+      "seconds": 918.65,
+      "stationaryFramesBeforeFinish": 0,
+      "maxPlanarStepM": 0.218,
+      "maxHeadingStepRad": 0.005
+    }
+  ],
+  "turnMetres": 3482.975,
+  "campusLegMetres": 4765.614,
+  "classStopSeconds": 10.6,
+  "roadsByDistrict": {
+    "west": 24,
+    "old": 31,
+    "hill": 23
+  },
+  "linkCount": 6,
+  "buildingTypes": 300,
+  "buildingFamilies": [
+    "Retail",
+    "Workplaces",
+    "Corporate",
+    "Hospitality",
+    "Housing",
+    "Food",
+    "Care",
+    "Education",
+    "Civic",
+    "Industry",
+    "Leisure",
+    "Services"
+  ],
+  "generatedLots": 3372,
+  "campusLots": 666,
+  "guide": {
+    "west": 601,
+    "old": 1863
+  },
+  "fleetCount": 100,
+  "vehicleClasses": [
+    "Compact",
+    "Sedan",
+    "SUV",
+    "Pickup",
+    "Van"
+  ]
+}

@@ -1,10 +1,11 @@
+import { paintStreets } from "../../world/kalagun-surface";
 import { roadWear, defect } from "../vehicles/roads";
 import * as T from "three";
 import type { PhysicsWorld } from "../../engine/physics/physics-world";
 import { TerrainStream } from "../../engine/tyron/terrain-stream";
 import { SeededRandom, hashCoordinates } from "../../engine/tyron/random";
 import { disposeMeshScene } from "../../engine/rendering/dispose-scene";
-import { districtBounds, elevation, plots, roads, seed, sites } from "../../world/kalagun";
+import { districtBounds, elevation, plots, roadSurface, seed, sites } from "../../world/kalagun";
 import { batch, box, group, sign, solid } from "./geometry";
 
 const size = 24;
@@ -38,8 +39,10 @@ export function terrainTile(cx: number, cz: number, profile = true) {
         wz = (cz + z / segments) * size;
       let y = elevation(wx, wz);
       // Boundary samples match the 1 m spacing of neighbouring coarse tiles.
-      if (detailed && (x === 0 || x === segments) && z % 2) y = (elevation(wx, wz - 0.5) + elevation(wx, wz + 0.5)) / 2;
-      if (detailed && (z === 0 || z === segments) && x % 2) y = (elevation(wx - 0.5, wz) + elevation(wx + 0.5, wz)) / 2;
+      if (detailed && (x === 0 || x === segments) && z % 2)
+        y = (elevation(wx, wz - 0.5) + elevation(wx, wz + 0.5)) / 2;
+      if (detailed && (z === 0 || z === segments) && x % 2)
+        y = (elevation(wx - 0.5, wz) + elevation(wx + 0.5, wz)) / 2;
       vertices.push(wx, y + (detailed ? (defect(wx, wz)?.lift ?? 0) : 0), wz);
       uv.push(x / segments, 1 - z / segments);
       if (x < segments && z < segments) {
@@ -67,7 +70,7 @@ function paint(cx: number, cz: number, resolution: number) {
   tile.width = tile.height = resolution;
   const ctx = tile.getContext("2d")!;
   ctx.fillStyle = "#b68654";
-  ctx.fillRect(0, 0, 384, 384);
+  ctx.fillRect(0, 0, resolution, resolution);
   ctx.scale(resolution / 24, resolution / 24);
   ctx.translate(-cx * size, -cz * size);
   for (let i = 0; i < 270; i++) {
@@ -84,6 +87,20 @@ function paint(cx: number, cz: number, resolution: number) {
     );
     ctx.fill();
   }
+  // The earth apron gives way to grass on the outer roads. Use world
+  // coordinates so adjoining tiles share exactly the same colour ramp.
+  for (let i = 0; i < 24; i++)
+    for (let j = 0; j < 24; j++) {
+      const x = cx * 24 + i,
+        z = cz * 24 + j;
+      const verge = Math.max(110 - x, x - 425, 247 - z, z - 517);
+      if (verge <= 0) continue;
+      ctx.globalAlpha =
+        Math.min(1, verge / 33) * (0.69 + 0.11 * Math.sin(x / 13 + z / 21) + 0.12 * Math.cos(z / 16));
+      ctx.fillStyle = "#718640";
+      ctx.fillRect(x, z, 1.04, 1.04);
+    }
+  ctx.globalAlpha = 1;
   function path(pts: readonly (readonly number[])[], w: number, col: string) {
     ctx.beginPath();
     ctx.strokeStyle = col;
@@ -122,14 +139,7 @@ function paint(cx: number, cz: number, resolution: number) {
     5,
     "#786e62",
   );
-  for (const road of roads) {
-    path(road.points, road.width + 2.8, "#c7b49a");
-    path(road.points, road.width + 0.6, "#776959");
-    path(road.points, road.width, "#5b5955");
-    ctx.setLineDash([2.1, 2.4]);
-    path(road.points, 0.095, "#ecd8a6");
-    ctx.setLineDash([]);
-  }
+  paintStreets(ctx);
   // Use the same seed across every tile so fractures and ruts join at chunk boundaries.
   const wear = new SeededRandom(937);
   const curb = (x: number) => 399 - ((x - 210) * 9) / 82;
@@ -183,7 +193,13 @@ function paint(cx: number, cz: number, resolution: number) {
     ctx.fillStyle = i % 2 ? "#ffffff1c" : "#38241029";
     ctx.fillRect((cx + random.next()) * size, (cz + random.next()) * size, random.range(0.04, 0.24), 0.07);
   }
-  for (const p of [sites.car, { x: 352, z: 480 }, { x: 242, z: 370 }, { x: 225, z: 414 }, { x: 318, z: 356 }]) {
+  for (const p of [
+    sites.car,
+    { x: 352, z: 480 },
+    { x: 242, z: 370 },
+    { x: 225, z: 414 },
+    { x: 318, z: 356 },
+  ]) {
     const r = p === sites.car ? 2 : 8;
     const shade = ctx.createRadialGradient(p.x, p.z, 0, p.x, p.z, r + 2);
     shade.addColorStop(0, "#231711bf");
@@ -212,7 +228,15 @@ function paint(cx: number, cz: number, resolution: number) {
     } else {
       for (const u of [1, 0.86, 0.65]) {
         ctx.fillStyle =
-          kind === "wet" ? (u === 1 ? "#42403e" : "#89a7afbc") : u === 1 ? "#998168" : u > 0.7 ? "#513d31" : "#2d2826";
+          kind === "wet"
+            ? u === 1
+              ? "#42403e"
+              : "#89a7afbc"
+            : u === 1
+              ? "#998168"
+              : u > 0.7
+                ? "#513d31"
+                : "#2d2826";
         ctx.beginPath();
         ctx.ellipse(0, 0, rx * u, rz * u, -0.09, 0, Math.PI * 2);
         ctx.fill();
@@ -270,6 +294,15 @@ export function street(scene: T.Scene, physics: PhysicsWorld, tier = 2, openRoad
   const { west, east, north, south } = districtBounds;
   function barrier(x: number, z: number, w: number, d: number) {
     const y = elevation(x, z);
+    // The chapter perimeter remains closed. Use low striped barriers at
+    // roads so players can see the continuing carriageway behind them.
+    if (roadSurface({ x, z })) {
+      box(g, 0x474b46, x, y + 0.36, z, w, 0.72, d);
+      box(g, 0xf4bd42, x, y + 0.62, z, w + 0.04, 0.21, d + 0.04);
+      box(g, 0xfff3da, x, y + 0.75, z, w + 0.05, 0.06, d + 0.05);
+      solid(physics, { x, z }, y + 0.4, w, 5.6, d);
+      return;
+    }
     box(g, 0xab6844, x, y - 0.36, z, w, 3.1, d);
     box(g, 0xf2c68f, x, y + 1.2, z, w + 0.04, 0.12, d + 0.04);
     solid(physics, { x, z }, y + 0.4, w, 5.6, d);
@@ -288,7 +321,9 @@ export function street(scene: T.Scene, physics: PhysicsWorld, tier = 2, openRoad
       solid(physics, { x, z }, y + h / 2, 10, h, 7.2);
       box(g, trim, x, y + 0.48, z, 10.05, 0.96, 7.24);
       for (const s of [-1, 1]) {
-        box(g, i % 2 ? 0x834334 : 0x5c6159, x, y + h + 0.29, z + s * 1.97, 10.8, 0.14, 4.08).rotateX(s * 0.21);
+        box(g, i % 2 ? 0x834334 : 0x5c6159, x, y + h + 0.29, z + s * 1.97, 10.8, 0.14, 4.08).rotateX(
+          s * 0.21,
+        );
         for (const j of [-3, 0, 3]) {
           if (h > 6) {
             box(g, 0x30535b, x + j, y + 4.89, z + s * 3.64, 1.6, 1.46, 0.08);
@@ -296,7 +331,8 @@ export function street(scene: T.Scene, physics: PhysicsWorld, tier = 2, openRoad
             box(g, 0x967355, x + j, y + 4.89, z + s * 3.69, 0.1, 1.48, 0.05);
           }
           box(g, trim, x + j, y + 1.18, z + s * 3.66, 2.59, 2.36, 0.1);
-          for (let k = 0; k < 6; k++) box(g, 0x324846, x + j, y + 0.25 + k * 0.33, z + s * 3.73, 2.47, 0.036, 0.04);
+          for (let k = 0; k < 6; k++)
+            box(g, 0x324846, x + j, y + 0.25 + k * 0.33, z + s * 3.73, 2.47, 0.036, 0.04);
         }
       }
       box(g, trim, x, y + 2.88, z + direction * 4.16, 10.35, 0.12, 1.49).rotateX(0.23 * direction);
@@ -316,12 +352,15 @@ export function street(scene: T.Scene, physics: PhysicsWorld, tier = 2, openRoad
     }
   if (openRoads) for (const [x, z] of palms) solid(physics, { x, z }, 2.6, 0.31, 5.2, 0.31);
   for (let i = 0; i < 9; i++) {
-    const x = 218 + i * 13,
-      z = 392.8 - i * 1.38;
+    const x = 218 + i * 13 - (i === 6 ? 6 : 0),
+      z = 392.8 - ((x - 218) * 1.38) / 13,
+      span = i === 5 ? 7 : i === 6 ? 19 : 13;
     box(g, 0x665744, x, 3.35, z, 0.21, 6.7, 0.21);
     solid(physics, { x, z }, 3, 0.21, 6, 0.21);
     box(g, 0x414848, x, 6.25, z, 0.19, 0.2, 2);
-    if (i < 8) for (const dz of [-0.78, 0.78]) box(g, 0x272923, x + 6.5, 6.42, z - 0.69 + dz, 13.1, 0.04, 0.04, 0.106);
+    if (i < 8)
+      for (const dz of [-0.78, 0.78])
+        box(g, 0x272923, x + span / 2, 6.42, z - span * 0.053 + dz, span + 0.1, 0.04, 0.04, 0.106);
   }
   // Open kiosks and a shaded queue, kept clear of the actual entrances.
   for (const [x, z, c] of [
@@ -358,11 +397,11 @@ export function street(scene: T.Scene, physics: PhysicsWorld, tier = 2, openRoad
     for (const a of [0, Math.PI])
       sign(scene, "DANFO", "ROAD 8    /    ₦100", p.x - 1.8, 2.47, p.z + 0.09 * Math.cos(a), 3, a);
   }
-  solid(physics, { x: 318, z: 353 }, 3, 11, 0.17, 5);
-  for (const x of [313, 323]) solid(physics, { x, z: 353 }, 1.5, 0.23, 3, 0.23);
-  box(g, 0x185642, 318, 3, 353, 11, 0.17, 5);
-  for (const x of [313, 323]) box(g, 0xb27835, x, 1.5, 353, 0.23, 3, 0.23);
-  sign(scene, "KALAGUN PARK", "DISPATCH     /     BISI", 318, 2.55, 355.55, 6);
+  solid(physics, { x: 320, z: 353 }, 3, 7, 0.17, 5);
+  for (const x of [317, 323]) solid(physics, { x, z: 353 }, 1.5, 0.23, 3, 0.23);
+  box(g, 0x185642, 320, 3, 353, 7, 0.17, 5);
+  for (const x of [317, 323]) box(g, 0xb27835, x, 1.5, 353, 0.23, 3, 0.23);
+  sign(scene, "KALAGUN PARK", "DISPATCH     /     BISI", 320, 2.55, 355.55, 6);
   // One lamp over the stop. Warm spill comes from the district circuit.
   box(g, 0x253830, 226.2, 3.1, 400, 0.09, 1, 0.09);
   box(g, 0xffe2a2, 226.2, 3.6, 400, 0.48, 0.18, 0.31);

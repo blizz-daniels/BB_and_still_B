@@ -1,3 +1,4 @@
+import {exterior} from '../kalos/models/facades';
 import type { VehicleSpec } from "../vehicles/handling";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -169,4 +170,8 @@ export interface VehicleData extends VehicleSpec {
   doors: { nodeName: string; openAngleDegrees: number; openDistance: number }[];
   seats: { occupantPosition: [number, number, number] }[];
   interactionPoints: { position: [number, number, number] }[];
+}
+
+export function finishLot(group:T.Group,w:number,d:number,h:number,k:number,x=w/2,z=d/2){
+ exterior({add:(a,y,b,W,H,D,c)=>box(group,Number('0x'+c.slice(1)),a,y,b,W,H,D)},w,d,h,k,'haven',x,z);
 }

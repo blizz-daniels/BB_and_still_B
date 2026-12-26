@@ -1,22 +1,7 @@
-import { roads } from "../../world/kalagun";
+import {margin} from "../../world/kalagun-surface";
+export {margin};
 import type { Road } from "./handling";
 
-const segments = roads.flatMap((road) =>
-  road.points.slice(1).map(([x = 0, z = 0], i) => {
-    const [a = 0, b = 0] = road.points[i]!,
-      dx = x - a,
-      dz = z - b;
-    return { a, b, dx, dz, l: dx * dx + dz * dz, r: road.width / 2 };
-  }),
-);
-export function margin(x: number, z: number) {
-  let edge = Infinity;
-  for (const { a, b, dx, dz, l, r } of segments) {
-    const u = Math.min(1, Math.max(0, ((x - a) * dx + (z - b) * dz) / l));
-    edge = Math.min(edge, Math.hypot(x - a - dx * u, z - b - dz * u) - r);
-  }
-  return edge;
-}
 export const road8 = (x: number) => 399 - ((x - 210) * 9) / 82;
 export const holes = [
   [235, 1.35],
@@ -35,12 +20,12 @@ export const roadWear = [
     [260, 411],
     [233, 340],
     [293, 428],
-    [355, 361],
+    [347, 365],
     [332, 403],
     [322, 467],
     [377, 493],
     [350, 304],
-    [311, 322],
+    [311, 314],
     [194, 465],
     [307, 494],
     [388, 350],
@@ -50,7 +35,7 @@ export const roadWear = [
   ...[
     [247, road8(247) + 1.46],
     [176, 290],
-    [217, 339],
+    [217, 342],
     [267, 466],
     [318, 290],
     [384, 418],

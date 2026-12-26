@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Kalos Capital · Current scope
+
+Build the story in the capital's existing districts. Keep Play Kalos, the chapter save flow and Free Drive available together. Next connect the hotel, Mega Park and Chapter One without losing the player's state. Check every route on the 4 GB Windows target.
+
 ## Kalagun · Chapter One
 
 The first chapter now connects Phase 09 to the first Phase 10 transactions. Banking, general work, pricing and the rest of the story remain future work. Profile the busy crossing on the minimum PC. The next bounded gameplay goal is a second optional walking delivery after supper. Prove that either actor can accept it, a saved parcel survives closing the tab, and only the completing courier is paid once.

@@ -50,7 +50,7 @@ export function boulevard(scene: T.Scene, physics: PhysicsWorld) {
           h = floors * 3.05 + 0.55;
         const trim = [0x1c685d, 0x9e4230, 0x345468, 0xd49e49][i % 4]!;
         box(g, paints[Math.floor(rnd(0, 6))]!, 0, h / 2, 0, 11.5, h, 8);
-        solid(physics, p, h / 2, 11.5, h, 8, yaw);
+        solid(physics, p, elevation(p.x, p.z) + h / 2, 11.5, h, 8, yaw);
         for (let n = 0; n < floors; n++) {
           const y = n * 3.05;
           box(g, 0xfbe0b2, 0, y + 3.1, 0, 11.9, 0.3, 8.6);
@@ -107,7 +107,7 @@ export function boulevard(scene: T.Scene, physics: PhysicsWorld) {
         g,
         j % 2 ? 0xefaf28 : 0x373531,
         x + 0.19 * v,
-        elevation(x + 0.19 * v, 0) + h - 0.035,
+        elevation(x + 0.19 * v, road8(x + 0.19 * v) + v) + h - 0.035,
         road8(x + 0.19 * v) + v,
         0.125,
         0.07,
@@ -120,7 +120,17 @@ export function boulevard(scene: T.Scene, physics: PhysicsWorld) {
     for (let i = 214; i < 283; i++) {
       const x = i + 0.5;
       if (margin(x, road8(x) + s * 3.31) < 0.2) continue;
-      box(g, i % 4 === 0 ? 0x8e7a63 : 0xb09d86, x, elevation(x, 0) + 0.023, road8(x) + s * 3.31, 1, 0.119, 1.04, 0.109);
+      box(
+        g,
+        i % 4 === 0 ? 0x8e7a63 : 0xb09d86,
+        x,
+        elevation(x, road8(x) + s * 3.31) + 0.023,
+        road8(x) + s * 3.31,
+        1,
+        0.119,
+        1.04,
+        0.109,
+      );
     }
   batch(g);
   // Keep sight lines down branch roads open, with a skyline behind the junctions.
@@ -135,13 +145,14 @@ export function boulevard(scene: T.Scene, physics: PhysicsWorld) {
       if (edge < 9) continue;
       const h = rnd(5, 20) * (row % 4 ? 1 : 1.5),
         w = rnd(7, 13);
-      box(block, paints[Math.floor(rnd(0, 6))]!, x, h / 2, z, w, h, 9);
-      solid(physics, { x, z }, h / 2, w, h, 9);
-      box(block, 0x944d33, x, h, z, w + 0.74, 0.53, 9.7);
+      const y = elevation(x, z);
+      box(block, paints[Math.floor(rnd(0, 6))]!, x, y + h / 2, z, w, h, 9);
+      solid(physics, { x, z }, y + h / 2, w, h, 9);
+      box(block, 0x944d33, x, y + h, z, w + 0.74, 0.53, 9.7);
       for (let k = 2; k < h; k += 3) {
         for (const s of [-1, 1]) {
-          box(block, 0x32484e, x, k, z + s * 4.5, w - 0.98, 1.31, 0.17);
-          box(block, 0x385259, x + (s * w) / 2, k, z, 0.17, 1.31, 7.4);
+          box(block, 0x32484e, x, y + k, z + s * 4.5, w - 0.98, 1.31, 0.17);
+          box(block, 0x385259, x + (s * w) / 2, y + k, z, 0.17, 1.31, 7.4);
         }
       }
     }
@@ -152,22 +163,23 @@ export function boulevard(scene: T.Scene, physics: PhysicsWorld) {
     const x = rnd(136, 432),
       z = rnd(252, 443);
     if ((x > 207 && x < 337 && z > 339) || margin(x, z) < 4.9) continue;
-    const h = rnd(3.8, 8.1);
-    box(grove, 0x725237, x, h * 0.5, z, 0.32, h, 0.32);
+    const h = rnd(3.8, 8.1),
+      y = elevation(x, z);
+    box(grove, 0x725237, x, y + h * 0.5, z, 0.32, h, 0.32);
     for (let j = 0; j < 9; j++) {
       const a = j * 2.399;
       const frond = new T.Mesh(
         new T.ConeGeometry(1, 4, 5),
         new T.MeshLambertMaterial({ color: [0x688a28, 0x305d35, 0x85a13e][j % 3] }),
       );
-      frond.position.set(x + Math.sin(a) * 1.37, h + Math.sin(j) * 0.5, z + Math.cos(a) * 1.37);
+      frond.position.set(x + Math.sin(a) * 1.37, y + h + Math.sin(j) * 0.5, z + Math.cos(a) * 1.37);
       frond.rotation.set(1.57 + Math.sin(j) * 0.49, a, 0, "YXZ");
       frond.scale.set(0.58, 1, 0.27);
       grove.add(frond);
     }
   }
   batch(grove);
-  const bridge = group(scene, { x: 316, z: 312.08 }, Math.PI / 2 + 0.146);
+  const bridge = group(scene, { x: 316, z: 312.08 }, Math.PI / 2 + 0.146, elevation(316, 312.08));
   for (const s of [-1, 1]) box(bridge, 0x434e44, s * 7.85, 2.9, 0, 0.25, 5.8, 0.24);
   box(bridge, 0x3a534c, 0, 5.62, 0, 16, 0.36, 0.37);
   sign(bridge, "KALAGUN   ↑", "M A R K E T    R O A D     /     W E S T", 0, 5.69, 0.24, 9.5);

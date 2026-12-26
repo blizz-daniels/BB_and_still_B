@@ -1,0 +1,85 @@
+source,index,district,name,width_m,points,x0,z0,x1,z1,planar_m,campus_route
+"networks",0,"west","Shore Drive",16,722,417,3350,417,3350,4988.236,false
+"networks",1,"west","North Causeway",22,188,875,3050,1544,1960,1299.721,false
+"networks",2,"west","South Causeway",22,235,631,4882,1144,6400,1629.71,false
+"networks",3,"west","Palm Circus",12,37,880,3328,880,3328,236.081,false
+"networks",4,"west","Resort Gate",16,42,875,3050,880,3328,282.913,false
+"networks",5,"west","Hotel Gardens",14,65,417,3350,840,3368,432.76,false
+"networks",6,"west","Suites Crescent",14,66,920,3368,1346,3290,445.899,false
+"networks",7,"west","Garden Boulevard",16,109,880,3408,842,4138,747.722,false
+"networks",8,"west","Marina Drive",13,101,350,3888,928,4144,683.16,false
+"networks",9,"west","Harbour Promenade",11,82,375,3620,656,3160,558.914,false
+"networks",10,"west","Yacht Club Lane",10,106,319,4140,698,3700,724.784,false
+"networks",11,"west","East Terrace",12,164,513,3510,1484,3590,1127.633,false
+"networks",12,"west","Lagoon Gardens",12,139,1170,3140,1160,4048,942.748,false
+"networks",13,"west","Seaview Road",11,114,816,3840,1556,3850,773.981,false
+"networks",14,"west","Club Road",10,92,1300,3574,1480,4170,629.449,false
+"networks",15,"west","Lower Terrace",10,139,390,4460,1305,4450,950.425,false
+"networks",16,"west","South Quay",12,98,506,4695,1160,4710,671.011,false
+"networks",17,"west","Palm Walk",10,123,461,4184,849,4924,841.094,false
+"networks",18,"west","Court Avenue",12,121,842,4138,1070,4880,838.349,false
+"networks",19,"west","Bayside Drive",10,109,1320,4136,947,4738,746.889,false
+"networks",20,"west","Bridge Approach",14,20,1480,4170,1480,4300,130,false
+"networks",21,"west","Poolside Mews",9,59,804,4004,1170,3905,404.95,false
+"networks",22,"west","Cove Lane",9,39,585,4090,804,4004,262.577,false
+"networks",23,"west","South Bank",9,41,772,4440,719,4666,276.709,false
+"networks",24,"old","Quayside",10,315,2295,3140,2700,4615,2186.276,false
+"networks",25,"old","Landing Street",9,34,2184,3930,2397,3984,221.314,false
+"networks",26,"old","Carpenters Row",10,175,2358,3410,3510,3435,1205.553,false
+"networks",27,"old","Dock Road",9,99,2310,3590,2650,3138,682.26,false
+"networks",28,"old","Workshop Way",10,204,2210,3800,2700,4615,1398.255,false
+"networks",29,"old","Foundry Lane",9,45,2520,3856,2520,3580,301.665,false
+"networks",30,"old","Tailors Lane",8,62,2424,3564,2397,3984,421.114,false
+"networks",31,"old","Compound Street",10,125,2870,3015,2700,3804,858.563,false
+"networks",32,"old","Cloth Lane",8,67,2520,3580,2924,3510,448.704,false
+"networks",33,"old","Brass Market",10,147,3090,3030,3120,3990,1010.335,false
+"networks",34,"old","Canopy Road",9,105,2756,3600,3434,3620,717.59,false
+"networks",35,"old","Courtyard Lane",8,69,2924,3510,2984,3976,470.174,false
+"networks",36,"old","Coopers Lane",8,51,2940,3230,3250,3107,343.946,false
+"networks",37,"old","Kiln Street",8,47,3372,3398,3250,3107,315.789,false
+"networks",38,"old","Lower Quay",10,289,2162,4280,4040,4360,1984.939,false
+"networks",39,"old","Market Road",14,203,3352,3840,4700,4100,1392.301,false
+"networks",40,"old","East Wall",10,385,3880,3000,2700,4615,2661.489,false
+"networks",41,"old","Port Road",14,108,2940,4714,2600,5370,742.459,false
+"networks",42,"old","Tin Roof Row",9,224,2110,4550,3590,4460,1541.308,false
+"networks",43,"old","Netmakers Lane",8,104,2244,4672,2397,3984,709.638,false
+"networks",44,"old","Dye Lane",8,122,2450,4674,2520,3856,840.103,false
+"networks",45,"old","Ferry Road",9,181,2397,3984,3506,3860,1244.382,false
+"networks",46,"old","Repair Alley",8,113,2984,3976,2940,4714,771.513,false
+"networks",47,"old","Potters Row",8,128,3120,3990,3204,4812,879.477,false
+"networks",48,"old","Stone Steps Road",9,140,3352,3840,3420,4750,964.182,false
+"networks",49,"old","High Street",10,57,3510,3435,3834,3240,379.816,false
+"networks",50,"old","Terrace Road",10,107,3434,3620,4128,3650,736.168,false
+"networks",51,"old","Masons Lane",8,123,3660,3046,3506,3860,839.785,false
+"networks",52,"old","Back Lane",8,38,3870,3500,3650,3370,255.539,false
+"networks",53,"hill","Ridge Loop",13,868,2430,2470,2482,2330,5164.538,false
+"networks",54,"hill","North Avenue",14,134,2570,1670,2480,928,784.603,false
+"networks",55,"hill","Garden Estate approach",15,110,3290,1370,3210,735,650.779,false
+"networks",56,"hill","Lake Road",11,79,2050,2220,2482,2330,463.714,false
+"networks",57,"hill","Botanical Way",10,158,2315,1520,2190,2410,926.298,false
+"networks",58,"hill","Hostel Lane",9,128,2020,2020,2590,2260,752.738,false
+"networks",59,"hill","Studio Link",10,65,2130,1715,2510,1760,382.722,false
+"networks",60,"hill","East Hostels",10,137,2730,2200,3160,2480,811.107,false
+"networks",61,"hill","Union Road",12,129,2690,1960,3420,1790,752.875,false
+"networks",62,"hill","Sports Lane",10,86,2700,1650,2900,2070,501.094,false
+"networks",63,"hill","Courtside",10,151,2990,1640,2850,2450,888.488,false
+"networks",64,"hill","Hill Road",10,100,2630,1310,3180,1420,585.214,false
+"networks",65,"hill","Stadium East",11,181,2960,1180,3150,2180,1076.614,false
+"networks",66,"hill","Science Crescent",11,61,3400,1410,3730,1300,354.223,false
+"networks",67,"hill","North Hall Drive",10,137,3480,1170,3400,1690,805.796,false
+"networks",68,"hill","Faculty Road",11,77,3440,1530,3880,1560,446.903,false
+"networks",69,"hill","Senate Drive",11,147,3660,1660,3550,1840,875.535,false
+"networks",70,"hill","Library Walk",10,135,3150,2180,3500,2360,797.654,false
+"networks",71,"hill","South Approach",12,110,3160,2480,3250,3107,647.033,false
+"networks",72,"hill","College Link",10,114,2390,2927,2850,2450,668.867,false
+"networks",73,"hill","Artisans Lane",9,72,2610,2760,2870,3015,427.833,false
+"networks",74,"hill","East Gate Road",12,94,3810,2120,4128,2568,552.926,false
+"networks",75,"old","Upper Bank",12,456,3544,3136,2295,3140,1316.273,true
+"networks",76,"old","University Road",15,168,2295,3140,2458,2700,483.061,true
+"networks",77,"hill","College Avenue",12,985,2458,2700,3550,1840,2853.124,true
+"links",0,"","",22,447,1544,1960,4992,320,4008.937,false
+"links",1,"","",22,411,1144,6400,4688,7336,3680.203,false
+"links",2,"","",14,248,2600,5370,3112,7080,2220.226,false
+"links",3,"","",14,545,4128,2568,3112,7080,4879.231,false
+"links",4,"","",14,509,4040,4360,8560,4256,4546.858,false
+"links",5,"","",14,202,4700,4100,6440,3808,1796.843,false

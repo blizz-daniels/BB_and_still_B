@@ -1,8 +1,12 @@
 # Kings of Kala
 
-An offline, third-person life simulation about Charles and Reggie in the fictional Nigerian state of Kala. The original repository name, internal keys, Market Quarter and studio tools are preserved.
+An offline, third-person life simulation about Charles and Reggie in Kalos Capital, a fictional Nigerian city in Kala State. The original repository name, internal keys, Market Quarter and studio tools are preserved.
 
-**Free Drive** puts Reggie or Charles behind the wheel in Kalagun without starting a mission. Choose a vehicle, then **Take the wheel**. [Watch Reggie drive](showcase/drive/Kings-of-Kala-Free-Drive.mp4) · [Driving controls and tests](docs/DRIVING.md) · [Download the updated player](showcase/drive/Kings-of-Kala-Free-Drive-Player.zip)
+**Play Kalos** starts West Island on foot at Kalos Grand. Use the red sedan to try the full driving model, pick up Nana and Oge, or take a danfo to Marina. **Map & pause** lets you start in room 601, change weather, volume, graphics and traffic, switch to Chapter One or return to the menu. Island activity resets on exit.
+
+**Capital drives** opens the guided district routes and Mega Park prologue. Follow [the West Island controls](docs/KALOS_PLAY.md) for the playable route. The videos and ZIPs under showcase are historical builds. Vercel publishes the player build from dist-player. Use npm run dev locally to access the editors.
+
+**Free Drive** puts Reggie or Charles behind the wheel in Kalagun without starting a mission. Choose a vehicle, then **Take the wheel**. [Watch Reggie drive](showcase/drive/Kings-of-Kala-Free-Drive.mp4) · [Driving controls and tests](docs/DRIVING.md) · [Earlier driving build](showcase/drive/Kings-of-Kala-Free-Drive-Player.zip)
 
 **New Game** opens Chapter One in New Haven, Kalagun. The opening recap leads straight into the playable day. Choose **Continue Game** to reopen the latest valid chapter slot. Each new day started from the menu has a separate slot. Other valid slots are accessible from the pause menu. Keep the same browser profile, host and port.
 
@@ -10,7 +14,7 @@ An offline, third-person life simulation about Charles and Reggie in the fiction
 
 ## Kalagun update
 
-Start a day and press **M** to open the isometric map. Select a spot and choose **Follow route** to set directions. **Q** switches characters and restores that friend’s route. Walk indoors or hold Shift to jog. The public edition generates its own effects at build time. [Audio and optional private imports](docs/KALAGUN_AUDIO.md) · [Creator characters and motion](docs/CAST_AND_MOTION.md)
+Start a day and press **M** to open the isometric map. Select a spot and choose **Follow route** to set directions. **Q** switches characters and restores that friend’s route. Walk indoors or hold Shift to jog. The game combines recorded shoe contacts and event layers with synthesized engine, street and vehicle effects. [Audio and optional private imports](docs/KALAGUN_AUDIO.md) · [Creator characters and motion](docs/CAST_AND_MOTION.md)
 
 ## Run locally
 

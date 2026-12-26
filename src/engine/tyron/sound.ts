@@ -1,3 +1,4 @@
+import { contactMix } from "./kalos-fx";
 import type { Footfall } from "./FootfallClock";
 import type { XZ } from "../../world/kalagun";
 import type { Motor } from "../../gameplay/vehicles/vehicle-physics";
@@ -7,18 +8,10 @@ const privateSteps = typeof __KALAGUN_CONTACTS__ !== "undefined" && __KALAGUN_CO
 const extra = ["soft", "metal", "sand"] as const;
 const floors = ["grass", "stone", "board", "tile", "grit", "wet", "mud"] as const;
 export type Ground = (typeof floors)[number] | (typeof extra)[number];
-const fallback = { soft: "grass", metal: "stone", sand: "grit" } as const;
 function shoe(ground: Ground, i: number) {
-  const bank = privateSteps
-    ? ground
-    : ground === "soft" || ground === "metal" || ground === "sand"
-      ? fallback[ground]
-      : ground;
-  return bank + (privateSteps ? i % 2 : [0, 2, 1, 2, 0, 1, 2, 1][i % 8]);
+  return ground + (i % 2);
 }
-const footsteps = (privateSteps ? [...floors, ...extra] : floors).flatMap((g) =>
-  (privateSteps ? [0, 1] : [0, 1, 2]).map((i) => g + i),
-);
+const footsteps = [...floors, ...extra].flatMap((g) => [0, 1].map((i) => g + i));
 const revs = [
   ["idle", 900],
   ["pull", 1800],
@@ -89,12 +82,21 @@ export class StreetSound {
     const single = driveOnly
       ? vehicles
       : [...vehicles, "gate", "car-door", "cash", "switch", "open", "close", "land", "cloth", "shop", ...footsteps];
+    const bank = contactMix();
     this.ready = Promise.all(
       [...single, ...loops].map(async (name) => {
         try {
-          const buffer = await this.decode(
-            (privateSteps && footsteps.includes(name) ? "contacts/" : "audio/") + name + ".wav",
-          );
+          let buffer: AudioBuffer | undefined;
+          if (privateSteps && footsteps.includes(name)) {
+            try { buffer = await this.decode("contacts/" + name + ".wav"); }
+            catch { /* a missing override falls back to the compiled mix */ }
+          }
+          const wave = bank.get(name);
+          if (!buffer && wave) {
+            buffer = c.createBuffer(1, wave.length, 24000);
+            buffer.copyToChannel(wave, 0);
+          }
+          buffer ??= await this.decode("audio/" + name + ".wav");
           if (this.disposed) return;
           if (loops.includes(name)) {
             const channel = this.channel(buffer, this.outside);
@@ -269,6 +271,23 @@ export class StreetSound {
     const uneven = rough || h.shock > 2.25;
     if (!hit && uneven && !this.rough && h.speed > 1.7) strike("bump", 0.23 + v * 0.31, 0.8 + v * 0.34);
     this.rough = uneven;
+  }
+  // The island has no campaign generator or scripted shuttle. Its active
+  // driver supplies the same wheel, impact and RPM telemetry as Free Drive.
+  island(volume: number, inside: boolean, evening: boolean, car?: State, busSpeed?: number) {
+    this.automate(this.master.gain, unit(volume), 0.025);
+    this.automate(this.outside.frequency, inside ? 990 : 10600, 0.13);
+    const wall = inside ? 0.32 : 1;
+    this.bed("city", wall * 0.09, 1, -0.18, 0.4);
+    this.bed("birds", evening ? 0 : wall * 0.065, 0.92, 0.43, 0.4);
+    this.bed("night", evening ? wall * 0.11 : 0, 1, -0.46, 0.4);
+    this.bed("bus", busSpeed === undefined ? 0 : 0.38, 0.79 + unit((busSpeed ?? 0) / 13) * 0.89);
+    if (car) this.drive(car, true);
+    else if (this.driving) {
+      for (const layer of engines) this.bed(layer, 0);
+      this.hit("stop", 0.48);
+      this.driving = this.puddle = this.collision = this.rough = false;
+    }
   }
   update(
     p: XZ,

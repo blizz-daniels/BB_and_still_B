@@ -139,3 +139,25 @@ it("moves both friends through Rapier and recovers an inactive character without
     world.dispose();
   }
 });
+
+it("walks, jogs and sprints by resolved speed in both directions", () => {
+  const model = createLead("charles", defaultWardrobe.charles);
+  const player = perform(model.root, 0.22);
+  player.reset();
+  try {
+    const samples = [
+      [0, "Idle"], [1.5, "Stroll"], [1.99, "Stroll"], [2, "Walk"],
+      [2.65, "Walk"], [2.7, "Walk"], [3.89, "Walk"], [3.9, "Run"],
+      [5.3, "Run"], [2.7, "Walk"], [1.72, "Stroll"], [0, "Idle"],
+    ] as const;
+    for (const [speed, clip] of samples) {
+      player.update(dt, speed, true, undefined, 0.3);
+      expect(model.root.userData.motion).toBe(clip);
+    }
+    player.update(dt, 1.5, false, undefined, 0.4);
+    expect(model.root.userData.motion).toBe("Jump");
+  } finally {
+    player.dispose();
+    disposeMeshScene(model.root);
+  }
+});

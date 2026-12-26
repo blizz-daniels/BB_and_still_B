@@ -1,5 +1,83 @@
 # Decision log
 
+## One capital · 26 December 2026
+
+The owner chose a single city for the story. Kalos Capital and its existing districts supply the locations. Preserve Road 8, New Haven, Chapter One save IDs and older bookmarks. Keep playable exploration and guided routes distinct in the menu. The six feature branches plus the gait correction share the same history through 65a480a.
+
+Distribute the controller-specific animation and contact tables with gameplay. Leave the FBX files, MP3s, the Creator source pack, the archive index and identity files outside Git. A missing custom action should still play the built-in performance and hand placement.
+
+## West Island seat and hand targets · 26 December 2026
+
+Derive seat positions and hinge data from the original Vehicle Creator exports. Record each rear door’s index ranges while packing the compact traffic body. Only player rigs split those triangles back out. The traffic cache and parked car geometry stay compatible. Use one street actor per reservation and serialize door use. Pair nearby actors through a shared world-space palm target after both mixers sample, restoring both poses before the next frame. Keep payments authoritative in the existing West Island wallet.
+
+## West Island passenger and motion layers · 26 December 2026
+
+Preserve the Rapier controller, vehicle exports and existing cast. Reuse the street actor for a private lift. Use one reserved front seat, lock propulsion during the door transition and return the resident to street navigation at drop-off. Keep both optional motion files out of public Git history. [See the animation handoff](WEST_ISLAND_ANIMATION.md).
+
+## Island expansion · 26 December 2026
+
+Keep Shore Drive available to the coastal line by rerouting the Grand service inland. Reuse the original survey and give a vehicle already turning at the two shared bends priority to clear. Use the same distance threshold to decide when a vehicle has committed and when a conflicting signal can go green. The original mismatch could hold the Grand bus at a red light for an extra cycle.
+
+The island has its own temporary spending balance. Use the ₦100 shuttle fare already familiar from Kalagun, and reserve story save integration for a separate change. The [handoff](kalos-handoff/15-west-island.md) documents the four routes and how to try them.
+
+## West Island traffic pilot · 26 December 2026
+
+Use the shared road survey to seed two directed lanes. A fixed step governs queue spacing, right of way, minibus stops and crossing clearance. Keep the populations independent of graphics quality so changing resolution never removes an obstacle. Vary density outside the active area, reuse vehicle visuals and restrict kinematic colliders to 48 metres. Drivers use the Creator exports. Only the original nine player cars have the full driving model. Guided rides keep their own timing.
+
+Expand within the island before opening another district. The [handoff](kalos-handoff/15-west-island.md) records how to repeat the pilot.
+
+## West Island rendering and boarding · 26 December 2026
+
+Keep the [graphics choice](kalos-handoff/15-west-island.md) inside free roam. Limit planar reflections to the lobby and post-processing to High. Keep the animated driver in the existing car frame from approach to handover. Use the Creator door hinge, cabin seat and the current physics body. The seat transition blends only when requested, preserving existing ride timing elsewhere.
+
+## Kalos Grand passenger lift · 26 December 2026
+
+Keep [Kalos Grand](kalos-handoff/15-west-island.md) in the island world. Moving doors update their physics bodies with their visible leaves. The cabin carries the player between two landings while the walking controller is suspended. Resume walking at the destination with the camera facing the exit. Keep forecourt entry as the default so existing drive and reset flows still work.
+
+## West Island pilot · 26 December 2026
+
+Keep [island gameplay](kalos-handoff/15-west-island.md) independent of the story save and guided timeline. The manual mode reads the surveyed terrain and Creator mechanical specifications. Existing tours retain scripted travel. Both paths use the same vehicle geometry. Keep the next district gated until its physical route is tested.
+
+## Kalagun streets · 26 December 2026
+
+Derive a [continuous street surface](kalos-handoff/14-kalagun.md) from the editable roads. Form kerbs only at its edges and leave junctions unstriped. Share the surface across the drive, ground checks and maps. Keep story access within New Haven while the surrounding roads form complete loops.
+
+## Kalagun Expressway · 26 December 2026
+
+Keep the [expressway](kalos-handoff/13-expressway.md) as a continuous chauffeur ride using the five planned road anchors. Reuse the Estates phone renderer and bake the existing apartment and grocer exteriors so the standalone file can reach the actual gate offline. The toll is scenic. Campaign travel, money and district access are unchanged.
+
+## The Estates phone preview · 26 December 2026
+
+Keep [The Estates drive](kalos-handoff/12-estates.md) in 3D if WebGL fails. Reuse the existing models, timeline and camera transforms for the software renderer. Restrict the reduced geometry and new camera menu option to The Estates. The user reported that earlier districts worked on the same phone.
+
+## The Estates · 26 December 2026
+
+Connect [The Estates](kalos-handoff/12-estates.md) to Civic Heights and the Financial District using shared approach streets. Keep the school, shops and emergency facilities on the public side of Amara Gardens. Put the gate stop on the Lake Club ride. Assign area 8 to the new district and reserve 9 for the New Haven directory inset while preserving Kalagun property IDs.
+
+## Emergency services · 26 December 2026
+
+Use roadside plots in all seven capital districts and retain the IDs of the three repurposed New Haven buildings. Give Owunara a separate local vigilante headquarters. Keep physical facilities and dispatch gameplay separate. The [service directory](kalos-handoff/11-emergency-services.md) presents Kalagun as an inset because the two maps have separate coordinate systems.
+
+## Financial District · 26 December 2026
+
+Keep the original Finance Avenue and Mega Park coordinates. Use a separate chauffeur loop through the commercial streets to show Skyline Flyover from both levels. The through route at the eastern interchange crosses above the garage approach. Bake kerbs only at street level so crossing traffic can pass below the decks. Leave the Eastern Ring available for the eventual Kalagun connection and preserve the prologue.
+
+## Civic Heights · 26 December 2026
+
+Keep the original Civic Boulevard alignment and its connection to East Gate Road. Turn the review drive through the diplomatic quarter and estates to face the Assembly at the end. Preserve the eastern continuation for the Financial District and leave the story route unchanged. Derive the kerbs and asphalt from one road union so the medians and minor-road markings leave turning space. The new preview uses the same isolated player as Portside and Owunara.
+
+## Owunara · 26 December 2026
+
+Name the fifth district **Owunara, the Cradle of Kalos**. Use Owunara for official signs and map labels. Keep Owu as the local short name in Owu Junction, Old Owu, New Owu, Owu Farmlands and shop names. Keep the internal `owu` key and export flag stable. Keep the village inside the capital and the Industrial Belt within Portside. Use the existing Freight Avenue gate and retain the future Old Market Road approach. Vary surface material, wear, width and vehicle speed from the paved gateway to the farm tracks. The chauffeur preview remains separate from campaign saves and exploration.
+
+## Kalos Capital district plan · 26 December 2026
+
+Retain Portside's Industrial Belt. Replace the separately planned industrial district with a partly developed village inside the capital. Its identity comes from older homes, local structures, public sculpture and community life. See the [village brief](kalos-handoff/08-village.md) for the owner's references and proposed street design. This decision leaves the existing four districts and Kalagun unchanged.
+
+## Kalagun walking, jogging and sprinting · 24 December 2026
+
+Choose movement from resolved horizontal speed so property limits and obstacles also slow the animation. Preserve legacy clip keys and the existing indoor Shift jog. Reserve C for holding a walk on foot in Kalagun.
+
 ## Public Kalagun build · 22 December 2026
 
 Keep the public game playable from a fresh checkout without adding recording libraries or private motion takes. Vite and Vitest generate missing sound effects from code. Existing local effects take precedence. Keep the two private import workflows documented for the project owner.
@@ -122,3 +200,17 @@ Adopt V2.0 in place at the owner's request. Keep the prior master in Git at `478
 - Add a separate version 1 vehicle record with atomic ownership, parking and component updates. Park and stop the vehicle before exit and check the pedestrian capsule at the exit position.
 - Make registration, servicing and towing available as prototype interactions. Prices, paid transactions and commercial transport systems rely on subsequent economy work.
 
+
+## 25 December 2026 · West Island
+
+Keep the Kalos chauffeur preview separate from Kalagun free driving. A fixed 60 Hz simulation gives the prologue a repeatable dialogue window. Measure from departure through braking to a complete stop. Place lightweight exteriors along the route in 128 m sections, retaining up to five sections at a time. Full editable KoK projects stay in the creator. Distant buildings, roads and shorelines remain in the scene.
+
+## 25 December 2026 · West Island street life
+
+Retain the deterministic chauffeur route to preserve the conversation window. Use the same analytical road profile for raised crossing geometry and wheel contacts. Fit the cabin to the unscaled KoK cast. Reuse the five platform records for compact, sedan, SUV, pickup and van proportions, with separate controls for wheelbase, glazing, trim and body geometry. Leave the existing Kalagun driving fleet unchanged.
+
+## West Island atlas · 25 December 2026
+
+Use a lazy sandboxed map frame in a modal dialog, following the Kalagun atlas pattern. The vehicle renderer stays mounted. Pass the paused route distance into the atlas model, which obtains the car position and heading from the same pose function as the ride. Accept the close message only from this frame. Keep map controls independent of character and vehicle input.
+
+Use compositor transforms while a gesture is in progress and redraw at rest. Anchor pinch zoom at the two contacts, constrain the view to the island shoreline and restore the world coordinate at the centre when the viewport changes.

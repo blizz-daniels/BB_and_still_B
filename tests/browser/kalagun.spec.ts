@@ -20,6 +20,11 @@ for (const edition of [4173, 4174]) {
     await page.keyboard.press("q");
     await expect(canvas).toHaveAttribute("data-pose", /reggie/);
     await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Kalos Capital map" }).click();
+    const capital = page.frameLocator('iframe[title="Kalos Capital atlas"]');
+    await expect(capital.locator("#chart")).toBeVisible();
+    await expect(capital.locator("#locate")).toBeHidden();
+    await capital.locator("#back").click();
     await page.getByRole("button", { name: "Disconnect grid" }).click();
     await expect(page.getByRole("button", { name: "Restore grid" })).toBeVisible();
     await expect(page).toHaveURL(/#day\/[a-f0-9-]+$/);
@@ -83,6 +88,15 @@ test("isometric route planner keeps the two friends' pins separate", async ({ pa
     await expect(page.locator("iframe")).toHaveCount(0);
   };
   await open();
+  for (const [id, name] of [
+    ["NH-054", "New Haven Police"],
+    ["NH-063", "New Haven Fire Station"],
+    ["NH-051", "Kalagun General Hospital"],
+  ] as const) {
+    await atlas.locator(`[data-code="${id}"]`).first().click();
+    await expect(stops).toContainText(name);
+    await atlas.locator("#clear").click();
+  }
   await atlas.locator("[data-code=shop]").first().click();
   await atlas.locator("[data-code=works]").first().click();
   await expect(stops).toHaveCount(2);

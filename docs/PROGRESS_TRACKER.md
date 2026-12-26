@@ -1,5 +1,99 @@
 # Progress tracker
 
+## Play Kalos · 26 December 2026
+
+All six capital feature branches and the Kalagun gait correction are in the history ending at 65a480a. The single-city story direction is recorded in the master prompt. [Play Kalos](KALOS_PLAY.md) starts on foot at the Grand. Capital drives retains guided routes. Chapter One, Free Drive, saved days and the editor build are still available. The Vercel configuration selects the player build.
+
+The game includes 46 motion states and 25 recorded sound cues mixed with the existing synthesis. We reproduced both binary tables byte for byte from the private inputs. West Island now shares the vehicle and shoe mixer. A danfo retries a blocked landing at the next stop without charging again.
+
+Type checking and all 183 unit tests passed. The initial browser run passed 45 of 46 cases, with a timeout switching map pins between friends. After integrating the eleven additional takes, both builds and all 14 targeted browser cases passed, including the unchanged pin test, launch, pause, volume, footfalls, RPM, braking, both passenger seats, reset, save recovery and narrow menus. Inspected Kalos Grand and the 720p title screen in Chromium with software WebGL. Performance on a physical 4 GB PC remains unverified. West Island resets on exit and the story chapter has separate saves.
+
+## West Island paired interactions · 26 December 2026
+
+The Grand now has two waiting riders. Driveable cars with a rear seat can pick up both, use independent doors and return each resident to the street. The handshake pairs two existing rigs. Successful close purchases animate the counter transfer and a carried bag. See the [controls and validation](WEST_ISLAND_ANIMATION.md#two-riders-and-close-greetings).
+
+Both builds, 178 unit tests, 34 targeted public fallback tests and the two-rider touch case passed. The WebGL fixture checked the Market Street Sedan, Highland Cruiser and Traffic Sprint, interruption, a ₦60 purchase and reset. The player can still encounter clipping, and a drop needs a safe place away from passing traffic.
+
+## West Island animation inventory and recovery · 26 December 2026
+
+[Motion catalogue, private installation and baseline timings](CAST_AND_MOTION.md#west-island-motion-audit--26-december-2026). Recovered the 16-action Creator pack for local playtests, validated the shared 22-joint rig and verified fallback playback. The follow-up adds [11 private motion takes, a public fallback, hand and foot placement, street behaviour and front-seat passenger travel](WEST_ISLAND_ANIMATION.md). The broader animation catalogue remains open.
+
+## West Island routes and neighbourhoods · 26 December 2026
+
+[Explore the expanded island](kalos-handoff/15-west-island.md). Four traffic lines, four pedestrian crossings, 19 stops and 12 produce stands are available in free roam. Charles can pay for a ride, request a stop, buy produce and greet neighbours. The other districts retain their existing access.
+
+Both builds and 168 unit tests passed. A scripted drive covered turning at the hotel, queuing at the light, reaching Marina Drive and buying plantain. A separate playthrough verified a single fare, a stop request and a clear landing at Marina. A review moved Eka’s stand away from a building. The network tests now check all stalls and stops against lot envelopes.
+
+## West Island street activity · 26 December 2026
+
+The [West Island pilot](kalos-handoff/15-west-island.md) adds a 3.41 km two-way circuit, signals at Court and Marina, a minibus stop and a pedestrian crossing near Kalos Grand. Charles can greet people on foot. Street activity has three session settings. Existing guided drives and district boundaries stay in place.
+
+Type checking and 163 unit tests passed. The touch browser tests covered driving and leaving the car, switching density and graphics, starting in 601 and resetting to the forecourt. Render checks covered the hotel, danfo stop, active crossing and junction with WebGL High. A repeat crossing test caught a short rear clearance on the second cycle. The controller now waits for the last vehicle to clear by 3.6 metres. Physical phone and minimum-spec performance remain unverified.
+
+## West Island lighting and boarding · 26 December 2026
+
+[Graphics and controls](kalos-handoff/15-west-island.md). The manual island now has Balanced and High rendering, lobby reflections where supported, depth shading and a driver-side entry sequence. The camera follows Charles to the door and hands over to the chase view. The driver lifts his feet over the sill and turns into the seat. Type checking and 158 unit tests passed. The island touch scenarios cover the WebGL quality switch, room restart and the enter, accelerate, brake and exit sequence. Device frame rates and minimum-spec Windows memory remain unverified.
+
+## Kalos Grand interior · 26 December 2026
+
+[Begin in suite 601](kalos-handoff/15-west-island.md) or enter from Grand Court. Four furnished suites, the gallery and reception lobby are open in West Island free roam. The lift serves the lobby and floor six. TypeScript and all 155 unit tests passed, including the Rapier round trip through the hotel and the landing door checks. The keyboard and touch flows are covered by the West Island browser tests.
+
+## West Island gameplay · 26 December 2026
+
+[Play and rebuild the pilot](kalos-handoff/15-west-island.md). The first district has on-foot controls, nine drivable vehicles and a local map. The shared exterior, road vehicle and watercraft passes also reach the guided districts and Kalagun. The Creator workshop has six hulls. Type checking and 154 unit tests passed, with 14 tests in the Creator repository.
+
+## Kalagun streets and terrain · 26 December 2026
+
+The [43-road network](kalos-handoff/14-kalagun.md) now has rounded intersections, continuous grades and three outer links. Updated the New Haven map and inspected the Road 8 arrival in both 3D modes. Type checking, 150 unit tests, all six survey snapshots and both builds passed. Eight browser cases passed during development. After the final scenery adjustments the expressway and free drive passed again. The route planner timed out once while switching characters and passed on an isolated rerun. Checked the offline town atlas in Chromium from 320 to 1180 pixels wide. Physical Android and 4 GB Windows performance remain unverified.
+
+## Kalagun Expressway · 26 December 2026
+
+The [forest drive](kalos-handoff/13-expressway.md) connects the Lake Club to the boys’ apartment. Type checking, 146 unit tests, six survey snapshots, both builds and the Estates and expressway browser tests passed. Inspected the toll, river bridge, gateway and apartment in WebGL and Light 3D. Tested the standalone file offline with WebGL blocked at launch and lost during the ride, including retry, rotation and replay. Physical Android and 4 GB Windows checks remain open.
+
+## The Estates phone preview · 26 December 2026
+
+Reduced the mobile graphics budget and added automatic Light 3D recovery to [The Estates](kalos-handoff/12-estates.md). Type checking, 143 unit tests, both builds and the Estates and Financial District browser tests passed. Verified the standalone export offline with WebGL disabled at startup and forcibly lost at the gate, including four cameras, rotation, retry and replay. Checked all 18 shortcuts in Light 3D. These were emulated touch browser checks. The original phone and its exact failure cause remain unverified.
+
+## The Estates · 26 December 2026
+
+Built [district eight](kalos-handoff/12-estates.md) with 733 plots, three public emergency facilities, shared roads to Civic Heights and the Financial District, and an 18-stop drive to Alero Lake Club. The eight-district atlas includes the 28-site emergency directory. Free roam and dispatch remain closed.
+
+TypeScript, 143 unit tests, six survey snapshots and both Vite builds passed. All six capital browser checks passed after fixing a loading race in the Portside test and repeating it with The Estates. The clearance check passed for 932 plots including the neighbouring streets. Checked the road clearance and the offline drive in both WebGL and map modes. All 28 markers opened their building views on desktop and in both phone orientations. Physical Windows 4 GB testing remains open.
+
+## Emergency services · 26 December 2026
+
+Built [25 emergency facilities](kalos-handoff/11-emergency-services.md) across seven capital districts and New Haven. Added a filterable service map, building views, a Kalagun inset and local route stops. The three New Haven sites use the existing door, stair and staff systems. Capital free roam, dispatch, treatment and moving response vehicles remain deferred.
+
+TypeScript, 141 unit tests and ten focused browser tests passed. Both the development and player builds succeeded. The route survey matched all six snapshots. The offline export passed all 25 marker checks at 1360 × 768, 390 × 844 and 844 × 390. The physical Windows 4 GB check remains open.
+
+## Financial District · 26 December 2026
+
+The seventh district adds a 5.25 km chauffeur drive from Civic Heights to Mega Park, two grade-separated crossings and a rose route on the isometric atlas. See the [Financial District handoff](kalos-handoff/10-financial-district.md). Work started from `8b2828286abcd37a234c3372fafe8673461cbdb2` on `feature/kalos-capital-portside`.
+
+Type checking, 138 unit tests, six data snapshots and both Vite builds passed. The Financial District, Civic Heights, Owunara and West Island browser tests passed. The Portside test caught a changed zoom level and passed on rerun after restoring 2.7×. Offline Chromium checks covered 3D, overhead fallback, jump buttons, replay and all seven district tabs in portrait, landscape and desktop sizes. Sampled surface lanes cleared the kerbs and medians, and the 798 building footprints had no overlaps. Manual exploration, intercity travel and a physical 4 GB Windows test remain pending.
+
+## Civic Heights · 26 December 2026
+
+The sixth district adds a 4.44 km chauffeur preview from Old Town to the Grand Assembly and a fifth route on the capital atlas. The [handoff](kalos-handoff/09-civic-heights.md) covers the street layout, review controls and exports. Work started from `790f3e03b550b58e927f8b1b081f1a3af604140e` on `feature/kalos-capital-portside`.
+
+Type checking, 134 unit tests, the six original data snapshots and both Vite builds passed. Browser tests passed for Civic Heights, Owunara, Portside and West Island. Offline Chromium checks covered the WebGL drive, full route, overhead fallback, chapter jumps and replay. The turn survey checked the road surface and sampled lane centres against the kerbs and medians. The physical 4 GB Windows test and manual exploration remain pending.
+
+## Owunara, the Cradle of Kalos · 26 December 2026
+
+The fifth district has a 3.06 km, 13-stop chauffeur preview from Portside through Owu Junction, the market, Old Owu, farmland, new construction and the school to Founders’ Square. The drive and atlas share the same road geometry. The two-sided entrance displays the name and title. Cinema frames the sign at the second stop. The hotel menu, drive, Portside street plan, capital atlas and regional concept map now identify Owunara. See the [Owunara handoff](kalos-handoff/08-village.md) for review controls and scope.
+
+Type checking, 131 unit tests, both Vite builds, the read-only survey and the Owunara, Portside and West Island browser checks passed. Standalone Chromium playback, seeking, sound controls and replay worked offline with WebGL and with the overhead fallback. Manual exploration, the Kalagun transfer and hardware performance on a 4 GB Windows machine remain unverified.
+
+## Kalos Capital · 26 December 2026
+
+Portside junctions now use rounded block corners, setback lane markings and clear approaches. The isometric atlas shows West Island, Old Town, University Hill and Portside together. The waterfront drive still runs separately from the hotel tour. See [Portside](kalos-handoff/07-portside.md) for the map and street rebuild instructions.
+
+Type checking, 129 unit tests, both Vite builds, the six reference snapshots and the Portside and West Island browser tests passed. Offline Chromium checks covered the drive with WebGL and its overhead fallback, plus portrait and landscape atlas layouts. Physical testing on the 4 GB Windows target remains open.
+
+## Kalagun walking, jogging and sprinting · 24 December 2026
+
+Charles and Reggie now use a walk below 2 m/s, a jog from 2 to below 3.9 m/s and a sprint from 3.9 m/s. Footsteps use the same speed bands. The public check passed 117 unit tests. The private motion build passed 19 targeted tests.
+
 ## Public Kalagun build · 22 December 2026
 
 Integrated New Haven interiors, the isometric atlas, two independent route queues, surface contacts, vehicles and the Creator cast on the Kalagun branch. The source-only build produces its own sound bank. The editor for the three Kalos prologue buildings remains in the separate [Building Creator](https://kok-building-creator.vercel.app/).
@@ -168,3 +262,15 @@ See the [Phase 09 report](TESTING_REPORT.md#phase-09--vehicles). Phase 10 is Eco
 ### New Haven interior finishes · 22 December 2026
 
 Added interior window frames, trim, noticeboards, desk signage, stationery, rugs and lobby plants to connected buildings. Checked the Peace Clinic facade and staffed desk in the game renderer. The catalogue traversal test still passes after furnishing.
+
+## 25 December 2026 · West Island first pass
+
+Added a menu entry, streamed exterior scenery and chauffeur cameras. Ran `node --experimental-strip-types scripts/check-capital.mjs` with Node 24. The vehicle stopped at 9,267.72 m after 892.08 simulated seconds. A local scene inspection sampled front, middle and rear clearance at half-metre intervals along the route. No roadside prop intersections were flagged. This is an approximate geometry check. The creator catalog passed import and validation for all 300 projects. Game checks covered type checking, 119 unit tests and the West Island menu and playback browser test. The full browser suite and hardware targets still need verification.
+
+## 25 December 2026 · West Island traffic pass
+
+Added 100 vehicle variants, a live vehicle selector, full-scale riders, a wheel grip solve, opposing and parked traffic, animated walkers and conversations, raised crossings, roadside stalls, new cameras and warmer lighting. The hotel to Mega Park simulation takes 899.57 seconds. All 121 unit tests passed, including seat bounds, wheel reach and suspension tests. Offline smoke test opened a sedan with the full list of 100 variants and advanced the route. Manual driving, contacts and junction simulation remain outside this preview.
+
+## West Island pause map · 25 December 2026
+
+Integrated the searchable isometric atlas and overhead plan in the West Island ride. Tested the paused distance, switching views, building search, return and resume, M and Escape. Reproduced a lost selection after rotating a mobile viewport with search open. Verified that the selected clinic now stays centred after a portrait to landscape change and that a two-touch gesture zooms the map.

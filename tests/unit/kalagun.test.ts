@@ -249,7 +249,7 @@ describe("Tyron live services", () => {
   it("emits two footfalls per stride and no contact for a blocked foot", () => {
     const gait = new FootfallClock();
     let n = 0;
-    for (let i = 0; i < 78; i++) if (gait.advance("jog", 0.01, 1)) n++;
+    for (let i = 0; i < 68; i++) if (gait.advance("jog", 0.01, 1)) n++;
     expect(n).toBe(2);
     expect(gait.advance("jog", 0.7, 0)).toBeUndefined();
   });

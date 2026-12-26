@@ -1,5 +1,21 @@
 # Known issues and limits
 
+## Kalos integration · 26 December 2026
+
+West Island is freely playable. The other capital drives are guided. The island wallet, shopping, residents and vehicles still reset when leaving that mode. Continue Game restores campaign saves. The 4 GB Windows and phone performance targets need physical testing.
+
+All 46 movement and interaction states are bundled. The game uses joint targets to adapt the captured actions to doors, seats, handshakes and objects. Extreme alignments can still produce imperfect contact. See [the asset record](KALOS_PLAY.md). The sound archive had no licence text. Keep evidence of rights before a commercial release.
+
+## West Island transport and crowds · 26 December 2026
+
+Four fixed circuits serve West Island. Cars can queue and pass stopped vehicles on selected wide sections. Drivers do not dynamically choose a new path through the whole road graph. Narrow lanes can stay blocked until the obstruction moves. The buses have a simplified boarding transition. The ambient vehicles and pedestrians use local kinematic bodies, so collision responses are limited. Only the nine player cars use the full driving model.
+
+Routines and recognition are local to this session. The island cash balance, fares and purchases are separate from the story save. The crowd reuses character appearances. Emergency dispatch, long-term schedules and ownership transfers are still open. Hardware performance on physical phones and a 4 GB Windows machine is unverified.
+
+## West Island pilot · 26 December 2026
+
+High graphics require WebGL 2. Lobby reflections also require half-float colour rendering. Entry and exit use the driver’s door. One passenger can ride in front and a second can ride in the near-side rear seat on equipped cars. Boarding uses a direct approach and checks nearby ground and obstacles. It cannot guarantee clearance from moving traffic during a drop. The parcel represents the purchase visually and is stowed when entering a vehicle. Finger grips and cloth contact remain approximate. See [animation limits and test coverage](WEST_ISLAND_ANIMATION.md#remaining-limitations). Kalos Grand opens its ground-floor public areas and sixth-floor suites in West Island free roam. Other hotel levels and the surrounding buildings retain exterior collision envelopes. The interactive cars and their damage reset on leaving. Boats have a workshop helm and remain moored on the map. Phone-sized browser checks leave real Android and 4 GB Windows performance unverified. See [scope and rebuild instructions](kalos-handoff/15-west-island.md).
+
 ## Public Kalagun build · 22 December 2026
 
 The default audio is synthesized. Footsteps and ambient sound differ from the private recorded playtest. The public game uses the existing retargeted animation library without the private performance bake. The same Creator character meshes and Kalagun gameplay run in both builds.
@@ -26,7 +42,7 @@ The runtime reuses connected room layouts across addresses. Some facades, furnit
 
 ## Creator cast · Road 8
 
-The public checkout needs the private inputs described in [Cast and movement](CAST_AND_MOTION.md) to match the motion-capture playtest. Knockdown and recovery use clips with a swept upright capsule. Full ragdoll, slope-specific foot planting and health consequences are outside this checkpoint. The car strike handler covers the two protagonists and the Day One compact. It does not simulate knockdowns across the crowd. Shopkeepers, the original eight route walkers, shuttle staff, the older district and development gallery retain their previous art. The detailed street cast increases triangle count. Hardware validation on a 4 GB Windows PC is outstanding.
+The original Road 8 playtest used private input files. The current game includes the compiled [character controller](KALOS_PLAY.md). Knockdown and recovery use clips with a swept upright capsule. Full ragdoll, slope-specific foot planting and health consequences are outside this checkpoint. The car strike handler covers the two protagonists and the Day One compact. It does not simulate knockdowns across the crowd. Shopkeepers, the original eight route walkers, shuttle staff, the older district and development gallery retain their previous art. The detailed street cast increases triangle count. Hardware validation on a 4 GB Windows PC is outstanding.
 
 ## Free Drive · Kalagun
 
@@ -68,3 +84,11 @@ Temporary synthetic speech, stylised hand and foot placement, approximate trolle
 | Protagonist trial | Outfits and accessory choices persist. The trial resets positions on a fresh visit. Facial animation, terrain-aware foot IK, scheduled inactive behavior, and full life-state save slots remain later work. |
 | Protagonist models | Charles and Reggie use one mesh detail level and CPU-built skinned geometry. The Asset Library reflects the shipped geometry and clips, and exports the signature outfit and accessory. Character mesh LODs and hardware budget validation remain open. |
 
+
+## 25 December 2026 · Kalos preview scope
+
+The first art pass covers the West Island departure corridor. Remaining streets, later districts and the Mega Park exterior are preliminary. The preview has no manual steering, building interiors, recorded dialogue or campaign transitions. Vehicles follow scripted lanes without contact resolution or independent junction decisions. West Island pedestrians stay on sidewalks and can overlap in busy spots. Switching cameras near street furniture may obscure the car briefly. Puddles and damaged asphalt are visual details. Junctions and parcel boundaries still need an art pass. The 4 GB Windows target and sustained mobile frame rate remain unverified. Slow frames and background tabs can extend wall-clock duration.
+
+## West Island atlas · 25 December 2026
+
+This district map provides location and orientation only. Selecting a building does not change the chauffeur route. The 44 frontage anchors in atlas/frontages.json reflect the current six Grand Court chunks. Resurvey them if building placement changes. Foliage, vehicles and roof details on the atlas are illustrative. Phone checks use Chromium touch emulation. Physical Android and iOS devices still need coverage.

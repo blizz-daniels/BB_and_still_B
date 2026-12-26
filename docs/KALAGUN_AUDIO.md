@@ -1,10 +1,14 @@
 # Kalagun audio and traversal
 
+## Integrated sound · 26 December 2026
+
+Both builds now contain the [compiled surface and event mix](KALOS_PLAY.md). The simulator also creates 49 synthesized cues. The following earlier descriptions of optional contacts apply to source imports. West Island uses the same mixer as Chapter One and Free Drive, with a volume slider in Map & pause.
+
 ## Public build
 
 Vite and Vitest run [the synthesizer](../scripts/synth-kalagun.ts) on startup. It creates 49 missing effects in `public/kalagun/audio/` from oscillators, envelopes and seeded noise. It reads no recordings and leaves local replacements in place. The two game builds include the resulting WAVs. No Python, local motion pack or audio download is needed for a fresh checkout.
 
-The public footsteps cover seven surface families. Rugs use the grass family, grates use stone and sand uses grit. With the optional local contacts pack those three materials get dedicated sounds. The optional recording-based mix and motion clips stay out of the public repository.
+The integrated game has ten surfaces. Synthetic fallback sounds use grass for rugs, stone for grates and grit for sand. Private imports allow developers to audition source recordings without replacing the bundled mix.
 
 ## Isometric routes and shoe contacts · 22 December 2026
 
@@ -12,7 +16,7 @@ With the owner's sounds.zip available, run `python3 scripts/import-sound-zip.py 
 
 The private build alternates two takes per surface. Tile, wood, grass, sand, metal and dirt use their matching Foot recordings. The rug uses Footstep Soft, hard paving uses Footstep and mud uses Footstep Dirt. Puddles mix the dirt takes with Water Splash. The player triggers at foot contact and nearby pedestrians use the grass or hard-ground pairs. Other sounds retain their previous sources.
 
-The importer writes takes.json and library.csv alongside the WAV files. The index covers all 447 MP3s. Keep the original ZIP for the 428 unused effects. The archive did not include a licence. This bank stays out of Git. The source register below applies to the earlier sound bank only.
+The importer writes takes.json and library.csv alongside the WAV files. The index covers all 447 MP3s. The contact-only import uses 19 sources. With `--compile-game`, the importer also uses two door samples and a cloth sound, leaving 425 unused. The archive did not include a licence. This bank stays out of Git. The source register below applies to the earlier sound bank only.
 
 Open **New Game**, choose **Start the day**, then click in the scene. Escape opens the pause menu and Volume sets the whole Chapter One mix. Use a desktop browser with WebGL 2. The [district atlas](Kalagun.html) also opens directly on a phone without a server or an internet connection.
 

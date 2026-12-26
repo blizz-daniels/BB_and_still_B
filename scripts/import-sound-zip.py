@@ -39,9 +39,44 @@ for ground,label in pairs.items():
   if ground=='mud':
    y=np.zeros(max(len(x),len(water)+310));y[:len(x)]=x*.8;y[310:]+=.61*water
    save("wet"+str(i),y,[name,'Water Splash'])
+events=[('open','Door Open'),('close','Door Close'),('cloth','Clothes Fabric Rustle 1'),('splash','Water Splash'),('car-door','Door Close')]
 used=set(sum(manifest.values(),[]))
+if '--compile-game' in sys.argv:
+ used.update(bank[recording] for _,recording in events)
 (folder/'takes.json').write_text(json.dumps(manifest,indent=2))
 with (folder/'library.csv').open('w',newline='',encoding='utf-8-sig') as f:
  w=csv.writer(f);w.writerow(['Source','Status','SHA-256'])
  for n in files:w.writerow([n,'in use' if n in used else 'reserved',hashlib.sha256(z.read(n)).hexdigest()])
 print(len(used),'used',len(files)-len(used),'reserved')
+
+# Optional game mix. Layer original KoK synthesis with the owner's recordings.
+# The compact contact table has no file names, MP3s or archive directory.
+if '--compile-game' in sys.argv:
+ import struct
+ out=bytearray(b'KFX1')
+ synth=folder.parent/'audio'
+ def layer(key, samples, gain):
+  with wave.open(str(synth/(key+'.wav')),'rb') as f:
+   assert f.getframerate()==24000
+   bed=np.frombuffer(f.readframes(f.getnframes()),'<i2').astype(float)/32768
+  mix=np.pad(samples,(0,max(0,len(bed)-len(samples))))
+  mix[:len(bed)]+=bed*gain
+  return mix
+ def emit(key,samples):
+  # 8-bit companding keeps quiet scuffs audible alongside shoe impacts.
+  key=key.encode('ascii')
+  sig=np.tanh(samples)
+  data=np.round(np.sign(sig)*np.log1p(255*np.abs(sig))/np.log(256)*127).astype('i1')
+  out.extend(struct.pack('<BI',len(key),len(data))+key+data.tobytes())
+ for key in sorted(manifest):
+  with wave.open(str(folder/(key+'.wav')),'rb') as f:
+   x=np.frombuffer(f.readframes(f.getnframes()),'<i2').astype(float)/32768
+  ref={'metal':'stone','soft':'grass','sand':'grit'}.get(key[:-1],key[:-1])
+  emit(key,layer(ref+key[-1],x*.92,.27))
+ for key,recording in events:
+  x=clip(recording)
+  if key=='car-door':x=x[::2]
+  emit(key,layer(key,x*.48,.67))
+ target=folder.parents[2]/'src/engine/tyron/kalos-fx.bin'
+ target.write_bytes(out)
+ print('Packed',len(out),'game bytes')

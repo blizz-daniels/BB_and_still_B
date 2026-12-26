@@ -1,3 +1,4 @@
+import { contactMix } from "../../src/engine/tyron/kalos-fx";
 import { beforeAll, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { revMix } from "../../src/engine/tyron/sound";
@@ -60,4 +61,17 @@ it("walks in every interior by default and allows a held jog without retaining o
   mindful({ x: 138, z: 268 }, env, field);
   expect(field.jump).toBe(true);
   env.dispose();
+});
+
+it("ships audible alternating contacts and recorded event layers without local files", () => {
+  const mix = contactMix();
+  for (const floor of ["grass","stone","grit","mud","wet","board","tile","soft","sand","metal"]) {
+    expect(mix.has(floor + 0) && mix.has(floor + 1)).toBe(true);
+    expect(mix.get(floor + 0)?.slice(0, 500)).not.toEqual(mix.get(floor + 1)?.slice(0, 500));
+  }
+  for (const name of ["open","close","cloth","splash","car-door"]) expect(mix.has(name)).toBe(true);
+  for (const samples of mix.values()) {
+    expect(samples.every(x => Number.isFinite(x) && Math.abs(x) <= 1)).toBe(true);
+    expect(samples.some(x => Math.abs(x) > 0.05)).toBe(true);
+  }
 });

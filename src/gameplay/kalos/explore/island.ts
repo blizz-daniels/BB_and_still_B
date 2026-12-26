@@ -1,0 +1,1334 @@
+import type { StreetSound, Ground } from "../../../engine/tyron/sound";
+import { FootfallClock, strideGait } from "../../../engine/tyron/FootfallClock";
+import { encounters } from "./encounters";
+import { contacts } from "./contact";
+import { rideAlong } from "./passenger";
+import { nextStop, routes, stops } from "./flow";
+import { fare } from "./economy";
+import { streets } from "./streets";
+import type { Density } from "./flow";
+import * as T from "three";
+import {
+  PhysicsWorld,
+  characterFootOffset,
+} from "../../../engine/physics/physics-world";
+import {
+  createVehiclePhysics,
+  chassisHeight,
+  chassisRotation,
+  vehicleYaw,
+  parked,
+} from "../../vehicles/vehicle-physics";
+import { freshCondition, applyImpact } from "../../vehicles/vehicle-condition";
+import { fromExport, type VehicleSpec } from "../../vehicles/handling";
+import { physicsStep } from "../../../engine/core/fixed-step";
+import { disposeMeshScene } from "../../../engine/rendering/dispose-scene";
+import { createLead } from "../../kalagun/cast/model";
+import { perform } from "../../kalagun/cast/performance";
+import { defaultWardrobe } from "../../characters/wardrobe-schema";
+import { skyAndWater } from "../portside/world";
+import { softwareRenderer } from "../estates/software";
+import { batch, createStreet, cube, pole } from "../street";
+import { elevation, westShore, networks } from "../roads";
+import { blocksRoad, lots, offset } from "../blocks";
+import { creatorRig, platform } from "../models/creator";
+import { sample, crossings } from "../trip";
+import { inApron } from "../../../world/emergency";
+import { tide } from "../models/marine";
+
+import { footwell, boardingPose, boardSeconds, seatFade } from "./boarding";
+import {
+  islandLighting,
+  warmInterior,
+  streetFinish,
+  coachwork,
+} from "./lighting";
+import { grand, grandX, grandY, grandZ, guestY, passengerLift } from "./grand";
+const up = new T.Vector3(0, 1, 0);
+const down = { x: 0, y: -1, z: 0 };
+const spawn = () =>
+  new T.Vector3(
+    928.65,
+    elevation(928, 4120) + characterFootOffset + 0.22,
+    4120,
+  );
+const wrap = (n: number) => Math.atan2(Math.sin(n), Math.cos(n));
+export type Controls = {
+  keys: Set<string>;
+  look: number;
+  pitch: number;
+  action: boolean;
+  passenger?: boolean;
+  rearPassenger?: boolean;
+  weather?: "day" | "rain" | "evening";
+  audio?: StreetSound;
+  volume?: number;
+  horn?: boolean;
+  jump: boolean;
+  reset: boolean;
+  suite?: boolean;
+  highGraphics?: boolean;
+  density?: Density;
+  paused: boolean;
+};
+export type Display = {
+  mode: string;
+  road: string;
+  action: string;
+  passenger?: string;
+  rearPassenger?: string;
+  speed: string;
+  hint: string;
+  light: boolean;
+  cars: [number, number][];
+};
+
+function solids(world: T.Scene, physics: PhysicsWorld) {
+  const box = (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    yaw = 0,
+  ) => physics.addBox({ x, y, z }, { x: w, y: h, z: d }, chassisRotation(yaw));
+  // Use the original triangulation including cambers and corner fillets.
+  world.updateMatrixWorld(true);
+  const m = new T.Matrix4(),
+    scale = new T.Vector3(),
+    p = new T.Vector3(),
+    q = new T.Quaternion();
+  world.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return;
+    if (o.userData.ground) {
+      const g = o.geometry as T.BufferGeometry;
+      g.computeBoundingBox();
+      const bounds = g.boundingBox!;
+      if (bounds.min.x < 1720 && bounds.max.z > 2860 && bounds.min.z < 5100)
+        physics.addTerrain(
+          new Float32Array(g.attributes.position!.array),
+          new Uint32Array(g.index!.array),
+        );
+    } else if (o.userData.creatorId && o.position.x < 1710) {
+      const bounds = new T.Box3().setFromObject(o);
+      bounds.getCenter(p);
+      bounds.getSize(scale);
+      box(p.x, p.y, p.z, scale.x, scale.y, scale.z);
+    } else if (
+      o instanceof T.InstancedMesh &&
+      (o.geometry === cube || o.geometry === pole)
+    ) {
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m);
+        m.premultiply(o.matrixWorld);
+        m.decompose(p, q, scale);
+        if (
+          p.x > 1710 ||
+          p.z < 2890 ||
+          p.z > 5070 ||
+          p.y - scale.y / 2 > elevation(p.x, p.z) + 1.1
+        )
+          continue;
+        // Poles, palms, kiosks, gateposts and standalone walls.
+        if (
+          scale.y > 1.1 &&
+          scale.y < 24 &&
+          Math.min(scale.x, scale.z) < 2 &&
+          Math.max(scale.x, scale.z) < 12
+        )
+          box(
+            p.x,
+            p.y,
+            p.z,
+            Math.max(0.22, scale.x),
+            scale.y,
+            Math.max(0.22, scale.z),
+            new T.Euler().setFromQuaternion(q, "YXZ").y,
+          );
+      }
+    }
+  });
+  for (const { x, z, w, h, l, r } of lots)
+    if (x < 1710) box(x, elevation(x, z) + h / 2 - 1, z, w, h + 2, l, r);
+  box(928, elevation(928, 4088) - 0.04, 4119, 61, 0.14, 35);
+  // Water remains outside the first walkable district. A low sea wall marks the edge.
+  const wall = new T.Group(),
+    b = batch(wall);
+  world.add(wall);
+  for (let i = 1; i < westShore.length; i++) {
+    const [x, z] = westShore[i - 1]!,
+      [u, v] = westShore[i]!;
+    const a = Math.atan2(u - x, v - z),
+      l = Math.hypot(x - u, z - v);
+    b.set((x + u) / 2, (z + v) / 2, a, false, 0);
+    b.add(0, 0.22, 0, 0.64, 1.51, l + 0.25, "#a6937b");
+    b.add(0, 1, 0, 0.71, 0.14, l + 0.28, "#f6d5a1");
+    box((x + u) / 2, 2, (z + v) / 2, 0.65, 8, l + 0.23, a);
+  }
+  for (const [x, z, yaw] of [
+    [1640, 4052, 2.28],
+    [897, 2940, 2.94],
+    [613, 5020, -0.1],
+  ] as const) {
+    b.set(x, z, yaw);
+    b.add(0, 1.3, 0, 0.16, 2.6, 0.16, "#354147");
+    b.sign("WEST ISLAND   /   TURN BACK", 0, 2.1, 0, 6.5, 1.12, "#863e22");
+  }
+  b.finish();
+}
+
+export function play(
+  canvas: HTMLCanvasElement,
+  input: Controls,
+  hud: (data: Display) => void,
+) {
+  const compact = innerWidth < 900 || matchMedia("(pointer:coarse)").matches;
+  input.highGraphics ??= !compact;
+  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false });
+  const renderer = gl
+    ? new T.WebGLRenderer({ canvas, context: gl })
+    : softwareRenderer(canvas);
+  const world = new T.Scene(),
+    cam = new T.PerspectiveCamera(57, 1, 0.09, gl ? 680 : 185);
+  world.background = new T.Color("#a6d5e5");
+  const fog = new T.FogExp2("#f6ddc0", 0.0054);
+  world.fog = fog;
+  const sun = new T.DirectionalLight("#ffdaa3", 3.27);
+  sun.castShadow = true;
+  sun.shadow.mapSize.setScalar(compact ? 1024 : 1536);
+  Object.assign(sun.shadow.camera, {
+    left: -38,
+    right: 38,
+    top: 38,
+    bottom: -38,
+    near: 1,
+    far: 165,
+  });
+  sun.shadow.normalBias = 0.045;
+  sun.shadow.bias = -0.00015;
+  if (renderer instanceof T.WebGLRenderer) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
+    renderer.shadowMap.type = T.PCFShadowMap;
+  }
+  world.add(new T.HemisphereLight(0xd6eaff, 0xf6b480, 1.83), sun, sun.target);
+  // Keep island physics live while the closed hotel occludes the exterior.
+  const exterior = new T.Scene();
+  world.add(exterior);
+  const sky = gl ? skyAndWater(exterior, 630, true) : () => {};
+  const street = createStreet(exterior, true);
+  street.update(0, false, spawn());
+  const wave = tide(exterior);
+  const rainPoints = new T.BufferGeometry();
+  const rainPos = new Float32Array(900 * 3);
+  for (let i = 0; i < rainPos.length; i++)
+    rainPos[i] =
+      ((Math.sin((i + 53) * 12.9898) * 43758.5453) % 1) *
+      (i % 3 === 1 ? 6 : 16);
+  rainPoints.setAttribute("position", new T.BufferAttribute(rainPos, 3));
+  const rain = new T.Points(
+    rainPoints,
+    new T.PointsMaterial({
+      color: 0xcce6fd,
+      size: 0.045,
+      transparent: true,
+      opacity: 0.66,
+      depthWrite: false,
+    }),
+  );
+  exterior.add(rain);
+  let lastHorn = -2;
+  const physics = new PhysicsWorld(spawn());
+  solids(exterior, physics);
+  const hotel = grand(world, physics),
+    lift = passengerLift(hotel, physics);
+  const removeGrain = gl ? streetFinish(exterior) : undefined;
+  const paintCar = coachwork();
+  if (gl) warmInterior(hotel.root);
+  canvas.dataset.graphics = gl ? "balanced" : "light";
+  let grading: ReturnType<typeof islandLighting> | undefined;
+  function updateQuality() {
+    if (
+      !(renderer instanceof T.WebGLRenderer) ||
+      Boolean(grading) === input.highGraphics
+    )
+      return;
+    grading?.dispose();
+    grading = input.highGraphics
+      ? islandLighting(renderer, world, cam)
+      : undefined;
+    const resolution = grading ? 1536 : 1024;
+    if (sun.shadow.mapSize.x !== resolution) {
+      sun.shadow.mapSize.setScalar(resolution);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+    }
+    renderer.shadowMap.needsUpdate = true;
+    canvas.dataset.graphics = grading ? "high" : "balanced";
+  }
+  const present = () =>
+    grading ? grading.render() : renderer.render(world, cam);
+  const lamp = new T.PointLight(0xffdfaf, 0, 9, 1.6);
+  world.add(lamp);
+  const lead = createLead("charles", defaultWardrobe.charles),
+    root = lead.root,
+    animation = perform(root, 0, seatFade),
+    legs = footwell(root),
+    ik = contacts(root);
+  const meeting = encounters(world, root);
+  world.add(root);
+  root.traverse((o) => {
+    if (o instanceof T.Mesh) o.castShadow = true;
+  });
+  const parking: [number, number, number, string, number, number][] = [
+    [2, 930.67, 4121, "#b5422a", Math.PI, elevation(928, 4088) + 0.03],
+    [4, 940.73, 4121, "#16434a", Math.PI, elevation(928, 4088) + 0.03],
+    [13, 917.27, 4121, "#e8b641", Math.PI, elevation(928, 4088) + 0.03],
+  ];
+  // Use the chauffeur's parking strips and junction clearances. Each car
+  // retains its own position, wheel state and damage when the driver leaves.
+  for (const [s, side, n, color] of [
+    [89, 1, 5, "#25625f"],
+    [145, -1, 3, "#40454e"],
+    [325, 1, 1, "#e5e2ce"],
+    [422, -1, 11, "#3576a5"],
+    [565, 1, 4, "#d1aa70"],
+    [633, -1, 2, "#ac4230"],
+  ] as const) {
+    const [x, z] = offset(s, side * 5.04);
+    if (
+      inApron(x, z, 4) ||
+      blocksRoad(x, z, 4, true) ||
+      crossings.some((t) => Math.abs(t - s) < 8)
+    )
+      continue;
+    parking.push([
+      n,
+      x,
+      z,
+      color,
+      sample(s).part.yaw + (side > 0 ? 0 : Math.PI),
+      elevation(x, z) + 0.03,
+    ]);
+  }
+  const vehicles = parking.map(([n, x, z, paint, angle, ground]) => {
+    const data = platform(n).drive,
+      profile = fromExport(data as VehicleSpec);
+    const at = { x, y: ground + chassisHeight + 0.12, z };
+    const motor = createVehiclePhysics(
+      physics.world,
+      profile,
+      at,
+      angle,
+      false,
+      (x, z) => ({
+        surface:
+          blocksRoad(x, z, 0.25) ||
+          (Math.abs(x - 928) < 31 && Math.abs(z - 4119) < 18)
+            ? "asphalt"
+            : "grass",
+      }),
+    );
+    const rig = creatorRig(n, paint, !!gl, undefined, true),
+      frame = new T.Group();
+    if (gl) paintCar(rig.root);
+    rig.root.rotation.y = Math.PI;
+    frame.add(rig.root);
+    world.add(frame);
+    const wheels = rig.wheels.map((w) => ({
+      ...w,
+      base: w.mount.position.y,
+      index: data.wheels.findIndex((a) => a.nodeName === w.wheel.name),
+    }));
+    const brakes = new T.Group();
+    frame.add(brakes);
+    for (const side of [-1, 1]) {
+      const lamp = new T.Mesh(
+        new T.BoxGeometry(0.31, 0.085, 0.04),
+        new T.MeshBasicMaterial({ color: "#ff4a27" }),
+      );
+      lamp.position.set(
+        side * profile.width * 0.355,
+        data.dimensions.height * 0.46,
+        profile.length * 0.5 + 0.015,
+      );
+      brakes.add(lamp);
+    }
+    const contact = new T.Mesh(
+      new T.CircleGeometry(1, 24).rotateX(-Math.PI / 2),
+      new T.MeshBasicMaterial({
+        color: "#211821",
+        transparent: true,
+        opacity: 0.39,
+        depthWrite: false,
+      }),
+    );
+    contact.scale.set(profile.width * 0.6, 1, profile.length * 0.56);
+    contact.position.y = 0.045;
+    frame.add(contact);
+    return {
+      motor,
+      rig,
+      wheels,
+      frame,
+      data,
+      at,
+      angle,
+      brakes,
+      condition: freshCondition(),
+      door: 0,
+    };
+  });
+  const life = streets(exterior, physics, gl ? paintCar : undefined);
+  const density = () => input.density ?? "normal";
+  life.reset(density());
+  let nextShadow = 0;
+  const keys = input.keys;
+  let passenger: ReturnType<typeof rideAlong> | undefined;
+  let rearPassenger: typeof passenger;
+  let previousSpeed = 0;
+  let boarding:
+    | {
+        time: number;
+        start: T.Vector3;
+        seat: T.Vector3;
+        angle: number;
+        exit?: T.Vector3;
+      }
+    | undefined;
+  const handover = () =>
+    !!rearPassenger?.busy ||
+    !!passenger?.busy ||
+    (!!boarding && boarding.time < boardSeconds);
+  let current: (typeof vehicles)[number] | undefined,
+    nearest = current as (typeof vehicles)[number] | undefined;
+  let yaw = Math.PI,
+    clock = 0,
+    elapsed = 0,
+    last = performance.now(),
+    raf = 0,
+    nextHud = 0,
+    walkSpeed = 0,
+    alert = "",
+    until = 0;
+  const say = (message: string) => {
+    alert = message;
+    until = clock + 2;
+    nextHud = 0;
+  };
+  const foot = () => new T.Vector3().copy(physics.probe.translation());
+  const feet = new FootfallClock();
+  const sideways = () => Number(keys.has("KeyE")) - Number(keys.has("KeyQ"));
+  let air = 0, lastGround = 0;
+  const inHotel = ({x,z}: {x:number; z:number}) =>
+    Math.abs(x - grandX) < 21 && z > grandZ - 13 && z < grandZ + 13;
+  function ground(p: T.Vector3): Ground {
+    if (!inHotel(p)) return input.weather === "rain" ? "wet" : "stone";
+    if (Math.abs(p.x - grandX) < 1.84 && p.z < grandZ - 2.1) return "metal";
+    if (p.y > grandY + guestY) return Math.abs(p.z - grandZ) < 2 ? "soft" : "board";
+    return "tile";
+  }
+  function leave(place: T.Vector3) {
+    lastGround = clock;
+    boarding = undefined;
+    root.visible = true;
+    if (current) {
+      current.motor.rebalance(0);
+      current.door = 0;
+      current = undefined;
+    }
+    physics.primary.setSeated(false, place);
+    world.add(root);
+    root.scale.setScalar(1);
+    root.rotation.set(0, yaw, 0);
+    walkSpeed = 0;
+    nextHud = 0;
+  }
+  let reply = 0,
+    reach = false,
+    entry = 0,
+    origin = new T.Vector3();
+  function passengerAction(rear = false) {
+    if (!current || handover()) return;
+    if (current.motor.speed() > 0.22) return say("Stop for the passenger");
+    const { frame, data, rig } = current;
+    const row = rear ? rig.rear : undefined;
+    if (rear && !row) return say("No rear passenger seat");
+    const offset = row?.offset ?? 0;
+    const rider = rear ? rearPassenger : passenger;
+    const hinge = rig.doors.find(
+      (d) => d.door.name === (rear ? "door_rear_right" : "door_front_right"),
+    );
+    if (!hinge) return say("No passenger door");
+    const width = data.dimensions.width;
+    const at = frame.localToWorld(
+      new T.Vector3(-width / 2 - 0.75, 1, 0.14 + offset),
+    );
+    const hit = physics.firstFixedHit(at, down, 1.55);
+    if (hit === undefined || hit < 0.65)
+      return say("Pull up beside level ground");
+    at.y += 0.025 - hit;
+    const probe = at.clone();
+    probe.y += characterFootOffset;
+    if (!physics.canPlaceCharacter(probe, physics.primary))
+      return say("Passenger door blocked");
+    if (rider) {
+      rider.drop(at);
+      return say("Dropping off");
+    }
+    const person = life.waiting(frame, offset);
+    if (!person)
+      return say("Pull up with the passenger side beside someone waiting");
+    const path = new T.Vector3(person.x, probe.y, person.z).sub(probe);
+    if (
+      path.length() > 0.1 &&
+      physics.firstFixedHit(probe, path.clone().normalize(), path.length()) !==
+        undefined
+    )
+      return say("Path blocked");
+    const seat = new T.Vector3(
+      data.seat[0]!,
+      data.seat[1]! - 0.977,
+      -data.seat[2]! + 0.085,
+    );
+    const ride = rideAlong(
+      life,
+      person,
+      frame,
+      hinge.door,
+      hinge.angle,
+      row?.seat ?? seat,
+      width,
+      offset,
+    );
+    if (rear) rearPassenger = ride;
+    else passenger = ride;
+    say(person.name + " · Thanks for stopping!");
+  }
+  function interact() {
+    const wallet = life.wallet;
+    if (wallet.ride) {
+      const to = wallet.request();
+      return say("Stop requested · " + to?.name);
+    }
+    if (lift.riding || animation.recovering || handover()) return;
+    if (!current && lift.board()) {
+      walkSpeed = 0;
+      nextHud = 0;
+      return;
+    }
+    if (current) {
+      const { motor } = current;
+      if (passenger || rearPassenger)
+        return say("Drop off your passenger first");
+      if (motor.speed() > 0.65) return say("Stop before getting out");
+      for (const offset of [-0.38, 0.12, -0.73]) {
+        const p = new T.Vector3(
+          current.data.dimensions.width / 2 + 0.74,
+          1,
+          offset,
+        )
+          .applyAxisAngle(up, vehicleYaw(motor.body))
+          .add(motor.body.translation());
+        const t = physics.firstFixedHit(p, down, 3);
+        if (t === undefined || t < 0.7) continue;
+        const edge = physics.firstFixedHit(
+          { x: p.x + 0.22, y: p.y, z: p.z + 0.22 },
+          down,
+          3,
+        );
+        if (edge === undefined || Math.abs(edge - t) > 0.2) continue;
+        p.y += characterFootOffset + 0.036 - t;
+        if (physics.canPlaceCharacter(p, physics.primary)) {
+          const outside = p.clone();
+          outside.y -= characterFootOffset;
+          boarding = {
+            time: 0,
+            start: current.frame.worldToLocal(outside),
+            seat: root.position.clone(),
+            angle: 1.43,
+            exit: p,
+          };
+          motor.rebalance(0);
+          nextHud = 0;
+          return;
+        }
+      }
+      return say("Move to a clearer spot");
+    }
+    if (!nearest) {
+      const shop = life.market(foot()),
+        bay = life.atStop(foot());
+      if (shop) {
+        reply = 1.45;
+        reach = true;
+        yaw = Math.atan2(foot().x - shop.x, foot().z - shop.z);
+        const before = wallet.basket.length;
+        const message = life.buy(shop);
+        if (wallet.basket.length > before) input.audio?.interact("cash");
+        const seller = life.seller(shop.id);
+        if (seller && wallet.basket.length > before)
+          meeting.start(seller, life.actorFor(seller), "purchase");
+        return say(message);
+      }
+      if (bay) {
+        const bus = life.bus(bay);
+        if (!bus)
+          return say("Wait for the yellow " + routes[bay.route]!.name + " bus");
+        if (!wallet.board(bus)) return say("Fare · ₦" + fare);
+        origin = root.position.clone();
+        input.audio?.board(true);
+        entry = 0.78;
+        physics.primary.setSeated(true, origin);
+        return say("Fare paid · ₦" + wallet.balance + " left");
+      }
+      const neighbour = life.closest(foot());
+      if (neighbour) {
+        yaw = Math.atan2(foot().x - neighbour.x, foot().z - neighbour.z);
+        reply = 1.48;
+        const actor = life.actorFor(neighbour);
+        const delta = new T.Vector3(
+          neighbour.x - foot().x,
+          0,
+          neighbour.z - foot().z,
+        );
+        const distance = delta.length();
+        if (
+          distance > 0.01 &&
+          physics.firstFixedHit(foot(), delta.normalize(), distance) ===
+            undefined
+        )
+          meeting.start(neighbour, actor, "handshake");
+        reach = false;
+      }
+      return say(neighbour ? life.greet(neighbour) : "Walk closer to a car");
+    }
+    const eye = foot(),
+      delta = new T.Vector3().copy(nearest.motor.body.translation()).sub(eye);
+    const range = delta.length();
+    if (
+      physics.firstFixedHit(eye, delta.normalize(), range - 0.45) !== undefined
+    )
+      return say("Move to the door");
+    const { motor, frame, data } = nearest;
+    const start = frame.worldToLocal(root.position.clone());
+    const door = frame.localToWorld(
+      new T.Vector3(
+        data.dimensions.width * 0.5 + 0.71,
+        start.y + characterFootOffset,
+        0.13,
+      ),
+    );
+    const path = door.clone().sub(eye);
+    if (
+      path.length() > 0.12 &&
+      physics.firstFixedHit(eye, path.clone().normalize(), path.length()) !==
+        undefined
+    )
+      return say("Path to the door blocked");
+    // Do not slide through the chassis from the passenger side.
+    if (
+      start.x < data.dimensions.width * 0.5 - 0.08 ||
+      Math.abs(start.z) > data.dimensions.length * 0.5 + 0.12
+    )
+      return say("Move beside the driver's door");
+    current = nearest;
+    const seat = new T.Vector3(
+      -data.seat[0]!,
+      data.seat[1]! - 0.977,
+      -data.seat[2]! + 0.085,
+    );
+    boarding = {
+      time: 0,
+      start,
+      seat,
+      angle: wrap(root.rotation.y - vehicleYaw(motor.body)),
+    };
+    physics.primary.setSeated(true, motor.body.translation());
+    yaw = vehicleYaw(motor.body);
+    frame.add(root);
+    nextHud = 0;
+  }
+  function step() {
+    const dt = physicsStep;
+    const wallet = life.wallet,
+      bus = wallet.ride;
+    reply = Math.max(0, reply - dt);
+    entry = Math.max(0, entry - dt);
+    const forward = Number(keys.has("KeyW")) - Number(keys.has("KeyS"));
+    const strafe = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
+    const motion = { x: 0, z: 0, jump: input.jump && !current };
+    input.jump = false;
+    if (lift.update(dt)) {
+      input.audio?.interact("switch");
+      yaw = Math.PI;
+      say(
+        hotel.car.position.y > 0
+          ? "Floor 6 · Room 601 to your left"
+          : "Lobby · Grand Court ahead",
+      );
+    }
+    const start = foot();
+    if (lift.riding) motion.jump = false;
+    if (animation.recovering) motion.jump = false;
+    if (!current && !lift.riding && !bus && !animation.recovering) {
+      yaw -= strafe * dt * 2.15;
+      const indoors = inHotel(start);
+      if (indoors) motion.jump = false;
+      const speed =
+        forward *
+        (forward < 0
+          ? (keys.has("ShiftLeft") ? 2.65 : indoors ? 0.6 : 0.76)
+          : indoors ? (keys.has("ShiftLeft") ? 2.65 : 1.5)
+          : keys.has("KeyC")
+            ? 1.4
+            : keys.has("ShiftLeft")
+              ? 5.3
+              : 2.35);
+      const side = sideways() * (keys.has("ShiftLeft") ? 2.65 : 1.5);
+      const scale = 1 / Math.max(1, Math.hypot(forward, sideways()));
+      motion.x = (-Math.sin(yaw) * speed + Math.cos(yaw) * side) * scale;
+      motion.z = (-Math.cos(yaw) * speed - Math.sin(yaw) * side) * scale;
+    }
+    for (const v of vehicles) {
+      v.motor.prepare(
+        dt,
+        v === current && !handover()
+          ? {
+              forward,
+              strafe,
+              brake: keys.has("Space"),
+              handbrake: keys.has("ShiftLeft"),
+            }
+          : parked,
+        v.condition,
+        1,
+      );
+    }
+    const focus = bus ?? current?.motor.body.translation() ?? start;
+    life.step(
+      dt,
+      focus,
+      current || bus ? undefined : start,
+      vehicles.map((v) => {
+        const { x, z } = v.motor.body.translation();
+        const { width, length } = v.data.dimensions;
+        const velocity = v.motor.body.linvel();
+        return {
+          x,
+          z,
+          radius: width / 2,
+          halfLength: length / 2,
+          yaw: vehicleYaw(v.motor.body),
+          vx: velocity.x,
+          vz: velocity.z,
+        };
+      }),
+      density(),
+      input.weather,
+    );
+    if (bus) {
+      physics.primary.setSeated(true, {
+        x: bus.x,
+        y: elevation(bus.x, bus.z) + 1,
+        z: bus.z,
+      });
+      const next = wallet.missedStop();
+      if (next) say("Pavement blocked · Trying " + next.name + " at no extra fare");
+      const bay = wallet.requested;
+      if (bay && bus.stopId === bay.id && bus.dwell > 0 && entry <= 0) {
+        for (const offset of [1.7, -1.65, 3.7, -3.7]) {
+          const q = routes[bay.route]!.pose(
+            bay.s + offset,
+            1,
+            -bay.curb - 0.91,
+          );
+          const p = new T.Vector3(q.x, elevation(q.x, q.z) + 1, q.z);
+          const h = physics.firstFixedHit(p, down, 1.8);
+          if (h === undefined || h < 0.53) continue;
+          p.y += characterFootOffset + 0.05 - h;
+          if (wallet.alight(physics.canPlaceCharacter(p, physics.primary))) {
+            input.audio?.board(true);
+            leave(p);
+            say(bay.name + " · Mind the traffic");
+            break;
+          }
+        }
+      }
+    }
+    physics.step(dt, motion);
+    if (motion.jump && !bus) lastGround = -1;
+    if (physics.primary.isGrounded) lastGround = clock;
+    if (!current) {
+      const p = foot();
+      walkSpeed = Math.hypot(start.x - p.x, start.z - p.z) / dt;
+    }
+    const walking = !current && !bus && !lift.riding;
+    if (walking && !physics.primary.isGrounded) air += dt;
+    else {
+      if (walking && air > 0.24) input.audio?.land(air);
+      air = 0;
+    }
+    if (walking && physics.primary.isGrounded && walkSpeed > 0.3) {
+      const gait = strideGait(walkSpeed);
+      const hit = feet.advance(gait, dt, walkSpeed / (gait === "sprint" ? 5.3 : gait === "walk" ? 1.5 : 2.7));
+      if (hit) input.audio?.footstep(hit, ground(foot()));
+    } else feet.stop();
+    for (const v of vehicles) {
+      const impact = v.motor.impact();
+      if (impact) v.condition = applyImpact(v.condition, impact);
+    }
+  }
+  const lastShadow = new T.Vector3(0, 0, 0);
+  function frame(now: number) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.max(0, Math.min(0.12, (now - last) / 1000));
+    last = now;
+    if (input.paused) return;
+    updateQuality();
+    clock += dt;
+    elapsed += dt;
+    meeting.restore();
+    if (input.reset || input.suite) {
+      meeting.clear();
+      rearPassenger = undefined;
+      input.rearPassenger = false;
+      passenger = undefined;
+      input.passenger = false;
+      air = 0;
+      feet.stop();
+      previousSpeed = 0;
+      for (const v of vehicles)
+        for (const d of v.rig.doors) d.door.rotation.y = 0;
+      life.reset(density());
+      entry = reply = 0;
+      const suite = input.suite;
+      input.suite = false;
+      lift.reset(suite ? guestY : 0);
+      input.pitch = 0;
+      input.look = 0;
+      input.reset = false;
+      keys.clear();
+      leave(
+        suite
+          ? new T.Vector3(
+              grandX + 8,
+              grandY + guestY + characterFootOffset + 0.06,
+              grandZ - 9.55,
+            )
+          : spawn(),
+      );
+      yaw = Math.PI;
+      for (const v of vehicles) {
+        v.motor.body.setTranslation(v.at, true);
+        v.motor.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        v.motor.parkAt(v.at, v.angle);
+        v.condition = freshCondition();
+      }
+      say(suite ? "Room 601 · Lift to your right" : "Kalos Grand");
+    }
+    nearest = undefined;
+    let dist = 3.85;
+    for (const v of vehicles) {
+      const d = foot().distanceTo(v.motor.body.translation());
+      if (d < dist && v.motor.speed() < 0.7) {
+        dist = d;
+        nearest = v;
+      }
+    }
+    if (input.horn) {
+      input.horn = false;
+      if (current && !handover() && clock - lastHorn > 1.2) {
+        lastHorn = clock;
+        input.audio?.horn();
+        life.horn(current.frame.position);
+        say("Horn");
+      }
+    }
+    if (input.rearPassenger) {
+      input.rearPassenger = false;
+      passengerAction(true);
+    }
+    if (input.passenger) {
+      input.passenger = false;
+      passengerAction();
+    }
+    if (input.action) {
+      input.action = false;
+      interact();
+    }
+    yaw += input.look;
+    input.look = 0;
+    while (elapsed >= physicsStep) {
+      step();
+      elapsed -= physicsStep;
+    }
+    if (boarding) {
+      const prior = boarding.time;
+      boarding.time += dt;
+      if (prior < boardSeconds && boarding.time >= boardSeconds) input.audio?.board(false);
+      if (boarding.exit && boarding.time >= boardSeconds) {
+        yaw = vehicleYaw(current!.motor.body) + boarding.angle;
+        leave(boarding.exit);
+      } else {
+        if (prior < boardSeconds && boarding.time >= boardSeconds)
+          current?.motor.rebalance(1);
+        if (boarding.time >= boardSeconds + 0.72) boarding = undefined;
+      }
+    }
+    const poseTime = boarding
+      ? boarding.exit
+        ? boardSeconds - boarding.time
+        : boarding.time
+      : boardSeconds;
+    const pose =
+      boarding && current
+        ? boardingPose(
+            poseTime,
+            boarding.start,
+            boarding.seat,
+            current.data.dimensions.width,
+          )
+        : undefined;
+    for (const v of vehicles) {
+      const { motor, frame, rig } = v;
+      v.brakes.visible = motor.telemetry.braking > 200;
+      frame.quaternion.copy(motor.body.rotation());
+      frame.position
+        .set(0, -chassisHeight, 0)
+        .applyQuaternion(frame.quaternion)
+        .add(motor.body.translation());
+      for (const { mount, wheel, base, index } of v.wheels) {
+        const w = motor.telemetry.wheels[index]!;
+        mount.position.y = base + w.compression;
+        mount.rotation.y = w.steer;
+        wheel.rotation.x = w.spin;
+      }
+      v.door = Math.max(0, v.door - dt);
+      const door = rig.doors.find((d) => d.door.name === "door_front_left");
+      if (door)
+        door.door.rotation.y =
+          ((v === current && pose
+            ? pose.door
+            : Math.sin((v.door / 0.55) * Math.PI)) *
+            door.angle *
+            Math.PI) /
+          180;
+    }
+    const passengerBoarding = passenger?.state === "boarding";
+    const rearBoarding = rearPassenger?.state === "boarding";
+    if (rearPassenger?.update(dt)) {
+      input.audio?.board(false);
+      rearPassenger = undefined;
+      say("Thanks for the lift, Charles!");
+    }
+    if (passenger?.update(dt)) {
+      input.audio?.board(false);
+      passenger = undefined;
+      say("Thanks for the lift, Charles!");
+    }
+    if ((passengerBoarding && passenger?.state === "seated") ||
+        (rearBoarding && rearPassenger?.state === "seated")) input.audio?.board(false);
+    ik.reset();
+    legs.reset();
+    const bus = life.wallet.ride;
+    if (bus) {
+      yaw += wrap(bus.yaw + Math.PI - yaw) * (1 - Math.exp(-dt * 4.5));
+      root.position.set(
+        bus.x - 0.43 * bus.dz - 0.5 * bus.dx,
+        elevation(bus.x, bus.z) + 0.32,
+        bus.z + 0.43 * bus.dx - 0.5 * bus.dz,
+      );
+      root.position.lerp(origin, T.MathUtils.smoothstep(entry, 0, 0.78));
+      root.rotation.y = bus.yaw + Math.PI;
+      animation.update(
+        dt,
+        entry > 0.3 ? 1.65 : 0,
+        true,
+        entry > 0.3 ? "Stroll" : "Sit",
+      );
+    } else if (current) {
+      const a = vehicleYaw(current.motor.body);
+      yaw += wrap(a - yaw) * (1 - Math.exp(-dt * 5));
+      if (pose && boarding) {
+        root.position.copy(pose.pos);
+        root.rotation.set(
+          pose.lean,
+          pose.yaw +
+            wrap(boarding.angle - 1.43) *
+              (1 - T.MathUtils.smoothstep(poseTime, 0, 0.48)),
+          0,
+          "YXZ",
+        );
+        root.scale.setScalar(1 - 0.04 * pose.blend);
+        animation.update(
+          dt,
+          poseTime < 0.32 ? 1.4 : 0,
+          true,
+          pose.seated ? "Sit" : poseTime > 0.32 ? "Reach" : undefined,
+        );
+      } else animation.update(dt, 0, true, "Sit");
+      const hinge = current.rig.doors.find(
+        (d) => d.door.name === "door_front_left",
+      );
+      const seated = poseTime >= boardSeconds;
+      animation.layer(
+        dt,
+        seated ? "Steer" : boarding?.exit ? "Exit" : "Enter",
+        seated
+          ? undefined
+          : boarding?.exit
+            ? 1 - poseTime / boardSeconds
+            : poseTime / boardSeconds,
+      );
+      legs.fit(poseTime);
+      const data = current.data;
+      ik.vehicle(
+        current.frame,
+        new T.Vector3(
+          -data.seat[0]!,
+          data.seat[1]! - 0.977,
+          -data.seat[2]! + 0.085,
+        ),
+        hinge?.door,
+        poseTime,
+        current.motor.telemetry.wheels[0]?.steer ?? 0,
+        keys.has("KeyS"),
+        dt,
+      );
+      air = 0;
+      feet.stop();
+      previousSpeed = 0;
+    } else {
+      root.position.copy(foot());
+      root.position.y -= characterFootOffset;
+      const dy = wrap(yaw - root.rotation.y);
+      root.rotation.y += dy * (1 - Math.exp(-dt * 14));
+      if (walkSpeed > 4 && Math.abs(dy) > 0.12)
+        animation.react(Math.abs(dy) > 2.2 ? "ReverseTurn" : dy > 0 ? "BankL" : "BankR");
+      if (previousSpeed < 0.19 && walkSpeed > 0.6 && walkSpeed < 1.95 && keys.has("KeyW") && !sideways())
+        animation.react("Start");
+      if (previousSpeed > 1 && walkSpeed < 0.22 && !reply && !lift.riding)
+        animation.react(previousSpeed > 2 ? (keys.has("KeyW") ? "Brace" : "Stop") : "SlowStop");
+      if (walkSpeed < 0.1 && !reply && Math.abs(dy) > 0.12)
+        animation.react(Math.abs(dy) > 2.2 ? (dy > 0 ? "PivotL" : "PivotR")
+          : Math.abs(dy) < 0.8 ? (dy > 0 ? "AdjustL" : "AdjustR") : dy > 0 ? "TurnL" : "TurnR");
+      previousSpeed = walkSpeed;
+      animation.update(
+        dt,
+        walkSpeed,
+        lift.riding || physics.primary.isGrounded || clock - lastGround < 0.125,
+        reply > 0 && walkSpeed < 0.2 && meeting.state === "none"
+          ? reach
+            ? "Reach"
+            : "Nod"
+          : undefined,
+        !keys.has("KeyS") && walkSpeed > 0.3 ? feet.phase : undefined,
+        keys.has("KeyS"),
+        !keys.has("KeyW") && !keys.has("KeyS") ? sideways() : 0,
+        keys.has("ShiftLeft") && walkSpeed > 4.8,
+      );
+      animation.layer(
+        dt,
+        reply > 0 && !reach && walkSpeed < 0.2 && meeting.state === "none"
+          ? "Wave"
+          : undefined,
+      );
+      if (physics.primary.isGrounded && !lift.riding)
+        ik.ground((x, z, y) => {
+          const h = physics.firstFixedHit({ x, z, y: y + 0.34 }, down, 0.66);
+          return h === undefined ? undefined : y + 0.34 - h;
+        });
+    }
+    const target = (current?.frame.position ?? root.position).clone();
+    const { x, z } = target;
+    if (target.y < -3) input.reset = true;
+    const inside = inHotel(target);
+    input.audio?.island(input.volume ?? 0.72, inside, input.weather === "evening",
+      current && !boarding?.exit && poseTime >= boardSeconds ? current.motor.telemetry : undefined,
+      bus?.speed);
+    exterior.visible = !inside || (target.y < grandY + 4 && z > grandZ + 5);
+    if (exterior.visible) street.update(0, false, target);
+    const wet = input.weather === "rain",
+      late = input.weather === "evening";
+    rain.visible = wet;
+    if (wet) {
+      rain.position.set(x, target.y + 3, z);
+      for (let i = 1; i < rainPos.length; i += 3)
+        rainPos[i] = ((rainPos[i]! + 18 - dt * 8) % 12) - 6;
+      rainPoints.attributes.position!.needsUpdate = true;
+    }
+    sun.intensity = wet ? 1.45 : late ? 1.9 : 3.27;
+    sun.color.set(wet ? "#d7edff" : late ? "#ff9856" : "#ffdaa3");
+    fog.density = wet ? 0.013 : late ? 0.007 : 0.0054;
+    fog.color.set(wet ? "#92aaba" : late ? "#e29b89" : "#f6ddc0");
+    const activity = exterior.visible
+      ? life.draw(dt, target, !!grading, cam, input.weather)
+      : undefined;
+    meeting.update(
+      dt,
+      !current && !bus && !lift.riding && exterior.visible,
+      walkSpeed > 0.32 || clock - lastGround > 0.17,
+    );
+    for (const v of vehicles)
+      v.frame.visible =
+        exterior.visible &&
+        v.frame.position.distanceToSquared(target) < (gl ? 180 : 78) ** 2;
+    if (
+      renderer instanceof T.WebGLRenderer &&
+      (handover() ||
+        (activity && clock >= nextShadow) ||
+        lastShadow.distanceToSquared(target) > 0.0025)
+    ) {
+      sun.target.position.copy(target);
+      sun.position.copy(target).add(new T.Vector3(-48, 57, 43));
+      renderer.shadowMap.needsUpdate = true;
+      lastShadow.copy(target);
+      nextShadow = clock + (grading ? 0.08 : 0.16);
+    }
+    target.y += current ? 1.24 : 1.29;
+
+    const high = target.y > grandY + guestY;
+    const cabin = inside && Math.abs(x - grandX) < 1.84 && z < grandZ - 2.1;
+    lamp.intensity = inside ? (cabin ? 4.4 : high ? 7.4 : 15.2) : 0;
+    lamp.position.set(
+      cabin ? grandX : x,
+      target.y + (cabin ? 0.94 : high ? 1.16 : 2.5),
+      cabin ? grandZ - 3.5 : z,
+    );
+    const orbit = pose?.camera ?? 0;
+    const approach = boarding
+      ? 1 - T.MathUtils.smoothstep(poseTime, 0, 0.72)
+      : 0;
+    if (current && pose) {
+      const driver = current.frame.localToWorld(new T.Vector3(1.1, 0.92, 0));
+      target.lerp(driver, orbit);
+
+      const initial = current.frame.localToWorld(boarding!.start.clone());
+      initial.y += 1.29;
+      target.lerp(initial, approach);
+    }
+    const distCam = bus
+      ? 8.3
+      : current
+        ? 7.7 - 4.25 * orbit - 3.55 * approach
+        : cabin
+          ? 1.54
+          : inside
+            ? 2.74
+            : 4.15;
+    const cameraYaw = yaw + 1.27 * orbit;
+    const dir = new T.Vector3(
+      Math.sin(cameraYaw),
+      input.pitch +
+        (bus?.speed !== undefined
+          ? 0.31
+          : current
+            ? 0.25 - 0.12 * orbit - 0.13 * approach
+            : 0.12),
+      Math.cos(cameraYaw),
+    ).normalize();
+    const hit = physics.firstFixedHit(target, dir, distCam);
+    cam.position
+      .copy(target)
+      .addScaledVector(dir, Math.max(0.45, (hit ?? distCam + 0.2) - 0.2));
+    if (cabin && (lift.riding || z < grandZ - 2.92)) {
+      cam.position.x = T.MathUtils.clamp(
+        cam.position.x,
+        grandX - 1.5,
+        grandX + 1.5,
+      );
+      cam.position.y = Math.min(
+        cam.position.y,
+        grandY + hotel.car.position.y + 2.48,
+      );
+      cam.position.z = T.MathUtils.clamp(
+        cam.position.z,
+        grandZ - 5.42,
+        grandZ - 2.33,
+      );
+    }
+    // Keep the view clear when backing against the rear of the cabin.
+    root.visible =
+      current !== undefined || cam.position.distanceToSquared(target) > 0.48;
+    if (!root.visible) {
+      cam.position.copy(target);
+      cam.position.y += 0.24;
+      target.copy(cam.position).sub(dir);
+    }
+    cam.lookAt(target);
+    const aspect =
+      Math.max(1, canvas.clientWidth) / Math.max(1, canvas.clientHeight);
+    const w = Math.max(
+      1,
+      Math.floor(
+        Math.min(
+          gl ? (grading ? (compact ? 1280 : 1520) : 960) : 520,
+          aspect * (gl ? 1000 : 720),
+          canvas.clientWidth * (gl ? Math.min(devicePixelRatio, 1.45) : 1),
+        ),
+      ),
+    );
+    const h = Math.max(1, Math.floor(w / aspect));
+    if (canvas.width !== w || canvas.height !== h) {
+      renderer.setSize(w, h, false);
+      cam.aspect = aspect;
+      cam.updateProjectionMatrix();
+    }
+    wave(clock);
+    sky(cam.position, clock);
+    present();
+    if (clock >= nextHud) {
+      nextHud = clock + 0.16;
+      let road = "West Island",
+        d = 50;
+      for (const r of networks)
+        if (r.district === "west")
+          for (const [u, v] of r.v) {
+            const a = Math.hypot(x - u, z - v);
+            if (a < d) {
+              d = a;
+              road = r.name;
+            }
+          }
+      if (Math.abs(x - 928) < 32 && Math.abs(z - 4119) < 24)
+        road = "Kalos Grand";
+      const destination = lift.prompt();
+      if (inside) {
+        road = cabin
+          ? "Kalos Grand · Lift"
+          : high
+            ? "Kalos Grand · Floor 6"
+            : "Kalos Grand · Lobby";
+      }
+      canvas.dataset.y = root.position.y.toFixed(2);
+      const km = Math.round((bus?.speed ?? current?.motor.speed() ?? 0) * 3.6);
+      const bay = !inside && !current && !bus ? life.atStop(foot()) : undefined;
+      const shop =
+        !inside && !current && !bus ? life.market(foot()) : undefined;
+      const wallet = life.wallet;
+      const destinationStop = bus
+        ? (wallet.requested ?? nextStop(bus.route, bus.s))
+        : undefined;
+      const rideHint = bus
+        ? (bus.dwell ? "At " + stops[bus.stopId]!.name + " · " : "") +
+          (wallet.requested ? "Stopping at " : "Next ") +
+          destinationStop?.name
+        : "";
+      canvas.dataset.rearPassenger = rearPassenger?.state ?? "none";
+      canvas.dataset.gesture = meeting.state;
+      canvas.dataset.passenger = passenger?.state ?? "none";
+      canvas.dataset.cash = String(wallet.balance);
+      canvas.dataset.items = String(wallet.basket.length);
+      canvas.dataset.mode = bus
+        ? "bus"
+        : handover()
+          ? "boarding"
+          : current
+            ? "drive"
+            : "foot";
+      canvas.dataset.x = x.toFixed(2);
+      canvas.dataset.z = z.toFixed(2);
+      canvas.dataset.footfalls = String(input.audio?.contacts ?? 0);
+      canvas.dataset.rpm = String(Math.round(current?.motor.telemetry.rpm ?? 0));
+      canvas.dataset.motion = root.userData.motion;
+      canvas.dataset.speed = String(km);
+      canvas.dataset.traffic = String(activity?.cars ?? 0);
+      canvas.dataset.residents = String(activity?.walkers ?? 0);
+      canvas.dataset.crossing = String(activity?.walking ?? 0);
+      canvas.dataset.stopped = String(activity?.stopped ?? 0);
+      canvas.dataset.density = density();
+      hud({
+        rearPassenger:
+          current?.rig.rear && !handover() && current.motor.speed() < 0.22
+            ? rearPassenger
+              ? "Rear drop"
+              : life.waiting(current.frame, current.rig.rear.offset)
+                ? "Rear pickup"
+                : undefined
+            : undefined,
+        passenger:
+          current && !handover() && current.motor.speed() < 0.22
+            ? passenger
+              ? "Drop off"
+              : life.waiting(current.frame)
+                ? "Pick up"
+                : undefined
+            : undefined,
+        road,
+        cars: vehicles.map((v) => [v.frame.position.x, v.frame.position.z]),
+        mode: bus
+          ? routes[bus.route]!.name + " danfo"
+          : (current?.data.name ?? "Charles"),
+        light: !gl,
+        action: bus
+          ? wallet.requested
+            ? "Requested"
+            : "Stop"
+          : handover()
+            ? boarding?.exit
+              ? "Exiting"
+              : passenger?.state === "leaving" ||
+                  rearPassenger?.state === "leaving"
+                ? "Dropping off"
+                : "Boarding"
+            : current
+              ? "Exit"
+              : destination ||
+                (nearest
+                  ? "Enter"
+                  : shop
+                    ? "Buy"
+                    : bay
+                      ? life.bus(bay)
+                        ? "Board"
+                        : "Wait"
+                      : !inside && life.closest(foot())
+                        ? "Greet"
+                        : "Find car"),
+        speed: current || bus ? km + " km/h" : "On foot",
+        hint:
+          until > clock
+            ? alert
+            : bus
+              ? rideHint
+              : shop
+                ? shop.product + " · ₦" + shop.price + "  /  ₦" + wallet.balance
+                : bay
+                  ? bay.name + " · ₦" + fare + "  /  ₦" + wallet.balance
+                  : inside
+                    ? cabin
+                      ? lift.riding
+                        ? "Lift in motion"
+                        : "Select your destination"
+                      : high
+                        ? "Room 601 · Follow the runner to the lift"
+                        : lift.moving
+                          ? "Lift called"
+                          : "Lift to floor 6 · Grand Court outside"
+                    : current
+                      ? ""
+                      : nearest
+                        ? nearest.data.name
+                        : "Cars at Kalos Grand · " +
+                          Math.round(Math.hypot(928 - x, 4121 - z)) +
+                          " m",
+      });
+    }
+  }
+  raf = requestAnimationFrame(frame);
+  return () => {
+    cancelAnimationFrame(raf);
+    life.dispose();
+    animation.dispose();
+    physics.dispose();
+    street.dispose();
+    removeGrain?.();
+    grading?.dispose();
+    disposeMeshScene(world);
+    sun.shadow.dispose();
+    renderer.dispose();
+  };
+}

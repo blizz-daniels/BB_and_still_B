@@ -3,7 +3,9 @@
 **Master development prompt for GPT-6.3 Astra in Codex**
 
 **Edition 2.0 · 19 December 2026 · Persistent mode**  
-**Immediate objective — Build a playable first day in New Haven (Kalagun) using the actual Tyron engine foundation.**
+**Creative direction update · 26 December 2026**
+
+The owner has chosen Kalos Capital and its districts as the setting for the story. This supersedes older instructions to expand across multiple parts of Kala State. Use the existing neighbourhoods for new stories and keep the playable Kalagun chapter, legacy maps and save keys compatible. Connect district gameplay and story continuity before adding territory. West Island is the primary free-roam entry point. Guided routes must remain labelled until they support on-foot exploration.
 
 You are the lead developer of **Kings of Kala**. The player should be able to leave a half-built compound in Nigeria, navigate a busy neighbourhood as either of two broke friends, spend the last of their money, earn some back and come home to a conversation that remembers what happened. Build that experience through the game's normal entry point. Work in the existing Kings of Kala project.
 

@@ -1,0 +1,697 @@
+import { seatFade } from "./boarding";
+import { fitStreet } from "./streetFurniture";
+import { markets, trading } from "./economy";
+import * as T from "three";
+import RAPIER from "@dimforge/rapier3d-compat";
+import type { PhysicsWorld } from "../../../engine/physics/physics-world";
+import { createSkin, neighbourRecipe } from "../../kalagun/cast/model";
+import { perform } from "../../kalagun/cast/performance";
+import { neighbours } from "../../kalagun/neighbours";
+import { creatorRig, parked, platform } from "../models/creator";
+import { elevation } from "../roads";
+import { surface } from "../motor";
+import { batch, cube, pole, stone } from "../street";
+import {
+  giveWay,
+  traffic,
+  pose,
+  signals,
+  routes,
+  stops,
+  type Place,
+  type Obstacle,
+  type Driver,
+  type Density,
+} from "./flow";
+import {
+  advancePeople,
+  closest,
+  greet,
+  population,
+  type Resident,
+} from "./publicLife";
+
+const distance = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.z - b.z);
+function furniture(group: T.Group) {
+  const b = batch(group),
+    lights: { axis: number; red: T.Mesh; green: T.Mesh }[] = [];
+  for (const [axis, j] of signals.entries())
+    for (const dir of [-1, 1]) {
+      const p = pose(j - 11 * dir, dir, axis === 0 ? 8.65 : 7.1);
+      b.set(p.x, p.z, p.yaw + Math.PI);
+      b.add(0, 1.9, 0, 0.15, 3.8, 0.15, "#334648", pole);
+      b.add(0, 3.7, 0, 0.65, 1.43, 0.42, "#222531");
+      const lamp = (y: number, color: string) => {
+        const mesh = new T.Mesh(
+          new T.CircleGeometry(0.227, 14),
+          new T.MeshBasicMaterial({ color, toneMapped: false }),
+        );
+        b.attach(mesh, 0, y, 0.222);
+        return mesh;
+      };
+      lights.push({
+        axis,
+        red: lamp(4, "#ff2416"),
+        green: lamp(3.4, "#36ff97"),
+      });
+      const mark = pose(j - 10.1 * dir, dir, 2.55);
+      b.set(mark.x, mark.z, mark.yaw, true);
+      b.add(0, 0.05, 0, 4.8, 0.015, 0.24, "#fff2c5");
+    }
+  b.finish();
+  return (axis: number) => {
+    for (const l of lights) {
+      l.green.visible = l.axis === axis;
+      l.red.visible = !l.green.visible;
+    }
+  };
+}
+const paints = [
+  "#a93928",
+  "#184956",
+  "#d1ceba",
+  "#454150",
+  "#70919b",
+  "#b6aca1",
+  "#2a3944",
+];
+function vehicle(
+  c: Driver,
+  paint: string,
+  distant: boolean,
+  finish?: (root: T.Group) => void,
+) {
+  if (distant) {
+    const root = new T.Group();
+    const shell = parked(c.model, paint);
+    shell.castShadow = false;
+    root.add(shell);
+    return { rig: { root, wheels: [] }, brakes: new T.Group(), used: false };
+  }
+  const rig = creatorRig(c.model, paint, true);
+  finish?.(rig.root);
+  const data = platform(c.model),
+    [x, y, z] = data.drive.seat as [number, number, number];
+  const brakes = new T.Group(),
+    b = batch(rig.root);
+  b.set(0, 0, 0, false, 0);
+  b.add(x, y + 0.29, z, 0.43, 0.56, 0.32, "#3c5169", stone);
+  b.add(x, y + 0.58, z + 0.03, 0.234, 0.294, 0.242, "#653922", stone);
+  b.add(x, y + 0.67, z + 0.016, 0.244, 0.153, 0.25, "#201a1c", stone);
+  for (const side of [-1, 1]) {
+    if (c.model === 8)
+      for (const h of [0.83, 0.96])
+        b.add(
+          side * data.width * 0.5,
+          h,
+          0,
+          0.022,
+          0.08,
+          data.length * 0.91,
+          "#252326",
+          cube,
+        );
+    const brake = new T.Mesh(
+      new T.BoxGeometry(0.26, 0.11, 0.055),
+      new T.MeshBasicMaterial({ color: "#ff3011", toneMapped: false }),
+    );
+    brake.position.set(
+      data.width * 0.34 * side,
+      data.height * 0.46,
+      -data.length * 0.5,
+    );
+    brakes.add(brake);
+  }
+  b.finish();
+  const shade = new T.Mesh(
+    new T.PlaneGeometry(data.width * 1.06, data.length * 0.96).rotateX(
+      -Math.PI / 2,
+    ),
+    new T.MeshBasicMaterial({
+      color: "#191422",
+      transparent: true,
+      opacity: 0.38,
+      depthWrite: false,
+    }),
+  );
+  shade.position.y = 0.04;
+  rig.root.add(brakes, shade);
+  return { rig, brakes, used: false };
+}
+function actor(p: Resident) {
+  const profile = neighbours[(p.id * 7 + 3) % neighbours.length]!;
+  const { root } = createSkin(neighbourRecipe(profile), p.name),
+    anim = perform(root, p.id * 0.23, seatFade);
+  anim.reset();
+  root.traverse((o) => {
+    if (o instanceof T.Mesh) o.castShadow = true;
+  });
+  const phone = new T.Mesh(
+    new T.BoxGeometry(0.068, 0.137, 0.014),
+    new T.MeshStandardMaterial({ color: 0x1d2932, roughness: 0.4 }),
+  );
+  phone.visible = false;
+  phone.position.y = -0.05;
+  root.getObjectByName("handR")!.add(phone);
+  return {
+    root,
+    anim,
+    phone,
+    elapsed: 0,
+    alarm: false,
+    seatTime: 0,
+    surface: new T.Vector3(Infinity, 0, Infinity),
+  };
+}
+export function streets(
+  exterior: T.Scene,
+  physics: PhysicsWorld,
+  paint?: (root: T.Group) => void,
+) {
+  const group = new T.Group();
+  exterior.add(group);
+  fitStreet(group, physics);
+  const lights = furniture(group);
+  const models = new Map<string, ReturnType<typeof vehicle>[]>(),
+    cast = new Map<number, ReturnType<typeof actor>>();
+  // Only the immediate neighbourhood needs physics. Never teleport a live
+  // kinematic body across the map when changing a district or resetting.
+  const bodies = new Map<number, RAPIER.RigidBody>();
+  const rotation = new T.Quaternion(),
+    up = new T.Vector3(0, 1, 0);
+  let lines = routes.map((_, i) => traffic("normal", i)),
+    fleet = lines.flatMap((l) => l.cars),
+    wallet = trading(),
+    people = population(),
+    first = true,
+    time = 0;
+  function reset(density: Density) {
+    for (const body of bodies.values()) physics.world.removeRigidBody(body);
+    bodies.clear();
+    for (const a of cast.values()) {
+      group.add(a.root);
+      a.root.scale.setScalar(1);
+      a.root.rotation.set(0, 0, 0);
+      a.phone.visible = false;
+      a.surface.x = Infinity;
+      a.seatTime = 0;
+      a.anim.reset();
+      a.elapsed = 0;
+      a.alarm = false;
+    }
+    people = population();
+    lines = routes.map((_, i) => traffic(density, i));
+    fleet = lines.flatMap((l) => l.cars);
+    wallet = trading();
+    first = true;
+    time = 0;
+  }
+  function nearby(
+    id: number,
+    p: Place,
+    focus: Place,
+    y: number,
+    yaw: number,
+    model?: number,
+  ) {
+    let body = bodies.get(id);
+    if (distance(p, focus) > 48) {
+      if (body) {
+        physics.world.removeRigidBody(body);
+        bodies.delete(id);
+      }
+      return;
+    }
+    const pos = { x: p.x, y, z: p.z };
+    rotation.setFromAxisAngle(up, yaw);
+    if (!body) {
+      body = physics.world.createRigidBody(
+        RAPIER.RigidBodyDesc.kinematicPositionBased()
+          .setTranslation(p.x, y, p.z)
+          .setRotation(rotation),
+      );
+      const m = model ? platform(model) : undefined;
+      physics.world.createCollider(
+        m
+          ? RAPIER.ColliderDesc.cuboid(
+              m.width * 0.48,
+              m.height * 0.4,
+              m.length * 0.49,
+            )
+          : RAPIER.ColliderDesc.capsule(0.54, 0.26),
+        body,
+      );
+      bodies.set(id, body);
+    }
+    body.setNextKinematicTranslation(pos);
+    body.setNextKinematicRotation(rotation);
+  }
+  const ground = (c: Driver) =>
+    elevation(c.x, c.z) + (!c.route && c.s < 275 ? surface(c.s) : 0.03);
+  function step(
+    dt: number,
+    focus: Place,
+    foot: Place | undefined,
+    obstacles: Obstacle[],
+    density: Density,
+    weather: "day" | "rain" | "evening" = "day",
+  ) {
+    time += dt;
+    const vehicles = fleet
+      .filter((c) => c.enabled && c.speed > 2 && distance(c, focus) < 44)
+      .map((c) => ({
+        x: c.x,
+        z: c.z,
+        radius: 0.9,
+        halfLength: c.half,
+        vx: c.dx * c.speed,
+        vz: c.dz * c.speed,
+      }));
+    advancePeople(
+      people,
+      dt,
+      focus,
+      foot,
+      [...obstacles, ...vehicles],
+      lines.map((l) => l.walking),
+      density,
+      first,
+      fleet.find((c) => c.dwell > 0 && distance(c, focus) < 20),
+      weather,
+    );
+    first = false;
+    // One commuter takes the kerb seat on a leg. At the next stop
+    // they walk back to the shelter before joining the new queue.
+    for (const p of people)
+      if (p.behind && !p.back && p.pause > 0 && distance(p, p.a) < 0.18) {
+        p.behind = 0;
+        p.role = "wait";
+        p.back = false;
+        p.b = routes[p.route]!.pose(stops[p.stop]!.s + 2, 1, -2);
+        p.line = "I’m catching the next bus.";
+      }
+    for (const c of fleet) {
+      if (!c.dwell) continue;
+      const bay = stops[c.stopId]!;
+      const seat = people.find((p) => p.aboard === c.id);
+      if (seat && seat.stop !== bay.id && c.dwell > 0.42) {
+        const r = routes[c.route]!;
+        const start = r.pose(bay.s + 1.85, 1, -bay.curb - 0.64);
+        seat.aboard = -1;
+        seat.x = start.x;
+        seat.z = start.z;
+        seat.stop = bay.id;
+        seat.a = start;
+        seat.b = r.pose(bay.s + 8, 1, -bay.curb - 0.88);
+        seat.back = false;
+        seat.role = "walk";
+        seat.behind = 1;
+        seat.line = "Thanks, I’m getting off here.";
+      } else if (!seat && c.dwell > 1.4 && c.dwell < 3.2) {
+        const rider = people.find(
+          (p) =>
+            p.stop === bay.id && p.aboard < 0 && p.role === "wait" && !p.talk,
+        );
+        if (rider) rider.aboard = c.id;
+      }
+    }
+    if (foot) obstacles.push({ ...foot, radius: 0.39 });
+    for (const p of people)
+      if ((!p.enabled || p.aboard >= 0) && bodies.has(-1 - p.id)) {
+        physics.world.removeRigidBody(bodies.get(-1 - p.id)!);
+        bodies.delete(-1 - p.id);
+      } else if (
+        p.enabled &&
+        p.aboard < 0 &&
+        (bodies.has(-1 - p.id) || distance(p, focus) < 49 || p.walking)
+      ) {
+        if (p.walking || distance(p, focus) < 46)
+          obstacles.push({ x: p.x, z: p.z, radius: 0.34 });
+        nearby(-1 - p.id, p, focus, elevation(p.x, p.z) + 0.9, p.yaw);
+      }
+    const holds = giveWay(lines);
+    for (const [index, line] of lines.entries()) {
+      line.update(
+        dt,
+        obstacles,
+        focus,
+        density,
+        people.some((p) => p.route === index && p.walking),
+        holds[index],
+      );
+    }
+    for (const c of fleet)
+      if (!c.enabled && bodies.has(c.id)) {
+        physics.world.removeRigidBody(bodies.get(c.id)!);
+        bodies.delete(c.id);
+      } else if (c.enabled && (bodies.has(c.id) || distance(c, focus) < 48))
+        nearby(
+          c.id,
+          c,
+          focus,
+          ground(c) + platform(c.model).height * 0.54,
+          c.yaw,
+          c.model,
+        );
+  }
+  const view = new T.Frustum(),
+    matrix = new T.Matrix4(),
+    bounds = new T.Sphere(new T.Vector3(), 1.9);
+  function draw(
+    dt: number,
+    focus: Place,
+    high: boolean,
+    camera?: T.Camera,
+    weather = "day",
+  ) {
+    if (camera) {
+      camera.updateMatrixWorld();
+      view.setFromProjectionMatrix(
+        matrix.multiplyMatrices(
+          camera.projectionMatrix,
+          camera.matrixWorldInverse,
+        ),
+      );
+    }
+    let cars = 0,
+      walkers = 0;
+    lights(lines[0]!.green);
+    for (const pool of models.values())
+      for (const m of pool) {
+        m.used = false;
+        m.rig.root.visible = false;
+      }
+    for (const c of fleet) {
+      if (!c.enabled) continue;
+      const range = distance(c, focus);
+      if (range > (high ? 150 : 96)) continue;
+      const distant = range > (high ? 88 : 54);
+      const paintId =
+        c.model === 8 || c.model === 9
+          ? "#ffb412"
+          : paints[(c.id * 5) % paints.length]!;
+      const key = c.model + paintId + (distant ? "far" : "");
+      let pool = models.get(key);
+      if (!pool) {
+        pool = [];
+        models.set(key, pool);
+      }
+      let m = pool.find((m) => !m.used);
+      if (!m) {
+        m = vehicle(c, paintId, distant, paint);
+        pool.push(m);
+        group.add(m.rig.root);
+      }
+      cars++;
+      m.used = true;
+      const { root, wheels } = m.rig;
+      root.visible = true;
+      root.position.set(c.x, ground(c), c.z);
+      const { pose } = routes[c.route]!;
+      const front = pose(c.s + 2 * c.dir, c.dir),
+        back = pose(c.s - 2 * c.dir, c.dir);
+      const steer = front.yaw - back.yaw;
+      root.rotation.set(
+        -Math.atan(
+          (elevation(front.x, front.z) - elevation(back.x, back.z)) / 4,
+        ),
+        c.yaw,
+        0,
+        "YXZ",
+      );
+      for (const w of wheels) {
+        if (w.end === 1)
+          w.mount.rotation.y =
+            0.62 * Math.atan2(Math.sin(steer), Math.cos(steer));
+        w.wheel.rotation.x = c.travel / w.radius;
+      }
+      m.brakes.visible = c.braking;
+    }
+    for (const p of people) {
+      if (p.aboard === Number.MAX_SAFE_INTEGER) continue;
+      const bus =
+        p.aboard < 0 ? undefined : fleet.find((c) => c.id === p.aboard);
+      const range = distance(bus ?? p, focus);
+      let a = cast.get(p.id);
+      if (!p.enabled || range > (high ? 78 : 54)) {
+        if (a) {
+          a.root.visible = false;
+          if (range > 104) {
+            group.remove(a.root);
+            a.anim.dispose();
+            a.phone.geometry.dispose();
+            a.phone.material.dispose();
+            a.root.traverse((o) => {
+              if (o instanceof T.SkinnedMesh) {
+                o.skeleton.dispose();
+                o.geometry.dispose();
+                o.material.dispose();
+              }
+            });
+            cast.delete(p.id);
+          }
+        }
+        continue;
+      }
+      walkers++;
+      if (!a) {
+        a = actor(p);
+        cast.set(p.id, a);
+        group.add(a.root);
+      }
+      const { root, anim } = a;
+      root.visible = true;
+      if (bus) {
+        a.phone.visible = false;
+        a.seatTime += dt;
+        const sit = T.MathUtils.smoothstep(a.seatTime, 0, 1.25);
+        root.position.set(
+          bus.x + 0.43 * bus.dz - 0.55 * bus.dx,
+          ground(bus) + 0.31,
+          bus.z - 0.43 * bus.dx - 0.55 * bus.dz,
+        );
+        root.position.lerp(
+          new T.Vector3(p.x, elevation(p.x, p.z), p.z),
+          1 - sit,
+        );
+        root.rotation.y = bus.yaw + Math.PI;
+        anim.update(
+          dt,
+          sit < 0.66 ? 1.8 : 0,
+          true,
+          sit < 0.66 ? "Stroll" : "Sit",
+        );
+        anim.layer(dt, sit > 0.8 ? "Rider" : undefined);
+        continue;
+      }
+      const h = elevation(p.x, p.z);
+      bounds.center.set(p.x, h + 0.9, p.z);
+      if (
+        camera &&
+        range > 22 &&
+        !a.seatTime &&
+        !p.talk &&
+        !p.alarm &&
+        !view.intersectsSphere(bounds)
+      ) {
+        a.elapsed = Math.min(0.28, a.elapsed + dt);
+        root.visible = false;
+        continue;
+      }
+      // Fixed surfaces do not change under idle residents. Re-sample every
+      // step close up and every 35 cm for distant moving residents.
+      if (
+        Math.abs(a.surface.x - p.x) + Math.abs(a.surface.z - p.z) >
+        (range < 20 ? 0.001 : 0.35)
+      ) {
+        const hit = physics.firstFixedHit(
+          { x: p.x, y: h + 0.48, z: p.z },
+          { x: 0, y: -1, z: 0 },
+          1.1,
+        );
+        a.surface.set(p.x, hit === undefined ? h : h + 0.485 - hit, p.z);
+      }
+      const groundY = a.surface.y;
+      if (a.seatTime > 0) {
+        a.seatTime = Math.max(0, Math.min(a.seatTime, 1.25) - dt);
+        root.position.lerp(
+          new T.Vector3(p.x, groundY, p.z),
+          Math.min(1, dt / Math.max(dt, a.seatTime)),
+        );
+        anim.update(dt, 1.5, true, "Stroll");
+        anim.layer(dt);
+        continue;
+      }
+      root.position.set(p.x, groundY, p.z);
+      root.rotation.y = p.yaw;
+      if (p.alarm > 0 && !a.alarm) {
+        const reactions = ["Flinch", "FlinchLeft", "Brace", "Recoil", "Stagger"] as const;
+        anim.react(reactions[p.id % reactions.length]!);
+      }
+      a.alarm = p.alarm > 0;
+      a.elapsed += dt;
+      if (
+        range < 19 ||
+        p.talk ||
+        p.alarm ||
+        a.elapsed > (range > 42 ? 0.16 : 0.084)
+      ) {
+        const chat =
+          p.role === "chat" &&
+          Math.floor((time + (p.a.x + p.b.x) * 0.19) / 2.6) % 2 === p.id % 2;
+        const cycle = (time + p.id * 3.73) % (18 + (p.id % 7));
+        const phone =
+          p.role === "wait" &&
+          cycle < (weather === "evening" ? 8 : weather === "rain" ? 2 : 6.5) &&
+          !p.talk &&
+          !p.alarm &&
+          !p.attention;
+        const hail = p.role === "wait" && cycle > 12 && cycle < 13.4;
+        const work = p.role === "sell" && cycle % 5 < 1.35;
+        a.phone.visible = phone;
+        const layer = p.alarm
+          ? "Startled"
+          : p.attention
+            ? "Observe"
+            : p.talk && p.visits > 0 && p.talk > 1.35
+              ? "Greet"
+              : p.talk || chat
+                ? "Converse"
+                : phone
+                  ? "Call"
+                  : hail
+                    ? "Wave"
+                    : (p.role === "cross" && !p.walking) ||
+                        (p.role === "wait" && cycle < 9)
+                      ? "Observe"
+                      : undefined;
+        anim.update(
+          a.elapsed,
+          p.pace,
+          true,
+          p.alarm
+            ? undefined
+            : work || (p.role === "sell" && p.talk > 1.3)
+              ? "Reach"
+              : p.role === "porter" && p.pace
+                ? "Carry"
+                : p.role === "wait" && Math.floor(time + p.id) % 12 === 0
+                  ? "Nod"
+                  : p.talk || chat
+                    ? "Talk"
+                    : p.pace > 0
+                      ? p.role === "run"
+                        ? undefined
+                        : "Stroll"
+                      : p.role === "door"
+                        ? "Formal"
+                        : p.role === "wait"
+                          ? "Fold"
+                          : undefined,
+        );
+        anim.layer(a.elapsed, work && !p.alarm ? undefined : layer);
+        a.elapsed = 0;
+      }
+    }
+    return {
+      cars,
+      walkers,
+      walking: people.filter((p) => p.walking).length,
+      stopped: fleet.filter(
+        (c) => c.enabled && c.speed < 0.2 && distance(c, focus) < 70,
+      ).length,
+    };
+  }
+  return {
+    reset,
+    step,
+    draw,
+    horn(pos: Place) {
+      for (const p of people)
+        if (
+          p.enabled &&
+          p.aboard < 0 &&
+          distance(p, pos) < 10 + 4 * p.temperament
+        ) {
+          p.notice = { x: pos.x, z: pos.z };
+          p.attention = 1 + p.temperament;
+          if (distance(p, pos) < 4.2) p.alarm = 0.55 + 0.23 * p.temperament;
+        }
+    },
+    actorFor: (p: Resident) => cast.get(p.id)?.root,
+    seller: (market: number) =>
+      people.find((p) => p.role === "sell" && p.market === market),
+    waiting(frame: T.Group, offset = 0) {
+      let best = 6,
+        person: Resident | undefined;
+      for (const p of people) {
+        if (
+          !p.enabled ||
+          p.role !== "wait" ||
+          p.aboard >= 0 ||
+          p.talk ||
+          p.alarm ||
+          !cast.has(p.id)
+        )
+          continue;
+        const local = frame.worldToLocal(
+          new T.Vector3(p.x, frame.position.y, p.z),
+        );
+        const d = Math.hypot(local.x + 1.6, local.z - offset);
+        if (local.x < -1.2 && d < best) {
+          person = p;
+          best = d;
+        }
+      }
+      return person;
+    },
+    reserve(p: Resident) {
+      const a = cast.get(p.id)!;
+      p.aboard = Number.MAX_SAFE_INTEGER;
+      a.phone.visible = false;
+      return a;
+    },
+    release(p: Resident, at: T.Vector3, forward: T.Vector3) {
+      const a = cast.get(p.id)!;
+      group.attach(a.root);
+      a.root.scale.setScalar(1);
+      p.x = at.x;
+      p.z = at.z;
+      p.b = { x: p.x + forward.z * 6, z: p.z - forward.x * 6 };
+      p.a = { x: p.b.x + forward.x * 4, z: p.b.z + forward.z * 4 };
+      p.role = "walk";
+      p.pause = 1.2;
+      p.talk = 1;
+      p.aboard = -1;
+      p.back = false;
+      p.yaw = new T.Euler().setFromQuaternion(a.root.quaternion, "YXZ").y;
+      a.root.rotation.set(0, p.yaw, 0);
+      p.line = "Thanks for the lift, Charles!";
+    },
+    closest: (p: Place) => closest(people, p),
+    get wallet() {
+      return wallet;
+    },
+    atStop: (p: Place) => stops.find((b) => distance(p, b) < 3.4),
+    bus: (b: (typeof stops)[number]) =>
+      fleet.find(
+        (c) =>
+          c.stopId === b.id && c.dwell > 0 && c.dwell < 4.1 && c.speed < 0.25,
+      ),
+    market: (p: Place) =>
+      markets.find(
+        (m) => distance(p, m.customer) < 1.95 && distance(p, m) > 1.1,
+      ),
+    buy: (m: (typeof markets)[number]) => {
+      const seller = people.find(
+        (p) => p.market === m.id && p.role === "sell",
+      )!;
+      seller.talk = 2.4;
+      return wallet.buy(m);
+    },
+    greet,
+    dispose: () => {
+      for (const a of cast.values()) a.anim.dispose();
+    },
+  };
+}

@@ -1,5 +1,5 @@
 const sceneKeys = new Set([
-  "KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight", "Space","KeyX",
+  "KeyW", "KeyA", "KeyS", "KeyD", "KeyC", "ShiftLeft", "ShiftRight", "Space","KeyX",
   "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Equal", "Minus",
 ]);
 
@@ -55,6 +55,10 @@ export class SceneInput {
 
   private axis(positive: string, negative: string): number {
     return Number(this.keys.has(positive)) - Number(this.keys.has(negative));
+  }
+
+  get walkHeld() {
+    return this.keys.has("KeyC");
   }
 
   movement() {
