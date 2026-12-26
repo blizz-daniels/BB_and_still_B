@@ -1,8 +1,8 @@
 // Geographic coordinates are already projected in the same isometric frame as the relief.
 const navy='#0a282d',ivory='#fff5db',gold='#ffce69',amber='#ffb631',mint='#52f5cf',sea='#9ed1c9';
 const tau=Math.PI*2,pi=Math.PI, clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
-const names=['Overview','West Island','Old Town','University Hill','Portside','Owunara'];
-const coral='#ff795c',lilac='#e9afff',colours=[amber,mint,coral,lilac];
+const names=['Overview','West Island','Old Town','University Hill','Portside','Owunara','Civic Heights'];
+const coral='#ff795c',lilac='#e9afff',blue='#56cdff',colours=[amber,mint,coral,lilac,blue];
 const km=d=>(d/1000).toFixed(2)+' km';
 const $=id=>document.getElementById(id);
 const bg=new Image;
@@ -72,8 +72,8 @@ function legend(x,y,scale){
  C.save();C.translate(x,y);C.scale(scale,scale);
  type(14.7,2.25);text('DRIVE ROUTES',0,0,gold);
  line([[0,17],[359,17]],'#a2d4c86b',1);
- for(let i=0;i<4;i++){
-    const b=41+i*34,colour=colours[i],origin=i===2?2:i+1;
+ for(let i=0;i<colours.length;i++){
+    const b=41+i*34,colour=colours[i],origin=[1,2,2,4,2][i];
     line([[3,b],[34,b]],colour,3.9);dot(4,b,3.9,navy,colour,1.7);dot(34,b,3.9,navy,colour,1.7);
     type(16.3,-.3);text(names[origin],54,b+6,ivory);
     const a=C.measureText(names[origin]).width+65;
@@ -104,12 +104,14 @@ function regions(){
  if(portrait){
     region(1,567,147,[603,352]);
     region(2,48,1125,[392,925]);
-    region(3,920,1523,[643,1324],'right');
+    region(3,979,1146,[686,1158],'right',.82);
+    region(6,941,1486,[581,1393],'right',.91);
     region(4,49,135,[283,309]);
     region(5,36,945,[122,751],'left',.86);
  }else{
     region(1,76,307,[331,362]);
-    region(2,1120,652,[996,592]);
+    region(2,879,752,[866,605],'left',.84);
+    region(6,1551,293,[1350,471],'right',.89);
     region(3,965,135,[1088,235]);
     region(4,127,897,[336,765]);
     region(5,851,901,[761,866],'left',.91);
@@ -130,15 +132,15 @@ function route(){
       line([[-2.75,-3],[1.2,0],[-2.75,3]],'#13282a',2);C.restore()
    }
  });
- for(let [p,c]of [[screenRoutes[0][0],amber],[screenRoutes[0].at(-1),ivory],[screenRoutes[1].at(-1),mint],[screenRoutes[2][0],coral],[screenRoutes[2].at(-1),coral],[screenRoutes[3][0],lilac],[screenRoutes[3].at(-1),lilac]]){
+ for(let [p,c]of [[screenRoutes[0][0],amber],[screenRoutes[0].at(-1),ivory],[screenRoutes[1].at(-1),mint],[screenRoutes[2][0],coral],[screenRoutes[2].at(-1),coral],[screenRoutes[3][0],lilac],[screenRoutes[3].at(-1),lilac],[screenRoutes[4].at(-1),blue]]){
     dot(...p,w*1.8,navy);dot(...p,w*1.35,c);dot(...p,w*.64,navy)
  }
 }
-const plan=[['square','Founders’ Square',100,-44],
- ['fish','Fish Market',-49,-52],['crane','Container Quay',-109,11],['dock','Dockworkers’ Quarter',53,42],['hotel','Kalos Grand Hotel',-34,-56],['bridge','Lagoon Bridge',73,-39],['market','Brass Market',-21,59],['bank','Upper Bank',73,29],['gate','University Gate',-22,-62],['stadium','Hill Stadium',-1,-58],['senate','Senate House',88,33]
+const plan=[['assembly','Grand Assembly',99,41],['terrace','Palm Terrace',10,-54],["square","Founders’ Square",80,-40],
+ ['fish','Fish Market',-49,-52],['crane','Container Quay',-109,11],['dock','Dockworkers’ Quarter',53,42],['hotel','Kalos Grand Hotel',-34,-56],['bridge','Lagoon Bridge',73,-39],['market','Brass Market',-21,59],['bank','Upper Bank',44,58],['gate','University Gate',-22,-62],['stadium','Hill Stadium',-1,-58],['senate','Senate House',88,33]
 ];
-const full=[['school','Community School',28,-38],['farms','Owu Farmlands',-42,48],['newOwu','New Owu',-33,47],['gateway','Owunara Gateway',18,-56],['lookout','Harbour Lookout',-37,-44],['customs','Customs',40,-35],['freight','East Gate',55,39],['south','South Causeway',28,-45],['palm','Palm Circus',31,-43],['quay','Quayside',-34,44],['hostel','Student Halls',12,-39],['turn','University Road',-28,-44]];
-const portraitPlan=[['square','Founders’ Square',32,63],
+const full=[['museum','Heritage Museum',72,-41],['court','High Court',-32,56],['embassy','Embassy Quarter',-55,45],['garden','Unity Gardens',-65,-30],['school','Community School',28,-38],['farms','Owu Farmlands',-42,48],['newOwu','New Owu',-33,47],['gateway','Owunara Gateway',18,-56],['lookout','Harbour Lookout',-37,-44],['customs','Customs',40,-35],['freight','East Gate',55,39],['south','South Causeway',28,-45],['palm','Palm Circus',31,-43],['quay','Quayside',-34,44],['hostel','Student Halls',12,-39],['turn','University Road',-28,-44]];
+const portraitPlan=[['assembly','Grand Assembly',-67,-40],['terrace','Palm Terrace',77,3],['square','Founders’ Square',32,63],
  ['fish','Fish Market',44,17],['crane','Container Quay',-6,-65],['dock','Dockworkers’ Quarter',-37,97],['hotel','Kalos Grand Hotel',63,-57],['bridge','Lagoon Bridge',91,38],['market','Brass Market',-73,-56],['bank','Upper Bank',-44,61],['gate','University Gate',70,-63],['stadium','Hill Stadium',129,-69],['senate','Senate House',-60,64]
 ];
 function overlap(box,buff=4){return records.some(t=>t.x+t.w+buff>box.x&&box.x+box.w+buff>t.x&&t.y+t.h+buff>box.y&&box.y+box.h+buff>t.y)}
@@ -151,7 +153,7 @@ function pin([key,title,dx,dy]){
  const box={x:x-w/2,y:y-h/2,w,h};
  if(box.x < -offsetX/fit+3 || box.x+w > ow+offsetX/fit-3 || box.y < -offsetY/fit+3 || box.y+h > oh+offsetY/fit-3)return;
  if(overlap(box))return;
- const k=['square','school','farms','newOwu','gateway'].includes(key)?lilac:['fish','crane','dock','lookout','customs','freight'].includes(key)?coral:['hotel','market','bridge','quay','palm'].includes(key)?gold:key==='bank'?ivory:mint;
+ const k=['assembly','terrace','court','museum','garden','embassy'].includes(key)?blue:['square','school','farms','newOwu','gateway'].includes(key)?lilac:['fish','crane','dock','lookout','customs','freight'].includes(key)?coral:['hotel','market','bridge','quay','palm'].includes(key)?gold:key==='bank'?ivory:mint;
  const b=clamp(ax,box.x+7*ss,box.x+w-7*ss);
  const e=[b,y-Math.sign(dy)*h/2];
  const routeStop=showRoute&&(key==='bank'||key==='hotel'||key==='senate');
@@ -172,7 +174,7 @@ function roads(){
  const k=sm*(portrait?1.3:1),size=13.6*k;
  type(size,.12);
  for(const it of meta.roads){
-  if(['Brass Market','East Wall link','University Road'].includes(it.n))continue;
+  if(['Brass Market','East Wall link','University Road','Palm Terrace'].includes(it.n))continue;
   const [x,y]=plot([it.x,it.y]),w=C.measureText(it.n).width;
   let b={x:x-w/2,y:y-size/2,w,h:size};
   if(overlap(b,18*k)||x-w/2<7||y<10||x+w/2>ow||y>oh-16)continue;
@@ -181,8 +183,8 @@ function roads(){
 }
 function overview(){
  if(!portrait){
-    title();compass(1479,105,1.12);distance(1422,941);
-    if(showRoute)legend(1110,738,1.12);
+    title();compass(1479,105,1.12);distance(1360,977);
+    if(showRoute)legend(1113,756,1.04);
     if(showNames){
      C.save();C.translate(738,366);C.rotate(-.55);type(14.7,3.2);
      text('KALOS',0,0,'#c8efe5c0','center');text('LAGOON',0,21,'#c8efe5c0','center');C.restore();
@@ -191,7 +193,10 @@ function overview(){
     }
  }else{
     compass(880,105,1);
-    if(showRoute)legend(49,1354,1.18);
+    if(showRoute){
+      rect(248,1527,505,270,20,'#0a2e37','#88bcab55',1);
+      legend(298,1566,1.11)
+    }
  }
  if(showNames)regions()
 }
@@ -237,7 +242,7 @@ function sync(){
  $('mag').value=+(zoom.toFixed(1))+'×';$('in').disabled=zoom>=4.999;$('out').disabled=zoom<=1.001;
  $('route').setAttribute('aria-pressed',String(showRoute));$('labels').setAttribute('aria-pressed',String(showNames))
 }
-const center=()=>portrait?[500,800]:[800,500];
+const center=()=>portrait?[500,900]:[800,500];
 const cap=()=>{
  const [x,y]=center(),w=ow*(1-1/zoom)/2,h=oh*(1-1/zoom)/2;
  cx=clamp(cx,x-w,x+w);cy=clamp(cy,y-h,y+h);
@@ -248,7 +253,7 @@ function draw(){
  if(!painting)painting=requestAnimationFrame(()=>{painting=0;paint()})
 }
 function focusAt(n){
- active=n;const arr=[[800,500,1],[483,381,2.68],[810,539,2.4],[1088,355,2.23],[478,674,2.7],[665,817,4.35]];
+ active=n;const arr=[[800,500,1],[483,381,2.68],[810,539,2.4],[1088,355,2.23],[478,674,2.7],[665,817,4.35],[1255,551,3.35]];
  let [u,v,k]=arr[n];
  [cx,cy]=n?startXY(u,v):center();
  zoom=k;draw();
@@ -258,7 +263,7 @@ function resize(){
  const [u,v]=portrait?[cy,1000-cx]:[cx,cy];
  cw=chart.clientWidth;ch=chart.clientHeight;
  portrait=cw/ch<.92;
- ow=portrait?1000:1600;oh=portrait?1600:1000;
+ ow=portrait?1000:1600;oh=portrait?1800:1000;
  fit=Math.min(cw/ow,ch/oh);pixel=Math.min(devicePixelRatio||1,2.5,Math.sqrt(5000000/(ch*cw)));
  sm=clamp((portrait?.525:.63)/fit,1,portrait?1.15:1.18);
  offsetX=(cw-ow*fit)/2;offsetY=(ch-oh*fit)/2;
@@ -312,7 +317,7 @@ document.onfullscreenchange=()=>{$('full').setAttribute('aria-label',document.fu
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  const key=e.key.toLowerCase();
- if(/^[0-5]$/.test(key))focusAt(+key);
+ if(/^[0-6]$/.test(key))focusAt(+key);
  if(key==='r')$('route').click();if(key==='l')$('labels').click();
  if(key==='+'||key==='=')$('in').click();if(key==='-')$('out').click();
  if(key==='home')focusAt(0);

@@ -9,6 +9,7 @@ import { shuttle } from '../life';
 import { fleet } from '../fleet';
 import { elevation } from '../roads';
 import { gatewayStation } from '../owu/identity';
+import { civicShot } from '../civic/camera';
 import type { Ride } from './ride';
 const wrap = (a: number, b: number) => a - b * Math.floor(a / b);
 function skyAndWater(world: T.Scene) {
@@ -107,7 +108,8 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
   });
   const cars = [0, 34, 61, 82, 41, 3, 86, 22, 57, 88, 14, 72, 12, 47, 9, 89, 67, 36].map((id, i) => {
     const m = vehicle(fleet[id]!);
-    if (i === 3 || i === 9 || i === 15) shuttle(m.root, village ? 'OWU • JUNCTION' : 'PORTSIDE  •  TOWN');
+    if (i === 3 || i === 9 || i === 15)
+      shuttle(m.root, ride.civic ? 'CIVIC  •  HEIGHTS' : village ? 'OWU • JUNCTION' : 'PORTSIDE  •  TOWN');
     world.add(m.root);
     return m;
   });
@@ -138,6 +140,7 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
           ? s - 52 + wrap(92 + 41 * i - t * 8.2 - s, 369)
           : s + 37 + (i - 9) * 42 + 5 * Math.sin(0.2 * t);
       c.root.visible =
+        (!ride.civic || (!parked && u < hold - 36)) &&
         (!village || (u < 610 && !parked && i % 2 === 0)) &&
         u > 0 &&
         u < total - 64 &&
@@ -146,7 +149,8 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
       if (c.root.visible)
         c.place(
           u,
-          parked ? (i % 2 ? -1 : 1) * (width(u) - 1.6) : reverse ? 1.8 : -1.8,
+          ride.trafficLane?.(u, i, reverse) ??
+            (parked ? (i % 2 ? -1 : 1) * (width(u) - 1.6) : reverse ? 1.8 : -1.8),
           reverse || (parked && i % 2 === 0),
           undefined,
           pose,
@@ -217,6 +221,8 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
       eye = spot(-47, 62, 18);
       aim = target(14, 0);
       fov = 53;
+    } else if (film && ride.civic) {
+      ({ eye, aim, fov } = civicShot(s, portrait, spot));
     } else if (film && village) {
       if (s > gatewayStation - 50 && s < gatewayStation - 5) {
         // Frame the entrance above the approaching car. Match the road tangent on both screen shapes.
@@ -284,7 +290,17 @@ export function createWorld(canvas: HTMLCanvasElement, ride: Ride) {
     }
     if (view === 'bonnet') eye.y += chassis.heave;
     const fog = world.fog as T.FogExp2;
-    fog.density = village ? (eye.y > 15 ? 0.006 : 0.0076) : eye.y > 15 ? 0.00295 : 0.00435;
+    fog.density = ride.civic
+      ? eye.y > 14
+        ? 0.00295
+        : 0.00395
+      : village
+        ? eye.y > 15
+          ? 0.006
+          : 0.0076
+        : eye.y > 15
+          ? 0.00295
+          : 0.00435;
     cam.position.copy(eye);
     cam.fov = fov;
     cam.updateProjectionMatrix();

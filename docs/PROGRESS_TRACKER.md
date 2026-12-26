@@ -1,5 +1,11 @@
 # Progress tracker
 
+## Civic Heights · 26 December 2026
+
+The sixth district adds a 4.44 km chauffeur preview from Old Town to the Grand Assembly and a fifth route on the capital atlas. The [handoff](kalos-handoff/09-civic-heights.md) covers the street layout, review controls and exports. Work started from `790f3e03b550b58e927f8b1b081f1a3af604140e` on `feature/kalos-capital-portside`.
+
+Type checking, 134 unit tests, the six original data snapshots and both Vite builds passed. Browser tests passed for Civic Heights, Owunara, Portside and West Island. Offline Chromium checks covered the WebGL drive, full route, overhead fallback, chapter jumps and replay. The turn survey checked the road surface and sampled lane centres against the kerbs and medians. The physical 4 GB Windows test and manual exploration remain pending.
+
 ## Owunara, the Cradle of Kalos · 26 December 2026
 
 The fifth district has a 3.06 km, 13-stop chauffeur preview from Portside through Owu Junction, the market, Old Owu, farmland, new construction and the school to Founders’ Square. The drive and atlas share the same road geometry. The two-sided entrance displays the name and title. Cinema frames the sign at the second stop. The hotel menu, drive, Portside street plan, capital atlas and regional concept map now identify Owunara. See the [Owunara handoff](kalos-handoff/08-village.md) for review controls and scope.

@@ -1,5 +1,9 @@
 # Decision log
 
+## Civic Heights · 26 December 2026
+
+Keep the original Civic Boulevard alignment and its connection to East Gate Road. Turn the review drive through the diplomatic quarter and estates to face the Assembly at the end. Preserve the eastern continuation for the Financial District and leave the story route unchanged. Derive the kerbs and asphalt from one road union so the medians and minor-road markings leave turning space. The new preview uses the same isolated player as Portside and Owunara.
+
 ## Owunara · 26 December 2026
 
 Name the fifth district **Owunara, the Cradle of Kalos**. Use Owunara for official signs and map labels. Keep Owu as the local short name in Owu Junction, Old Owu, New Owu, Owu Farmlands and shop names. Keep the internal `owu` key and export flag stable. Keep the village inside the capital and the Industrial Belt within Portside. Use the existing Freight Avenue gate and retain the future Old Market Road approach. Vary surface material, wear, width and vehicle speed from the paved gateway to the farm tracks. The chauffeur preview remains separate from campaign saves and exploration.

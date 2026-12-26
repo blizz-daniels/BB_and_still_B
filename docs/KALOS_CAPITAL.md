@@ -4,7 +4,7 @@ Choose **Kalos Capital** on the title screen, or use the existing `#west-island`
 
 ## Pause and navigation
 
-**Map** pauses the ride. Select a district or tap **My car** to centre the vehicle. Use two fingers to zoom and drag to pan. Keyboard controls include M for the map, 0 for the full city, 1–5 for the districts and Escape to return. The **Street guide** retains the searchable West Island and Old Town plans. The Kalagun pause menu opens the city overview without a car marker and retains its local route planner.
+**Map** pauses the ride. Select a district or tap **My car** to centre the vehicle. Use two fingers to zoom and drag to pan. Keyboard controls include M for the map, 0 for the full city, 1–6 for the districts and Escape to return. The **Street guide** retains the searchable West Island and Old Town plans. The Kalagun pause menu opens the city overview without a car marker and retains its local route planner.
 
 ## Testing the route
 
@@ -23,3 +23,7 @@ Choose **Portside** or press **4** on the isometric atlas to zoom to the waterfr
 Choose **Owunara** in the paused hotel menu. The 3.06 km drive leaves Portside on Freight Avenue and takes about 8 minutes 21 seconds. Select **Owunara Gateway** at 0:31 in Cinema to see the sign for Owunara, the Cradle of Kalos. Continue to Owu Junction. The driver pauses at Founders’ Square, visits the older houses and farmland, passes New Owu and the school, then returns to the square. Choose a stop on the timeline to jump ahead. **Overhead** shows a local moving view and **Full route** shows the loop. Use **Back** in the game to return to the hotel.
 
 The fifth district is inland from Portside. Press **5** on the isometric atlas to see its lilac route. Portside keeps its Industrial Belt. The connection to Kalagun remains a future project. See [Owunara](kalos-handoff/08-village.md) for the street layout and export commands.
+
+## Old Town to Civic Heights
+
+Choose **Civic Heights** at the hotel or press **6** on the atlas. Follow the light blue 4.44 km route from Upper Bank past the ministries and High Court, through the diplomatic quarter and along Palm Terrace. The driver stops at security before the Grand Assembly. The [district handoff](kalos-handoff/09-civic-heights.md) covers the 16 shortcuts, road connections and offline export.

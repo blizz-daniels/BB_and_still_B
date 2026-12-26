@@ -1,5 +1,7 @@
 # Kings of Kala · Kalos Capital handoff
 
+**26 December 2026 · [Civic Heights](09-civic-heights.md)** — Choose Civic Heights at the hotel for the sixth district, or press 6 on the atlas. Follow the light blue route from Old Town to the Grand Assembly. Continue building the capital before opening exploration in stages. The manual loop in the original notes below remains deferred.
+
 **26 December 2026 · [Owunara](08-village.md)** — The fifth district has a chauffeur preview from Portside and a lilac route on the atlas. Choose Owunara at the hotel or press 5 on the atlas. Keep exploration closed while the capital is under construction.
 
 **26 December 2026 · [Portside update](07-portside.md)** — Continue on `feature/kalos-capital-portside` or a descendant. The owner wants to finish the capital districts before enabling exploration in stages. Portside also has a separate chauffeur drive and street plan. The following three-district notes remain the reference for the original rides.
@@ -29,6 +31,7 @@ The deployment may require a Vercel login. The source and local build work indep
 | [06 · Data and map tools](06-tools.md) | Reproduce the survey, export the interactive atlas, rebuild an editable relief candidate and inspect drift |
 | [07 · Portside](07-portside.md) | Waterfront drive, junctions and four-district atlas |
 | [08 · Owunara](08-village.md) | Village layout, road surfaces and preview controls |
+| [09 · Civic Heights](09-civic-heights.md) | Boulevard geometry, public buildings, diplomatic quarter and assembly drive |
 | [Data](data/) | Measured route anchors and shortcuts, vehicle and building catalogues, road index and trace samples |
 
 ## Five facts to keep in view

@@ -12,6 +12,8 @@ export type Ride = Pick<
   chart: (canvas: HTMLCanvasElement, s: number, view: 'mini' | 'map' | 'route') => void;
   width: (s: number) => number;
   nearJunction: typeof nearJunction;
+  civic?: boolean;
+  trafficLane?: (s: number, i: number, reverse: boolean) => number;
   village: boolean;
   destination: string;
   districtName: (s: number) => string;

@@ -253,10 +253,12 @@ header svg{width:33px;height:33px;color:var(--warm)}
 @media(orientation:landscape) and (max-width:530px){#deck{flex-direction:column}nav{width:100%}}
 @media(max-width:410px){nav button{padding:0 2px;font-size:clamp(9px,2.7vw,11px)}}
 @media(orientation:landscape) and (max-width:635px){nav button{font-size:9px;padding:0 3px}}
+@media(max-width:520px) and (orientation:portrait){nav{display:grid;grid-template-columns:38px repeat(3,1fr);gap:0 2px}nav button{font-size:clamp(10px,2.95vw,13px);min-height:32px}nav button:first-child{grid-row:span 2;font-size:0;align-self:stretch}nav button:first-child svg{display:block}}
+@media(min-width:821px) and (max-width:1160px){nav button{padding:0 5px;font-size:11px}}
 </style></head>
 <body>
 <header><svg viewBox="0 0 36 28"><path d="M3 7 10 13 18 3 26 13 33 7 29 21H7Z M8 25H28 M17 15H19"/></svg><div><span>KINGS OF KALA</span><strong>Kalos Capital</strong></div></header>
-<main id="stage"><canvas id="chart" tabindex="0" aria-label="Isometric map of West Island, Old Town, University Hill, Portside and Owunara, the Cradle of Kalos. Zoom with plus or minus, move with the arrow keys and press 0 to reset."></canvas>
+<main id="stage"><canvas id="chart" tabindex="0" aria-label="Isometric map of West Island, Old Town, University Hill, Portside, Owunara and Civic Heights. Zoom with plus or minus, move with the arrow keys and press 0 to reset."></canvas>
 <button type="button" id="port-sheet" style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);border-radius:20px;border:1px solid #fed479ab;background:#10383e;color:#ffe2a1;z-index:2;min-height:35px">Portside street plan</button>
 <button id="back" type="button">‹ Back</button><button id="locate" type="button" hidden>My car</button><div id="cover">Kalos Capital</div><div id="help" role="status" hidden></div></main>
 <footer id="deck">
@@ -267,6 +269,7 @@ header svg{width:33px;height:33px;color:var(--warm)}
 <button data-n="3" aria-pressed="false" title="University Hill (3)">University Hill</button>
 <button data-n="4" aria-pressed="false" title="Portside (4)">Portside</button>
 <button data-n="5" aria-pressed="false" title="Owunara · The Cradle of Kalos (5)">Owunara</button>
+<button data-n="6" aria-pressed="false" title="Civic Heights (6)">Civic Heights</button>
 </nav>
 <div class="tools">
 <div class="group">
