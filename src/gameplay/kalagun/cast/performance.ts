@@ -70,7 +70,7 @@ if (local) {
 }
 reactionPoses(library);
 export type Reaction = "Stop" | "Land" | "Flinch" | "Brace" | "Down" | "Rise" | "TurnL" | "TurnR" | "BankL" | "BankR";
-export function perform(root: T.Group, start: number) {
+export function perform(root: T.Group, start: number, seatFade = 0) {
   const mixer = new T.AnimationMixer(root);
   let current: Gait = "Idle",
     active: T.AnimationAction | undefined,
@@ -93,7 +93,10 @@ export function perform(root: T.Group, start: number) {
     const clip = library.get(name)!;
     if (active?.getClip() === clip && !cut) return active;
     const prev = active;
-    if (cut || name === "Sit" || root.userData.motion === "Sit") mixer.stopAllAction();
+    // Existing rides cut to the seated pose. An on-foot boarding sequence can
+    // blend the knees and torso out of the reach during the hip drop.
+    const entering = name === "Sit" && seatFade > 0;
+    if (cut || (name === "Sit" && !entering) || root.userData.motion === "Sit") mixer.stopAllAction();
     const action = mixer.clipAction(clip);
     const once = name === "Jump" || name === transient || name === "Reach";
     action
@@ -102,7 +105,8 @@ export function perform(root: T.Group, start: number) {
       .setEffectiveWeight(1)
       .play();
     action.clampWhenFinished = once;
-    if (prev && prev !== action && prev.enabled && !cut && name !== "Sit" && root.userData.motion !== "Sit")
+    if (entering && prev?.enabled && !cut) action.crossFadeFrom(prev, seatFade, false);
+    else if (prev && prev !== action && prev.enabled && !cut && name !== "Sit" && root.userData.motion !== "Sit")
       action.crossFadeFrom(prev, name === "Jump" || name === "Land" ? 0.085 : prev.isRunning() ? 0.14 : 0.12, false);
     if (name === idle || name === "Stroll") action.time = start % clip.duration;
     root.userData.motion = name;

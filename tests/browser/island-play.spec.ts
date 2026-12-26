@@ -19,9 +19,13 @@ test("West Island starts on foot, drives, stops, exits and returns to the capita
     .tap({ timeout: 60000 });
   const canvas = page.locator("canvas[data-mode]");
   await expect(canvas).toHaveAttribute("data-mode", "foot", { timeout: 60000 });
+  await expect(canvas).toHaveAttribute("data-graphics", "balanced");
   await page.getByText("Enter", { exact: true }).tap();
+  await expect(canvas).toHaveAttribute("data-mode", "boarding", {
+    timeout: 30000,
+  });
   await expect(canvas).toHaveAttribute("data-mode", "drive", {
-    timeout: 20000,
+    timeout: 120000,
   });
   await page.keyboard.down("w");
   await expect
@@ -46,7 +50,11 @@ test("West Island starts on foot, drives, stops, exits and returns to the capita
 test("the map can start Charles inside 601 and return him to the cars", async ({
   page,
 }) => {
-  test.setTimeout(210000);
+  test.setTimeout(360000);
+  const errors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.text().includes("Shader Error")) errors.push(msg.text());
+  });
   await page.goto("/");
   await page.locator('a[href="#west-island"]').click();
   await page
@@ -55,16 +63,29 @@ test("the map can start Charles inside 601 and return him to the cars", async ({
   const canvas = page.locator("canvas[data-mode]");
   await expect(canvas).toHaveAttribute("data-mode", "foot", { timeout: 60000 });
   await page.getByText("Map & pause").tap();
+  const graphics = page.getByRole("combobox", { name: "Graphics" });
+  await expect(graphics).toHaveValue("balanced");
+  await graphics.selectOption("high");
   await page.getByText("Start in 601").tap();
+  await expect(canvas).toHaveAttribute("data-graphics", "high", {
+    timeout: 35000,
+  });
   await expect
     .poll(async () => Number(await canvas.getAttribute("data-y")), {
       timeout: 30000,
     })
     .toBeGreaterThan(18);
+  await page.getByText("Map & pause").tap();
+  await graphics.selectOption("balanced");
+  await page.getByText("Resume", { exact: true }).tap();
+  await expect(canvas).toHaveAttribute("data-graphics", "balanced", {
+    timeout: 35000,
+  });
+  expect(errors).toEqual([]);
   await page.keyboard.down("w");
   await expect
     .poll(async () => Number(await canvas.getAttribute("data-z")), {
-      timeout: 105000,
+      timeout: 140000,
     })
     .toBeGreaterThan(4086.55);
   await page.keyboard.up("w");

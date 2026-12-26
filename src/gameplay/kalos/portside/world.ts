@@ -15,7 +15,7 @@ import { financeShot } from '../finance/camera';
 import { civicShot } from '../civic/camera';
 import type { Ride } from './ride';
 const wrap = (a: number, b: number) => a - b * Math.floor(a / b);
-export function skyAndWater(world: T.Scene, radius: number) {
+export function skyAndWater(world: T.Scene, radius: number, cloudLayer=false) {
   const sky = new T.Mesh(
     new T.SphereGeometry(radius, 32, 24),
     new T.ShaderMaterial({
@@ -24,10 +24,25 @@ export function skyAndWater(world: T.Scene, radius: number) {
       vertexShader:
         'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `varying vec3 dir;
+   float fleck(vec2 p){
+     vec3 k=fract(p.xyx*.1031);
+     k+=dot(k,k.yzx+33.33);return fract((k.x+k.y)*k.z);
+   }
+   float vapor(vec2 p){
+     vec2 u=fract(p);u=u*u*(3.-2.*u);
+     vec2 i=floor(p);
+     return mix(mix(fleck(i),fleck(i+vec2(1.,0.)),u.x),mix(fleck(i+vec2(0.,1.)),fleck(i+1.),u.x),u.y);
+   }
   void main(){
    vec3 d=normalize(dir);
    float u=smoothstep(-.085,.62,d.y);
    vec3 color=mix(vec3(1.,.80,.57),vec3(.085,.38,.69),pow(u,.55));
+   ${cloudLayer?`if(d.y>0.){
+    vec2 p=d.xz*3./(d.y+.09);
+    float cover=.61*vapor(p)+.26*vapor(3.*p)+.13*vapor(8.2*p);
+    color=mix(vec3(1.,.78,.53),vec3(.047,.25,.67),sqrt(u));
+    color=mix(color,vec3(1.32,1.17,.98),.81*smoothstep(.47,.81,cover)*smoothstep(.035,.28,d.y));
+   }`:''}
    float sun=max(0.,dot(d,normalize(vec3(-.62,.32,.63))));
    color+=vec3(1.,.72,.38)*(.36*pow(sun,18.)+.87*pow(sun,520.)+step(.9996,sun));
    gl_FragColor=vec4(color,1.);

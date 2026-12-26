@@ -479,7 +479,8 @@ export function createStreet(scene: T.Scene,island=false) {
   const blocks=[...tiles.values()].map(({cx,cz,group})=>({cx,cz,group}));
   tiles.clear();
   const rnd=randFor(190);
-  for (let s = 0; s < total; s += 38) {
+  // The mainland skyline and Mega Park are kilometres outside free-roam fog.
+  if(!island)for (let s = 0; s < total; s += 38) {
     const p = sample(s);
     if (s < marks[10]!)
       continue;
@@ -498,6 +499,7 @@ export function createStreet(scene: T.Scene,island=false) {
     number,
     number
   ][]) {
+    if(island && cx>2000) continue;
     set(cx, cz, 0);
     if (cx>2000) add(0, -.11, 0, 134, .244, 14, asphalt);
     for (let side of [-1, 1]) {
@@ -529,11 +531,13 @@ export function createStreet(scene: T.Scene,island=false) {
     plant(b, x, 24, 1.4, true);
     add(x, .27, 24, 4, .53, 4, ivory, disc);
   }
+  if(!island){
   set(7920, 3944, 0);
   building(b, 36, 'Mega Park', [52, 44, 6]);
   add(0, .01, 39, 60, .04, 24, '#8b8882');
   set(7744, 3944, 0);
   building(b, 51, 'Kala House', [32, 28, 12]);
+  }
   b.finish();
   const live = new Map<number, T.Group>();
   function remove(g: T.Group) {

@@ -1,5 +1,9 @@
 # Decision log
 
+## West Island rendering and boarding · 26 December 2026
+
+Keep the [graphics choice](kalos-handoff/15-west-island.md) inside free roam. Limit planar reflections to the lobby and post-processing to High. Keep the animated driver in the existing car frame from approach to handover. Use the Creator door hinge, cabin seat and the current physics body. The seat transition blends only when requested, preserving existing ride timing elsewhere.
+
 ## Kalos Grand passenger lift · 26 December 2026
 
 Keep [Kalos Grand](kalos-handoff/15-west-island.md) in the island world. Moving doors update their physics bodies with their visible leaves. The cabin carries the player between two landings while the walking controller is suspended. Resume walking at the destination with the camera facing the exit. Keep forecourt entry as the default so existing drive and reset flows still work.

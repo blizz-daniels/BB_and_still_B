@@ -1,5 +1,9 @@
 # Progress tracker
 
+## West Island lighting and boarding · 26 December 2026
+
+[Graphics and controls](kalos-handoff/15-west-island.md). The manual island now has Balanced and High rendering, lobby reflections where supported, depth shading and a driver-side entry sequence. The camera follows Charles to the door and hands over to the chase view. The driver lifts his feet over the sill and turns into the seat. Type checking and 158 unit tests passed. The island touch scenarios cover the WebGL quality switch, room restart and the enter, accelerate, brake and exit sequence. Device frame rates and minimum-spec Windows memory remain unverified.
+
 ## Kalos Grand interior · 26 December 2026
 
 [Begin in suite 601](kalos-handoff/15-west-island.md) or enter from Grand Court. Four furnished suites, the gallery and reception lobby are open in West Island free roam. The lift serves the lobby and floor six. TypeScript and all 155 unit tests passed, including the Rapier round trip through the hotel and the landing door checks. The keyboard and touch flows are covered by the West Island browser tests.

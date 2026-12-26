@@ -1,5 +1,15 @@
 # West Island free roam and the capital model pass
 
+## WebGL lighting and driving · 26 December 2026
+
+**Explore West Island → Map & pause → Graphics** changes quality without moving Charles or his car. Select **High**, then **Resume**. WebGL defaults to Balanced on narrow screens and coarse pointers. Larger desktop views default to High. The choice lasts for the session. Light 3D remains available without WebGL 2 and has no quality selector.
+
+High uses a depth texture for contact shading, edge filtering, glow and tone mapping in the running game. Half-float colour buffers enable the lobby reflection. The reflection uses a second camera only when close to the lobby. Balanced releases these targets and retains textured ground, warm lighting and paint highlights. The maximum render widths are 960 on Balanced, 1280 on compact High and 1520 on desktop High. The actual size also depends on the viewport and pixel ratio. The live camera already sees many objects. Keep out-of-range mainland towers out of the island batch. During development the same forecourt view submitted about 259,000 triangles in its main pass after culling, down from about 2,088,000. These are geometry counts, not frame rates.
+
+To drive, approach the driver's side of the stopped vehicle. Tap **Enter** or press **F**. The camera swings to the door, Charles turns and lowers himself into the seat, and the brakes hold until the door closes. The nine driveable cars share this sequence. Opening the map pauses the transition. Reset clears it. Press **F** or tap **Exit** after stopping. The existing exit places the player beside the car.
+
+For a repeatable review, walk from 601 via the lift, follow the lobby inlay to the forecourt, board the rust-red Market Street Sedan and take Marina Drive west to Shore Drive. The demonstration uses scripted input through the player controls with the HUD omitted. The WebGL camera supplies the image. Footsteps and car effects from the game's audio bank are mixed separately for the recording. The output frame rate is independent of live performance.
+
 ## Kalos Grand · Room 601
 
 In **Explore West Island**, choose **Map & pause → Start in 601**. This restart places Charles in the hotel and restores the parked vehicles. Walk through the automatic doors. Turn right along the runner, then right at the bronze lift surround. Enter the cabin, tap **Lobby** or press **F**. The lift closes, descends and faces Charles toward reception and Grand Court. Walk straight ahead through the double doors to the cars. To go back upstairs enter the lobby from the forecourt, cross the floor medallion and use **Floor 6** in the lift. The car comes to the landing automatically.

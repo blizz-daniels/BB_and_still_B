@@ -149,7 +149,11 @@ export default function West({ back }: { back?: () => void }) {
             <button
               className="getIn"
               onClick={() => {
-                if (display.action === "Riding") return;
+                if (
+                  display.action === "Riding" ||
+                  display.action === "Boarding"
+                )
+                  return;
                 if (display.action === "Find car") toggle();
                 else controls.action = true;
               }}
@@ -212,13 +216,28 @@ export default function West({ back }: { back?: () => void }) {
             </p>
             <p>
               Drag to look around. Hold the arrows to move and steer. Use Enter
-              or Exit beside a stopped car.
+              or Exit beside the driver's door.
             </p>
             <p>
               WASD · Move　 F · Car or lift
               <br />
               Shift · Run / slide　 Space · Jump / brake
             </p>
+            {!display?.light && (
+              <label className="westQuality">
+                Graphics
+                <select
+                  defaultValue={controls.highGraphics ? "high" : "balanced"}
+                  onChange={(event) => {
+                    controls.highGraphics =
+                      event.currentTarget.value === "high";
+                  }}
+                >
+                  <option value="balanced">Balanced</option>
+                  <option value="high">High</option>
+                </select>
+              </label>
+            )}
             <button className="getIn" onClick={toggle}>
               Resume
             </button>

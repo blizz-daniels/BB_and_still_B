@@ -1,5 +1,9 @@
 # World design
 
+## West Island light and materials
+
+The warm interior at Kalos Grand uses lit pendants, gold fittings and a softly reflective lobby floor. The exterior uses a warm sky, road surface variation, highlights on car paint and glass, and cooler shade. Both WebGL settings use the same geometry, collision, car handling and hotel access. See the [controls and graphics options](kalos-handoff/15-west-island.md).
+
 ## Inside Kalos Grand
 
 The hotel's public entrance faces Grand Court. A brass floor inlay runs between the double doors and the lift, with a lounge and reception on opposite sides. Upstairs a green runner connects suites 601–604 with the same shaft. Charles starts in 601 when the player chooses the hotel-room restart. See the [walkthrough](kalos-handoff/15-west-island.md).

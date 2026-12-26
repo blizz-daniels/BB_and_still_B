@@ -27,6 +27,13 @@ import { sample, crossings } from "../trip";
 import { inApron } from "../../../world/emergency";
 import { tide } from "../models/marine";
 
+import { footwell, boardingPose, boardSeconds, seatFade } from "./boarding";
+import {
+  islandLighting,
+  warmInterior,
+  streetFinish,
+  coachwork,
+} from "./lighting";
 import { grand, grandX, grandY, grandZ, guestY, passengerLift } from "./grand";
 const up = new T.Vector3(0, 1, 0);
 const down = { x: 0, y: -1, z: 0 };
@@ -45,6 +52,7 @@ export type Controls = {
   jump: boolean;
   reset: boolean;
   suite?: boolean;
+  highGraphics?: boolean;
   paused: boolean;
 };
 export type Display = {
@@ -158,7 +166,8 @@ export function play(
   hud: (data: Display) => void,
 ) {
   const compact = innerWidth < 900 || matchMedia("(pointer:coarse)").matches;
-  const gl = canvas.getContext("webgl2", { antialias: !compact, alpha: false });
+  input.highGraphics ??= !compact;
+  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false });
   const renderer = gl
     ? new T.WebGLRenderer({ canvas, context: gl })
     : softwareRenderer(canvas);
@@ -166,9 +175,9 @@ export function play(
     cam = new T.PerspectiveCamera(57, 1, 0.09, gl ? 680 : 185);
   world.background = new T.Color("#a6d5e5");
   world.fog = new T.FogExp2("#f6ddc0", 0.0054);
-  const sun = new T.DirectionalLight("#ffdaa3", 2.48);
+  const sun = new T.DirectionalLight("#ffdaa3", 3.27);
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(compact ? 1024 : 2048);
+  sun.shadow.mapSize.setScalar(compact ? 1024 : 1536);
   Object.assign(sun.shadow.camera, {
     left: -38,
     right: 38,
@@ -181,13 +190,15 @@ export function play(
   sun.shadow.bias = -0.00015;
   if (renderer instanceof T.WebGLRenderer) {
     renderer.shadowMap.enabled = true;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     renderer.shadowMap.type = T.PCFShadowMap;
   }
-  world.add(new T.HemisphereLight(0xd6ecff, 0xf5bb92, 1.56), sun, sun.target);
+  world.add(new T.HemisphereLight(0xd6eaff, 0xf6b480, 1.83), sun, sun.target);
   // Keep island physics live while the closed hotel occludes the exterior.
   const exterior = new T.Scene();
   world.add(exterior);
-  const sky = gl ? skyAndWater(exterior, 630) : () => {};
+  const sky = gl ? skyAndWater(exterior, 630, true) : () => {};
   const street = createStreet(exterior, true);
   street.update(0, false, spawn());
   const wave = tide(exterior);
@@ -195,11 +206,38 @@ export function play(
   solids(exterior, physics);
   const hotel = grand(world, physics),
     lift = passengerLift(hotel, physics);
-  const lamp = new T.PointLight(0xffdeaa, 0, 9, 1.6);
+  const removeGrain = gl ? streetFinish(exterior) : undefined;
+  const paintCar = coachwork();
+  if (gl) warmInterior(hotel.root);
+  canvas.dataset.graphics = gl ? "balanced" : "light";
+  let grading: ReturnType<typeof islandLighting> | undefined;
+  function updateQuality() {
+    if (
+      !(renderer instanceof T.WebGLRenderer) ||
+      Boolean(grading) === input.highGraphics
+    )
+      return;
+    grading?.dispose();
+    grading = input.highGraphics
+      ? islandLighting(renderer, world, cam)
+      : undefined;
+    const resolution = grading ? 1536 : 1024;
+    if (sun.shadow.mapSize.x !== resolution) {
+      sun.shadow.mapSize.setScalar(resolution);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+    }
+    renderer.shadowMap.needsUpdate = true;
+    canvas.dataset.graphics = grading ? "high" : "balanced";
+  }
+  const present = () =>
+    grading ? grading.render() : renderer.render(world, cam);
+  const lamp = new T.PointLight(0xffdfaf, 0, 9, 1.6);
   world.add(lamp);
   const lead = createLead("charles", defaultWardrobe.charles),
     root = lead.root,
-    animation = perform(root, 0);
+    animation = perform(root, 0, seatFade),
+    legs = footwell(root);
   world.add(root);
   root.traverse((o) => {
     if (o instanceof T.Mesh) o.castShadow = true;
@@ -255,6 +293,7 @@ export function play(
     );
     const rig = creatorRig(n, paint, !!gl),
       frame = new T.Group();
+    if (gl) paintCar(rig.root);
     rig.root.rotation.y = Math.PI;
     frame.add(rig.root);
     world.add(frame);
@@ -303,6 +342,10 @@ export function play(
     };
   });
   const keys = input.keys;
+  let boarding:
+    | { time: number; start: T.Vector3; seat: T.Vector3; angle: number }
+    | undefined;
+  const handover = () => !!boarding && boarding.time < boardSeconds;
   let current: (typeof vehicles)[number] | undefined,
     nearest = current as (typeof vehicles)[number] | undefined;
   let yaw = Math.PI,
@@ -321,6 +364,8 @@ export function play(
   };
   const foot = () => new T.Vector3().copy(physics.probe.translation());
   function leave(place: T.Vector3) {
+    boarding = undefined;
+    root.visible = true;
     if (current) {
       current.motor.rebalance(0);
       current.door = 0.55;
@@ -334,7 +379,7 @@ export function play(
     nextHud = 0;
   }
   function interact() {
-    if (lift.riding) return;
+    if (lift.riding || handover()) return;
     if (!current && lift.board()) {
       walkSpeed = 0;
       nextHud = 0;
@@ -372,20 +417,29 @@ export function play(
       physics.firstFixedHit(eye, delta.normalize(), range - 0.45) !== undefined
     )
       return say("Move to the door");
+    const { motor, frame, data } = nearest;
+    const start = frame.worldToLocal(root.position.clone());
+    // Do not slide through the chassis from the passenger side.
+    if (
+      start.x < data.dimensions.width * 0.5 - 0.08 ||
+      Math.abs(start.z) > data.dimensions.length * 0.5 + 0.12
+    )
+      return say("Move beside the driver's door");
     current = nearest;
-    const { motor, frame, data } = current;
-    motor.rebalance(1);
-    current.door = 0.5;
-    physics.primary.setSeated(true, motor.body.translation());
-    yaw = vehicleYaw(motor.body);
-    frame.add(root);
-    root.scale.setScalar(0.96);
-    root.rotation.set(0, 0, 0);
-    root.position.set(
+    const seat = new T.Vector3(
       -data.seat[0]!,
       data.seat[1]! - 0.977,
       -data.seat[2]! + 0.085,
     );
+    boarding = {
+      time: 0,
+      start,
+      seat,
+      angle: wrap(root.rotation.y - vehicleYaw(motor.body)),
+    };
+    physics.primary.setSeated(true, motor.body.translation());
+    yaw = vehicleYaw(motor.body);
+    frame.add(root);
     nextHud = 0;
   }
   function step() {
@@ -413,7 +467,7 @@ export function play(
     for (const v of vehicles) {
       v.motor.prepare(
         dt,
-        v === current
+        v === current && !handover()
           ? {
               forward,
               strafe,
@@ -435,11 +489,13 @@ export function play(
       if (impact) v.condition = applyImpact(v.condition, impact);
     }
   }
+  const lastShadow = new T.Vector3(0, 0, 0);
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
     const dt = Math.max(0, Math.min(0.12, (now - last) / 1000));
     last = now;
     if (input.paused) return;
+    updateQuality();
     clock += dt;
     elapsed += dt;
     if (input.reset || input.suite) {
@@ -487,6 +543,22 @@ export function play(
       step();
       elapsed -= physicsStep;
     }
+    if (boarding) {
+      const prior = boarding.time;
+      boarding.time += dt;
+      if (prior < boardSeconds && boarding.time >= boardSeconds)
+        current?.motor.rebalance(1);
+      if (boarding.time >= boardSeconds + 0.72) boarding = undefined;
+    }
+    const pose =
+      boarding && current
+        ? boardingPose(
+            boarding.time,
+            boarding.start,
+            boarding.seat,
+            current.data.dimensions.width,
+          )
+        : undefined;
     for (const v of vehicles) {
       const { motor, frame, rig } = v;
       v.brakes.visible = motor.telemetry.braking > 200;
@@ -505,12 +577,36 @@ export function play(
       const door = rig.doors.find((d) => d.door.name === "door_front_left");
       if (door)
         door.door.rotation.y =
-          (Math.sin((v.door / 0.55) * Math.PI) * door.angle * Math.PI) / 180;
+          ((v === current && pose
+            ? pose.door
+            : Math.sin((v.door / 0.55) * Math.PI)) *
+            door.angle *
+            Math.PI) /
+          180;
     }
+    legs.reset();
     if (current) {
       const a = vehicleYaw(current.motor.body);
       yaw += wrap(a - yaw) * (1 - Math.exp(-dt * 5));
-      animation.update(dt, 0, true, "Sit");
+      if (pose && boarding) {
+        root.position.copy(pose.pos);
+        root.rotation.set(
+          pose.lean,
+          pose.yaw +
+            wrap(boarding.angle - 1.43) *
+              (1 - T.MathUtils.smoothstep(boarding.time, 0, 0.48)),
+          0,
+          "YXZ",
+        );
+        root.scale.setScalar(1 - 0.04 * pose.blend);
+        animation.update(
+          dt,
+          boarding.time < 0.32 ? 1.4 : 0,
+          true,
+          pose.seated ? "Sit" : boarding.time > 0.32 ? "Reach" : undefined,
+        );
+      } else animation.update(dt, 0, true, "Sit");
+      legs.fit(boarding?.time ?? boardSeconds);
     } else {
       root.position.copy(foot());
       root.position.y -= characterFootOffset;
@@ -532,23 +628,49 @@ export function play(
       v.frame.visible =
         exterior.visible &&
         v.frame.position.distanceToSquared(target) < (gl ? 180 : 78) ** 2;
-    sun.target.position.copy(target);
-    sun.position.copy(target).add(new T.Vector3(-48, 57, 26));
+    if (
+      renderer instanceof T.WebGLRenderer &&
+      (handover() || lastShadow.distanceToSquared(target) > 0.0025)
+    ) {
+      sun.target.position.copy(target);
+      sun.position.copy(target).add(new T.Vector3(-48, 57, 43));
+      renderer.shadowMap.needsUpdate = true;
+      lastShadow.copy(target);
+    }
     target.y += current ? 1.24 : 1.29;
 
     const high = target.y > grandY + guestY;
     const cabin = inside && Math.abs(x - grandX) < 1.84 && z < grandZ - 2.1;
-    lamp.intensity = inside ? (cabin ? 3 : high ? 4.8 : 9) : 0;
+    lamp.intensity = inside ? (cabin ? 4.4 : high ? 7.4 : 15.2) : 0;
     lamp.position.set(
       cabin ? grandX : x,
       target.y + (cabin ? 0.94 : high ? 1.16 : 2.5),
       cabin ? grandZ - 3.5 : z,
     );
-    const distCam = current ? 7.7 : cabin ? 1.54 : inside ? 2.74 : 4.15;
+    const orbit = pose?.camera ?? 0;
+    const approach = boarding
+      ? 1 - T.MathUtils.smoothstep(boarding.time, 0, 0.72)
+      : 0;
+    if (current && pose) {
+      const driver = current.frame.localToWorld(new T.Vector3(1.1, 0.92, 0));
+      target.lerp(driver, orbit);
+
+      const initial = current.frame.localToWorld(boarding!.start.clone());
+      initial.y += 1.29;
+      target.lerp(initial, approach);
+    }
+    const distCam = current
+      ? 7.7 - 4.25 * orbit - 3.55 * approach
+      : cabin
+        ? 1.54
+        : inside
+          ? 2.74
+          : 4.15;
+    const cameraYaw = yaw + 1.27 * orbit;
     const dir = new T.Vector3(
-      Math.sin(yaw),
-      input.pitch + (current ? 0.25 : 0.12),
-      Math.cos(yaw),
+      Math.sin(cameraYaw),
+      input.pitch + (current ? 0.25 - 0.12 * orbit - 0.13 * approach : 0.12),
+      Math.cos(cameraYaw),
     ).normalize();
     const hit = physics.firstFixedHit(target, dir, distCam);
     cam.position
@@ -585,7 +707,7 @@ export function play(
       1,
       Math.floor(
         Math.min(
-          gl ? (compact ? 960 : 1520) : 520,
+          gl ? (grading ? (compact ? 1280 : 1520) : 960) : 520,
           aspect * (gl ? 1000 : 720),
           canvas.clientWidth * (gl ? Math.min(devicePixelRatio, 1.45) : 1),
         ),
@@ -599,7 +721,7 @@ export function play(
     }
     wave(clock);
     sky(cam.position, clock);
-    renderer.render(world, cam);
+    present();
     if (clock >= nextHud) {
       nextHud = clock + 0.16;
       let road = "West Island",
@@ -625,7 +747,11 @@ export function play(
       }
       canvas.dataset.y = root.position.y.toFixed(2);
       const km = Math.round((current?.motor.speed() ?? 0) * 3.6);
-      canvas.dataset.mode = current ? "drive" : "foot";
+      canvas.dataset.mode = handover()
+        ? "boarding"
+        : current
+          ? "drive"
+          : "foot";
       canvas.dataset.x = x.toFixed(2);
       canvas.dataset.z = z.toFixed(2);
       canvas.dataset.motion = root.userData.motion;
@@ -635,9 +761,11 @@ export function play(
         cars: vehicles.map((v) => [v.frame.position.x, v.frame.position.z]),
         mode: current?.data.name ?? "Charles",
         light: !gl,
-        action: current
-          ? "Exit"
-          : destination || (nearest ? "Enter" : "Find car"),
+        action: handover()
+          ? "Boarding"
+          : current
+            ? "Exit"
+            : destination || (nearest ? "Enter" : "Find car"),
         speed: current ? km + " km/h" : "On foot",
         hint:
           until > clock
@@ -668,6 +796,8 @@ export function play(
     animation.dispose();
     physics.dispose();
     street.dispose();
+    removeGrain?.();
+    grading?.dispose();
     disposeMeshScene(world);
     sun.shadow.dispose();
     renderer.dispose();

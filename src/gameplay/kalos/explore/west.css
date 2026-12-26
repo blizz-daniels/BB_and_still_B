@@ -192,3 +192,32 @@
     max-width: 85%;
   }
 }
+.westPlay .westQuality {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0.55em 3px;
+  color: white;
+}
+.westQuality select {
+  border: 1px solid #88b4aa;
+  border-radius: 8px;
+  padding: 0.42em 0.7em;
+  background: #123a40;
+  color: #ffe491;
+  font: inherit;
+}
+.westPlay article {
+  max-height: 100%;
+  overflow-y: auto;
+}
+@media (orientation: portrait) {
+  .westPlay section svg {
+    min-height: 22vh;
+    flex-shrink: 1;
+  }
+  .westPlay article {
+    flex-shrink: 0;
+    max-height: 62vh;
+  }
+}
