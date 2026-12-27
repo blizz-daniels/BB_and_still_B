@@ -24,7 +24,7 @@ import {
   parked,
 } from "../../vehicles/vehicle-physics";
 import { freshCondition, applyImpact } from "../../vehicles/vehicle-condition";
-import { fromExport, type VehicleSpec } from "../../vehicles/handling";
+import { fromExport, type Surface, type VehicleSpec } from "../../vehicles/handling";
 import { physicsStep } from "../../../engine/core/fixed-step";
 import { disposeMeshScene } from "../../../engine/rendering/dispose-scene";
 import { createLead } from "../../kalagun/cast/model";
@@ -90,6 +90,7 @@ export type Display = {
 };
 
 function solids(world: T.Scene, physics: PhysicsWorld) {
+  const materials = new Map<number, Surface>();
   const box = (
     x: number,
     y: number,
@@ -111,11 +112,13 @@ function solids(world: T.Scene, physics: PhysicsWorld) {
       const g = o.geometry as T.BufferGeometry;
       g.computeBoundingBox();
       const bounds = g.boundingBox!;
-      if (bounds.min.x < 1720 && bounds.max.z > 2860 && bounds.min.z < 5100)
-        physics.addTerrain(
+      if (bounds.min.x < 1720 && bounds.max.z > 2860 && bounds.min.z < 5100) {
+        const tile = physics.addTerrain(
           new Float32Array(g.attributes.position!.array),
           new Uint32Array(g.index!.array),
         );
+        materials.set(tile.collider(0).handle, o.userData.surface ?? "asphalt");
+      }
     } else if (o.userData.creatorId && o.position.x < 1710) {
       o.userData.parkedPhysics = true;
     } else if (
@@ -154,7 +157,8 @@ function solids(world: T.Scene, physics: PhysicsWorld) {
   });
   for (const { x, z, w, h, l, r } of lots)
     if (x < 1710) box(x, elevation(x, z) + h / 2 - 1, z, w, h + 2, l, r);
-  box(928, elevation(928, 4088) - 0.04, 4119, 61, 0.14, 35);
+  const court = box(928, elevation(928, 4088) - 0.04, 4119, 61, 0.14, 35);
+  materials.set(court.collider(0).handle, "asphalt");
   // Water remains outside the first walkable district. A low sea wall marks the edge.
   const wall = new T.Group(),
     b = batch(wall);
@@ -179,6 +183,7 @@ function solids(world: T.Scene, physics: PhysicsWorld) {
     b.sign("WEST ISLAND   /   TURN BACK", 0, 2.1, 0, 6.5, 1.12, "#863e22");
   }
   b.finish();
+  return materials;
 }
 
 export function play(
@@ -244,7 +249,7 @@ export function play(
   exterior.add(rain);
   let lastHorn = -2;
   const physics = new PhysicsWorld(spawn());
-  solids(exterior, physics);
+  const materials = solids(exterior, physics);
   const hotel = grand(world, physics),
     lift = passengerLift(hotel, physics);
   const removeGrain = gl ? streetFinish(exterior) : undefined;
@@ -328,13 +333,13 @@ export function play(
       at,
       angle,
       false,
-      (x, z) => ({
-        surface:
-          blocksRoad(x, z, 0.25) ||
-          (Math.abs(x - 928) < 31 && Math.abs(z - 4119) < 18)
-            ? "asphalt"
-            : "grass",
-      }),
+      (x, z, handle) => {
+        // Use the topmost actual triangle, including curved fillets and raised bridge decks.
+        const surface = (handle !== undefined ? materials.get(handle) : undefined)
+          ?? (blocksRoad(x, z, 0.25) ? "asphalt" : "grass");
+        if (input.weather !== "rain") return { surface };
+        return surface === "asphalt" ? { surface: "wet" } : { surface, wetness: 0.65 };
+      },
     );
     const rig = creatorRig(n, paint, !!gl, undefined, true),
       frame = new T.Group();

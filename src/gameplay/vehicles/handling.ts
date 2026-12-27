@@ -148,4 +148,4 @@ export const surfaces = {
 } as const;
 export type Surface = keyof typeof surfaces;
 export type RoadSample = { surface: Surface; lift?: number; wetness?: number };
-export type Road = (x: number, z: number) => RoadSample;
+export type Road = (x: number, z: number, collider?: number) => RoadSample;

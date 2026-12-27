@@ -249,7 +249,7 @@ export function createVehiclePhysics(
       w.compression = -t.travel;
       w.steer = w.steerable ? h.steer : 0;
       if (!hit || hit.normal.y < 0.35) continue;
-      const data = road(mount.x, mount.z),
+      const data = road(mount.x + down.x * hit.timeOfImpact, mount.z + down.z * hit.timeOfImpact, hit.collider.handle),
         lift = data.lift ?? 0;
       const gap = hit.timeOfImpact - lift;
       if (gap > max) continue;
