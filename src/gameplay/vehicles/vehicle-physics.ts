@@ -119,6 +119,7 @@ export function createVehiclePhysics(
     along: 0,
     acceleration: 0,
     braking: 0,
+    pressure: 0, bias: 0,
     shifting: 0,
     impact: 0,
     shock: 0,
@@ -204,6 +205,8 @@ export function createVehiclePhysics(
     const opposed = input.forward * longitudinal < -0.2;
     const brake = input.brake || opposed;
     h.throttle = damp(h.throttle, brake || !canDrive(condition, fuel) ? 0 : Math.abs(input.forward), 13, dt);
+    h.pressure = damp(h.pressure, brake ? 1 : 0, brake ? t.pressureRate : 22, dt);
+    if (h.pressure < .003) h.pressure = 0;
     let gear = h.gear;
     h.shifting = Math.max(0, h.shifting - dt);
     if (!opposed && s < 0.55 && input.forward !== 0) gear = input.forward < 0 ? -1 : 1;
@@ -306,6 +309,15 @@ export function createVehiclePhysics(
           b.load -= delta;
         }
       }
+    const axleLoad = (axle: typeof wheels) => axle.reduce((sum,w)=>sum+w.load,0);
+    const frontN = axleLoad(front), rearN = axleLoad(rear);
+    const totalN = frontN + rearN;
+    const frontShare = totalN > 1 ? frontN / totalN : frontWeight;
+    h.grip = wheels.reduce((sum,w)=>sum+w.load*w.friction,0)/Math.max(totalN,1);
+    const turning = Math.min(1, Math.abs(h.steer) / steeringLock(t,s) * 1.7) * forwardBlend;
+    const trail = turning * t.trail;
+    // Let actual spring loads bias the brakes, with a small rear stability margin.
+    h.bias = clamp(t.brakeBias + frontWeight - t.front + (frontShare - frontWeight)*.56 - trail*.024,.38,.86);
     for (const w of wheels) {
       const driven = powered.includes(w),
         locked = !w.front && input.handbrake;
@@ -339,13 +351,18 @@ export function createVehiclePhysics(
         axle *= clamp(0.15 / Math.abs(w.ratio), 0.18, 1);
         h.tc = true;
       }
-      const axleBias = w.front ? clamp(frontWeight + 0.116, 0.49, 0.73) : 1 - clamp(frontWeight + 0.116, 0.49, 0.73);
-      const demand = brake ? (mass * t.brake * axleBias) / (w.front ? front.length : rear.length) : 0;
+      const share = w.load / Math.max(1,w.front ? frontN : rearN);
+      const demand = mass * t.brake * h.pressure * (w.front ? h.bias : 1-h.bias) * share;
       const engineBrake = driven ? ((1 - h.throttle) * mass * (0.19 + 0.000118 * h.rpm)) / powered.length : 0;
       let stopping = demand + engineBrake + w.rolling * w.load;
-      if (t.abs && demand > 0 && Math.abs(u) > 1.5 && stopping > capacity * 0.96) {
-        stopping = capacity * 0.96;
-        h.abs = true;
+      // Reserve a portion of the friction circle before commanding brake
+      // torque. Otherwise the patch integrator winds a rolling wheel to lock.
+      const need = Math.min(1, Math.abs(w.angle) * t.tyre / w.friction);
+      const reserve = Math.min(.89, trail * (w.front ? .79 : .83) * (.46 + .54*need));
+      const ceiling = capacity * Math.sqrt(1 - reserve*reserve) * .975;
+      if (demand > 0 && Math.abs(u)>1.5 && stopping > ceiling && (t.abs || reserve > 0)) {
+        stopping = ceiling;
+        h.abs = t.abs;
       }
       const brakeForce = clamp((u * (mass / wheels.length) * 0.72) / dt, -stopping, stopping);
 
@@ -365,6 +382,11 @@ export function createVehiclePhysics(
         longitudinalForce = -capacity * Math.tanh(u * 2);
         lateralForce *= 0.14;
       }
+      if (t.abs && demand > 0 && !locked && longitudinalForce * u < 0) {
+        longitudinalForce = clamp(longitudinalForce,-ceiling,ceiling);
+        const room = Math.sqrt(Math.max(0,limit ** 2 - longitudinalForce ** 2));
+        lateralForce = clamp(lateralForce,-room,room);
+      }
       const requested = Math.hypot(longitudinalForce, lateralForce);
       const scale = Math.min(1, limit / Math.max(0.01, requested));
       const fx = longitudinalForce * scale,
@@ -375,6 +397,10 @@ export function createVehiclePhysics(
       w.slip = Math.max(Math.abs(w.ratio), Math.abs(w.angle));
       const next = w.omega + ((axle - (fx + brakeForce) * w.radius) * dt) / inertia;
       w.omega = locked ? 0 : brake && next * u < 0 ? 0 : clamp(next, -160, 270);
+      if (t.abs && !locked && demand > 0 && Math.abs(u)>1.5 && w.omega * w.radius / u < .87) {
+        w.omega = .87 * u / w.radius;
+        h.abs = true;
+      }
       w.tyreSpeed = w.radius * w.omega;
       w.spin += dt * w.omega;
       w.force.copy(w.normal).multiplyScalar(w.load).addScaledVector(fwd, fx).addScaledVector(side, fy);
@@ -465,7 +491,7 @@ export function createVehiclePhysics(
         w.ground = false;
       });
       quiet = 0;
-      h.steer = 0;
+      h.steer = h.pressure = 0;
       h.gear = 1;
       h.rpm = 865;
       h.shifting = 0;
