@@ -58,7 +58,7 @@ const spawn = () =>
   );
 const wrap = (n: number) => Math.atan2(Math.sin(n), Math.cos(n));
 export type Controls = {
-  keys: Set<string>;
+  keys: Set<string> & { sampled?(): void };
   stick?: { right: number; forward: number };
   look: number;
   pitch: number;
@@ -808,13 +808,14 @@ export function play(
                 ),
               ),
               brake: keys.has("Space"),
-              handbrake: keys.has("ShiftLeft"),
+              handbrake: keys.has("ShiftLeft") || keys.has("ShiftRight") || keys.has("KeyX"),
             }
           : parked,
         v.condition,
         1,
       );
     }
+    keys.sampled?.();
     const focus = bus ?? current?.motor.body.translation() ?? start;
     motion.x += recoil.x;
     motion.z += recoil.z;
@@ -1429,6 +1430,9 @@ export function play(
       canvas.dataset.z = z.toFixed(2);
       canvas.dataset.motion = root.userData.motion;
       canvas.dataset.speed = String(km);
+      canvas.dataset.steering = String(current?.motor.telemetry.raw ?? 0);
+      canvas.dataset.braking = (current?.motor.telemetry.pressure ?? 0).toFixed(2);
+      canvas.dataset.handbrake = (current?.motor.telemetry.hand ?? 0).toFixed(2);
       canvas.dataset.traffic = String(activity?.cars ?? 0);
       canvas.dataset.residents = String(activity?.walkers ?? 0);
       canvas.dataset.crossing = String(activity?.walking ?? 0);

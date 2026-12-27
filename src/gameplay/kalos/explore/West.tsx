@@ -1,3 +1,5 @@
+import { HeldKeys } from "../../../engine/input/held-keys";
+import { driveButton } from "../../vehicles/drive-buttons";
 import { markets } from "./economy";
 import { routes, stops } from "./flow";
 import { useEffect, useRef, useState } from "react";
@@ -19,8 +21,9 @@ const causeway = path(
 
 export default function West({ back }: { back?: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const keys = useRef(new HeldKeys()).current;
   const controls = useRef<Controls>({
-    keys: new Set(),
+    keys,
     look: 0,
     pitch: 0.084,
     action: false,
@@ -82,7 +85,7 @@ export default function West({ back }: { back?: () => void }) {
           } as Record<string, string>
         )[e.code] ?? e.code;
       if (e.type === "keyup") {
-        controls.keys.delete(code);
+        keys.release(e.code);
         return;
       }
       if (code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
@@ -98,7 +101,7 @@ export default function West({ back }: { back?: () => void }) {
         if (code === "KeyF") controls.action = true;
         if (code === "KeyR") controls.reset = true;
         if (code === "Space") controls.jump = true;
-        controls.keys.add(code);
+        keys.press(e.code,code);
       }
     };
     const blur = () => {
@@ -120,16 +123,13 @@ export default function West({ back }: { back?: () => void }) {
       window.removeEventListener("blur", blur);
       document.removeEventListener("visibilitychange", blur);
     };
-  }, [controls]);
+  }, [controls, keys]);
   const hold = (code: string, label: string, title: string) => (
     <button
       aria-label={title}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        controls.keys.add(code);
+      {...driveButton(keys, code, () => {
         if (code === "Space") controls.jump = true;
-      }}
-      onLostPointerCapture={() => controls.keys.delete(code)}
+      })}
     >
       {label}
     </button>

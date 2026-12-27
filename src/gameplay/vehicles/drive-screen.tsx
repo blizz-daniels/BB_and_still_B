@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { createSettingsService } from "../../app/settings";
 import { roads } from "../../world/kalagun";
 import type { Actor } from "../../simulation/day";
+import { driveButton } from "./drive-buttons";
 import fleet from "./fleet.json";
 import { cameras, drive, preload, type Readout } from "./drive-runtime";
 import { motorSound } from "./feedback";
@@ -324,6 +325,10 @@ export default function DriveScreen({
           <canvas tabIndex={0} ref={canvas} aria-label="Driving gameplay" />
           {game && r ? (
             <>
+              <div className="drive-touch" aria-label="Driving controls">
+                {([["KeyA","Left","‹"],["KeyD","Right","›"],["KeyX","Handbrake","Slide"],["KeyS","Reverse","↓"],["Space","Brake","Brake"],["KeyW","Forward","↑"]] as const).map(([code,label,text])=>
+                  <button key={code} aria-label={label} {...driveButton(game.controls,code)}>{text}</button>)}
+              </div>
               <Gauge r={r} actor={actor} yard={yard} />
               <div className="drive-actions">
                 <button onClick={() => game.changeView()}>C · {cameras[r.camera]}</button>

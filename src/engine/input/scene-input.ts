@@ -1,3 +1,4 @@
+import { HeldKeys } from "./held-keys";
 const sceneKeys = new Set([
   "KeyW", "KeyA", "KeyS", "KeyD", "KeyC", "ShiftLeft", "ShiftRight", "Space","KeyX",
   "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Equal", "Minus",
@@ -5,7 +6,7 @@ const sceneKeys = new Set([
 
 export class SceneInput {
   private readonly listeners = new AbortController();
-  private readonly keys = new Set<string>();
+  readonly keys = new HeldKeys();
   private pointer?: { id: number; x: number; y: number };
   private jump = false;
   private yaw = 0;
@@ -17,15 +18,16 @@ export class SceneInput {
     canvas.addEventListener("keydown", (event) => {
       if (!sceneKeys.has(event.code)) return;
       event.preventDefault();
-      this.keys.add(event.code);
+      if (!event.repeat) this.keys.press(event.code,event.code);
       if (event.code === "Space" && !event.repeat) this.jump = true;
     }, { signal });
     canvas.addEventListener("keyup", (event) => {
       if (!sceneKeys.has(event.code)) return;
       event.preventDefault();
-      this.keys.delete(event.code);
+      this.keys.release(event.code);
     }, { signal });
     canvas.addEventListener("blur", () => this.clear(), { signal });
+    document.addEventListener("visibilitychange", () => this.clear(), { signal });
     window.addEventListener("blur", () => this.clear(), { signal });
     canvas.addEventListener("pointerdown", (event) => {
       if (event.button !== 0 || this.pointer) return;
@@ -70,6 +72,7 @@ export class SceneInput {
       brake: this.keys.has("Space"),handbrake:this.keys.has("KeyX"),
     };
     this.jump = false;
+    this.keys.sampled();
     return intent;
   }
 

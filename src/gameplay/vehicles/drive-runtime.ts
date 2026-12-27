@@ -347,9 +347,9 @@ export function drive(
         lastRoad = { x: p.x, z: p.z, yaw: vehicleYaw(body) };
     }
   }
-  function advance(dt: number, intent: DriveInput, draw: boolean) {
+  function advance(dt: number, intent: DriveInput | undefined, draw: boolean) {
     streamRoad();
-    simulation.advance(dt, (step) => tick(step, intent));
+    simulation.advance(dt, (step) => tick(step, intent ?? input.movement()));
     const p = body.translation(),
       yaw = vehicleYaw(body);
     if (draw) {
@@ -389,12 +389,13 @@ export function drive(
   function render(now: number) {
     const dt = last ? Math.min(0.083, (now - last) / 1000) : 1 / 60;
     last = now;
-    advance(dt, input.movement(), true);
+    advance(dt, undefined, true);
   }
   canvas.focus();
   renderer.setAnimationLoop(render);
   return {
     motor,
+    controls: input.keys,
     base,
     reset,
     changeView,
