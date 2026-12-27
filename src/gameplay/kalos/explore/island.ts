@@ -1,3 +1,4 @@
+import { Fight } from "./combat";
 import { Traversal } from "./traversal";
 import { Custody, Crew } from "./custody";
 import {
@@ -110,6 +111,7 @@ export type Controls = {
   paused: boolean;
 };
 export type Display = {
+  combat?: string;
   traverse?: string;
   field?: string;
   yieldNear?: boolean;
@@ -596,9 +598,18 @@ export function play(
       physics.firstFixedHit(eye, ray.normalize(), length) === undefined
     );
   };
+  const fight = new Fight(life, impactActor, clearView, (a) =>
+    report(
+      "assault",
+      undefined,
+      a,
+      { name: a.name, quality: 0.86 },
+      String(a.id),
+    ),
+  );
   function report(
     kind: Offence,
-    v: ActiveCar,
+    v: ActiveCar | undefined,
     at: Planar,
     source?: { name: string; quality: number },
     subject = "",
@@ -621,7 +632,7 @@ export function play(
       )
     )
       witnesses.unshift({ name: "Patrol sighting", quality: 0.85 });
-    if (!wanted.report(kind, v.id, at, minute, witnesses, subject))
+    if (!wanted.report(kind, v?.id ?? "", at, minute, witnesses, subject))
       return false;
     plan = 0;
     say(offences[kind][0] + " reported");
@@ -1339,12 +1350,25 @@ export function play(
           forward < 0 || keys.has("KeyX"),
         );
       if (climbing) motion.jump = false;
+      if (
+        !climbing &&
+        !motion.jump &&
+        !life.props.held &&
+        !greeting &&
+        meeting.state === "none" &&
+        physics.primary.isGrounded
+      ) {
+        fight.tick(dt, keys, start, yaw, walkSpeed, goal);
+      } else if (fight.attention > 0) fight.reset();
       motion = momentum.advance(
         dt,
         { ...goal, jump: motion.jump },
         physics.primary.isGrounded || clock - lastGround < 0.09,
       );
-    } else stopTravel();
+    } else {
+      stopTravel();
+      if (fight.attention > 0 || fight.guard > 0.001) fight.reset();
+    }
     for (const v of vehicles) {
       v.motor.prepare(
         dt,
@@ -1518,10 +1542,12 @@ export function play(
     meeting.restore();
     custody.restore();
     vault.layer.restore();
+    fight.layer.restore();
     displacement?.pair?.restore();
     driverTake?.restore();
     if (input.reset || input.suite) {
       vault.reset();
+      fight.reset();
       greeting = undefined;
       balance.reset();
       physics.primary.suspend(false);
@@ -1957,7 +1983,13 @@ export function play(
       root.position.y -= characterFootOffset;
       root.rotation.x = root.rotation.z = 0;
       const dy = wrap(
-        (custody.locked ? custody.heading : yaw) - root.rotation.y,
+        (custody.locked
+          ? custody.heading
+          : fight.opponent &&
+              fight.attention > 0 &&
+              Math.abs(wrap(facing(root.position, fight.opponent) - yaw)) < 1.48
+            ? facing(root.position, fight.opponent)
+            : yaw) - root.rotation.y,
       );
       root.rotation.y += dy * (1 - Math.exp(-dt * 14));
       if (walkSpeed < 0.1 && !reply && Math.abs(dy) > 0.22)
@@ -2192,6 +2224,15 @@ export function play(
       if (h !== undefined) cam.position.y = Math.max(cam.position.y, h + 0.32);
     }
     cam.lookAt(target);
+    if (
+      !vault.active &&
+      !custody.locked &&
+      !balance.active &&
+      !bus &&
+      !current &&
+      !displacement
+    )
+      fight.draw(root);
     const aspect =
       Math.max(1, canvas.clientWidth) / Math.max(1, canvas.clientHeight);
     const w = Math.max(
@@ -2313,6 +2354,7 @@ export function play(
       hud({
         traverse:
           !current && !custody.locked ? (vault.label ?? vault.hint) : undefined,
+        combat: fight.label,
         field: custody.locked
           ? custody.stage
           : custody.onFoot

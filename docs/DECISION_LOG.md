@@ -1,5 +1,9 @@
 # Decision log
 
+## West Island close combat · 28 December 2026
+
+Test the animated hand, foot or equipment tip during contact frames. Route each confirmed blow once into the existing local crowd solver. Keep actor proportions and the live fall controller.
+
 ## Grand Court traversal · 27 December 2026
 
 Keep ordinary movement under the existing motor. For a vetted route, borrow the capsule while following the sampled path and hand back at the landing. Share constraints and hand targets with the patrol, with a lower automatic reach limit.

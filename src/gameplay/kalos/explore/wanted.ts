@@ -1,6 +1,8 @@
 import type { Point } from "./places";
 
 export const offences = {
+  assault: ["Assault", 2],
+  pulse: ["Public disturbance", 1],
   theft: ["Vehicle theft", 1],
   service: ["Emergency vehicle theft", 2],
   hijack: ["Carjacking", 3],

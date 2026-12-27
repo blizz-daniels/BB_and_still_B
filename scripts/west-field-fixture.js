@@ -13,10 +13,11 @@ window.start=async mode=>{
  function tick(c=false){window.capture=c;step(time+=100)}
  tick();let f=window.refs,V=T.Vector3
  const output=document.createElement("canvas"); output.width=canvas.clientWidth;output.height=canvas.clientHeight;
- const ctx=output.getContext("2d");let index=0,shotCamera;
+ const ctx=output.getContext("2d");
  let label="",angle=0,range=1
  window.camera=cam=>{
  cam.far=53;cam.updateProjectionMatrix()
+ if(angle===42){if(mode.includes("-mix")){const a=f.patrols.flatMap(p=>p.crew.officers).find(a=>a.mode==="foot"||a.mode==="out");if(a&&!f.current&&!f.displacement){const p=f.root.position.clone(),o=a.actor.root.getWorldPosition(new V()),c=p.clone().lerp(o,.42);c.y+=1;const d=Math.min(14,3+p.distanceTo(o)*.72);cam.position.copy(c).add(new V(-.49,.4,.87).multiplyScalar(d));cam.lookAt(c)}}return}
  const p=f.root.getWorldPosition(new V());p.y+=.95
  const offset=new V(3.25,1.04,2.35).applyAxisAngle(new V(0,1,0),angle).multiplyScalar(range)
  cam.position.copy(p).add(offset);cam.lookAt(p)
@@ -24,7 +25,7 @@ window.start=async mode=>{
  async function shot(i){
    ctx.drawImage(canvas,0,0,output.width,output.height);
    const title=label||hud.field||hud.law.phase,info=hud.law.level?"WANTED   "+hud.law.level+"/5":hud.law.files[0]?.status??hud.road;
-   ctx.fillStyle="#0c2029e6";ctx.beginPath();ctx.roundRect(13,13,205,45,8);ctx.fill();
+   ctx.fillStyle="#0c2029e6";ctx.beginPath();ctx.roundRect(13,13,mode.includes("-gear")?332:205,45,8);ctx.fill();
    ctx.fillStyle="#ffd389";ctx.font="600 11px sans-serif";ctx.fillText('WEST ISLAND    /    '+info,24,30);
    ctx.fillStyle="white";ctx.font="bold 15px sans-serif";ctx.fillText(title,24,49);
    const blob=await (await fetch(output.toDataURL("image/jpeg",.925))).blob()
@@ -77,6 +78,75 @@ window.start=async mode=>{
  if(a?.vault.active&&!f.vault.active)label="Patrol · "+a.vault.label
  await save(i,[+dist.toFixed(2),+(f.foot().y-ground).toFixed(2),a&&+(z-a.pos.z).toFixed(1),a?.vault.label,f.custody.stage])
  if(dist>25.9&&++air>13)break
+ }
+ }
+ if(scenario==="mix"){
+ const n=points.findIndex(p=>p.x>=1254),a=points[n],b=points[n+1],r=Math.atan2(a.x-b.x,a.z-b.z);
+ const fwd=new V(-Math.sin(r),0,-Math.cos(r)),right=new V(Math.cos(r),0,-Math.sin(r))
+ const center=new V(a.x,0,a.z).addScaledVector(right,3)
+ center.y=elevation(center.x,center.z)
+ const mark=(d=0,u=0)=>center.clone().addScaledVector(right,1.86+u).addScaledVector(fwd,d)
+ const parked=f.spawnVehicle([2,center.x,center.z,"#946032",r,center.y],"service","DEMO")
+ f.vehicles.push(parked)
+ f.leave(mark(-7.7).add(new V(0,1,0)));f.setYaw(r)
+ const barrier=mark(-3.65)
+ const q=new T.Quaternion().setFromAxisAngle(new V(0,1,0),r)
+ function rail(y,w,h,d,tint,hit=false){
+ const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:tint}))
+ m.position.copy(barrier);m.position.y+=y;m.quaternion.copy(q);m.castShadow=true;f.world.add(m)
+ if(hit)f.physics.addBox(m.position,{x:w,y:h,z:d},q)
+ }
+ rail(.41,2.45,.82,.25,0xb65020,true);rail(.7,2.46,.12,.27,0xffe6ae);rail(.11,2.46,.14,.26,0x272d34)
+ for(let i=0;i<10;i++)tick()
+ const other=f.life.people.find(p=>p.aboard<0&&p.id%4===1&&p.role==="walk")
+ const at=mark(-6.15,.27)
+ Object.assign(other,{x:at.x,z:at.z,enabled:true,yaw:r+Math.PI,pause:12,talk:0,alarm:0,tier:0})
+ for(let i=0;i<3;i++)tick()
+ let enter=-1,drive=-1,leave=-1,run=-1
+ for(let i=0;i<320;i++){
+ const here=f.foot(),dist=here.clone().sub(center).dot(fwd)
+ const c=f.custody
+ input.keys.clear()
+ if(enter<0){
+ held("KeyW",i<3||i>=15&&dist<-.73)
+ held("KeyJ",i===5)
+ if(i>=15&&dist<-3.4&&!f.vault.active&&f.vault.plan(r,3))input.jump=true
+ if(i>15&&dist>=-.73&&!f.vault.active){input.action=true;enter=i}
+ if(i>52&&dist<-1)break
+ }else if(drive<0&&canvas.dataset.mode==="drive"){drive=i}
+ if(drive>=0&&leave<0){
+ held("KeyW",i-drive<13)
+ if(i-drive>=13){held("Space",true);if(+canvas.dataset.speed<2){input.action=true;leave=i}}
+ }
+ if(leave>0&&canvas.dataset.mode==="foot"&&run<0)run=i
+ if(run>=0&&i-run<22){held("KeyW",true);held("ShiftLeft",true)}
+ if(hud.yieldNear&&run>0&&i-run>22)input.surrender=true
+ angle=enter<0?r+.32:42;range=1.1
+ if(c.locked){angle=f.root.rotation.y+.7;range=.86}
+ tick(film||i%14===0)
+ label=c.locked?c.stage:f.vault.label||f.fight.label||hud.field||(canvas.dataset.mode==="drive"?"Pursuit":hud.action==="Greet"?"On foot":hud.action)
+ await save(i,[dist.toFixed(1),canvas.dataset.mode,hud.law.level,hud.action,c.stage,enter,drive,leave,run])
+ if(c.stage==="Escort"&&c.time>1.15)break
+ }
+ }
+ if(scenario==="fight"){
+ for(let i=0;i<8;i++)tick()
+ const other=f.life.people.find(p=>p.aboard<0&&p.id%4===1&&p.role==="walk")
+ Object.assign(other,{enabled:true,x,z:z-1,yaw:Math.PI,pause:18,talk:0,alarm:0})
+ for(let i=0;i<4;i++)tick()
+ angle=.34;range=.84
+ for(let i=0;i<155;i++){
+ held("KeyJ",[4,7,11,27,43,53,57].includes(i))
+ held("KeyL",i>=15&&i<27)
+ held("KeyQ",i===40)
+ held("KeyA",i>=45&&i<47)
+ held("KeyK",i>=58&&i<63)
+ if(i>61){range=1.24;angle=.8}
+ tick(film||i%7===0)
+ const down=f.life.crowd.states.get(other.id)?.fall
+ label=f.fight.label||down?.state||"Grand Court"
+ await save(i,[+(other.x-f.foot().x).toFixed(2),+(f.foot().z-other.z).toFixed(2),f.fight.combo.move,f.fight.opponent?.id,down?.state,hud.law.level])
+ if(f.custody.locked||i>103&&!down&&hud.law.level)break
  }
  }
  stop();return out

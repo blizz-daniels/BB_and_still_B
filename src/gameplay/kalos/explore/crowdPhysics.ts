@@ -28,6 +28,7 @@ export type Walker = {
 type Drift = { v: T.Vector3; lock: number; fall?: Balance };
 const distance = (a: Planar, b: Planar) => Math.hypot(a.x - b.x, a.z - b.z);
 export function crowdPhysics(physics: PhysicsWorld, cast: Map<number, Actor>) {
+  const blows = new Map<number, Strike>();
   const contacts = new Contacts(),
     states = new Map<number, Drift>(),
     held = new Set<number>();
@@ -43,10 +44,15 @@ export function crowdPhysics(physics: PhysicsWorld, cast: Map<number, Actor>) {
   }
   return {
     held,
+    adjust: move,
+    strike(id: number, h: Strike) {
+      blows.set(id, h);
+    },
     states,
     reset() {
       for (const s of states.values()) s.fall?.reset();
       states.clear();
+      blows.clear();
       held.clear();
       contacts.clear();
     },
@@ -113,8 +119,11 @@ export function crowdPhysics(physics: PhysicsWorld, cast: Map<number, Actor>) {
             }
           }
         }
+        const strike = blows.get(p.id);
+        if (strike) hit(strike);
         return { p, v, state, hit, m: 56 + (p.id % 29) };
       });
+      blows.clear();
       function traffic(
         id: number,
         p: Planar,

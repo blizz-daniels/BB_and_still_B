@@ -99,3 +99,9 @@ Run `node scripts/capture-west-action.mjs probe` with Playwright Chromium or set
 Use Space or the jump button near a solid obstacle. The label changes for supported geometry. While hanging, move sideways to shimmy, jump again to pull up or hold back to drop. Sprint into a leap for automatic rolls on clear moderate landings. Tall or obstructed surfaces retain the ordinary jump and collision rules.
 
 Run `node scripts/capture-west-action.mjs actions-vault-film` for a Grand Court test with temporary barriers, platforms and a responding unit. The fixture sets the unit's initial parking location and supplies a report. The normal pursuit controller handles the officer.
+
+## Close combat
+
+Tap J for jab, cross and hook. Hold K to build power and release for a heavy strike. L covers, Q evades, U kicks, H clinches and I pushes. Tap J during the counter window after a cover or dodge. A sprint can turn the first jab into a rush. Attacking a pedestrian can produce a witnessed assault case. The nearest opponent responds while nearby residents react. Knockdowns use the same physical balance and get-up controller as traffic impacts.
+
+Run `node scripts/capture-west-action.mjs actions-fight-film` for a reproducible Grand Court exchange. An existing walker starts facing Charles and key presses are timed. Contact, defence and recovery use the live controllers.

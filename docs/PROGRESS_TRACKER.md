@@ -1,5 +1,9 @@
 # Progress tracker
 
+## West Island close combat · 28 December 2026
+
+Added strikes, cover, counters, dodge, a close grapple, knockdowns, local responses and witnessed assaults. Grand Court footage shows the block, counter, dodge, heavy contact and the resident getting back up.
+
 ## Grand Court traversal · 27 December 2026
 
 Seven traversal checks cover obstacle selection, rejection, overhead bars and ledge control. The WebGL run staged collidable hurdles and platforms at Grand Court. Charles and a responding officer cleared the hurdles. Charles then grabbed the taller ledge, moved sideways, pulled up and leapt the gap.

@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## West Island close combat · 28 December 2026
+
+One resident fights back at a time. Defensive timing varies by resident and round. The grapple is a short clinch and shove. Sustained holds, multi-party tactics and persistent reputation are still open.
+
 ## Grand Court traversal · 27 December 2026
 
 Uses existing collision proxies. Thin rails without physics and compound or moving tops are unreliable. The sampled arc cannot predict an object entering mid-flight. Limb contact is approximate. Only pursuing patrol officers use the automatic vault logic. The review course is staged by the fixture.
