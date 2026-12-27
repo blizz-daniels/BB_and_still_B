@@ -1,3 +1,6 @@
+import RAPIER from "@dimforge/rapier3d-compat";
+import { Balance } from "../../physics/balance";
+import { landing, type Strike, type Planar } from "../../physics/impact";
 import { stride } from "../../kalagun/cast/stride";
 import { travelIntent } from "../../kalagun/cast/direction";
 import { carTake, doorTravel, travelSeconds } from "./carTake";
@@ -60,6 +63,7 @@ export type Controls = {
   look: number;
   pitch: number;
   action: boolean;
+  item?: "pick" | "drop" | "throw";
   passenger?: boolean;
   rearPassenger?: boolean;
   weather?: "day" | "rain" | "evening";
@@ -68,6 +72,7 @@ export type Controls = {
   reset: boolean;
   suite?: boolean;
   highGraphics?: boolean;
+  physicsQuality?: "low" | "high";
   density?: Density;
   paused: boolean;
 };
@@ -75,6 +80,7 @@ export type Display = {
   mode: string;
   road: string;
   action: string;
+  item?: string;
   passenger?: string;
   rearPassenger?: string;
   speed: string;
@@ -111,10 +117,7 @@ function solids(world: T.Scene, physics: PhysicsWorld) {
           new Uint32Array(g.index!.array),
         );
     } else if (o.userData.creatorId && o.position.x < 1710) {
-      const bounds = new T.Box3().setFromObject(o);
-      bounds.getCenter(p);
-      bounds.getSize(scale);
-      box(p.x, p.y, p.z, scale.x, scale.y, scale.z);
+      o.userData.parkedPhysics = true;
     } else if (
       o instanceof T.InstancedMesh &&
       (o.geometry === cube || o.geometry === pole)
@@ -141,9 +144,9 @@ function solids(world: T.Scene, physics: PhysicsWorld) {
             p.x,
             p.y,
             p.z,
-            Math.max(0.22, scale.x),
+            Math.max(0.09, scale.x),
             scale.y,
-            Math.max(0.22, scale.z),
+            Math.max(0.09, scale.z),
             new T.Euler().setFromQuaternion(q, "YXZ").y,
           );
       }
@@ -383,6 +386,21 @@ export function play(
       door: 0,
     };
   });
+  const balance = new Balance(physics, root);
+  physics.primary.yieldToCars();
+  for (const v of vehicles) {
+    const { width, height, length } = v.data.dimensions,
+      half = Math.max(0.04, (height - 2 * chassisHeight) * 0.48);
+    v.motor.body.collider(0).setSolverGroups(0x0004ffff);
+    // Debris can land on the cabin. Preserve the calibrated suspension mass.
+    physics.world.createCollider(
+      RAPIER.ColliderDesc.cuboid(width * 0.41, half, length * 0.27)
+        .setTranslation(0, chassisHeight + half, length * 0.035)
+        .setMass(0)
+        .setSolverGroups(0x0004ffff),
+      v.motor.body,
+    );
+  }
   const life = streets(exterior, physics, gl ? paintCar : undefined);
   const density = () => input.density ?? "normal";
   life.reset(density());
@@ -531,7 +549,9 @@ export function play(
     else passenger = ride;
     say(person.name + " · Thanks for stopping!");
   }
+  let greeting: ReturnType<typeof life.closest>;
   function interact() {
+    greeting = undefined;
     const wallet = life.wallet;
     if (wallet.ride) {
       const to = wallet.request();
@@ -622,8 +642,16 @@ export function play(
           distance > 0.01 &&
           physics.firstFixedHit(foot(), delta.normalize(), distance) ===
             undefined
-        )
-          meeting.start(neighbour, actor, "handshake");
+        ) {
+          if (
+            !meeting.start(neighbour, actor, "handshake") &&
+            distance > 1.05 &&
+            distance < 1.58 &&
+            !neighbour.alarm &&
+            !neighbour.anger
+          )
+            greeting = neighbour;
+        }
         reach = false;
       }
       return say(neighbour ? life.greet(neighbour) : "Walk closer to a car");
@@ -675,6 +703,26 @@ export function play(
     frame.add(root);
     nextHud = 0;
   }
+  let cameraDip = 0,
+    cameraTurn = 0;
+  const recoil = new T.Vector3();
+  function impactActor(hit: Strike) {
+    if (current || life.wallet.ride || lift.riding) return;
+    if (hit.strength >= 3.55) {
+      if (!balance.active) root.position.copy(foot()).y -= characterFootOffset;
+      life.props.drop(root, false, true);
+      meeting.clear();
+      reply = 0;
+      balance.hit(hit, new T.Vector3(travel.x, 0, travel.z));
+      stopTravel();
+      recoil.setScalar(0);
+      physics.primary.suspend(true);
+    } else if (!balance.active && hit.strength > 0.12) {
+      if (hit.strength > 0.45)
+        animation.react(hit.strength > 2.15 ? "Brace" : "Flinch");
+      recoil.set(hit.x, 0, hit.z).multiplyScalar(hit.strength * 0.68);
+    }
+  }
   function step() {
     const dt = physicsStep;
     const wallet = life.wallet,
@@ -695,7 +743,7 @@ export function play(
     }
     const start = foot();
     if (lift.riding) motion.jump = false;
-    if (!current && !lift.riding && !bus) {
+    if (!current && !lift.riding && !bus && !balance.active) {
       yaw +=
         (Number(keys.has("ArrowLeft")) - Number(keys.has("ArrowRight"))) *
         dt *
@@ -707,6 +755,32 @@ export function play(
         keys.has("KeyC"),
         keys.has("ShiftLeft") || keys.has("ShiftRight"),
       );
+      // Walk the last half-step into reach. A movement command cancels the approach.
+      if (greeting) {
+        const dx = greeting.x - start.x,
+          dz = greeting.z - start.z,
+          distance = Math.hypot(dx, dz);
+        if (
+          goal.x ||
+          goal.z ||
+          motion.jump ||
+          reply < 0.7 ||
+          greeting.alarm ||
+          balance.active ||
+          !greeting.talk
+        )
+          greeting = undefined;
+        else if (distance < 1.025) {
+          if (walkSpeed < 0.31) {
+            meeting.start(greeting, life.actorFor(greeting), "handshake");
+            greeting = undefined;
+          }
+        } else {
+          const speed = Math.min(1.35, (distance - 0.97) * 7);
+          goal.x = (speed * dx) / distance;
+          goal.z = (speed * dz) / distance;
+        }
+      }
       motion = momentum.advance(
         dt,
         { ...goal, jump: motion.jump },
@@ -737,17 +811,31 @@ export function play(
       );
     }
     const focus = bus ?? current?.motor.body.translation() ?? start;
+    motion.x += recoil.x;
+    motion.z += recoil.z;
+    recoil.multiplyScalar(Math.exp(-dt * 6.5));
     life.step(
       dt,
       focus,
       current || bus ? undefined : start,
-      vehicles.map((v) => {
-        const { x, z } = v.motor.body.translation();
+      vehicles.map((v, id) => {
+        const { x, y, z } = v.motor.body.translation();
         const { width, length } = v.data.dimensions;
         const velocity = v.motor.body.linvel();
         return {
           x,
           z,
+          id,
+          y,
+          mass: v.motor.body.mass(),
+          spin: v.motor.body.angvel().y,
+          recoil(n: Planar, j: number, p: Planar) {
+            v.motor.body.applyImpulseAtPoint(
+              { x: -n.x * j, y: 0, z: -n.z * j },
+              { x: p.x, y, z: p.z },
+              true,
+            );
+          },
           radius: width / 2,
           halfLength: length / 2,
           yaw: vehicleYaw(v.motor.body),
@@ -757,7 +845,25 @@ export function play(
       }),
       density(),
       input.weather,
+      current || bus || lift.riding
+        ? undefined
+        : { p: start, v: motion, hit: impactActor, down: balance.active },
+      (input.physicsQuality ?? (compact ? "low" : "high")) === "high" ? 3 : 1,
     );
+    if (balance.active) {
+      balance.step(dt);
+      physics.primary.move(
+        balance.feet.clone().add(new T.Vector3(0, characterFootOffset, 0)),
+      );
+      if (!balance.active) {
+        physics.primary.suspend(false);
+        animation.reset();
+        const previousYaw = yaw;
+        yaw = new T.Euler().setFromQuaternion(root.quaternion, "YXZ").y;
+        cameraTurn = wrap(previousYaw - yaw);
+        root.rotation.set(0, yaw, 0);
+      }
+    }
     if (bus) {
       physics.primary.setSeated(true, {
         x: bus.x,
@@ -787,12 +893,26 @@ export function play(
     physics.step(dt, motion);
     if (motion.jump && !bus) lastGround = -1;
     if (physics.primary.isGrounded) lastGround = clock;
-    if (!current && !bus && !lift.riding) {
+    if (!current && !bus && !lift.riding && !balance.active) {
       const p = foot();
       travel.x = (p.x - start.x) / dt;
       travel.z = (p.z - start.z) / dt;
       walkSpeed = Math.hypot(travel.x, travel.z);
       momentum.resolved(travel.x, travel.z, physics.primary.isGrounded);
+      if (physics.primary.landingSpeed > 5.45) {
+        const dir = new T.Vector3(travel.x, 0, travel.z);
+        if (dir.length() < 0.1) dir.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+        const normal = physics.world.castRayAndGetNormal(
+          new RAPIER.Ray(p, down),
+          1.5,
+          true,
+          RAPIER.QueryFilterFlags.ONLY_FIXED,
+        )?.normal;
+        impactActor({
+          ...dir.normalize(),
+          strength: landing(physics.primary.landingSpeed, normal?.y),
+        });
+      }
     }
     for (const v of vehicles) {
       const impact = v.motor.impact();
@@ -808,9 +928,15 @@ export function play(
     updateQuality();
     clock += dt;
     elapsed += dt;
+    life.props.clearPose();
     meeting.restore();
     driverTake?.restore();
     if (input.reset || input.suite) {
+      greeting = undefined;
+      balance.reset();
+      physics.primary.suspend(false);
+      recoil.setScalar(0);
+      cameraTurn = cameraDip = 0;
       meeting.clear();
       rearPassenger?.reset();
       passenger?.reset();
@@ -867,6 +993,8 @@ export function play(
         say("Horn");
       }
     }
+    if (balance.active)
+      input.action = input.passenger = input.rearPassenger = false;
     if (input.rearPassenger) {
       input.rearPassenger = false;
       passengerAction(true);
@@ -875,9 +1003,21 @@ export function play(
       input.passenger = false;
       passengerAction();
     }
+    if (input.item) {
+      if (
+        !balance.active &&
+        !current &&
+        !life.wallet.ride &&
+        meeting.state === "none" &&
+        !life.props.command(root, input.item)
+      )
+        say("Face a small item with space around it");
+      input.item = undefined;
+    }
     if (input.action) {
       input.action = false;
-      interact();
+      if (life.props.held) say("Place the item first");
+      else interact();
     }
     yaw += input.look;
     input.look = 0;
@@ -946,8 +1086,10 @@ export function play(
       passenger = undefined;
       say("Thanks for the lift, Charles!");
     }
-    ik.reset();
-    legs.reset();
+    if (!balance.active) {
+      ik.reset();
+      legs.reset();
+    }
     const bus = life.wallet.ride;
     if (bus) {
       yaw += wrap(bus.yaw + Math.PI - yaw) * (1 - Math.exp(-dt * 4.5));
@@ -1045,6 +1187,8 @@ export function play(
         );
       }
       stopTravel();
+    } else if (balance.active) {
+      root.userData.motion = balance.state;
     } else {
       root.position.copy(foot());
       root.position.y -= characterFootOffset;
@@ -1073,8 +1217,13 @@ export function play(
       );
       if (physics.primary.isGrounded && !lift.riding && walkSpeed < 0.19)
         ik.ground(terrain);
+      life.props.pose(root, dt);
     }
-    const target = (current?.frame.position ?? root.position).clone();
+    const target = (
+      current?.frame.position ?? (balance.active ? balance.feet : root.position)
+    ).clone();
+    cameraDip = T.MathUtils.damp(cameraDip, balance.active ? 0.5 : 0, 5, dt);
+    canvas.dataset.balance = balance.state;
     const { x, z } = target;
     if (target.y < -3) input.reset = true;
     const inside =
@@ -1118,7 +1267,7 @@ export function play(
       lastShadow.copy(target);
       nextShadow = clock + (grading ? 0.08 : 0.16);
     }
-    target.y += current ? 1.24 : 1.29;
+    target.y += current ? 1.24 : 1.29 - cameraDip;
 
     const high = target.y > grandY + guestY;
     const cabin = inside && Math.abs(x - grandX) < 1.84 && z < grandZ - 2.1;
@@ -1153,7 +1302,8 @@ export function play(
           : inside
             ? 2.74
             : 4.15;
-    const cameraYaw = yaw + 1.27 * orbit;
+    cameraTurn = T.MathUtils.damp(cameraTurn, 0, 4, dt);
+    const cameraYaw = yaw + 1.27 * orbit + cameraTurn;
     const dir = new T.Vector3(
       Math.sin(cameraYaw),
       input.pitch +
@@ -1191,6 +1341,10 @@ export function play(
       cam.position.copy(target);
       cam.position.y += 0.24;
       target.copy(cam.position).sub(dir);
+    }
+    if (cameraDip > 0.01) {
+      const h = terrain(cam.position.x, cam.position.z, target.y - 0.65);
+      if (h !== undefined) cam.position.y = Math.max(cam.position.y, h + 0.32);
     }
     cam.lookAt(target);
     const aspect =
@@ -1298,6 +1452,14 @@ export function play(
           ? routes[bus.route]!.name + " danfo"
           : (current?.data.name ?? "Charles"),
         light: !gl,
+        item:
+          !current && !bus && !balance.active
+            ? life.props.held
+              ? "Place"
+              : life.props.candidate(root)
+                ? "Pick up"
+                : undefined
+            : undefined,
         action: bus
           ? wallet.requested
             ? "Requested"
@@ -1356,6 +1518,8 @@ export function play(
   raf = requestAnimationFrame(frame);
   return () => {
     cancelAnimationFrame(raf);
+    balance.reset();
+    life.crowd.reset();
     life.dispose();
     animation.dispose();
     physics.dispose();

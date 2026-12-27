@@ -1,6 +1,7 @@
-import {fromExport} from "../vehicles/handling";
-import {pavedRoad} from "../vehicles/roads";
-import type {Motor} from "../vehicles/vehicle-physics";
+import { Contacts, sweep } from "../physics/impact";
+import { fromExport } from "../vehicles/handling";
+import { pavedRoad } from "../vehicles/roads";
+import type { Motor } from "../vehicles/vehicle-physics";
 import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { road8Driver } from "./people";
@@ -144,18 +145,18 @@ function assemble(scene: T.Scene, model: T.Group, data: VehicleData, passenger: 
   frame.add(contact);
   for (const { wheel } of wheels) batch(wheel);
 
-  const rest=wheels.map(item=>item.steer.position.y);
+  const rest = wheels.map((item) => item.steer.position.y);
   const z = panel.position.z;
   let amount = 0;
-  function animate(dt: number, speed: number, steering: number, open: boolean, motor?:Motor) {
+  function animate(dt: number, speed: number, steering: number, open: boolean, motor?: Motor) {
     amount = T.MathUtils.damp(amount, Number(open), 13, dt);
     if (passenger) panel.position.z = z + door.openDistance * amount;
     else panel.rotation.y = (amount * door.openAngleDegrees * Math.PI) / 180;
-    for (const [i,{ wheel, steer, w }] of wheels.entries()) {
-      const state=motor?.telemetry.wheels[i];
-      if (w.steerable) steer.rotation.y = state?.steer??steering;
-      steer.position.y=rest[i]!+(state?.compression??0);
-      wheel.rotation.x=state?.spin??wheel.rotation.x+(speed*dt)/w.radius;
+    for (const [i, { wheel, steer, w }] of wheels.entries()) {
+      const state = motor?.telemetry.wheels[i];
+      if (w.steerable) steer.rotation.y = state?.steer ?? steering;
+      steer.position.y = rest[i]! + (state?.compression ?? 0);
+      wheel.rotation.x = state?.spin ?? wheel.rotation.x + (speed * dt) / w.radius;
     }
   }
   return { frame, animate, night, point: (p: [number, number, number]) => model.localToWorld(new T.Vector3(...p)) };
@@ -173,7 +174,9 @@ export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, par
     physics.world,
     profile,
     { x: car.x, z: car.z, y: elevation(car.x, car.z) + chassisHeight + 0.01 },
-    car.yaw,false,pavedRoad,
+    car.yaw,
+    false,
+    pavedRoad,
   );
   const pose = shuttle(bus.distance);
   const service = createVehiclePhysics(
@@ -201,9 +204,42 @@ export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, par
   let steer = 0,
     openFor = 0,
     busSpeed = 0;
-  let incoming = chassis.body.linvel();
+  const pairs = new Contacts();
+  for (const id of ["charles", "reggie"] as const) party.motor(id).yieldToCars();
+  for (let i = 0; i < chassis.body.numColliders(); i++) chassis.body.collider(i).setSolverGroups(0x0004ffff);
   function before(dt: number, input: DriveInput, walkers: XZ[]) {
-    incoming=chassis.body.linvel();
+    pairs.advance(dt);
+    const pos = chassis.body.translation(),
+      incoming = chassis.body.linvel();
+    for (const id of ["charles", "reggie"] as const) {
+      if (riding(id)) continue;
+      const body = party.motor(id).body,
+        at = body.translation();
+      if (!body.isEnabled() || Math.abs(at.y - pos.y) > 1.45) continue;
+      const h = sweep(
+        {
+          ...pos,
+          yaw: vehicleYaw(chassis.body),
+          radius: profile.width * 0.48,
+          halfLength: profile.length * 0.49,
+          vx: incoming.x,
+          vz: incoming.z,
+          spin: chassis.body.angvel().y,
+          mass: chassis.body.mass(),
+        },
+        at,
+        body.linvel(),
+        0.31,
+        dt,
+      );
+      if (!h || h.strength < 0.15 || !pairs.touch(id)) continue;
+      party.strike(id, h.x * h.strength, h.z * h.strength);
+      chassis.body.applyImpulseAtPoint(
+        { x: -h.x * h.strength * 65, y: 0, z: -h.z * h.strength * 65 },
+        { x: at.x, y: pos.y, z: at.z },
+        true,
+      );
+    }
     const p = d.people[d.active];
     compact.frame.visible = distance(p, car) < 46;
     van.frame.visible = distance(p, van.frame.position) < 46;
@@ -229,24 +265,12 @@ export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, par
     car.x = p.x;
     car.z = p.z;
     car.yaw = vehicleYaw(chassis.body);
-    // Use pre-solver closing speed: by this point a stopped bumper can read zero.
-    if(Math.hypot(incoming.x,incoming.z)>2.4) {
-      for(const id of ["charles","reggie"] as const) {
-        if(riding(id))continue;
-        const actor=party.motor(id).body;
-        const at=actor.translation();
-        if((at.x-p.x)*incoming.x+(at.z-p.z)*incoming.z<=0)continue;
-        physics.world.contactPairsWith(actor.collider(0),other=>{
-          if(other.parent()?.handle===chassis.body.handle)party.strike(id,incoming.x,incoming.z);
-        });
-      }
-    }
     const hit = chassis.impact();
     if (hit) car.condition = applyImpact(car.condition, hit);
     car.fuel = Math.max(0, car.fuel - chassis.speed() * dt * 0.023);
     compact.frame.quaternion.copy(chassis.body.rotation());
-    compact.frame.position.copy(p).add(new T.Vector3(0,-chassisHeight,0).applyQuaternion(compact.frame.quaternion));
-    compact.animate(dt, chassis.speed(), steer, openFor > 0,chassis);
+    compact.frame.position.copy(p).add(new T.Vector3(0, -chassisHeight, 0).applyQuaternion(compact.frame.quaternion));
+    compact.animate(dt, chassis.speed(), steer, openFor > 0, chassis);
     const q = shuttle(bus.distance);
     van.frame.position.set(q.x, elevation(q.x, q.z), q.z);
     van.frame.rotation.y = q.yaw;
@@ -267,7 +291,9 @@ export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, par
     if (riding(id)) {
       if (!aboard && chassis.speed() > 0.65) return "Brake with Space first.";
       const vehicle = aboard ? van : compact;
-      const anchor = aboard ? pack.busData.interactionPoints[2]!.position : pack.carData.interactionPoints[0]!.position;
+      const anchor = aboard
+        ? pack.busData.interactionPoints[2]!.position
+        : pack.carData.interactionPoints[0]!.position;
       for (const side of [aboard ? 1 : -1, aboard ? -1 : 1])
         for (const offset of [0, -1, 1]) {
           const at = vehicle.point([side * Math.max(1.65, Math.abs(anchor[0]) + 0.45), 0, anchor[2] + offset]);
@@ -297,7 +323,8 @@ export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, par
     }
     if (Math.min(distance(p, sites.stop), distance(p, sites.park)) > 5) return "Go to the marked Road 8 stop.";
     if (bus.passenger) return "Your friend is on board. Switch with Q to alight.";
-    if (!bus.wait || distance(p, van.frame.position) > 6) return "Shuttle away. Stay at the sign for the return trip.";
+    if (!bus.wait || distance(p, van.frame.position) > 6)
+      return "Shuttle away. Stay at the sign for the return trip.";
     const result = transact(d, "fare");
     if (bus.passenger) seat(id, true);
     return result;
