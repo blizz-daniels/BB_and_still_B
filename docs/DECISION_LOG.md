@@ -1,5 +1,9 @@
 # Decision log
 
+## West Island custody · 27 December 2026
+
+Use the existing Rapier patrol and report as the authority for the journey. Hand off each actor between a live capsule and a seat at the door, layer hand targets over the current rig and restore bones before sampling again. Keep booking separate from proof, with a free timed release even if the wallet is empty.
+
 ## Keep a report separate from a chase · 27 December 2026
 
 Treat a witnessed event as an allegation with its own evidence and outcome. Use the West Island free-roam storage key so resetting a map can clear active pursuit without erasing the record or altering campaign finances. Use real vehicle bodies with bounded dispatch, steering and sight updates. The interface displays five original harbour shields. See [wanted levels](WEST_ISLAND_PLACES.md#wanted-levels) for tuning and review rules.

@@ -1,8 +1,12 @@
 # Known issues and limits
 
+## West Island custody · 27 December 2026
+
+The arrest is a controlled catch. One officer steps out per unit. Contact uses constrained arm reach and can drift on turns or an obstructed approach. Local detours can fail and transport can time out into a field release. Detention is supervised at reception. Court, interviews, long-term reputation, journal and campaign wallet persistence are outside this slice. Software WebGL capture does not measure Android performance.
+
 ## West Island police response · 27 December 2026
 
-This pass covers Charles in West Island free roam. Dispatch places cruisers on available roads, with at most three responding and twelve created per session. Blocked lanes and road edges can delay them. Released units park and can be reused. A stopped cruiser uses the service vehicle access flow. Questioning is a timed control pause with text feedback. Officers stay in their vehicles. Foot patrols, clothing comparisons, contradictory statements, long-term investigations, court proceedings, penalties and campaign integration remain future work. Records belong to the local browser profile. Mobile checks use Chromium touch emulation.
+This pass covers Charles in West Island free roam. Dispatch places cruisers on available roads, with at most three responding and twelve created per session. Blocked lanes and road edges can delay them. Released units park and can be reused. A stopped cruiser uses the service vehicle access flow. Questioning is a timed control pause with text feedback. Officers now disembark in foot pursuits. Routine walking beats, clothing comparisons, contradictory statements, long-term investigations, court proceedings, penalties and campaign integration remain future work. Records belong to the local browser profile. Mobile checks use Chromium touch emulation.
 
 ## West Island paired motion · 27 December 2026
 

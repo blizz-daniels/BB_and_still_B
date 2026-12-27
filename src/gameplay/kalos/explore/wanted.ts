@@ -51,7 +51,13 @@ export function accounts(
   }
   return seen.sort((a, b) => b.quality - a.quality).slice(0, 4);
 }
-type Status = "Open" | "Under review" | "Unresolved" | "Questioned";
+type Status =
+  | "Open"
+  | "Under review"
+  | "Unresolved"
+  | "Questioned"
+  | "Booked"
+  | "Bail posted";
 export type Incident = Point & {
   id: number;
   actor: "charles";
@@ -87,7 +93,14 @@ function valid(row: Incident) {
     row.actor === "charles" &&
     Object.hasOwn(offences, row.offence) &&
     typeof row.vehicle === "string" &&
-    ["Open", "Under review", "Unresolved", "Questioned"].includes(row.status) &&
+    [
+      "Open",
+      "Under review",
+      "Unresolved",
+      "Questioned",
+      "Booked",
+      "Bail posted",
+    ].includes(row.status) &&
     [
       row.id,
       row.minute,

@@ -115,7 +115,7 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
     k === "hospital"
       ? "TRIAGE   /   01"
       : k === "police"
-        ? "PUBLIC DESK"
+        ? "BOOKING   /   PUBLIC DESK"
         : k === "fire"
           ? "WATCH ROOM"
           : p.sale
@@ -476,6 +476,31 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
       if (k === "Clubhouse") rack(x, z0, "bottle");
       else lounge(x, -f + 1.42);
     }
+  }
+  if (k === "police") {
+    // Custody wing behind the waiting chairs. Keep the accessible central aisle clear.
+    const x = side - 2.2;
+    sign("HOLDING  /  STAFF", x, 2.54, -f + 0.22, 3.49, 0.56, accent);
+    block(x, -f + 1.06, 2.68, 0.42, 0.71, steel);
+    add(x, 0.49, -f + 1.06, 2.61, 0.09, 0.65, linen);
+    block(x - 1.82, -f + 2.05, 0.14, 3, 3.94, steel);
+    for (let j = -8; j <= 8; j++)
+      add(x + j * 0.216, 1.43, -f + 4, 0.045, 2.84, 0.048, ebony);
+    for (const y of [0.12, 1.08, 2.76])
+      add(x, y, -f + 4, 3.64, 0.089, 0.088, steel);
+    solid(x, 1.42, -f + 4, 3.64, 2.84, 0.09);
+    add(x - 0.42, 1.12, -f + 4.07, 0.18, 0.24, 0.06, brass);
+    sign(
+      "RELEASE  /  BONDS",
+      -side + 2.18,
+      2.22,
+      -f + 0.26,
+      3.62,
+      0.61,
+      accent,
+    );
+    block(-side + 2.18, -f + 1.2, 3.23, 1.14, 0.87, accent);
+    screen(-side + 2, 1.15, -f + 1.2);
   }
   for (const x of [-1.7, 0, 1.7]) pendant(x, z0);
   b.finish();

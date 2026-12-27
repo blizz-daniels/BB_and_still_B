@@ -1,5 +1,9 @@
 # Progress tracker
 
+## West Island custody · 27 December 2026
+
+Added paired patrol crews, search on foot, surrender and capture, restraints, escort, rear seat transport, booking and optional refundable bond. The WebGL fixture followed the car and foot pursuit to Lagoon Marine Police. The level-four branch was exercised by raising the level during custody. Eight focused tests cover door motion, clearance, pose reset, route choice, case storage and bond accounting. See [field guide](WEST_ISLAND_PLACES.md#foot-pursuit-and-booking).
+
 ## West Island wanted levels · 27 December 2026
 
 Added five response levels for Charles, witness and victim accounts, road-based patrols, an independent local incident log and voluntary or automatic stops. The [field guide](WEST_ISLAND_PLACES.md#wanted-levels) covers the rules and scripted verification. All 248 unit tests passed, including 11 new checks. A 190-sample takeover run, an emulated touch yield and the built game’s touch map test passed. The wider Phase 13 justice system remains open.

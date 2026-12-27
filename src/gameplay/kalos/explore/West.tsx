@@ -2,7 +2,7 @@ import { WantedHUD, CaseLog } from "./WantedHUD";
 import { directory, range, stations } from "./places";
 import { HeldKeys } from "../../../engine/input/held-keys";
 import { driveButton } from "../../vehicles/drive-buttons";
-import { markets } from "./economy";
+import { markets, policeBond } from "./economy";
 import { routes, stops } from "./flow";
 import { useEffect, useRef, useState } from "react";
 import { initializePhysics } from "../../../engine/physics/physics-world";
@@ -146,6 +146,7 @@ export default function West({ back }: { back?: () => void }) {
         if (code === "KeyG") controls.item = "drop";
         if (code === "KeyT") controls.item = "throw";
         if (code === "KeyF" || code === "Enter") controls.action = true;
+        if (code === "KeyB") controls.bond = true;
         if (code === "KeyY") controls.surrender = true;
         if (code === "KeyR") controls.reset = true;
         if (code === "Space") controls.jump = true;
@@ -234,6 +235,8 @@ export default function West({ back }: { back?: () => void }) {
         <>
           <WantedHUD
             law={display.law}
+            field={display.field}
+            yieldNear={display.yieldNear}
             onYield={() => {
               controls.surrender = true;
             }}
@@ -278,6 +281,11 @@ export default function West({ back }: { back?: () => void }) {
                 <button onClick={() => (controls.item = "throw")}>Throw</button>
               </>
             )}
+            {display.field === "Detention" && (
+              <button onClick={() => (controls.bond = true)}>
+                Bail · ₦{policeBond}
+              </button>
+            )}
             <button onClick={toggle}>Map & pause</button>
           </header>
           <aside>
@@ -287,56 +295,63 @@ export default function West({ back }: { back?: () => void }) {
             )}
             {display.hint && <span>{display.hint}</span>}
           </aside>
-          {display.action !== "Exit" &&
-            display.action !== "Boarding" &&
-            display.action !== "Riding" && (
-              <div
-                className="wStick"
-                role="group"
-                aria-label="Movement joystick"
-                onPointerDown={(e) => {
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  stick(e);
-                }}
-                onPointerMove={stick}
-                onLostPointerCapture={(e) => {
-                  controls.stick = undefined;
-                  e.currentTarget.style.removeProperty("--sx");
-                  e.currentTarget.style.removeProperty("--sz");
-                }}
-              >
-                <span />
+          {(!display.field || display.field === "Foot pursuit") && (
+            <>
+              {display.action !== "Exit" &&
+                display.action !== "Boarding" &&
+                display.action !== "Riding" && (
+                  <div
+                    className="wStick"
+                    role="group"
+                    aria-label="Movement joystick"
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      stick(e);
+                    }}
+                    onPointerMove={stick}
+                    onLostPointerCapture={(e) => {
+                      controls.stick = undefined;
+                      e.currentTarget.style.removeProperty("--sx");
+                      e.currentTarget.style.removeProperty("--sz");
+                    }}
+                  >
+                    <span />
+                  </div>
+                )}
+              <div className="wPad">
+                {hold("KeyA", "‹", "Left")}
+                {hold("KeyD", "›", "Right")}
               </div>
-            )}
-          <div className="wPad">
-            {hold("KeyA", "‹", "Left")}
-            {hold("KeyD", "›", "Right")}
-          </div>
-          <div className="wPad right">
-            <button
-              className="getIn"
-              onClick={() => {
-                if (
-                  display.action === "Riding" ||
-                  display.action === "Boarding"
-                )
-                  return;
-                if (display.action === "Find car" || display.action === "Map")
-                  toggle();
-                else controls.action = true;
-              }}
-            >
-              {display.action}
-            </button>
-            {hold("KeyW", "↑", "Forward")}
-            {hold(
-              "ShiftLeft",
-              driving ? "Slide" : "Run",
-              "Sprint or handbrake",
-            )}
-            {hold("Space", driving ? "Brake" : "Jump", "Jump or brake")}
-            {hold("KeyS", "↓", "Reverse")}
-          </div>
+              <div className="wPad right">
+                <button
+                  className="getIn"
+                  onClick={() => {
+                    if (
+                      display.action === "Riding" ||
+                      display.action === "Boarding"
+                    )
+                      return;
+                    if (
+                      display.action === "Find car" ||
+                      display.action === "Map"
+                    )
+                      toggle();
+                    else controls.action = true;
+                  }}
+                >
+                  {display.action}
+                </button>
+                {hold("KeyW", "↑", "Forward")}
+                {hold(
+                  "ShiftLeft",
+                  driving ? "Slide" : "Run",
+                  "Sprint or handbrake",
+                )}
+                {hold("Space", driving ? "Brake" : "Jump", "Jump or brake")}
+                {hold("KeyS", "↓", "Reverse")}
+              </div>
+            </>
+          )}
         </>
       )}
       {menu && (

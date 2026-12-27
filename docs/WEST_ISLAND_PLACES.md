@@ -33,7 +33,7 @@ Charles's own car and re-entering a vehicle he already took produce no theft rep
 
 The first report gives patrols 2 seconds to respond, or 3.5 seconds at level one. Levels one and two request one cruiser, three and four request two and five requests three. Deployment depends on open roads and available cars. Responders share a shortest-path tree based on the last known position. The simulation steers them using the normal vehicle controller. Lights and a distance-sensitive siren signal their approach. Sound starts after a player gesture.
 
-To comply, stop in view within 16 metres of a patrol. Stay still for four seconds or tap **Yield** or press **Y** once the prompt appears. At the police station, use **Give statement** at the counter while wanted. Questioning lasts five seconds and releases control in place. No fine or automatic conviction follows.
+While driving, stop in view within 16 metres of a patrol. Stay still for four seconds or tap **Yield** or press **Y** once the prompt appears. At the police station, use **Give statement** at the counter while wanted. Vehicle and desk questioning lasts five seconds and releases control in place. No fine or automatic conviction follows.
 
 Breaking contact for 1.8 seconds starts a search. The first level expires after 8 seconds plus 2 per shield out of sight. Each remaining level takes another 5 seconds. A fresh sighting resets the timer. Closing the session or resetting at the hotel ends active pursuit and retains open incidents for review.
 
@@ -85,3 +85,11 @@ The sky, water, fog and directional shadows follow the sun and moon. Warm window
 - Run `node scripts/west-discovery.mjs reel` for the WebGL review frames and trace. Both commands accept a second argument for the output folder and use Playwright Chromium or the executable in `WEST_CHROMIUM`. Hooks are injected only into the test build. The reel uses scripted starts, controls and camera positions. It cuts between sites and accelerates the clock on Grand Court. The 266 frames at ten samples per second measure simulated time, independent of the software renderer's throughput.
 
 The visual pass sampled the three emergency interiors, dining, retail and cinema layouts, vehicle transfers, sunset, night driving and rain. The browser runs used software WebGL and emulated touch input. Physical Android performance remains unverified.
+
+## Foot pursuit and booking
+
+Leave the vehicle and break sight to escape. Patrols follow the last report and need a matching description to close in. A stopped crew tests both sides of its car for clearance. One officer gets out and the other stays with the cruiser. Use **Y** or **Yield** within eight metres to offer surrender. If Charles keeps moving the officer needs to catch him on the ground.
+
+Both paths bring Charles through restraint, escort, rear boarding, road transport, exit and reception at Lagoon Marine Police. Booking advances the clock by 30 game minutes and leaves the report in the case history with its original evidence. At levels four and five the desk supervises a twelve-second hold. Wait for free release or use **B** to post ₦250 and collect it on the next inquiry at the police desk. This wallet lasts for the current session. A field release after a blocked route leaves the case under review.
+
+Run `node scripts/capture-west-action.mjs probe` with Playwright Chromium or set WEST_CHROMIUM. The fixture stages a service car near the station and drives the controller. The game handles reporting, dispatch, capture and the journey. Use `film` for JPEG frames, or `bond` to force level four **after** capture and exercise early release. Film mode uses a 10 Hz capture clock, observer framing, a reduced view distance and a compact readout from the game state. Body and vehicle simulation use the regular fixed step.

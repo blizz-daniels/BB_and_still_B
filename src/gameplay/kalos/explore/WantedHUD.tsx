@@ -2,9 +2,13 @@ import { offences, type Bulletin } from "./wanted";
 
 export function WantedHUD({
   law,
+  field,
+  yieldNear,
   onYield,
 }: {
   law: Bulletin;
+  field?: string;
+  yieldNear?: boolean;
   onYield: () => void;
 }) {
   const { level, phase, hold, seconds, custody } = law;
@@ -45,8 +49,14 @@ export function WantedHUD({
         ))}
         <b>{level}/5</b>
       </div>
-      <div role="status">{phase}</div>
-      {phase === "Stopping" ? (
+      <div role="status">{field ?? phase}</div>
+      {yieldNear ? (
+        <button onClick={onYield}>Surrender · Y</button>
+      ) : field ? (
+        <span>
+          {field === "Foot pursuit" ? "Police on foot" : "Marine Police"}
+        </span>
+      ) : phase === "Stopping" ? (
         <button onClick={onYield}>Yield · Y　{Math.ceil(4 - hold)}s</button>
       ) : (
         <span>{sub}</span>

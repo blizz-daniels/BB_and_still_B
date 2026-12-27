@@ -1,3 +1,4 @@
+import { Custody, Crew } from "./custody";
 import {
   accounts,
   caseStorage,
@@ -59,7 +60,7 @@ import { perform } from "../../kalagun/cast/performance";
 import { defaultWardrobe } from "../../characters/wardrobe-schema";
 import { skyAndWater } from "../portside/world";
 import { softwareRenderer } from "../estates/software";
-import { batch, createStreet, cube, pole, stone } from "../street";
+import { batch, createStreet, cube, pole } from "../street";
 import { elevation, westShore, networks } from "../roads";
 import { blocksRoad, offset } from "../blocks";
 import { creatorRig, platform } from "../models/creator";
@@ -98,6 +99,7 @@ export type Controls = {
   weather?: "day" | "rain" | "evening";
   horn?: boolean;
   surrender?: boolean;
+  bond?: boolean;
   jump: boolean;
   reset: boolean;
   suite?: boolean;
@@ -107,6 +109,8 @@ export type Controls = {
   paused: boolean;
 };
 export type Display = {
+  field?: string;
+  yieldNear?: boolean;
   law: Bulletin;
   time: string;
   guide?: string;
@@ -569,7 +573,7 @@ export function play(
   const patrols: {
     v: ActiveCar;
     lamps: T.Mesh[];
-    driver: T.Group;
+    crew: Crew;
     active: boolean;
     aim: Planar;
     seen: boolean;
@@ -641,9 +645,47 @@ export function play(
   }
   function response(dt: number, at: Planar, speed: number) {
     orders.clear();
+    const was = custody.locked;
+    if (input.bond) {
+      input.bond = false;
+      custody.postBond(life.wallet.postBond);
+    }
+    const walking =
+      !current &&
+      !life.wallet.ride &&
+      !handover() &&
+      !balance.active &&
+      !lift.riding &&
+      meeting.state === "none" &&
+      !life.props.held;
+    custody.tick(dt, patrols, vehicles, walking, !!input.surrender, clearView);
+    if (custody.locked) {
+      input.surrender = false;
+      input.stick = undefined;
+      keys.clear();
+      input.jump = false;
+      for (const u of patrols) {
+        u.active = u.v === custody.car;
+        u.lamps.forEach(
+          (l, i) =>
+            (l.visible =
+              u.active &&
+              custody.stage === "Transport" &&
+              Math.floor(clock * 5) % 2 === i),
+        );
+        if (u.active) orders.set(u.v, custody.steer);
+      }
+      return;
+    }
+    if (was) {
+      minute = (minute + 30) % 1440;
+      for (const u of patrols) {
+        u.active = false;
+        u.lamps.forEach((l) => (l.visible = false));
+      }
+    }
     const plate = current?.id ?? displacement?.v.id ?? "";
     if (!wanted.level && !patrols.some((u) => u.active)) {
-      for (const u of patrols) u.driver.visible = !u.v.taken;
       wanted.tick(dt, at, plate, speed, minute, Infinity, false, false);
       input.surrender = false;
       dispatch = plan = 0;
@@ -656,7 +698,6 @@ export function play(
     const deployed: Planar[] = [];
     // Keep inactive cruisers parked and accessible. A stolen unit loses AI control.
     for (const u of patrols) {
-      u.driver.visible = !u.v.taken;
       u.active =
         !u.v.taken &&
         count > 0 &&
@@ -684,7 +725,10 @@ export function play(
         const { x, z, yaw } = start;
         const idle = patrols.find(
           (u) =>
-            !u.active && !u.v.taken && distance(u.v.frame.position, at) > 205,
+            !u.active &&
+            !u.crew.parked &&
+            !u.v.taken &&
+            distance(u.v.frame.position, at) > 205,
         );
         if (idle) {
           if (
@@ -718,20 +762,11 @@ export function play(
             v.frame.add(mesh);
             return mesh;
           });
-          const driver = new T.Group(),
-            uniform = batch(driver);
-          v.rig.root.add(driver);
-          const [sx, sy, sz] = v.data.seat;
-          uniform.set(sx!, sy!, sz!, false, 0);
-          uniform.add(0, 0.29, 0, 0.43, 0.56, 0.32, "#213a5c", stone);
-          uniform.add(0, 0.58, 0.03, 0.234, 0.294, 0.242, "#653922", stone);
-          uniform.add(0, 0.68, 0.042, 0.256, 0.149, 0.28, "#111e37", stone);
-          uniform.add(0, 0.66, 0.17, 0.22, 0.02, 0.1, "#142639");
-          uniform.finish();
+          const crew = new Crew(physics, world, v, patrols.length);
           patrols.push({
             v,
             lamps,
-            driver,
+            crew,
             active: true,
             aim: goal,
             seen: false,
@@ -776,6 +811,7 @@ export function play(
         u.stuck = 0;
       }
       u.reverse = Math.max(0, u.reverse - dt);
+      if (u.crew.parked) continue;
       orders.set(
         u.v,
         pursuitInput(
@@ -796,8 +832,9 @@ export function play(
       plate,
       speed,
       minute,
-      nearestSeen,
-      handover() ||
+      Math.min(nearestSeen, custody.sight),
+      walking ||
+        handover() ||
         balance.active ||
         !!life.wallet.ride ||
         lift.riding ||
@@ -814,7 +851,7 @@ export function play(
           u.lamps.forEach((l) => (l.visible = false));
         }
     }
-    if (wanted.custody) {
+    if (wanted.custody || custody.locked || custody.yielding) {
       input.jump = false;
       input.stick = undefined;
       keys.clear();
@@ -842,6 +879,13 @@ export function play(
     until = clock + 2;
     nextHud = 0;
   };
+  const custody = new Custody(
+    physics,
+    world,
+    { root, anim: animation },
+    wanted,
+    say,
+  );
   const foot = () => new T.Vector3().copy(physics.probe.translation());
   let lastGround = 0;
   function leave(place: T.Vector3) {
@@ -1007,6 +1051,8 @@ export function play(
       if (venue.kind === "police") {
         if (wanted.volunteer())
           return say("Marine patrol · Statement in progress");
+        const refund = life.wallet.collectBond();
+        if (refund) return say("Bond returned · ₦" + refund);
         const recent = wanted.cases[0];
         return say(
           recent
@@ -1237,7 +1283,9 @@ export function play(
       !lift.riding &&
       !bus &&
       !balance.active &&
-      !wanted.custody
+      !wanted.custody &&
+      !custody.locked &&
+      !custody.yielding
     ) {
       yaw +=
         (Number(keys.has("ArrowLeft")) - Number(keys.has("ArrowRight"))) *
@@ -1345,7 +1393,7 @@ export function play(
       }),
       density(),
       conditions,
-      current || bus || lift.riding
+      custody.locked || current || bus || lift.riding
         ? undefined
         : { p: start, v: motion, hit: impactActor, down: balance.active },
       (input.physicsQuality ?? (compact ? "low" : "high")) === "high" ? 3 : 1,
@@ -1390,6 +1438,7 @@ export function play(
         }
       }
     }
+    if (custody.locked) motion = { ...custody.order, jump: false };
     physics.step(dt, motion);
     if (motion.jump && !bus) lastGround = -1;
     if (physics.primary.isGrounded) lastGround = clock;
@@ -1443,6 +1492,7 @@ export function play(
     elapsed += dt;
     life.props.clearPose();
     meeting.restore();
+    custody.restore();
     displacement?.pair?.restore();
     driverTake?.restore();
     if (input.reset || input.suite) {
@@ -1463,6 +1513,8 @@ export function play(
         for (const d of v.rig.doors) d.door.rotation.y = 0;
       displacement?.clip?.restore();
       displacement = undefined;
+      custody.reset();
+      for (const u of patrols) u.crew.dispose();
       wanted.reset();
       wanted.reports = 0;
       dispatch = plan = 0;
@@ -1470,6 +1522,7 @@ export function play(
       for (const u of patrols)
         for (const lamp of u.lamps) (lamp.material as T.Material).dispose();
       patrols.length = 0;
+      input.bond = false;
       input.surrender = false;
       life.reset(density());
       entry = reply = 0;
@@ -1532,7 +1585,7 @@ export function play(
         ? life.stopped(foot())
         : undefined;
     if (trafficCar) nearest = undefined;
-    if (wanted.custody) {
+    if (wanted.custody || custody.locked || custody.yielding) {
       input.item = undefined;
       input.horn = false;
       input.action = input.passenger = input.rearPassenger = false;
@@ -1876,7 +1929,9 @@ export function play(
     } else {
       root.position.copy(foot());
       root.position.y -= characterFootOffset;
-      const dy = wrap(yaw - root.rotation.y);
+      const dy = wrap(
+        (custody.locked ? custody.heading : yaw) - root.rotation.y,
+      );
       root.rotation.y += dy * (1 - Math.exp(-dt * 14));
       if (walkSpeed < 0.1 && !reply && Math.abs(dy) > 0.22)
         animation.react(dy > 0 ? "TurnL" : "TurnR");
@@ -1903,8 +1958,17 @@ export function play(
         ik.ground(terrain);
       life.props.pose(root, dt);
     }
+    custody.draw(dt, patrols, terrain);
+    if (custody.riding && custody.car)
+      yaw +=
+        wrap(vehicleYaw(custody.car.motor.body) - yaw) *
+        (1 - Math.exp(-dt * 3));
     const target = (
-      current?.frame.position ?? (balance.active ? balance.feet : root.position)
+      (custody.stage === "Transport"
+        ? custody.car?.frame.position
+        : undefined) ??
+      current?.frame.position ??
+      (balance.active ? balance.feet : root.position)
     ).clone();
     cameraDip = T.MathUtils.damp(cameraDip, balance.active ? 0.5 : 0, 5, dt);
     canvas.dataset.balance = balance.state;
@@ -2014,20 +2078,32 @@ export function play(
       cam.fov = newFov;
       cam.updateProjectionMatrix();
     }
-    const distCam = bus
-      ? 8.3
-      : current
-        ? 7.7 + pace * 0.55 + chaseLag - 4.25 * orbit - 3.55 * approach
-        : cabin
-          ? 1.54
-          : inside || venue
-            ? 2.74
-            : displacement?.pair
-              ? 4.15 - 0.7 * T.MathUtils.smoothstep(displacement.time, 0, 0.72)
-              : 4.15;
+    const distCam =
+      custody.stage === "Transport"
+        ? 8.2
+        : custody.locked && !venue
+          ? 5
+          : bus
+            ? 8.3
+            : current
+              ? 7.7 + pace * 0.55 + chaseLag - 4.25 * orbit - 3.55 * approach
+              : cabin
+                ? 1.54
+                : inside || venue
+                  ? 2.74
+                  : displacement?.pair
+                    ? 4.15 -
+                      0.7 * T.MathUtils.smoothstep(displacement.time, 0, 0.72)
+                    : 4.15;
     cameraTurn = T.MathUtils.damp(cameraTurn, 0, 4, dt);
     const cameraYaw =
-      yaw + (shared !== undefined ? 0.85 : 1.27) * orbit + cameraTurn;
+      (custody.stage === "Apprehend" ||
+      custody.stage === "Restrain" ||
+      custody.stage === "Surrender"
+        ? custody.angle + 1.15
+        : yaw) +
+      (shared !== undefined ? 0.85 : 1.27) * orbit +
+      cameraTurn;
     const dir = new T.Vector3(
       Math.sin(cameraYaw),
       input.pitch +
@@ -2045,7 +2121,7 @@ export function play(
       Math.cos(cameraYaw),
     ).normalize();
     const hit =
-      current || bus || balance.active || displacement
+      custody.locked || current || bus || balance.active || displacement
         ? physics.firstFixedHit(target, dir, distCam)
         : physics.world.castRay(
             new RAPIER.Ray(target, dir),
@@ -2161,6 +2237,7 @@ export function play(
       canvas.dataset.items = String(wallet.basket.length);
       canvas.dataset.vehicle = current?.id ?? displacement?.v.id ?? "";
       canvas.dataset.theft = String(wanted.reports);
+      canvas.dataset.custody = custody.stage;
       canvas.dataset.wanted = String(wanted.level);
       canvas.dataset.dispatch = wanted.phase;
       canvas.dataset.cases = String(wanted.cases.length);
@@ -2206,6 +2283,12 @@ export function play(
       canvas.dataset.venue = venue?.code ?? "";
       canvas.dataset.visited = String(seen.size);
       hud({
+        field: custody.locked
+          ? custody.stage
+          : custody.onFoot
+            ? "Foot pursuit"
+            : undefined,
+        yieldNear: custody.near && !custody.locked,
         law: wanted.bulletin(
           patrols.filter((u) => u.active).map((u) => u.v.frame.position),
         ),
@@ -2239,9 +2322,11 @@ export function play(
         cars: vehicles
           .filter((v) => !patrols.some((u) => u.active && u.v === v))
           .map((v) => [v.frame.position.x, v.frame.position.z]),
-        mode: bus
-          ? routes[bus.route]!.name + " danfo"
-          : (current?.data.name ?? "Charles"),
+        mode: custody.locked
+          ? "Marine Police · " + custody.stage
+          : bus
+            ? routes[bus.route]!.name + " danfo"
+            : (current?.data.name ?? "Charles"),
         light: !gl,
         item:
           !current && !bus && !balance.active
@@ -2251,97 +2336,114 @@ export function play(
                 ? "Pick up"
                 : undefined
             : undefined,
-        action: bus
-          ? wallet.requested
-            ? "Requested"
-            : "Stop"
-          : handover()
-            ? boarding?.exit
-              ? "Exiting"
-              : passenger?.state === "leaving" ||
-                  rearPassenger?.state === "leaving"
-                ? "Dropping off"
-                : "Boarding"
-            : current
-              ? "Exit"
-              : venue
-                ? atCounter(venue, foot())
-                  ? venue.kind === "police" && wanted.level
-                    ? "Give statement"
-                    : venue.sale
-                      ? "Order"
-                      : "Enquire"
-                  : "Map"
-                : destination ||
-                  (trafficCar
-                    ? "Hijack"
-                    : nearest
-                      ? accessAction(nearest.owner, nearest.taken)
-                      : shop
-                        ? "Buy"
-                        : bay
-                          ? life.bus(bay)
-                            ? "Board"
-                            : "Wait"
-                          : !inside && life.closest(foot())
-                            ? "Greet"
-                            : "Find car"),
+        action: custody.locked
+          ? custody.stage
+          : bus
+            ? wallet.requested
+              ? "Requested"
+              : "Stop"
+            : handover()
+              ? boarding?.exit
+                ? "Exiting"
+                : passenger?.state === "leaving" ||
+                    rearPassenger?.state === "leaving"
+                  ? "Dropping off"
+                  : "Boarding"
+              : current
+                ? "Exit"
+                : venue
+                  ? atCounter(venue, foot())
+                    ? venue.kind === "police" && wanted.level
+                      ? "Give statement"
+                      : venue.sale
+                        ? "Order"
+                        : "Enquire"
+                    : "Map"
+                  : destination ||
+                    (trafficCar
+                      ? "Hijack"
+                      : nearest
+                        ? accessAction(nearest.owner, nearest.taken)
+                        : shop
+                          ? "Buy"
+                          : bay
+                            ? life.bus(bay)
+                              ? "Board"
+                              : "Wait"
+                            : !inside && life.closest(foot())
+                              ? "Greet"
+                              : "Find car"),
         speed: current || bus ? km + " km/h" : "On foot",
         hint:
-          until > clock
-            ? alert
-            : venue
-              ? venue.sale
-                ? venue.sale[0] +
-                  " · ₦" +
-                  venue.sale[1] +
-                  " / ₦" +
-                  wallet.balance
-                : venue.code + " · Walk to the desk"
-              : building.near
-                ? "Entrance · " + building.near.name
-                : bus
-                  ? rideHint
-                  : shop
-                    ? shop.product +
+          custody.stage === "Detention"
+            ? "Release in " +
+              Math.ceil(12 - custody.time) +
+              "s · Wait free or post refundable bail"
+            : custody.locked && until <= clock
+              ? "Case #" +
+                wanted.cases[0]?.id +
+                " · " +
+                (custody.stage === "Transport"
+                  ? "In transit"
+                  : custody.stage === "Release"
+                    ? "Pending review"
+                    : "In custody")
+              : until > clock
+                ? alert
+                : venue
+                  ? venue.sale
+                    ? venue.sale[0] +
                       " · ₦" +
-                      shop.price +
-                      "  /  ₦" +
+                      venue.sale[1] +
+                      " / ₦" +
                       wallet.balance
-                    : bay
-                      ? bay.name + " · ₦" + fare + "  /  ₦" + wallet.balance
-                      : inside
-                        ? cabin
-                          ? lift.riding
-                            ? "Lift in motion"
-                            : "Select your destination"
-                          : high
-                            ? "Room 601 · Follow the runner to the lift"
-                            : lift.moving
-                              ? "Lift called"
-                              : "Lift to floor 6 · Grand Court outside"
-                        : current
-                          ? current.taken
-                            ? "Taken · " +
-                              current.id +
-                              (wanted.reports
-                                ? " · Reports " + wanted.reports
-                                : "")
-                            : ""
-                          : trafficCar
-                            ? "Stopped · " +
-                              platform(trafficCar.model).drive.name
-                            : nearest
-                              ? nearest.data.name
-                              : "Cars at Kalos Grand · " +
-                                Math.round(Math.hypot(928 - x, 4121 - z)) +
-                                " m",
+                    : venue.code + " · Walk to the desk"
+                  : building.near
+                    ? "Entrance · " + building.near.name
+                    : bus
+                      ? rideHint
+                      : shop
+                        ? shop.product +
+                          " · ₦" +
+                          shop.price +
+                          "  /  ₦" +
+                          wallet.balance
+                        : bay
+                          ? bay.name + " · ₦" + fare + "  /  ₦" + wallet.balance
+                          : inside
+                            ? cabin
+                              ? lift.riding
+                                ? "Lift in motion"
+                                : "Select your destination"
+                              : high
+                                ? "Room 601 · Follow the runner to the lift"
+                                : lift.moving
+                                  ? "Lift called"
+                                  : "Lift to floor 6 · Grand Court outside"
+                            : current
+                              ? current.taken
+                                ? "Taken · " +
+                                  current.id +
+                                  (wanted.reports
+                                    ? " · Reports " + wanted.reports
+                                    : "")
+                                : ""
+                              : trafficCar
+                                ? "Stopped · " +
+                                  platform(trafficCar.model).drive.name
+                                : nearest
+                                  ? nearest.data.name
+                                  : "Cars at Kalos Grand · " +
+                                    Math.round(Math.hypot(928 - x, 4121 - z)) +
+                                    " m",
       });
     }
   }
   raf = requestAnimationFrame(frame);
   return () => {
     cancelAnimationFrame(raf);
+    custody.reset();
+    for (const u of patrols) u.crew.dispose();
     wanted.reset();
     balance.reset();
     life.crowd.reset();
