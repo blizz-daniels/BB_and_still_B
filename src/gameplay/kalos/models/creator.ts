@@ -1,3 +1,4 @@
+import { cabinFit, fitInterior, type Cabin } from "./cabin";
 import * as T from "three";
 import { inflateSync } from "three/addons/libs/fflate.module.js";
 import rows from "./rear.json" with { type: "json" };
@@ -31,6 +32,7 @@ function geometry(
   key: string,
   mode = "opaque",
   split?: { ranges: number[][]; pivot?: number[] },
+  cabin?: Cabin,
 ) {
   const cached = cache.get(key);
   if (cached) return cached;
@@ -58,7 +60,29 @@ function geometry(
       colors.push(color.r, color.g, color.b);
     }
     const begin = 4 + n * 10;
+    if (cabin) {
+      const dash = new Set<number>();
+      if (p.name === "body")
+        for (const [lo, hi] of cabin.spec.dash)
+          for (let i = lo!; i < hi!; i++)
+            dash.add(buf.getUint16(begin + 2 * i, true));
+
+      for (let j = 0; j < n; j++) {
+        const k = (start + j) * 3;
+        const y = positions[k + 1]! + p.origin[1]!;
+
+        positions[k + 1]! += dash.has(j) ? 0.075 : cabin.rise(y);
+      }
+    }
     for (let k = begin; k < raw.length; k += 6) {
+      if (
+        cabin &&
+        p.name === "body" &&
+        cabin.spec.remove.some(
+          ([a, b]) => k >= begin + 2 * a! && k < begin + 2 * b!,
+        )
+      )
+        continue;
       if (split) {
         const offset = (k - begin) / 2;
         const rear = split.ranges.some(([a, b]) => offset >= a! && offset < b!);
@@ -151,9 +175,14 @@ export function creatorRig(
   const row = passengerDoors
     ? (rows as Record<number, (typeof rows)[1]>)[n]
     : undefined;
+  const cabin = passengerDoors
+    ? cabinFit(n, m.drive.seat, row?.seat, m.packed)
+    : undefined;
   for (const p of m.packed) {
     const split = row && p.name === "body" ? { ranges: row.ranges } : undefined;
-    const partKey = m.id + p.name + (split ? "-open" : "");
+    const fit = p.r ? undefined : cabin;
+    const partKey =
+      m.id + p.name + (split ? "-open" : "") + (fit ? "-cabin" : "");
     const key = partKey + paint;
     if (split && row) {
       const data = { ...split, pivot: row.pivot };
@@ -164,6 +193,7 @@ export function creatorRig(
           key + "rear" + detail,
           detail ? "solid" : "opaque",
           data,
+          fit,
         ),
         finish,
       );
@@ -173,7 +203,7 @@ export function creatorRig(
       if (detail)
         door.add(
           new T.Mesh(
-            geometry([p], paint, partKey + "rearGlass", "window", data),
+            geometry([p], paint, partKey + "rearGlass", "window", data, fit),
             windowMat,
           ),
         );
@@ -181,7 +211,14 @@ export function creatorRig(
       doors.push({ door, angle: row.angle });
     }
     const mesh = new T.Mesh(
-      geometry([p], paint, key + detail, detail ? "solid" : "opaque", split),
+      geometry(
+        [p],
+        paint,
+        key + detail,
+        detail ? "solid" : "opaque",
+        split,
+        fit,
+      ),
       finish,
     );
     mesh.name = p.name;
@@ -200,7 +237,14 @@ export function creatorRig(
       shell.add(mesh);
       if (p.name.startsWith("door")) doors.push({ door: mesh, angle: p.angle });
       if (detail) {
-        const glass = geometry([p], paint, partKey + "glass", "window", split);
+        const glass = geometry(
+          [p],
+          paint,
+          partKey + "glass",
+          "window",
+          split,
+          fit,
+        );
         if (glass.index!.count) mesh.add(new T.Mesh(glass, windowMat));
       }
     }
@@ -215,5 +259,6 @@ export function creatorRig(
         offset: -row.pivot[2]! + 0.86,
       }
     : undefined;
-  return { root, body, wheels, doors, shell, rear };
+  const rim = cabin && fitInterior(shell, cabin, paint, finish, doors);
+  return { root, body, wheels, doors, shell, rear, cabin, rim };
 }

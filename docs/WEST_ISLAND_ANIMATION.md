@@ -1,4 +1,4 @@
-# West Island character animation · 26 December 2026
+# West Island character animation · 27 December 2026
 
 ## Playing the update
 
@@ -11,6 +11,27 @@ The first red car has a waiting passenger at the hotel. While stationary, use **
 - The red sedan at the Grand has two waiting riders. Press **P** or tap **Pick up** for the front. After that door closes, press **O** or tap **Rear pickup** for the rear. Either seat can be filled first. At a safe stop, use **Drop off** and **Rear drop** independently. Charles must release both riders before exiting. The cargo van has no exported rear seat.
 - Stand about 0.9 metres from Dayo at Grand Court, release movement and use **Greet**. A calm, available neighbour within 0.72–1.08 metres can shake hands. A greeting from beyond arm’s reach uses the wave. Moving away, a scare or a vehicle transition releases the paired pose.
 - Face a produce seller at the front of the counter, stop moving and use **Buy**. Successful purchases trigger a bag transfer within reach. Charles carries the bag while walking. Starting another interaction or entering a vehicle stows the visible parcel. The purchase stays in the island basket until reset. Payment is immediate even if the gesture is interrupted.
+
+## Full-body cabin motion
+
+The private build uses two additional takes supplied by the project owner. They override the cropped door overlays listed below for supported cars.
+
+| Source file | Animated span | Samples at 30 Hz | Application |
+| --- | --- | --- | --- |
+| Entering Car.fbx | 0 through 164/30 seconds | 165 | Reach, open, turn, lower, bring the trailing leg inside, close and settle |
+| Exiting Car.fbx | 0 through 174/30 seconds | 175 | Release steering grip, push open, step down, stand, close and return to walking |
+
+Install all three private JSON files under `src/gameplay/kalagun/cast/`. Existing users of the two earlier packs need only `cabin.local.json`. Restart Vite or rebuild the player. To regenerate the third file, put the two named FBXs in a private folder outside the checkout. Run `node scripts/bake-west-actions.mjs /path/to/private/fbx --cabin` with Node 24. The script samples the existing 22-joint rig and stores signed millimetres and quantized rotations. No mesh or texture is copied. It validates the joint order, seat origin, timing, sample length and rotation norms. The cabin pack is 82,895 bytes. Its SHA-256 is `3ca389be745b4a7edb03514d1405974ccbff114f5f8ac11e76c24f096adf541a`.
+
+Each take plays over 4.95 seconds of simulation. Source time controls hinge rotation separately for entry and exit. The driver uses mirrored paired joints. The opposite side uses the original handedness, plus a passenger arm layer once seated. Hip travel is adjusted at the sill and pillar. Two-link solves steer the outside wrist to the handle, the inside pull and the wheel, and lift shoes over the sill. The wheel turns with steering input. The level-ground check can try nearby landing spots along the same door if the first is occupied.
+
+Run `node scripts/pack-traffic.mjs` after changing the Creator GLBs. This rebuilds the traffic geometry, rear-door ranges and matching fittings together. The seven supported platforms are Creekside Runabout, Market Street Sedan, Marina Executive, Highland Cruiser, Laterite Crew Cab, Harbour Courier and Traffic Sprint. Each interactive car uses its original hinge and axle locations. Closed side panels are replaced with open jambs, fenders, lower sills and trim. Seat cushions, seat backs, pedals, floor, steering rim and roof clearance follow the full-size sitting pose. The van only takes a front passenger. The rest support one front and one rear passenger. Uncontrolled traffic retains the lighter cache.
+
+### Cabin validation
+
+- Run `npm run check`. The private run passed 193 tests. With the three packs absent, ten targeted test files passed 42 tests and skipped the seven private pose checks. The new tests open each driver door, trace through the aperture and sample both directions on all 20 supported seat positions. They check reversible joint overrides, full root scale, wheel reach, hip alignment and skinned vertex heights at both seated endpoints. The default Charles mesh must leave at least 25 mm below the liner with at most 2 mm of shoe penetration into the floor.
+- Run `node scripts/capture-west-route.mjs --cabin` in a WebGL 2 environment with the private packs and Playwright Chromium. Add a new output directory to save 186 JPEG frames plus the joint trace. The test checks door angles, action changes and wrist-to-handle distance at two contact moments. The silent 800 × 450 recording is 12.4 seconds at 15 fps, High graphics with Busy streets. The script triggers Enter and Exit near the Grand and controls the camera. It does not reposition the actor or vehicle. This close-up stays parked.
+- The separate route check without that flag greeted Dayo, picked up both riders, drove through Marina traffic, released both passengers, exited and bought plantain. The three-car WebGL fixture places Charles beside the test vehicles, then uses normal controls. The close-up is a separate recording from those checks.
 
 ## Source inventory and installation
 
@@ -30,14 +51,14 @@ The [original 16-action inventory and public sources](CAST_AND_MOTION.md) remain
 | Standing Greeting | Greet | 0.6–3.55 | Response to Charles |
 | Walking Backwards, male | Backstep | 0–1.5 | Full-body reverse gait |
 
-For an authorized development copy, unpack the private motion archive at the repository root before starting Vite. It supplies only the two ignored .local.json files and installation notes. Back up conflicting local copies. To rebuild the additional file from the listed FBXs use Node 24 and `node scripts/bake-west-actions.mjs /path/to/private/fbx`. The script refuses a conflicting output. Restart Vite or rebuild the local player.
+For an authorized development copy, unpack the private motion archive at the repository root before starting Vite. The latest archive supplies three ignored .local.json files and installation notes. Back up conflicting local copies. To rebuild the additional file from the listed FBXs use Node 24 and `node scripts/bake-west-actions.mjs /path/to/private/fbx`. The script refuses a conflicting output. Restart Vite or rebuild the local player.
 
 The new actions.local.json has 201,014 bytes and SHA-256 bf7c004f7627a5ae2f1704b3e46278d976fb58d3e0d4f947b15970bf1eba0f31. Do not commit the private bakes, raw FBXs, or local build output. Without the files the same controls work using the public library, reversed walk, procedural gestures and contact solvers. The captured poses require the private build.
 
 ## Controller and simulation
 
-- The baker aligns child bone directions in bind space, applies the game facing basis, converts world rotations to parent-local quaternions and stores signed 16-bit keys. It removes root travel. The door actions use 24 samples per second and other overlays use 15. The cached upper-body tracks blend over the current locomotion, reach or sit action. The gameplay root stays under physics control.
-- The driver and passenger share a timed step, reach, hip drop, seat and door curve. Entry and exit have separate upper-body takes. The passenger uses the opposite hinge. Seat offsets, wheel grip and handle targets derive from the Creator platform and door geometry. The two-link solver limits reach and restores pre-solve transforms before each new mixer sample. Charles probes the surface under each foot when grounded.
+- The baker aligns child bone directions in bind space, applies the game facing basis, converts world rotations to parent-local quaternions and stores signed 16-bit keys. The original overlay pack removes root travel. Its door actions use 24 samples per second and other overlays use 15. The cached upper-body tracks blend over the current locomotion, reach or sit action. The gameplay root stays under physics control.
+- In the fallback controller the driver and passenger share a timed step, reach, hip drop, seat and door curve. The older private actions can provide separate upper-body takes. The passenger uses the opposite hinge. Seat offsets, wheel grip and handle targets derive from the Creator platform and door geometry. The two-link solver limits reach and restores pre-solve transforms before each new mixer sample. Charles probes the surface under each foot when grounded.
 - Street actors retain their identity across pickup and release. A reservation removes the rider from bus queues, foot collisions and normal crowd updates. Reset releases the reservation and closes the doors. NPC bus boarding and alighting interpolate to and from the seat.
 - Nearby traffic and horns attract attention and interrupt phone calls. Paired speakers alternate, workers reach across stalls and waiting residents check their surroundings. Deterministic variation uses resident ID, role, temperament and current circumstances. Conditions affect walking pace and phone routines.
 - Distant actors sample less frequently. The renderer skips most off-camera skeleton updates past 22 metres, caches fixed ground heights and disposes distant skinned meshes. People in active conversations and immediate danger retain priority. Both motion packs load with the game module.

@@ -9,17 +9,17 @@ test.use({
 test("a touch passenger can board, leave, and be interrupted by hotel reset", async ({
   page,
 }) => {
-  test.setTimeout(360000);
+  test.setTimeout(600000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await page.locator('a[href="#west-island"]').click();
   const tap = async (name: string) =>
-    page.getByRole("button", { name, exact: true }).tap({ timeout: 90000 });
+    page.getByRole("button", { name, exact: true }).tap({ timeout: 150000 });
   await tap("Explore West Island");
   const canvas = page.locator("canvas[data-mode]");
   const check = (v: string) =>
-    expect(canvas).toHaveAttribute("data-passenger", v, { timeout: 90000 });
+    expect(canvas).toHaveAttribute("data-passenger", v, { timeout: 150000 });
   await tap("Enter");
   await tap("Pick up");
   await check("approaching");
@@ -30,7 +30,7 @@ test("a touch passenger can board, leave, and be interrupted by hotel reset", as
   await check("seated");
   const rear = (v: string) =>
     expect(canvas).toHaveAttribute("data-rear-passenger", v, {
-      timeout: 90000,
+      timeout: 150000,
     });
   await tap("Rear pickup");
   await rear("approaching");

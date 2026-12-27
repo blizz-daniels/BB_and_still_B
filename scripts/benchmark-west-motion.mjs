@@ -22,6 +22,7 @@ const result = await build({
         import {Vector3} from 'three'
         import {characterFootOffset} from '/src/engine/physics/physics-world'
         import {hasActions} from '/src/gameplay/kalagun/cast/layers'
+        import {travelSeconds} from "/src/gameplay/kalos/explore/carTake"
         import {play} from "/src/gameplay/kalos/explore/island"
         import {hasPerformance} from "/src/gameplay/kalagun/cast/performance"
         window.benchmark=async(verify)=>{
@@ -61,11 +62,11 @@ const result = await build({
             for(const v of window.rig.vehicles.slice(0,3)){
               const at=v.frame.localToWorld(new Vector3(v.data.dimensions.width/2+.82,characterFootOffset+.06,.12))
               window.rig.leave(at);tick(7)
-              press();tick(19,true);tick(28)
+              press();tick(19,true);tick(Math.ceil(travelSeconds*20)-15)
               if(window.rig.current!==v)throw Error("Could not enter "+v.data.name)
               input.horn=true;input.keys.add("KeyW");tick(7)
               input.keys.clear();input.keys.add("Space");tick(32)
-              input.keys.clear();press();tick(48,true)
+              input.keys.clear();press();tick(Math.ceil(travelSeconds*20)+6,true)
               if(window.rig.current)throw Error("Could not exit "+v.data.name)
               cars.push(v.data.name)
             }

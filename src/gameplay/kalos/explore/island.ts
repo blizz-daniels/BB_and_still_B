@@ -1,3 +1,4 @@
+import { carTake, doorTravel, travelSeconds } from "./carTake";
 import { encounters } from "./encounters";
 import { contacts } from "./contact";
 import { rideAlong } from "./passenger";
@@ -272,6 +273,7 @@ export function play(
     root = lead.root,
     animation = perform(root, 0, seatFade),
     legs = footwell(root),
+    driverTake = carTake(root),
     ik = contacts(root);
   const meeting = encounters(world, root);
   world.add(root);
@@ -397,7 +399,7 @@ export function play(
   const handover = () =>
     !!rearPassenger?.busy ||
     !!passenger?.busy ||
-    (!!boarding && boarding.time < boardSeconds);
+    (!!boarding && boarding.time < travelSeconds);
   let current: (typeof vehicles)[number] | undefined,
     nearest = current as (typeof vehicles)[number] | undefined;
   let yaw = Math.PI,
@@ -449,17 +451,39 @@ export function play(
     );
     if (!hinge) return say("No passenger door");
     const width = data.dimensions.width;
-    const at = frame.localToWorld(
-      new T.Vector3(-width / 2 - 0.75, 1, 0.14 + offset),
-    );
-    const hit = physics.firstFixedHit(at, down, 1.55);
-    if (hit === undefined || hit < 0.65)
-      return say("Pull up beside level ground");
-    at.y += 0.025 - hit;
-    const probe = at.clone();
-    probe.y += characterFootOffset;
-    if (!physics.canPlaceCharacter(probe, physics.primary))
-      return say("Passenger door blocked");
+    // If the exact landing spot is occupied, try a short step along
+    // the same doorway. Do not jump a wall or an uneven kerb.
+    const landing = (dz: number) => {
+      const point = frame.localToWorld(
+        new T.Vector3(-width / 2 - 0.75, 1, 0.14 + offset + dz),
+      );
+      const hit = physics.firstFixedHit(point, down, 1.55);
+      if (hit === undefined || hit < 0.65) return;
+      point.y += 0.025 - hit;
+      const probe = point.clone();
+      probe.y += characterFootOffset;
+      return { point, probe };
+    };
+    const first = landing(0);
+    if (!first) return say("Pull up beside level ground");
+    let spot = first;
+    if (!physics.canPlaceCharacter(first.probe, physics.primary)) {
+      if (!rider) return say("Passenger door blocked");
+      const free = [-0.34, 0.34, -0.54, 0.54].map(landing).find((candidate) => {
+        if (!candidate || Math.abs(candidate.point.y - first.point.y) > 0.13)
+          return false;
+        const step = candidate.probe.clone().sub(first.probe);
+        const length = step.length();
+        return (
+          physics.firstFixedHit(first.probe, step.normalize(), length) ===
+            undefined &&
+          physics.canPlaceCharacter(candidate.probe, physics.primary)
+        );
+      });
+      if (!free) return say("Passenger door blocked");
+      spot = free;
+    }
+    const { point: at, probe } = spot;
     if (rider) {
       rider.drop(at);
       return say("Dropping off");
@@ -488,6 +512,7 @@ export function play(
       row?.seat ?? seat,
       width,
       offset,
+      rig.cabin,
     );
     if (rear) rearPassenger = ride;
     else passenger = ride;
@@ -534,7 +559,7 @@ export function play(
             time: 0,
             start: current.frame.worldToLocal(outside),
             seat: root.position.clone(),
-            angle: 1.43,
+            angle: driverTake ? 0 : 1.43,
             exit: p,
           };
           motor.rebalance(0);
@@ -754,8 +779,11 @@ export function play(
     clock += dt;
     elapsed += dt;
     meeting.restore();
+    driverTake?.restore();
     if (input.reset || input.suite) {
       meeting.clear();
+      rearPassenger?.reset();
+      passenger?.reset();
       rearPassenger = undefined;
       input.rearPassenger = false;
       passenger = undefined;
@@ -828,20 +856,22 @@ export function play(
     if (boarding) {
       const prior = boarding.time;
       boarding.time += dt;
-      if (boarding.exit && boarding.time >= boardSeconds) {
+      if (boarding.exit && boarding.time >= travelSeconds) {
         yaw = vehicleYaw(current!.motor.body) + boarding.angle;
         leave(boarding.exit);
       } else {
-        if (prior < boardSeconds && boarding.time >= boardSeconds)
+        if (prior < travelSeconds && boarding.time >= travelSeconds)
           current?.motor.rebalance(1);
-        if (boarding.time >= boardSeconds + 0.72) boarding = undefined;
+        if (boarding.time >= travelSeconds + 0.72) boarding = undefined;
       }
     }
-    const poseTime = boarding
-      ? boarding.exit
-        ? boardSeconds - boarding.time
-        : boarding.time
-      : boardSeconds;
+    const progress = boarding ? boarding.time / travelSeconds : 1;
+    const poseTime = boardSeconds * (boarding?.exit ? 1 - progress : progress);
+    const takeTime = boarding?.time ?? travelSeconds;
+    const cabinPose =
+      driverTake && current?.rig.cabin
+        ? doorTravel(takeTime, !!boarding?.exit)
+        : undefined;
     const pose =
       boarding && current
         ? boardingPose(
@@ -870,7 +900,7 @@ export function play(
       if (door)
         door.door.rotation.y =
           ((v === current && pose
-            ? pose.door
+            ? (cabinPose?.door ?? pose.door)
             : Math.sin((v.door / 0.55) * Math.PI)) *
             door.angle *
             Math.PI) /
@@ -905,52 +935,83 @@ export function play(
     } else if (current) {
       const a = vehicleYaw(current.motor.body);
       yaw += wrap(a - yaw) * (1 - Math.exp(-dt * 5));
-      if (pose && boarding) {
-        root.position.copy(pose.pos);
-        root.rotation.set(
-          pose.lean,
-          pose.yaw +
-            wrap(boarding.angle - 1.43) *
-              (1 - T.MathUtils.smoothstep(poseTime, 0, 0.48)),
-          0,
-          "YXZ",
-        );
-        root.scale.setScalar(1 - 0.04 * pose.blend);
-        animation.update(
-          dt,
-          poseTime < 0.32 ? 1.4 : 0,
-          true,
-          pose.seated ? "Sit" : poseTime > 0.32 ? "Reach" : undefined,
-        );
-      } else animation.update(dt, 0, true, "Sit");
+      const { cabin, rim } = current.rig;
+      const steer = current.motor.telemetry.wheels[0]?.steer ?? 0;
+      if (rim) rim.rotation.z = -T.MathUtils.clamp(steer * 1.55, -0.68, 0.68);
       const hinge = current.rig.doors.find(
         (d) => d.door.name === "door_front_left",
       );
-      const seated = poseTime >= boardSeconds;
-      animation.layer(
-        dt,
-        seated ? "Steer" : boarding?.exit ? "Exit" : "Enter",
-        seated
-          ? undefined
-          : boarding?.exit
-            ? 1 - poseTime / boardSeconds
-            : poseTime / boardSeconds,
-      );
-      legs.fit(poseTime);
-      const data = current.data;
-      ik.vehicle(
-        current.frame,
-        new T.Vector3(
-          -data.seat[0]!,
-          data.seat[1]! - 0.977,
-          -data.seat[2]! + 0.085,
-        ),
-        hinge?.door,
-        poseTime,
-        current.motor.telemetry.wheels[0]?.steer ?? 0,
-        keys.has("KeyS"),
-        dt,
-      );
+      if (driverTake && cabinPose && cabin && hinge) {
+        const exit = !!boarding?.exit;
+        animation.update(
+          dt,
+          0,
+          true,
+          cabinPose.inside > 0.4 ? "Sit" : undefined,
+        );
+        animation.layer(dt, cabinPose.grip > 0.5 ? "Steer" : undefined);
+        driverTake.apply(
+          current.frame,
+          cabin,
+          cabin.hip,
+          hinge.door,
+          takeTime,
+          exit,
+          boarding?.start ?? new T.Vector3(),
+          boarding?.angle ?? 0,
+          dt,
+          true,
+          steer,
+          keys.has("KeyS"),
+        );
+        root.userData.motion =
+          takeTime >= travelSeconds ? "Sit" : exit ? "Exit" : "Enter";
+      } else {
+        if (pose && boarding) {
+          root.position.copy(pose.pos);
+          root.rotation.set(
+            pose.lean,
+            pose.yaw +
+              wrap(boarding.angle - 1.43) *
+                (1 - T.MathUtils.smoothstep(poseTime, 0, 0.48)),
+            0,
+            "YXZ",
+          );
+          root.scale.setScalar(1 - 0.04 * pose.blend);
+          animation.update(
+            dt,
+            poseTime < 0.32 ? 1.4 : 0,
+            true,
+            pose.seated ? "Sit" : poseTime > 0.32 ? "Reach" : undefined,
+          );
+        } else animation.update(dt, 0, true, "Sit");
+
+        const seated = poseTime >= boardSeconds;
+        animation.layer(
+          dt,
+          seated ? "Steer" : boarding?.exit ? "Exit" : "Enter",
+          seated
+            ? undefined
+            : boarding?.exit
+              ? 1 - poseTime / boardSeconds
+              : poseTime / boardSeconds,
+        );
+        legs.fit(poseTime);
+        const data = current.data;
+        ik.vehicle(
+          current.frame,
+          new T.Vector3(
+            -data.seat[0]!,
+            data.seat[1]! - 0.977,
+            -data.seat[2]! + 0.085,
+          ),
+          hinge?.door,
+          poseTime,
+          current.motor.telemetry.wheels[0]?.steer ?? 0,
+          keys.has("KeyS"),
+          dt,
+        );
+      }
       previousSpeed = 0;
     } else {
       root.position.copy(foot());
@@ -1042,9 +1103,13 @@ export function play(
       target.y + (cabin ? 0.94 : high ? 1.16 : 2.5),
       cabin ? grandZ - 3.5 : z,
     );
-    const orbit = pose?.camera ?? 0;
+    const orbit =
+      cabinPose && boarding
+        ? T.MathUtils.smoothstep(poseTime, 0, 0.38) *
+          (1 - T.MathUtils.smoothstep(poseTime, 1.71, 2.21))
+        : (pose?.camera ?? 0);
     const approach = boarding
-      ? 1 - T.MathUtils.smoothstep(poseTime, 0, 0.72)
+      ? 1 - T.MathUtils.smoothstep(poseTime, 0, cabinPose ? 0.38 : 0.72)
       : 0;
     if (current && pose) {
       const driver = current.frame.localToWorld(new T.Vector3(1.1, 0.92, 0));
@@ -1163,6 +1228,7 @@ export function play(
         : "";
       canvas.dataset.rearPassenger = rearPassenger?.state ?? "none";
       canvas.dataset.gesture = meeting.state;
+      canvas.dataset.cabin = driverTake ? "fbx" : "standard";
       canvas.dataset.passenger = passenger?.state ?? "none";
       canvas.dataset.cash = String(wallet.balance);
       canvas.dataset.items = String(wallet.basket.length);

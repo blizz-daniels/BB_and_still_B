@@ -1,5 +1,11 @@
 # Decision log
 
+## West Island cabin fit · 27 December 2026
+
+Use the owner’s two full-length FBX takes as the source of whole-body entry and exit. Keep their hip travel in car space and let the vehicle physics retain world authority. The same timing drives the door, hand contacts and parking interlock. Mirror the source for Charles and reuse its passenger orientation for both near-side rows. Keep the original Creator characters at full size during these takes.
+
+Build walk-through interiors for controlled vehicles at runtime using per-platform measurements from the Creator exports. This keeps the original GLBs and compact traffic meshes intact. Preserve the previous action controller for checkouts without the private pack. Keep source files and retargeted data out of public Git.
+
 ## West Island seat and hand targets · 26 December 2026
 
 Derive seat positions and hinge data from the original Vehicle Creator exports. Record each rear door’s index ranges while packing the compact traffic body. Only player rigs split those triangles back out. The traffic cache and parked car geometry stay compatible. Use one street actor per reservation and serialize door use. Pair nearby actors through a shared world-space palm target after both mixers sample, restoring both poses before the next frame. Keep payments authoritative in the existing West Island wallet.

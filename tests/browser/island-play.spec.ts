@@ -45,7 +45,7 @@ test("West Island starts on foot, drives, stops, exits and returns to the capita
   await expect(canvas).toHaveAttribute("data-speed", "0", { timeout: 90000 });
   await page.keyboard.up("Space");
   await page.keyboard.press("f");
-  await expect(canvas).toHaveAttribute("data-mode", "foot", { timeout: 25000 });
+  await expect(canvas).toHaveAttribute("data-mode", "foot", { timeout: 90000 });
   await page.getByText("Map & pause").tap();
   await page.getByText("Capital drives", { exact: true }).tap();
   await expect(page.getByText("Explore West Island")).toBeVisible({

@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## West Island cabin motion · 27 December 2026
+
+The full-body takes need the private cabin pack at build time. The public branch includes the cabin geometry, controller and compatible fallback. Rebuild after installing private motion. The avatar’s wrists and ankles use constrained targets. Individual fingers, clothing, the swept volume of the open door and moving traffic remain approximate. A blocked landing may still require repositioning. The public fallback retains the older shorter motion. Validation uses the default Charles outfit. Other hair, body and clothing combinations need separate checks.
+
 ## West Island transport and crowds · 26 December 2026
 
 Four fixed circuits serve West Island. Cars can queue and pass stopped vehicles on selected wide sections. Drivers do not dynamically choose a new path through the whole road graph. Narrow lanes can stay blocked until the obstruction moves. The buses have a simplified boarding transition. The ambient vehicles and pedestrians use local kinematic bodies, so collision responses are limited. Only the nine player cars use the full driving model.

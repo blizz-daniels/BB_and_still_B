@@ -13,17 +13,23 @@ function faces(root: T.Group) {
   });
   return count;
 }
-it("splits Creator rear panels and glass without changing face counts or cached traffic rigs", () => {
+it("splits Creator rear panels and glass without changing cached traffic rigs", () => {
   for (const detail of [false, true])
     for (const n of [1, 2, 3, 4, 5, 8, 13]) {
       const original = creatorRig(n, "#808080", detail);
       const player = creatorRig(n, "#808080", detail, undefined, true);
       expect(original.rear).toBeUndefined();
       expect(original.root.getObjectByName("door_rear_right")).toBeUndefined();
-      expect(faces(player.root)).toBe(faces(original.root));
+      const stock = faces(original.root);
+      if (n === 8) expect(faces(player.root)).toBe(stock);
+      else expect(player.root.getObjectByName("cabin_trim")).toBeDefined();
+      expect(original.root.getObjectByName("cabin_trim")).toBeUndefined();
+      expect(faces(creatorRig(n, "#808080", detail).root)).toBe(stock);
       const rear = player.doors.find((d) => d.door.name === "door_rear_right")!;
       expect(rear.angle).toBeLessThan(0);
-      expect(rear.door.children).toHaveLength(Number(detail));
+      expect(rear.door.children).toHaveLength(
+        Number(detail) + Number(!!player.cabin),
+      );
       const g = rear.door.geometry;
       g.computeBoundingBox();
       expect(g.boundingBox!.min.z).toBeLessThan(-0.55);

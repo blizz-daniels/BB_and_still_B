@@ -1,3 +1,4 @@
+import { travelSeconds } from "../src/gameplay/kalos/explore/carTake";
 import * as T from "three";
 import { play } from "../src/gameplay/kalos/explore/island";
 import { initializePhysics } from "../src/engine/physics/physics-world";
@@ -6,8 +7,8 @@ import { networks } from "../src/gameplay/kalos/roads";
 // Development build only. No position writes or changes to world state.
 // Each frame samples input at 15 Hz. Look ahead along the Marina road
 // polyline and use the normal wheel, throttle and brake controls.
-window.captureRoute = async (draw, trafficOnly) => {
-  const width = 832;
+window.captureRoute = async (draw, trafficOnly, cabin = false) => {
+  const width = cabin ? 800 : 832;
   await initializePhysics();
   let step;
   window.requestAnimationFrame = (fn) => {
@@ -54,6 +55,62 @@ window.captureRoute = async (draw, trafficOnly) => {
   }
   tick();
 
+  // Hotel sedan close-up. Use the live controls and inspect contacts in
+  // vehicle space. This shot deliberately does not drive away.
+  if (cabin) {
+    if (canvas.dataset.cabin !== "fbx" || canvas.dataset.graphics !== "high")
+      throw Error(
+        "Cabin close-up requires the private motion pack and High graphics",
+      );
+    const r = window.refs;
+    const car = r.vehicles[0],
+      frame = car.frame,
+      actor = r.root;
+    const from = (o) => frame.worldToLocal(o.getWorldPosition(new T.Vector3()));
+    const joint = (name) => actor.getObjectByName(name);
+    const door = car.rig.doors.find(
+      (d) => d.door.name === "door_front_left",
+    ).door;
+    const end = 187,
+      data = [];
+    const V = T.Vector3;
+    for (let i = 0; i <= end; i++) {
+      if (i === 10 || i === 106) input.action = true;
+      const capture = draw && i >= 2;
+      window.camera = (cam) => {
+        const shot = (x, y, z, ax, ay, az) => {
+          cam.position.copy(frame.localToWorld(new V(x, y, z)));
+          cam.lookAt(frame.localToWorld(new V(ax, ay, az)));
+        };
+        if (i < 39) shot(4.75 - i * 0.019, 1.46, 2.2, 1.24, 0.88, 0.04);
+        else if (i < 78) shot(3.08, 1.34, 2.21, 0.88, 0.83, -0.19);
+        else if (i < 106) shot(-0.655, 1.126, -0.76, 0.37, 1.055, -0.65);
+        else if (i < 146) shot(3.16, 1.32, 1.96, 0.82, 0.83, -0.16);
+        else shot(4.18 + (i - 146) * 0.019, 1.55, 2.25, 1.25, 0.89, 0.11);
+      };
+      tick(capture, 1000 / 15);
+      const state = [
+        i,
+        hud.action,
+        +door.rotation.y.toFixed(2),
+        ...["pelvis", "head", "handR", "handL", "footR", "footL"].map((n) =>
+          from(joint(n))
+            .toArray()
+            .map((x) => +x.toFixed(3)),
+        ),
+        frame
+          .worldToLocal(door.localToWorld(door.userData.grip.clone()))
+          .toArray()
+          .map((x) => +x.toFixed(3)),
+      ];
+      if (i % 5 === 0) console.log(JSON.stringify(state));
+      data.push(state);
+      if (capture) await snap("v" + String(i).padStart(4, "0"));
+    }
+
+    stop();
+    return data;
+  }
   const route = [
     [930.67, 4121],
     [930.67, 4133],
@@ -81,7 +138,8 @@ window.captureRoute = async (draw, trafficOnly) => {
     data = [],
     park = 0;
   const keys = input.keys;
-  const end = 1043;
+  const extra = Math.round((travelSeconds - 2.1) * 15);
+  const end = 1043 + 6 * extra + 90;
   let second = 0,
     unload = 0,
     pick = 0,
@@ -89,21 +147,21 @@ window.captureRoute = async (draw, trafficOnly) => {
     greeted = 0,
     enter = 0;
   for (let i = 0; i <= end; i++) {
-    const j = i - 274;
+    const j = i - 274 - 3 * extra;
     const f = window.refs,
       car = f.current;
     const capture = trafficOnly
-      ? i >= 427 && i <= 451
+      ? i >= 427 + 3 * extra && i <= 451 + 3 * extra
       : draw &&
         ((i >= 27 && i <= 84) ||
-          (i >= 116 && i <= 166) ||
-          (i >= 181 && i <= 224) ||
-          (i >= 240 && i <= 295) ||
-          (i >= 353 && i <= 380) ||
-          (i >= 427 && i <= 451) ||
-          (i >= 815 && i <= 842) ||
-          (i >= 861 && i <= 974) ||
-          (i >= 988 && i <= 1043));
+          (i >= 116 && i <= 166 + 1 * extra) ||
+          (i >= 181 + 1 * extra && i <= 224 + 2 * extra) ||
+          (i >= 240 + 2 * extra && i <= 295 + 3 * extra) ||
+          (i >= 353 + 3 * extra && i <= 380 + 3 * extra) ||
+          (i >= 427 + 3 * extra && i <= 451 + 3 * extra) ||
+          (i >= 815 + 3 * extra && i <= 842 + 3 * extra) ||
+          (i >= 861 + 3 * extra && i <= 974 + 6 * extra) ||
+          (i >= 988 + 6 * extra && i <= 1043 + 6 * extra));
     keys.clear();
     const walk = (x, z) => {
       const p = f.foot(),
@@ -142,8 +200,9 @@ window.captureRoute = async (draw, trafficOnly) => {
     }
     if (
       park &&
-      !unload &&
-      i > park + 35 &&
+      (!unload ||
+        (i - unload >= 10 && canvas.dataset.rearPassenger === "seated")) &&
+      i > park + 35 + extra &&
       canvas.dataset.passenger === "none"
     ) {
       unload = i;
@@ -151,8 +210,9 @@ window.captureRoute = async (draw, trafficOnly) => {
     }
     if (
       park &&
-      i > park + 78 &&
+      i > park + 78 + 2 * extra &&
       !leave &&
+      canvas.dataset.rearPassenger === "none" &&
       canvas.dataset.passenger === "none"
     ) {
       input.action = true;
@@ -200,7 +260,12 @@ window.captureRoute = async (draw, trafficOnly) => {
       if (s < goal) keys.add("KeyW");
       if ((pos.x < 860 && j < 421) || s > goal + 0.7 || pos.x < 787.7)
         keys.add("Space");
-      if (pos.x < 788.7 && s < 0.25 && !park) {
+      // Retry through the normal control if a passerby blocks the landing.
+      if (
+        pos.x < 788.7 &&
+        s < 0.25 &&
+        (!park || (i - park >= 10 && canvas.dataset.passenger === "seated"))
+      ) {
         park = i;
         input.passenger = true;
       }
@@ -236,12 +301,12 @@ window.captureRoute = async (draw, trafficOnly) => {
         cam.lookAt(char.x + (i >= 44 && i <= 48 ? 0.9 : 0), 1.18, char.z);
         return;
       }
-      if (i < 169) {
+      if (i < 169 + extra) {
         cam.position.set(926.7, 1.8, 4123.7);
         cam.lookAt(929.55, 1.15, 4121);
         return;
       }
-      if (i >= 230 && j < 25) {
+      if (i >= 230 + 2 * extra && j < 25) {
         cam.position.set(936.38, 2.08, 4117.41);
         cam.lookAt(932.46, 1.1, 4119.95);
         return;
@@ -271,12 +336,19 @@ window.captureRoute = async (draw, trafficOnly) => {
 
       if (j > 500 && j < 583)
         shot(p.x + 5, 3.6, p.z + 6.6, p.x - 1, 1.25, p.z - 2);
-      if (park && i < park + 79)
+      if (park && i < park + 79 + 2 * extra)
         shot(p.x - 2.8, 3.85, p.z + 4.2, p.x + 0.5, 0.99, p.z + 1.3);
-      if (park && i >= park + 79 && i < park + 120)
+      if (park && i >= park + 79 + 2 * extra && i < park + 120 + 3 * extra)
         shot(p.x - 3.4, 2.05, p.z - 4.1, p.x, 1.16, p.z - 1.05);
-      if (park && i >= park + 114)
-        shot(783.9 + (i - 999) * 0.007, 1.64, 4129.45, 786.84, 1.28, 4128.03);
+      if (park && i >= park + 114 + 3 * extra)
+        shot(
+          783.9 + (i - 999 - 6 * extra) * 0.007,
+          1.64,
+          4129.45,
+          786.84,
+          1.28,
+          4128.03,
+        );
     };
     tick(capture, 1000 / 15);
     const g = window.refs,

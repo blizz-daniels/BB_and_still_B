@@ -1,5 +1,9 @@
 # Progress tracker
 
+## West Island cabin motion · 27 December 2026
+
+Applied the supplied full entry and exit tracks to Charles and passenger actors. Refit seven playable platforms, including the Courier without a passenger bench. Added a close-up recording option, door clearance tests, joint contact checks, seated mesh checks and a same-side landing search. The original Creator vehicle files, street traffic and character IDs remain unchanged. See [installation, testing and limits](WEST_ISLAND_ANIMATION.md#full-body-cabin-motion).
+
 ## West Island paired interactions · 26 December 2026
 
 The Grand now has two waiting riders. Driveable cars with a rear seat can pick up both, use independent doors and return each resident to the street. The handshake pairs two existing rigs. Successful close purchases animate the counter transfer and a carried bag. See the [controls and validation](WEST_ISLAND_ANIMATION.md#two-riders-and-close-greetings).

@@ -4,7 +4,8 @@ import { chromium } from "playwright";
 import { build } from "vite";
 import fs from "node:fs";
 import path from "node:path";
-const dir = process.argv[2];
+const cabin = process.argv.includes("--cabin");
+const dir = process.argv.slice(2).find((s) => !s.startsWith("--"));
 const trafficOnly = !!dir && process.argv.includes("--traffic-only");
 if (dir) fs.mkdirSync(dir);
 const res = await build({
@@ -25,7 +26,7 @@ const res = await build({
         return s
           .replace(
             "    raf = requestAnimationFrame(frame);",
-            "    raf = requestAnimationFrame(frame);window.refs={renderer,root,current,foot,get yaw(){return yaw}};",
+            "    raf = requestAnimationFrame(frame);window.refs={renderer,root,vehicles,current,foot,get yaw(){return yaw}};",
           )
           .replace(
             "    present();",
@@ -77,27 +78,40 @@ try {
   await p.goto("http://capture.invalid/");
   await p.addScriptTag({ content: res[0].output.find((o) => o.isEntry).code });
   const data = await p.evaluate(
-    ([draw, traffic]) => window.captureRoute(draw, traffic),
-    [!!dir, trafficOnly],
+    ([draw, traffic, cabin]) => window.captureRoute(draw, traffic, cabin),
+    [!!dir, trafficOnly, cabin],
   );
-  const keys = [
-    "frame",
-    "x",
-    "z",
-    "y",
-    "speed",
-    "waypoint",
-    "mode",
-    "action",
-    "hint",
-    "front",
-    "frontPrompt",
-    "motion",
-    "rear",
-    "rearPrompt",
-    "gesture",
-    "items",
-  ];
+  const keys = cabin
+    ? [
+        "frame",
+        "action",
+        "door",
+        "pelvis",
+        "head",
+        "handR",
+        "handL",
+        "footR",
+        "footL",
+        "latch",
+      ]
+    : [
+        "frame",
+        "x",
+        "z",
+        "y",
+        "speed",
+        "waypoint",
+        "mode",
+        "action",
+        "hint",
+        "front",
+        "frontPrompt",
+        "motion",
+        "rear",
+        "rearPrompt",
+        "gesture",
+        "items",
+      ];
   const frames = data.map((row) =>
     Object.fromEntries(keys.map((key, i) => [key, row[i]])),
   );
@@ -105,24 +119,39 @@ try {
     fs.writeFileSync(path.join(dir, "trace.json"), JSON.stringify(frames), {
       flag: "wx",
     });
-  for (const [key, values] of Object.entries({
-    front: ["boarding", "seated", "leaving"],
-    rear: ["boarding", "seated", "leaving"],
-    gesture: ["handshake", "purchase", "carry"],
-  })) {
-    for (const value of values)
-      if (!frames.some((f) => f[key] === value))
-        throw Error("Missing " + key + " " + value);
+  if (cabin) {
+    if (
+      frames[88].action !== "Exit" ||
+      frames.at(-1).action !== "Enter" ||
+      ![39, 135].every((i) => frames[i].door > 1) ||
+      ![90, 185].every((i) => frames[i].door === 0)
+    )
+      throw Error("Cabin sequence incomplete");
+    const gap = ({ handR, latch }) =>
+      Math.hypot(...handR.map((e, i) => e - latch[i]));
+    if (gap(frames[25]) > 0.055 || gap(frames[159]) > 0.065)
+      throw Error("Missed latch");
+    console.log("West Island cabin passed");
+  } else {
+    for (const [key, values] of Object.entries({
+      front: ["boarding", "seated", "leaving"],
+      rear: ["boarding", "seated", "leaving"],
+      gesture: ["handshake", "purchase", "carry"],
+    })) {
+      for (const value of values)
+        if (!frames.some((f) => f[key] === value))
+          throw Error("Missing " + key + " " + value);
+    }
+    if (
+      !frames.some(
+        (f) => f.speed > 5 && f.front === "seated" && f.rear === "seated",
+      ) ||
+      frames.at(-1).mode !== "foot" ||
+      frames.at(-1).items !== "1"
+    )
+      throw Error("Route incomplete");
+    console.log("West Island route passed");
   }
-  if (
-    !frames.some(
-      (f) => f.speed > 5 && f.front === "seated" && f.rear === "seated",
-    ) ||
-    frames.at(-1).mode !== "foot" ||
-    frames.at(-1).items !== "1"
-  )
-    throw Error("Route incomplete");
-  console.log("West Island route passed");
 } finally {
   await browser.close();
 }
