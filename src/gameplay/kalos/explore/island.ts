@@ -1,4 +1,5 @@
 import RAPIER from "@dimforge/rapier3d-compat";
+import { cornerLead } from "../../vehicles/chase";
 import { Balance } from "../../physics/balance";
 import { landing, type Strike, type Planar } from "../../physics/impact";
 import { stride } from "../../kalagun/cast/stride";
@@ -191,6 +192,7 @@ export function play(
   input: Controls,
   hud: (data: Display) => void,
 ) {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const compact = innerWidth < 900 || matchMedia("(pointer:coarse)").matches;
   input.highGraphics ??= !compact;
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false });
@@ -708,6 +710,7 @@ export function play(
     frame.add(root);
     nextHud = 0;
   }
+  let chaseLag = 0;
   let cameraDip = 0,
     cameraTurn = 0;
   const recoil = new T.Vector3();
@@ -1114,7 +1117,10 @@ export function play(
       );
     } else if (current) {
       const a = vehicleYaw(current.motor.body);
-      yaw += wrap(a - yaw) * (1 - Math.exp(-dt * 5));
+      const handling = current.motor.telemetry;
+      const lead = reduced || boarding ? 0 : cornerLead(handling);
+      const follow = 9.8 - 4 * Math.min(1,Math.abs(handling.slip)*2);
+      yaw += wrap(a + lead - yaw) * (1 - Math.exp(-dt * follow));
       const { cabin, rim } = current.rig;
       const steer = current.motor.telemetry.wheels[0]?.steer ?? 0;
       if (rim) rim.rotation.z = -T.MathUtils.clamp(steer * 1.55, -0.68, 0.68);
@@ -1299,10 +1305,18 @@ export function play(
       initial.y += 1.29;
       target.lerp(initial, approach);
     }
+    const moving = current && !boarding && !reduced ? current.motor.telemetry : undefined;
+    const pace = T.MathUtils.smoothstep(moving?.speed ?? 0, 1, 34);
+    chaseLag = T.MathUtils.damp(chaseLag, T.MathUtils.clamp((moving?.acceleration ?? 0)*.035, -.30,.22), 6,dt);
+    const newFov = T.MathUtils.damp(cam.fov, 57+pace*8, 5,dt);
+    if (Math.abs(newFov-cam.fov)>.0001) {
+      cam.fov=newFov;
+      cam.updateProjectionMatrix();
+    }
     const distCam = bus
       ? 8.3
       : current
-        ? 7.7 - 4.25 * orbit - 3.55 * approach
+        ? 7.7 + pace*.55 + chaseLag - 4.25 * orbit - 3.55 * approach
         : cabin
           ? 1.54
           : inside
