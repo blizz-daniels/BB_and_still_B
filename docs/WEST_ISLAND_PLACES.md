@@ -93,3 +93,9 @@ Leave the vehicle and break sight to escape. Patrols follow the last report and 
 Both paths bring Charles through restraint, escort, rear boarding, road transport, exit and reception at Lagoon Marine Police. Booking advances the clock by 30 game minutes and leaves the report in the case history with its original evidence. At levels four and five the desk supervises a twelve-second hold. Wait for free release or use **B** to post ₦250 and collect it on the next inquiry at the police desk. This wallet lasts for the current session. A field release after a blocked route leaves the case under review.
 
 Run `node scripts/capture-west-action.mjs probe` with Playwright Chromium or set WEST_CHROMIUM. The fixture stages a service car near the station and drives the controller. The game handles reporting, dispatch, capture and the journey. Use `film` for JPEG frames, or `bond` to force level four **after** capture and exercise early release. Film mode uses a 10 Hz capture clock, observer framing, a reduced view distance and a compact readout from the game state. Body and vehicle simulation use the regular fixed step.
+
+## Traversal
+
+Use Space or the jump button near a solid obstacle. The label changes for supported geometry. While hanging, move sideways to shimmy, jump again to pull up or hold back to drop. Sprint into a leap for automatic rolls on clear moderate landings. Tall or obstructed surfaces retain the ordinary jump and collision rules.
+
+Run `node scripts/capture-west-action.mjs actions-vault-film` for a Grand Court test with temporary barriers, platforms and a responding unit. The fixture sets the unit's initial parking location and supplies a report. The normal pursuit controller handles the officer.

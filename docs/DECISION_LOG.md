@@ -1,5 +1,9 @@
 # Decision log
 
+## Grand Court traversal · 27 December 2026
+
+Keep ordinary movement under the existing motor. For a vetted route, borrow the capsule while following the sampled path and hand back at the landing. Share constraints and hand targets with the patrol, with a lower automatic reach limit.
+
 ## West Island custody · 27 December 2026
 
 Use the existing Rapier patrol and report as the authority for the journey. Hand off each actor between a live capsule and a seat at the door, layer hand targets over the current rig and restore bones before sampling again. Keep booking separate from proof, with a free timed release even if the wallet is empty.

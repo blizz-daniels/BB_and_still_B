@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Grand Court traversal · 27 December 2026
+
+Uses existing collision proxies. Thin rails without physics and compound or moving tops are unreliable. The sampled arc cannot predict an object entering mid-flight. Limb contact is approximate. Only pursuing patrol officers use the automatic vault logic. The review course is staged by the fixture.
+
 ## West Island custody · 27 December 2026
 
 The arrest is a controlled catch. One officer steps out per unit. Contact uses constrained arm reach and can drift on turns or an obstructed approach. Local detours can fail and transport can time out into a field release. Detention is supervised at reception. Court, interviews, long-term reputation, journal and campaign wallet persistence are outside this slice. Software WebGL capture does not measure Android performance.

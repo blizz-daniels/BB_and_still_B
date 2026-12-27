@@ -1,3 +1,4 @@
+import { Traversal } from "./traversal";
 import * as T from "three";
 import {
   CharacterMotor,
@@ -13,7 +14,9 @@ import {
   vehicleYaw,
   parked,
 } from "../../vehicles/vehicle-physics";
-import { contacts, solve } from "./contact";
+import { PoseLayer, reach } from "./pose";
+export { PoseLayer, reach } from "./pose";
+import { contacts } from "./contact";
 import { boardingPose, boardSeconds, footwell, seatFade } from "./boarding";
 import { carTake, doorTravel, travelSeconds } from "./carTake";
 import { address, places, type Point } from "./places";
@@ -34,35 +37,6 @@ type Actor = { root: T.Group; anim: ReturnType<typeof perform> };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const position = (p: Point, y: number) => new V(p.x, y, p.z);
 const bone = (g: T.Group, name: string) => g.getObjectByName(name)!;
-export function reach(g: T.Group, side: string, target: T.Vector3, w: number) {
-  solve(
-    bone(g, "shoulder" + side),
-    bone(g, "elbow" + side),
-    bone(g, "hand" + side),
-    target,
-    new V(side === "R" ? 0.55 : -0.55, -1, 0.35).applyQuaternion(
-      g.getWorldQuaternion(new T.Quaternion()),
-    ),
-    w,
-  );
-}
-// Save local rotations only. Remove the contact layer before the next mixer sample.
-export class PoseLayer {
-  saved = new Map<T.Object3D, T.Quaternion>();
-  save(g: T.Group, names: string[]) {
-    for (const n of names) {
-      const b = bone(g, n);
-      if (!this.saved.has(b)) this.saved.set(b, b.quaternion.clone());
-    }
-  }
-  arms(g: T.Group) {
-    this.save(g, ["shoulderL", "elbowL", "shoulderR", "elbowR", "chest"]);
-  }
-  restore() {
-    for (const [b, q] of this.saved) b.quaternion.copy(q);
-    this.saved.clear();
-  }
-}
 export function seatPose(
   actor: Actor,
   v: Cruiser,
@@ -208,6 +182,7 @@ export function uniformed(i: number) {
   return { root, anim };
 }
 export class Officer {
+  vault: Traversal;
   actor: Actor;
   motor: CharacterMotor;
   seat: ReturnType<typeof seatPose>;
@@ -234,6 +209,7 @@ export class Officer {
     this.seat = seatPose(this.actor, v, driver ? "driver" : "front");
     this.motor = new CharacterMotor(physics.world, v.frame.position);
     this.motor.yieldToCars();
+    this.vault = new Traversal(physics, this.motor);
     this.motor.setSeated(true, v.frame.position);
     this.seat.sample(0.03, 1, false);
   }
@@ -300,10 +276,15 @@ export class Officer {
       1,
     );
     this.yaw += wrap((look ?? heading) - this.yaw) * (1 - Math.exp(-dt * 12));
+    if (
+      (this.vault.active || (max > 4 && d > 0.42 && this.stamina > 0.2)) &&
+      this.vault.tick(dt, heading, this.speed, false, 0, false, true)
+    )
+      return;
     this.motor.prepareStep(dt, {
       x: -Math.sin(heading) * this.speed,
       z: -Math.cos(heading) * this.speed,
-      jump: false,
+      jump: max > 4 && d > 3 && this.vault.gap(heading, this.speed),
     });
   }
   draw(
@@ -311,6 +292,7 @@ export class Officer {
     terrain: Parameters<ReturnType<typeof contacts>["ground"]>[0],
   ) {
     const { root, anim } = this.actor;
+    this.vault.layer.restore();
     this.ik.reset();
     root.visible = this.mode !== "ride" || !this.v.taken;
     if (this.mode !== "foot") {
@@ -328,6 +310,7 @@ export class Officer {
     anim.update(dt, this.speed, this.motor.isGrounded);
     anim.layer(dt);
     if (this.motor.isGrounded) this.ik.ground(terrain);
+    this.vault.draw(root);
   }
   dispose() {
     this.motor.dispose();
@@ -592,6 +575,13 @@ export class Custody {
         if (
           seen &&
           d < 1.17 &&
+          !a.vault.active &&
+          Math.abs(q.y - p.y) < 0.86 &&
+          this.physics.firstFixedHit(
+            new V(q.x, q.y - 0.26, q.z),
+            new V(p.x - q.x, 0, p.z - q.z).normalize(),
+            d,
+          ) === undefined &&
           this.physics.primary.isGrounded &&
           v.motor.speed() < 0.65
         ) {

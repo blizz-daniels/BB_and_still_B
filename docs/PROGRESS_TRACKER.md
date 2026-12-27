@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Grand Court traversal · 27 December 2026
+
+Seven traversal checks cover obstacle selection, rejection, overhead bars and ledge control. The WebGL run staged collidable hurdles and platforms at Grand Court. Charles and a responding officer cleared the hurdles. Charles then grabbed the taller ledge, moved sideways, pulled up and leapt the gap.
+
 ## West Island custody · 27 December 2026
 
 Added paired patrol crews, search on foot, surrender and capture, restraints, escort, rear seat transport, booking and optional refundable bond. The WebGL fixture followed the car and foot pursuit to Lagoon Marine Police. The level-four branch was exercised by raising the level during custody. Eight focused tests cover door motion, clearance, pose reset, route choice, case storage and bond accounting. See [field guide](WEST_ISLAND_PLACES.md#foot-pursuit-and-booking).

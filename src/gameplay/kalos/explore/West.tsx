@@ -347,8 +347,20 @@ export default function West({ back }: { back?: () => void }) {
                   driving ? "Slide" : "Run",
                   "Sprint or handbrake",
                 )}
-                {hold("Space", driving ? "Brake" : "Jump", "Jump or brake")}
-                {hold("KeyS", "↓", "Reverse")}
+                {hold(
+                  "Space",
+                  driving
+                    ? "Brake"
+                    : display.traverse === "Hang"
+                      ? "Pull up"
+                      : display.traverse || "Jump",
+                  "Jump or brake",
+                )}
+                {hold(
+                  "KeyS",
+                  display.traverse === "Hang" ? "Drop" : "↓",
+                  "Reverse",
+                )}
               </div>
             </>
           )}

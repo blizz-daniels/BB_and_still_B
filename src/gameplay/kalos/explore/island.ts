@@ -1,3 +1,4 @@
+import { Traversal } from "./traversal";
 import { Custody, Crew } from "./custody";
 import {
   accounts,
@@ -109,6 +110,7 @@ export type Controls = {
   paused: boolean;
 };
 export type Display = {
+  traverse?: string;
   field?: string;
   yieldNear?: boolean;
   law: Bulletin;
@@ -286,6 +288,7 @@ export function play(
   exterior.add(rain);
   let lastHorn = -2;
   const physics = new PhysicsWorld(spawn());
+  const vault = new Traversal(physics);
   const materials = solids(exterior, physics);
   const rooms = interiors(exterior, physics);
   let venue: Venue | undefined;
@@ -1324,6 +1327,18 @@ export function play(
           goal.z = (speed * dz) / distance;
         }
       }
+      const climbing =
+        !life.props.held &&
+        meeting.state === "none" &&
+        vault.tick(
+          dt,
+          yaw,
+          walkSpeed,
+          motion.jump,
+          strafe + (input.stick?.right ?? 0),
+          forward < 0 || keys.has("KeyX"),
+        );
+      if (climbing) motion.jump = false;
       motion = momentum.advance(
         dt,
         { ...goal, jump: motion.jump },
@@ -1393,7 +1408,7 @@ export function play(
       }),
       density(),
       conditions,
-      custody.locked || current || bus || lift.riding
+      vault.active || custody.locked || current || bus || lift.riding
         ? undefined
         : { p: start, v: motion, hit: impactActor, down: balance.active },
       (input.physicsQuality ?? (compact ? "low" : "high")) === "high" ? 3 : 1,
@@ -1448,7 +1463,16 @@ export function play(
       travel.z = (p.z - start.z) / dt;
       walkSpeed = Math.hypot(travel.x, travel.z);
       momentum.resolved(travel.x, travel.z, physics.primary.isGrounded);
-      if (physics.primary.landingSpeed > 5.45) {
+      if (
+        physics.primary.landingSpeed > 4.3 &&
+        physics.primary.landingSpeed < 8.2 &&
+        walkSpeed > 3.5 &&
+        !custody.locked &&
+        !life.props.held &&
+        vault.tick(dt, yaw, walkSpeed, false, 0, false, false, true)
+      ) {
+        say("Landing roll");
+      } else if (physics.primary.landingSpeed > 5.45) {
         const dir = new T.Vector3(travel.x, 0, travel.z);
         if (dir.length() < 0.1) dir.set(-Math.sin(yaw), 0, -Math.cos(yaw));
         const normal = physics.world.castRayAndGetNormal(
@@ -1493,9 +1517,11 @@ export function play(
     life.props.clearPose();
     meeting.restore();
     custody.restore();
+    vault.layer.restore();
     displacement?.pair?.restore();
     driverTake?.restore();
     if (input.reset || input.suite) {
+      vault.reset();
       greeting = undefined;
       balance.reset();
       physics.primary.suspend(false);
@@ -1585,7 +1611,7 @@ export function play(
         ? life.stopped(foot())
         : undefined;
     if (trafficCar) nearest = undefined;
-    if (wanted.custody || custody.locked || custody.yielding) {
+    if (vault.active || wanted.custody || custody.locked || custody.yielding) {
       input.item = undefined;
       input.horn = false;
       input.action = input.passenger = input.rearPassenger = false;
@@ -1929,6 +1955,7 @@ export function play(
     } else {
       root.position.copy(foot());
       root.position.y -= characterFootOffset;
+      root.rotation.x = root.rotation.z = 0;
       const dy = wrap(
         (custody.locked ? custody.heading : yaw) - root.rotation.y,
       );
@@ -1959,6 +1986,7 @@ export function play(
       life.props.pose(root, dt);
     }
     custody.draw(dt, patrols, terrain);
+    vault.draw(root);
     if (custody.riding && custody.car)
       yaw +=
         wrap(vehicleYaw(custody.car.motor.body) - yaw) *
@@ -2283,6 +2311,8 @@ export function play(
       canvas.dataset.venue = venue?.code ?? "";
       canvas.dataset.visited = String(seen.size);
       hud({
+        traverse:
+          !current && !custody.locked ? (vault.label ?? vault.hint) : undefined,
         field: custody.locked
           ? custody.stage
           : custody.onFoot

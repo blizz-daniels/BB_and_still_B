@@ -25,7 +25,7 @@ const out = await build({
           return s
             .replace(
               "    raf = requestAnimationFrame(frame);",
-              "    raf = requestAnimationFrame(frame);window.refs={custody,spawnVehicle,patrols,wanted,rooms,life,foot,physics,root,cam,leave,get displacement(){return displacement},get current(){return current},vehicles,places,setYaw(y){yaw=y}};",
+              "    raf = requestAnimationFrame(frame);window.refs={world,vault,custody,spawnVehicle,patrols,wanted,rooms,life,foot,physics,root,cam,leave,get displacement(){return displacement},get current(){return current},vehicles,places,setYaw(y){yaw=y}};",
             )
             .replace(
               "    present();",
@@ -38,7 +38,7 @@ const out = await build({
   build: {
     write: false,
     lib: {
-      entry: "scripts/west-arrest-fixture.js",
+      entry: mode.startsWith("actions")?"scripts/west-field-fixture.js":"scripts/west-arrest-fixture.js",
       formats: ["iife"],
       name: "WestTest",
     },
