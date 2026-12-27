@@ -1,3 +1,5 @@
+import {accessAction,type Authority} from "./access";
+import {stations,address} from "./places";
 import {interiors} from "./interiors";
 import {places,atCounter,visit,range,type Venue} from "./places";
 import RAPIER from "@dimforge/rapier3d-compat";
@@ -330,10 +332,17 @@ export function play(
       elevation(x, z) + 0.03,
     ]);
   }
-  const vehicles = parking.map(([n, x, z, paint, angle, ground]) => {
+  const originalParking=parking.length;
+  // The service forecourts use the same Creator platforms as their guided counterparts.
+  for(const p of stations)for(const sign of p.kind==='fire'?[-1]:[-1,1]){
+    const {x,z}=address(p,sign*p.w*.28,p.l/2+4.25)
+    parking.push([p.kind==='fire'?12:p.kind==='hospital'?11:2,x,z,
+     p.kind==='hospital'?'#fff5df':p.accent,p.r+Math.PI,elevation(x,z)+.02])
+  }
+  function spawnVehicle([n,x,z,paint,angle,ground]:typeof parking[number],owner:Authority,id:string){
     const data = platform(n).drive,
       profile = fromExport(data as VehicleSpec);
-    const at = { x, y: ground + chassisHeight + 0.12, z };
+    const at = { x, y: ground + chassisHeight + (owner==="traffic"?0:0.12), z };
     const motor = createVehiclePhysics(
       physics.world,
       profile,
@@ -354,6 +363,19 @@ export function play(
     rig.root.rotation.y = Math.PI;
     frame.add(rig.root);
     world.add(frame);
+    frame.name=id;frame.rotation.y=angle;frame.position.set(x,ground,z);
+    if(owner==="service"){
+      const trim=batch(frame);trim.set(0,0,0,false,0)
+      const {height,width,length}=data.dimensions;
+      const c=n===11?"#097572":n===12?"#ffc53b":"#f7eccc"
+      for(const side of [-1,1]){
+        trim.add(side*width*.5,height*.47,0,.032,.126,length*.72,c)
+        trim.add(side*.31,height+.07,-length*.14,.55,.12,.23,side===1?"#d63725":"#2479db")
+      }
+      trim.add(0,height,-length*.14,1.2,.06,.26,"#233743")
+      trim.sign(n===11?"AMBULANCE":n===12?"FIRE":"POLICE",0,height*.58,length*.5+.02,width*.72,.25,n===11?"#097572":paint)
+      trim.finish()
+    }
     const wheels = rig.wheels.map((w) => ({
       ...w,
       base: w.mount.position.y,
@@ -385,8 +407,19 @@ export function play(
     contact.scale.set(profile.width * 0.6, 1, profile.length * 0.56);
     contact.position.y = 0.045;
     frame.add(contact);
+    const { width, height, length } = data.dimensions,
+      half = Math.max(0.04, (height - 2 * chassisHeight) * 0.48);
+    motor.body.collider(0).setSolverGroups(0x0004ffff);
+    // Debris can land on the cabin. Preserve the calibrated suspension mass.
+    physics.world.createCollider(
+      RAPIER.ColliderDesc.cuboid(width * 0.41, half, length * 0.27)
+        .setTranslation(0, chassisHeight + half, length * 0.035)
+        .setMass(0)
+        .setSolverGroups(0x0004ffff),
+      motor.body,
+    );
     return {
-      motor,
+      motor,id,owner,taken:false,
       rig,
       wheels,
       frame,
@@ -397,22 +430,10 @@ export function play(
       condition: freshCondition(),
       door: 0,
     };
-  });
+  }
+  const vehicles=parking.map((row,i)=>spawnVehicle(row,i===0?"personal":i<originalParking?"private":"service","WI-P"+i));
   const balance = new Balance(physics, root);
   physics.primary.yieldToCars();
-  for (const v of vehicles) {
-    const { width, height, length } = v.data.dimensions,
-      half = Math.max(0.04, (height - 2 * chassisHeight) * 0.48);
-    v.motor.body.collider(0).setSolverGroups(0x0004ffff);
-    // Debris can land on the cabin. Preserve the calibrated suspension mass.
-    physics.world.createCollider(
-      RAPIER.ColliderDesc.cuboid(width * 0.41, half, length * 0.27)
-        .setTranslation(0, chassisHeight + half, length * 0.035)
-        .setMass(0)
-        .setSolverGroups(0x0004ffff),
-      v.motor.body,
-    );
-  }
   const life = streets(exterior, physics, gl ? paintCar : undefined);
   const density = () => input.density ?? "normal";
   life.reset(density());
@@ -439,7 +460,12 @@ export function play(
         exit?: T.Vector3;
       }
     | undefined;
+  type ActiveCar=typeof vehicles[number];
+  let trafficCar:ReturnType<typeof life.stopped>;
+  let displacement:{v:ActiveCar,person:NonNullable<ReturnType<typeof life.take>>,clip:ReturnType<typeof carTake>,time:number,exit:T.Vector3}|undefined;
+  let reports=0;
   const handover = () =>
+    !!displacement ||
     !!rearPassenger?.busy ||
     !!passenger?.busy ||
     (!!boarding && boarding.time < travelSeconds);
@@ -620,6 +646,25 @@ export function play(
       reply=1.4;reach=true;yaw=venue.r;
       return say(venue.sale?wallet.order(...venue.sale):visit(venue));
     }
+    if(!nearest&&trafficCar){
+      const c=trafficCar,eye=foot(),delta=new T.Vector3(c.x-eye.x,0,c.z-eye.z);
+      const distance=delta.length();
+      if(physics.firstFixedHit(eye,delta.normalize(),distance)!==undefined)return say("Move closer to the door");
+      const width=platform(c.model).width;
+      const sign=((eye.x-c.x)*c.dx+(eye.z-c.z)*c.dz)>0?1:-1;
+      const exit=new T.Vector3(width*.5+.92,0,sign*1.33);
+      const test=exit.clone().applyAxisAngle(up,c.yaw+Math.PI).add(new T.Vector3(c.x,eye.y,c.z));
+      if(!physics.canPlaceCharacter(test,physics.primary))return say("Driver needs clear space");
+      const person=life.take(c);
+      if(!person)return;
+      const v=spawnVehicle([c.model,c.x,c.z,person.paint,c.yaw+Math.PI,person.road],"traffic","WI-T"+c.id);
+      vehicles.push(v);v.taken=true;trafficCar=undefined;
+      const driver=person.view.root;v.frame.add(driver);driver.visible=true;
+      displacement={v,person,clip:carTake(driver),exit,time:0};
+      yaw=Math.atan2(eye.x-c.x,eye.z-c.z);
+      reply=1.18;reach=true;stopTravel();input.stick=undefined;
+      reports++; life.horn(c);return say("Driver getting out · Incident reported")
+    }
     if (!nearest) {
       const shop = life.market(foot()),
         bay = life.atStop(foot());
@@ -702,6 +747,13 @@ export function play(
       Math.abs(start.z) > data.dimensions.length * 0.5 + 0.12
     )
       return say("Move beside the driver's door");
+    if(!nearest.taken&&nearest.owner!=="personal"){
+      const observed=nearest.owner==="service"||life.people.some(p=>p.enabled&&p.aboard<0&&Math.hypot(p.x-eye.x,p.z-eye.z)<14);
+      life.horn(eye);
+      if(observed)reports++;
+      say(observed?"Vehicle theft reported":"Vehicle taken");
+      nearest.taken=true;
+    }
     current = nearest;
     input.stick = undefined;
     const seat = new T.Vector3(
@@ -761,7 +813,7 @@ export function play(
     }
     const start = foot();
     if (lift.riding) motion.jump = false;
-    if (!current && !lift.riding && !bus && !balance.active) {
+    if (!current && !displacement && !lift.riding && !bus && !balance.active) {
       yaw +=
         (Number(keys.has("ArrowLeft")) - Number(keys.has("ArrowRight"))) *
         dt *
@@ -966,6 +1018,8 @@ export function play(
       stopTravel();
       for (const v of vehicles)
         for (const d of v.rig.doors) d.door.rotation.y = 0;
+      displacement?.clip?.restore();
+      displacement=undefined;reports=0;
       life.reset(density());
       entry = reply = 0;
       const suite = input.suite;
@@ -984,6 +1038,10 @@ export function play(
             )
           : spawn(),
       );
+      for(const extra of vehicles.splice(parking.length)){
+        extra.motor.dispose();world.remove(extra.frame);
+        extra.frame.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()});
+      }
       root.rotation.y = yaw = Math.PI;
       animation.reset();
       input.stick = undefined;
@@ -991,7 +1049,7 @@ export function play(
         v.motor.body.setTranslation(v.at, true);
         v.motor.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
         v.motor.parkAt(v.at, v.angle);
-        v.condition = freshCondition();
+        v.condition = freshCondition();v.taken=false;
       }
       say(suite ? "Room 601 · Lift to your right" : "Kalos Grand");
     }
@@ -1009,6 +1067,8 @@ export function play(
         nearest = v;
       }
     }
+    trafficCar=!venue&&!current&&!displacement&&!life.wallet.ride?life.stopped(foot()):undefined;
+    if(trafficCar)nearest=undefined;
     if (input.horn) {
       input.horn = false;
       if (current && !handover() && clock - lastHorn > 1.2) {
@@ -1101,6 +1161,36 @@ export function play(
             door.angle *
             Math.PI) /
           180;
+    }
+    // Yield the physical seat before starting Charles's entry take. Keep the
+    // driver as a local resident once outside, including if Charles was hit.
+    if(displacement){
+      const d=displacement,{v,person,clip,exit}=d,{root:driver,anim}=person.view;
+      d.time=Math.min(travelSeconds,d.time+1.36*dt);
+      clip?.restore();
+      const hinge=v.rig.doors.find(o=>o.door.name==="door_front_left")
+      const t=d.time/travelSeconds;
+      anim.update(dt,0,true,t<.58?"Sit":t<.78?"Reach":undefined)
+      let open=0;
+      if(clip&&hinge&&v.rig.cabin){
+        open=clip.apply(v.frame,v.rig.cabin,v.rig.cabin.hip,hinge.door,d.time,true,exit,0,dt,true)
+      }else{
+        const seat=v.data.seat;
+        const pose=boardingPose(boardSeconds*(1-t),exit,new T.Vector3(-seat[0]!,seat[1]!-.977,-seat[2]!+.085),v.data.dimensions.width);
+        driver.position.copy(pose.pos);driver.rotation.set(pose.lean,pose.yaw,0);
+        open=pose.door
+      }
+      if(hinge)hinge.door.rotation.y=open*hinge.angle*Math.PI/180
+      if(t>=1){
+        clip?.restore()
+        const at=v.frame.localToWorld(exit.clone());
+        life.release(person.driver,at,new T.Vector3(0,0,1).applyQuaternion(v.frame.quaternion));
+        person.driver.alarm=.9;person.driver.anger=3;person.driver.line="That's my car!";
+        displacement=undefined;
+        if(!balance.active&&range(foot(),v.frame.position)<4&&v.motor.speed()<.7){
+          nearest=v;trafficCar=undefined;interact()
+        }else say("Vehicle stopped · Return to the door")
+      }
     }
     if (rearPassenger?.update(dt)) {
       rearPassenger = undefined;
@@ -1448,6 +1538,9 @@ export function play(
       canvas.dataset.passenger = passenger?.state ?? "none";
       canvas.dataset.cash = String(wallet.balance);
       canvas.dataset.items = String(wallet.basket.length);
+      canvas.dataset.vehicle=current?.id??displacement?.v.id??"";
+      canvas.dataset.theft=String(reports);
+      canvas.dataset.control=displacement?"yielding":current?.taken?"taken":"normal";
       canvas.dataset.mode = bus
         ? "bus"
         : handover()
@@ -1519,8 +1612,8 @@ export function play(
               ? "Exit"
               : venue ? atCounter(venue,foot())?venue.sale?"Order":"Enquire":"Map"
               : destination ||
-                (nearest
-                  ? "Enter"
+                (trafficCar?"Hijack":nearest
+                  ? accessAction(nearest.owner,nearest.taken)
                   : shop
                     ? "Buy"
                     : bay
@@ -1553,7 +1646,8 @@ export function play(
                           ? "Lift called"
                           : "Lift to floor 6 · Grand Court outside"
                     : current
-                      ? ""
+                      ? current.taken?"Taken · "+current.id+(reports?" · Reports "+reports:""):""
+                      : trafficCar?"Stopped · "+platform(trafficCar.model).drive.name
                       : nearest
                         ? nearest.data.name
                         : "Cars at Kalos Grand · " +

@@ -61,7 +61,7 @@ type Role =
   | "wait"
   | "cross"
   | "door";
-function resident(
+export function resident(
   id: number,
   role: Role,
   a: Place,

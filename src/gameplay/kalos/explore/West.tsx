@@ -103,7 +103,7 @@ export default function West({ back }: { back?: () => void }) {
         if (code === "KeyE") controls.item = "pick";
         if (code === "KeyG") controls.item = "drop";
         if (code === "KeyT") controls.item = "throw";
-        if (code === "KeyF") controls.action = true;
+        if (code === "KeyF" || code === "Enter") controls.action = true;
         if (code === "KeyR") controls.reset = true;
         if (code === "Space") controls.jump = true;
         keys.press(e.code,code);
@@ -364,7 +364,7 @@ export default function West({ back }: { back?: () => void }) {
             </p>
             <p>
               Drag to look. Use the stick or WASD to move. Left and right arrow
-              keys turn or steer. Use Enter or Exit at the driver's door. Tap
+              keys turn or steer. Use F or Enter at the driver's door. Steal a parked car or hijack stopped traffic. Tap
               Greet near a neighbour.
             </p>
             <p>

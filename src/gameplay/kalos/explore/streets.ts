@@ -1,3 +1,4 @@
+import {driverSide,transfer} from "./access";
 import { physicalStreet } from "./physicalStreet";
 import { crowdPhysics, type Walker } from "./crowdPhysics";
 import { seatFade } from "./boarding";
@@ -30,6 +31,7 @@ import {
   closest,
   greet,
   population,
+  resident,
   type Resident,
 } from "./publicLife";
 
@@ -77,6 +79,7 @@ const paints = [
   "#b6aca1",
   "#2a3944",
 ];
+const trafficPaint=(c:Driver)=>c.model===8||c.model===9?"#ffb412":paints[(c.id*5)%paints.length]!;
 function vehicle(
   c: Driver,
   paint: string,
@@ -197,6 +200,7 @@ export function streets(
     crowd.reset();
     props.reset();
     for (const a of cast.values()) {
+      a.root.visible=false;
       group.add(a.root);
       a.root.scale.setScalar(1);
       a.root.rotation.set(0, 0, 0);
@@ -208,6 +212,11 @@ export function streets(
       a.alarm = false;
     }
     people = population();
+    for(const [id,a] of cast)if(id>=people.length){
+      group.remove(a.root);a.anim.dispose();a.phone.geometry.dispose();a.phone.material.dispose()
+      a.root.traverse(o=>{if(o instanceof T.SkinnedMesh){o.skeleton.dispose();o.geometry.dispose();o.material.dispose()}})
+      cast.delete(id)
+    }
     lines = routes.map((_, i) => traffic(density, i));
     fleet = lines.flatMap((l) => l.cars);
     wallet = trading();
@@ -404,10 +413,7 @@ export function streets(
       const range = distance(c, focus);
       if (range > (high ? 150 : 96)) continue;
       const distant = range > (high ? 88 : 54);
-      const paintId =
-        c.model === 8 || c.model === 9
-          ? "#ffb412"
-          : paints[(c.id * 5) % paints.length]!;
+      const paintId=trafficPaint(c);
       const key = c.model + paintId + (distant ? "far" : "");
       let pool = models.get(key);
       if (!pool) {
@@ -652,6 +658,25 @@ export function streets(
   return {
     props,
     crowd,
+    stopped(p:Place){
+      return fleet.find(c=>Math.abs(c.x-p.x)<5&&Math.abs(c.z-p.z)<5&&driverSide(c,p))
+    },
+    take(c:Driver){
+      if(!transfer(c))return;
+      const body=bodies.get(c.id)
+      if(body)physics.world.removeRigidBody(body)
+      bodies.delete(c.id)
+      // A simulated commuter is never left attached to a retired bus ID.
+      for(const rider of people)if(rider.aboard===c.id){
+       rider.aboard=-1;rider.x=c.x+c.dz*1.94;rider.z=c.z-c.dx*1.94;
+       rider.role="walk";rider.pause=.8;rider.alarm=.65;
+      }
+      const driver=resident(people.length,"walk",c,{x:c.x+c.dx*6,z:c.z+c.dz*6});
+      driver.aboard=Number.MAX_SAFE_INTEGER;driver.route=c.route;
+      people.push(driver);
+      const view=actor(driver);view.anim.reset();cast.set(driver.id,view)
+      return {driver,view,paint:trafficPaint(c),road:ground(c)}
+    },
     get people() {
       return people;
     },
