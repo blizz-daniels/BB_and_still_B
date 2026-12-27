@@ -1,5 +1,9 @@
 # Decision log
 
+## One door and two actors · 27 December 2026
+
+Let one clock own the hinge until the driver is clear. Compose a procedural reach, pull and balancing step over the seat motion. Solve the contacts against the current door and driver bones. Restore those rotations before the next animation sample. Move Charles’s capsule with the step and transfer him into vehicle space before sampling the first frame of boarding. These choices keep the door open through the exchange and avoid a one-frame jump. See [West Island vehicle access](WEST_ISLAND_PLACES.md#paired-motion).
+
 ## West Island doors, traffic and lighting · 27 December 2026
 
 Use surveyed lots and emergency records for a single map and doorway directory. Stream local furniture and collision shapes around Charles. Retire a scheduled traffic slot once before giving its car to the driving solver. Keep vehicle ownership local to free roam. Drive the sky and lights from the society clock rate, with weather selected independently. Bound local light counts for mobile rendering. See the [West Island field guide](WEST_ISLAND_PLACES.md).

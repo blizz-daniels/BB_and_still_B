@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## West Island paired motion · 27 December 2026
+
+This pass covers one unarmed exchange with a nearly stationary driver. The character catches the driver by the arm and the driver stumbles to their feet. The tricycle has no hinged driver door and retains the simpler handoff. Joint targets are approximate at the limit of arm reach. Door and elbow clearance can vary with passing traffic and body proportions. See [paired motion](WEST_ISLAND_PLACES.md#paired-motion).
+
 ## West Island public rooms and vehicle access · 27 December 2026
 
 The 600 public rooms share procedural layouts. Upper floors and private wings remain closed outside the existing Grand route. Pins give a bearing and distance. Vehicle handoffs require a nearly stationary driver and exit clearance. Witness reports do not initiate pursuit. Private motion packs and procedural fallback differ. Software WebGL checks sample the visuals and cannot measure phone performance. See the [West Island field guide](WEST_ISLAND_PLACES.md).

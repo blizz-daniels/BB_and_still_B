@@ -21,7 +21,25 @@ The red sedan beside Charles remains his starting car. Use F, Enter or the named
 
 The traffic slot retires before creating a dynamic motor with the same model, paint, location and facing. It stays retired across density changes. Scheduled cars have no previous mechanical damage record. The dynamic car starts with a fresh condition. Fixed service scenery becomes two police cars, two ambulance vans and a fire response truck on Creator platforms. These vehicles have markings and lights, with standard driving controls.
 
-[Adobe Mixamo car results](https://www.mixamo.com/#/?page=1&query=car&type=Motion%2CMotionPack) listed Entering Car, Exiting Car and Driving. Hijack and carjacking yielded no named paired take. The site preview required WebGL. The in-game sequence uses the existing private cabin captures where installed and fitted, plus a separate driver and a staged exit before entry. Other models and clean checkouts use the procedural seat and door sequence. No new raw motion is distributed. The driver gives up the seat and becomes a street resident. There is no physical struggle or moving-car stunt.
+[Adobe Mixamo car results](https://www.mixamo.com/#/?page=1&query=car&type=Motion%2CMotionPack) listed Entering Car, Exiting Car and Driving. Hijack and carjacking yielded no named paired take. The site preview required WebGL. The project distributes no raw motion from the store.
+
+## Paired motion
+
+Approach the driver's side while traffic is stopped, with room beside the car. Choose **Hijack** once. Charles steps to the handle, draws the door open and reaches for the driver's arm. The driver turns, braces and takes a recovery step outside. Charles goes through the open doorway, pulls it shut and takes the wheel. The driver rejoins the local crowd. The tricycle uses its existing open-cabin transfer.
+
+The unarmed movement is original procedural animation. The multi-angle timeline previews of [Motion Cast’s demonstration](https://www.youtube.com/watch?v=E0C5cm9kL_w) informed the staging. No Motion Cast poses, mesh, footage or animation files are embedded. Where the existing private cabin pack is installed, its entry and exit clips supply the underlying seat movement. The standard build uses a procedural pivot with staggered steps.
+
+- The approach, contact and recovery share 3.68 seconds. The hinge stays open across the ownership change. Ordinary entry, passenger boarding and voluntary exit retain independent door timing.
+- Two-link inverse kinematics places the wrist at the moving handle and then toward a point on the driver's upper arm. The second hand reaches for the forearm. Foot placement follows the vehicle heading. Bone lengths stay fixed.
+- An occupied landing blocks the initial request. Loss of balance, excessive vehicle motion or a blocked approach interrupts automatic boarding. The driver can finish getting clear. Reset discards the temporary car and restores the street population.
+
+Run `node scripts/west-discovery.mjs takeover` to capture 135 WebGL samples and a JSON trace under `test-results/west-takeover`. The fixture places Charles beside stopped traffic, sends a single action, advances the game at 15 samples per second and applies throttle at the end. The production camera supplies the view. Checks cover door continuity, changes of control, root displacement and reset. The fixture uses test-only hooks. Its wall time is not a device frame-rate measurement.
+
+### Sedan review
+
+Both WebGL runs transferred control after the driver's recovery step, reached 22 km/h and reset cleanly. Each sampled 135 frames with one opening and one closing. The largest wrist-to-latch gap across eight full-contact samples was under 3 cm in both runs. Across six upper-arm contact samples the maximum wrist-to-target gap was under 1 cm with the cabin clips and about 4 cm without private clips. These distances measure joint targets in one sedan, not surface contact or clearance across the fleet. The fallback run also paused mid-action and checked that the timeline stayed still.
+
+The shared demonstration uses the installed cabin clips and scripted inputs. It cuts from the door closing to a cropped half-speed replay. A nearby bus partially occludes the chase view after boarding. These software WebGL runs do not establish performance on physical phones.
 
 ## Following the light
 

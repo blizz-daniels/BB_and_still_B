@@ -4,7 +4,7 @@ import { initializePhysics } from "../src/engine/physics/physics-world";
 
 import { elevation } from "../src/gameplay/kalos/roads";
 window.start = async (mode) => {
-  const width = 640;
+  const width = mode === "takeover" ? 768 : 640;
   await initializePhysics();
   let step;
   window.requestAnimationFrame = (fn) => {
@@ -45,6 +45,73 @@ window.start = async (mode) => {
     run(12);
   }
   run(6);
+  if (mode === "takeover") {
+    input.reset = true;
+    run(50);
+    for (const c of f.life
+      .trafficList()
+      .filter(
+        (c) => c.enabled && c.speed < 0.12 && [1, 2, 3, 4, 5].includes(c.model),
+      )) {
+      const dx = c.x - c.dz * 1.95 + c.dx * 0.46,
+        dz = c.z + c.dx * 1.95 + c.dz * 0.46;
+      f.leave(new V(dx, elevation(dx, dz) + 1, dz));
+      f.setYaw(c.yaw - Math.PI / 2 - 0.4);
+      run(7);
+      if (hud.action !== "Hijack") continue;
+      input.action = true;
+      tick(false);
+      const d = window.refs.displacement;
+      if (!d?.pair) continue;
+      const { frame, rig } = d.v;
+      const hinge = rig.doors.find(
+        ({ door }) => door.name === "door_front_left",
+      );
+      const world = (actor, name) =>
+        actor.getObjectByName(name).getWorldPosition(new V());
+      for (let i = 0; i < 135; i++) {
+        if (i === 111) input.keys.add("KeyW");
+        tick(true, 1000 / 15);
+        const driver = d.person.view.root,
+          hand = world(f.root, "handR");
+        const grip = hinge.door.localToWorld(hinge.door.userData.grip.clone());
+        const arm = world(driver, "shoulderR").lerp(
+          world(driver, "elbowR"),
+          0.32,
+        );
+        const blob = await (
+          await fetch(canvas.toDataURL("image/jpeg", 0.95))
+        ).blob();
+        await fetch("http://local/" + String(i).padStart(4, "0") + ".jpg", {
+          method: "POST",
+          body: blob,
+        });
+        results.push({
+          time: d.time,
+          model: c.model,
+          control: canvas.dataset.control,
+          speed: hud.speed,
+          position: frame
+            .worldToLocal(f.root.getWorldPosition(new V()))
+            .toArray(),
+          open: hinge.door.rotation.y / T.MathUtils.degToRad(hinge.angle),
+          handleGap: hand.distanceTo(grip),
+          armGap: hand.distanceTo(arm),
+        });
+        if (i % 15 === 0) console.log(i, hud.action, hud.speed);
+      }
+      input.keys.clear();
+      input.reset = true;
+      run(3);
+      if (
+        window.refs.current ||
+        window.refs.displacement ||
+        window.refs.vehicles.includes(d.v)
+      )
+        throw Error("Stale takeover on reset");
+      break;
+    }
+  }
   if (mode === "reel") {
     let index = 0;
     async function frame(section) {

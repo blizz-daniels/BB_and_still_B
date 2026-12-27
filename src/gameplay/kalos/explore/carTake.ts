@@ -78,6 +78,7 @@ export function carTake(root: T.Group) {
       driver: boolean,
       steer = 0,
       reverse = false,
+      paired = false,
     ) {
       const { t, door: open, inside, grip } = doorTravel(time, exit);
       const frames = exit ? takes.exit : takes.enter;
@@ -169,7 +170,7 @@ export function carTake(root: T.Group) {
       for (const side of [1, -1]) {
         const i = side > 0 ? 6 : 14;
         const pole = new V(side * 0.6, -1, 0.12).applyQuaternion(rotation);
-        if (hand > 0 && side === sign) {
+        if (hand > 0 && side === sign && (!paired || (!exit && inner))) {
           const target: T.Vector3 = (inner ? door.userData.pull : edge).clone();
           // Push against the trailing part of the open panel, sliding to
           // the exterior latch as the door swings back into reach.

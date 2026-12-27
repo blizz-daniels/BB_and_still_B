@@ -6,7 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const mode = process.argv[2] ?? "paths";
-if (!["paths", "reel"].includes(mode)) throw Error("Choose paths or reel");
+if (!["paths", "reel", "takeover"].includes(mode))
+  throw Error("Choose paths, reel or takeover");
 const dir = process.argv[3] ?? "test-results/west-" + mode;
 fs.mkdirSync(dir, { recursive: true });
 const out = await build({
@@ -25,7 +26,7 @@ const out = await build({
           return s
             .replace(
               "    raf = requestAnimationFrame(frame);",
-              "    raf = requestAnimationFrame(frame);window.refs={rooms,life,foot,physics,root,cam,leave,current,vehicles,places,setYaw(y){yaw=y}};",
+              "    raf = requestAnimationFrame(frame);window.refs={rooms,life,foot,physics,root,cam,leave,get displacement(){return displacement},get current(){return current},vehicles,places,setYaw(y){yaw=y}};",
             )
             .replace("    present();", "    if(window.capture)present();");
       },
@@ -76,6 +77,26 @@ try {
     throw Error("Check obstructed routes in trace");
   if (mode === "reel" && !data.some((p) => p.control === "taken"))
     throw Error("No successful transfer");
+  if (mode === "takeover") {
+    const peak = Math.max(...data.map((p) => p.open));
+    if (
+      data.length !== 135 ||
+      peak < 0.99 ||
+      !data.some((p) => p.control === "taken") ||
+      data.at(-1).open > 0.01
+    )
+      throw Error("Incomplete takeover");
+    let closing = false;
+    for (const [i, p] of data.entries()) {
+      const prev = data[i - 1];
+      if (!prev) continue;
+      if (p.open < prev.open - 0.001) closing = true;
+      if (closing && p.open > prev.open + 0.001)
+        throw Error("Door reopened at " + i);
+      if (Math.hypot(...p.position.map((x, j) => x - prev.position[j])) > 0.48)
+        throw Error("Root discontinuity at " + i);
+    }
+  }
   console.log(mode, data.length, "samples");
 } finally {
   await b.close();

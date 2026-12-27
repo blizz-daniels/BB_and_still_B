@@ -9,6 +9,13 @@ import { Balance } from "../../physics/balance";
 import { landing, type Strike, type Planar } from "../../physics/impact";
 import { stride } from "../../kalagun/cast/stride";
 import { travelIntent } from "../../kalagun/cast/direction";
+import {
+  pairedMotion,
+  takeoverPhase,
+  releaseAt,
+  sharedDoor,
+  entryTime,
+} from "./takeover";
 import { carTake, doorTravel, travelSeconds } from "./carTake";
 import { encounters } from "./encounters";
 import { contacts } from "./contact";
@@ -523,6 +530,7 @@ export function play(
         seat: T.Vector3;
         angle: number;
         exit?: T.Vector3;
+        shared?: number;
       }
     | undefined;
   type ActiveCar = (typeof vehicles)[number];
@@ -530,6 +538,8 @@ export function play(
   let displacement:
     | {
         v: ActiveCar;
+        pair?: ReturnType<typeof pairedMotion>;
+        interrupted?: boolean;
         person: NonNullable<ReturnType<typeof life.take>>;
         clip: ReturnType<typeof carTake>;
         time: number;
@@ -668,7 +678,7 @@ export function play(
       const to = wallet.request();
       return say("Stop requested · " + to?.name);
     }
-    if (lift.riding || handover()) return;
+    if (lift.riding || handover() || meeting.state !== "none") return;
     if (!current && lift.board()) {
       input.stick = undefined;
       stopTravel();
@@ -730,13 +740,27 @@ export function play(
       if (physics.firstFixedHit(eye, delta.normalize(), distance) !== undefined)
         return say("Move closer to the door");
       const width = platform(c.model).width;
-      const sign = (eye.x - c.x) * c.dx + (eye.z - c.z) * c.dz > 0 ? 1 : -1;
-      const exit = new T.Vector3(width * 0.5 + 0.92, 0, sign * 1.33);
+
+      const exit = new T.Vector3(width * 0.5 + 1.82, 0, -0.35);
       const test = exit
         .clone()
         .applyAxisAngle(up, c.yaw + Math.PI)
         .add(new T.Vector3(c.x, eye.y, c.z));
-      if (!physics.canPlaceCharacter(test, physics.primary))
+      const floor = terrain(test.x, test.z, eye.y - characterFootOffset);
+      if (
+        floor === undefined ||
+        Math.abs(floor - eye.y + characterFootOffset) > 0.25
+      )
+        return say("Driver needs level ground");
+      test.y = floor + characterFootOffset + 0.045;
+      if (
+        !physics.canPlaceCharacter(test, physics.primary) ||
+        physics.firstFixedHit(
+          eye,
+          test.clone().sub(eye).normalize(),
+          test.distanceTo(eye),
+        ) !== undefined
+      )
         return say("Driver needs clear space");
       const person = life.take(c);
       if (!person) return;
@@ -751,15 +775,19 @@ export function play(
       const driver = person.view.root;
       v.frame.add(driver);
       driver.visible = true;
-      displacement = { v, person, clip: carTake(driver), exit, time: 0 };
-      yaw = Math.atan2(eye.x - c.x, eye.z - c.z);
-      reply = 1.18;
-      reach = true;
+      exit.y = floor - person.road;
+      const hinge = v.rig.doors.find((o) => o.door.name === "door_front_left");
+      const pair = hinge
+        ? pairedMotion(root, driver, v.frame, hinge, exit)
+        : undefined;
+      displacement = { v, person, pair, clip: carTake(driver), exit, time: 0 };
+      reply = 0;
+      reach = false;
       stopTravel();
       input.stick = undefined;
       reports++;
       life.horn(c);
-      return say("Driver getting out · Incident reported");
+      return say("Taking vehicle · Incident reported");
     }
     if (!nearest) {
       const shop = life.market(foot()),
@@ -872,7 +900,7 @@ export function play(
     };
     physics.primary.setSeated(true, motor.body.translation());
     yaw = vehicleYaw(motor.body);
-    frame.add(root);
+    frame.attach(root);
     nextHud = 0;
   }
   let chaseLag = 0;
@@ -915,7 +943,7 @@ export function play(
       );
     }
     const start = foot();
-    if (lift.riding) motion.jump = false;
+    if (lift.riding || displacement) motion.jump = false;
     if (!current && !displacement && !lift.riding && !bus && !balance.active) {
       yaw +=
         (Number(keys.has("ArrowLeft")) - Number(keys.has("ArrowRight"))) *
@@ -1120,6 +1148,7 @@ export function play(
     elapsed += dt;
     life.props.clearPose();
     meeting.restore();
+    displacement?.pair?.restore();
     driverTake?.restore();
     if (input.reset || input.suite) {
       greeting = undefined;
@@ -1223,6 +1252,7 @@ export function play(
       if (
         !balance.active &&
         !current &&
+        !displacement &&
         !life.wallet.ride &&
         meeting.state === "none" &&
         !life.props.command(root, input.item)
@@ -1243,7 +1273,10 @@ export function play(
     }
     if (boarding) {
       const prior = boarding.time;
-      boarding.time += dt;
+      if (boarding.shared !== undefined) {
+        boarding.shared += dt;
+        boarding.time = entryTime(boarding.shared, travelSeconds);
+      } else boarding.time += dt;
       if (boarding.exit && boarding.time >= travelSeconds) {
         yaw = vehicleYaw(current!.motor.body) + boarding.angle;
         leave(boarding.exit);
@@ -1253,22 +1286,6 @@ export function play(
         if (boarding.time >= travelSeconds + 0.72) boarding = undefined;
       }
     }
-    const progress = boarding ? boarding.time / travelSeconds : 1;
-    const poseTime = boardSeconds * (boarding?.exit ? 1 - progress : progress);
-    const takeTime = boarding?.time ?? travelSeconds;
-    const cabinPose =
-      driverTake && current?.rig.cabin
-        ? doorTravel(takeTime, !!boarding?.exit)
-        : undefined;
-    const pose =
-      boarding && current
-        ? boardingPose(
-            poseTime,
-            boarding.start,
-            boarding.seat,
-            current.data.dimensions.width,
-          )
-        : undefined;
     for (const v of vehicles) {
       const { motor, frame, rig } = v;
       v.brakes.visible = motor.telemetry.braking > 200;
@@ -1285,14 +1302,10 @@ export function play(
       }
       v.door = Math.max(0, v.door - dt);
       const door = rig.doors.find((d) => d.door.name === "door_front_left");
-      if (door)
+      if (door && v !== current && v !== displacement?.v)
         door.door.rotation.y =
-          ((v === current && pose
-            ? (cabinPose?.door ?? pose.door)
-            : Math.sin((v.door / 0.55) * Math.PI)) *
-            door.angle *
-            Math.PI) /
-          180;
+          Math.sin((v.door / 0.55) * Math.PI) *
+          T.MathUtils.degToRad(door.angle);
     }
     // Yield the physical seat before starting Charles's entry take. Keep the
     // driver as a local resident once outside, including if Charles was hit.
@@ -1300,44 +1313,59 @@ export function play(
       const d = displacement,
         { v, person, clip, exit } = d,
         { root: driver, anim } = person.view;
-      d.time = Math.min(travelSeconds, d.time + 1.36 * dt);
+      const duration = d.pair ? releaseAt : travelSeconds;
+      d.time = Math.min(duration, d.time + (d.pair ? 1 : 1.36) * dt);
+      const phase = takeoverPhase(d.time);
+      if (balance.active || v.motor.speed() > 1.2) d.interrupted = true;
       clip?.restore();
       const hinge = v.rig.doors.find((o) => o.door.name === "door_front_left");
-      const t = d.time / travelSeconds;
+      const t = d.time / duration;
+      if (hinge && d.pair)
+        hinge.door.rotation.y = T.MathUtils.degToRad(hinge.angle) * phase.open;
       anim.update(
         dt,
         0,
         true,
         t < 0.58 ? "Sit" : t < 0.78 ? "Reach" : undefined,
       );
-      let open = 0;
+      let seatRoot: T.Vector3 | undefined;
       if (clip && hinge && v.rig.cabin) {
-        open = clip.apply(
+        clip.apply(
           v.frame,
           v.rig.cabin,
           v.rig.cabin.hip,
           hinge.door,
-          d.time,
+          d.pair ? (travelSeconds * phase.source) / 5.8 : d.time,
           true,
           exit,
           0,
           dt,
           true,
+          0,
+          false,
+          !!d.pair,
         );
       } else {
         const seat = v.data.seat;
-        const pose = boardingPose(
-          boardSeconds * (1 - t),
-          exit,
-          new T.Vector3(-seat[0]!, seat[1]! - 0.977, -seat[2]! + 0.085),
-          v.data.dimensions.width,
+        seatRoot = new T.Vector3(
+          -seat[0]!,
+          seat[1]! - 0.977,
+          -seat[2]! + 0.085,
         );
-        driver.position.copy(pose.pos);
-        driver.rotation.set(pose.lean, pose.yaw, 0);
-        open = pose.door;
+        if (!d.pair) {
+          const pose = boardingPose(
+            boardSeconds * (1 - t),
+            exit,
+            seatRoot,
+            v.data.dimensions.width,
+          );
+          driver.position.copy(pose.pos);
+          driver.rotation.set(pose.lean, pose.yaw, 0);
+        }
       }
-      if (hinge) hinge.door.rotation.y = (open * hinge.angle * Math.PI) / 180;
+      d.pair?.driverPose(d.time, seatRoot);
       if (t >= 1) {
+        d.pair?.restore();
         clip?.restore();
         const at = v.frame.localToWorld(exit.clone());
         life.release(
@@ -1350,6 +1378,7 @@ export function play(
         person.driver.line = "That's my car!";
         displacement = undefined;
         if (
+          !d.interrupted &&
           !balance.active &&
           range(foot(), v.frame.position) < 4 &&
           v.motor.speed() < 0.7
@@ -1357,8 +1386,42 @@ export function play(
           nearest = v;
           trafficCar = undefined;
           interact();
-        } else say("Vehicle stopped · Return to the door");
+          if (d.pair && boarding && current === v) boarding.shared = 0;
+        }
+        if (current !== v) {
+          if (d.pair) v.door = 0.275;
+          say("Vehicle stopped · Return to the door");
+        }
       }
+    }
+    // Recompute the new seat pose in the same frame as the transfer.
+    const progress = boarding ? boarding.time / travelSeconds : 1;
+    const poseTime = boardSeconds * (boarding?.exit ? 1 - progress : progress);
+    const takeTime = boarding?.time ?? travelSeconds;
+    const cabinPose =
+      driverTake && current?.rig.cabin
+        ? doorTravel(takeTime, !!boarding?.exit)
+        : undefined;
+    const pose =
+      boarding && current
+        ? boardingPose(
+            poseTime,
+            boarding.start,
+            boarding.seat,
+            current.data.dimensions.width,
+          )
+        : undefined;
+    if (current) {
+      const hinge = current.rig.doors.find(
+        (d) => d.door.name === "door_front_left",
+      );
+      const normal = cabinPose?.door ?? pose?.door ?? 0;
+      if (hinge)
+        hinge.door.rotation.y =
+          T.MathUtils.degToRad(hinge.angle) *
+          (boarding?.shared !== undefined
+            ? sharedDoor(normal, progress)
+            : normal);
     }
     if (rearPassenger?.update(dt)) {
       rearPassenger = undefined;
@@ -1422,6 +1485,7 @@ export function play(
           true,
           steer,
           keys.has("KeyS"),
+          boarding?.shared !== undefined,
         );
         root.userData.motion =
           takeTime >= travelSeconds ? "Sit" : exit ? "Exit" : "Enter";
@@ -1474,6 +1538,34 @@ export function play(
       stopTravel();
     } else if (balance.active) {
       root.userData.motion = balance.state;
+    } else if (displacement?.pair && !displacement.interrupted) {
+      const { v, pair, time } = displacement;
+      const at = v.frame.localToWorld(pair.position(time));
+      const feet = foot(),
+        ground = terrain(at.x, at.z, feet.y - characterFootOffset);
+      at.y =
+        (ground ?? feet.y - characterFootOffset) + characterFootOffset + 0.041;
+      if (
+        ground === undefined ||
+        !physics.canPlaceCharacter(at, physics.primary)
+      ) {
+        displacement.interrupted = true;
+        say("Path obstructed");
+      } else {
+        physics.primary.move(at);
+        animation.update(dt, 0, true);
+        animation.layer(dt, undefined);
+        pair.playerPose(time, ground);
+        root.userData.motion = "Hijack";
+        yaw +=
+          wrap(
+            vehicleYaw(v.motor.body) +
+              1.51 -
+              0.66 * T.MathUtils.smoothstep(time, 2.23, 3.55) -
+              yaw,
+          ) *
+          (1 - Math.exp(-dt * 5));
+      }
     } else {
       root.position.copy(foot());
       root.position.y -= characterFootOffset;
@@ -1572,14 +1664,27 @@ export function play(
         building.near.floor + 2.51,
         building.near.door.z + Math.cos(building.near.r) * 1.55,
       );
+    const shared = boarding?.shared;
     const orbit =
-      cabinPose && boarding
-        ? T.MathUtils.smoothstep(poseTime, 0, 0.38) *
-          (1 - T.MathUtils.smoothstep(poseTime, 1.71, 2.21))
-        : (pose?.camera ?? 0);
-    const approach = boarding
-      ? 1 - T.MathUtils.smoothstep(poseTime, 0, cabinPose ? 0.38 : 0.72)
-      : 0;
+      shared !== undefined
+        ? 1 - T.MathUtils.smoothstep(progress, 0.6, 1)
+        : cabinPose && boarding
+          ? T.MathUtils.smoothstep(poseTime, 0, 0.38) *
+            (1 - T.MathUtils.smoothstep(poseTime, 1.71, 2.21))
+          : (pose?.camera ?? 0);
+    if (displacement?.pair && !displacement.interrupted) {
+      const { v, time } = displacement;
+      target.lerp(
+        v.frame.localToWorld(new T.Vector3(1.1, 0.92, 0)),
+        T.MathUtils.smoothstep(time, 0, 0.58),
+      );
+    }
+    const approach =
+      shared !== undefined
+        ? 0
+        : boarding
+          ? 1 - T.MathUtils.smoothstep(poseTime, 0, cabinPose ? 0.38 : 0.72)
+          : 0;
     if (current && pose) {
       const driver = current.frame.localToWorld(new T.Vector3(1.1, 0.92, 0));
       target.lerp(driver, orbit);
@@ -1610,9 +1715,12 @@ export function play(
           ? 1.54
           : inside || venue
             ? 2.74
-            : 4.15;
+            : displacement?.pair
+              ? 4.15 - 0.7 * T.MathUtils.smoothstep(displacement.time, 0, 0.72)
+              : 4.15;
     cameraTurn = T.MathUtils.damp(cameraTurn, 0, 4, dt);
-    const cameraYaw = yaw + 1.27 * orbit + cameraTurn;
+    const cameraYaw =
+      yaw + (shared !== undefined ? 0.85 : 1.27) * orbit + cameraTurn;
     const dir = new T.Vector3(
       Math.sin(cameraYaw),
       input.pitch +
@@ -1620,11 +1728,17 @@ export function play(
           ? 0.31
           : current
             ? 0.25 - 0.12 * orbit - 0.13 * approach
-            : 0.12),
+            : displacement?.pair
+              ? 0.12 +
+                0.14 *
+                  T.MathUtils.smoothstep(displacement.time, 0, 1.15) *
+                  (1 -
+                    T.MathUtils.smoothstep(displacement.time, 2.95, releaseAt))
+              : 0.12),
       Math.cos(cameraYaw),
     ).normalize();
     const hit =
-      current || bus || balance.active
+      current || bus || balance.active || displacement
         ? physics.firstFixedHit(target, dir, distCam)
         : physics.world.castRay(
             new RAPIER.Ray(target, dir),

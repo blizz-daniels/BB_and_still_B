@@ -1,5 +1,9 @@
 # Progress tracker
 
+## West Island paired carjacking · 27 December 2026
+
+Charles and an occupied vehicle's driver share a single opening, arm contact, recovery step and seat transfer. All 237 unit tests passed, including checks for eight platforms and three sample rates. The 11 takeover checks also passed with private animation imports suppressed. The [West Island field guide](WEST_ISLAND_PLACES.md#paired-motion) covers the scripted sedan review, public fallback and limitations.
+
 ## West Island discovery and lighting · 27 December 2026
 
 Opened 600 public ground floors, added entrance pins and counter actions, enabled theft and stopped-traffic handoffs and connected street lighting to a running clock. All 226 unit tests and three targeted browser checks passed. The controlled collision sweep reached and exited all 600 counters. The [West Island field guide](WEST_ISLAND_PLACES.md) covers the WebGL reel and verification scope.
