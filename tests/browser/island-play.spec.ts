@@ -106,3 +106,41 @@ test("the map can start Charles inside 601 and return him to the cars", async ({
     timeout: 25000,
   });
 });
+
+test("touch map pins a service entrance and keeps the clock independent of rain", async ({
+  page,
+}) => {
+  test.setTimeout(240000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.text().includes("Shader Error")) errors.push(m.text());
+  });
+  await page.goto("/");
+  await page.locator('a[href="#west-island"]').click();
+  await page
+    .getByRole("button", { name: "Explore West Island" })
+    .tap({ timeout: 80000 });
+  const canvas = page.locator("canvas[data-mode]");
+  await expect(canvas).toHaveAttribute("data-mode", "foot", { timeout: 90000 });
+  await page.getByText("Map & pause").tap();
+  const pin = page.getByRole("combobox", { name: "Pin" });
+  await expect(pin.locator("option")).toHaveCount(4);
+  await pin.selectOption({ index: 1 });
+  await page
+    .getByRole("combobox", { name: "Time of day" })
+    .selectOption("1340");
+  await page.getByRole("combobox", { name: "Weather" }).selectOption("rain");
+  await page.getByText("Resume", { exact: true }).tap();
+  await expect(canvas).toHaveAttribute("data-time", /^22:/, { timeout: 60000 });
+  await expect(page.locator(".westGuide")).toContainText(
+    "West Island Hospital",
+    { timeout: 30000 },
+  );
+  await page.getByText("Map & pause").tap();
+  const t = await canvas.getAttribute("data-time");
+  await page.getByRole("combobox", { name: "Places" }).selectOption("Food");
+  await expect(pin.locator("option")).toHaveCount(68);
+  expect(await canvas.getAttribute("data-time")).toBe(t);
+  expect(errors).toEqual([]);
+});

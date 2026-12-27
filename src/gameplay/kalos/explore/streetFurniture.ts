@@ -7,6 +7,17 @@ import { elevation } from "../roads";
 export function fitStreet(group: T.Group) {
   const b = batch(group);
   const { add, sign } = b;
+  for (const side of [-1, 1])
+    for (const dz of [15.4, 44.6]) {
+      b.set(
+        928 + side * 18.6,
+        4088 + dz,
+        0,
+        false,
+        elevation(928, 4088) + 0.04,
+      );
+      b.attach(new T.Group()).userData.fixture = { height: 6.3, side };
+    }
   for (const bay of stops) {
     const p = routes[bay.route]!.pose(bay.s, 1, -bay.curb - 2.85);
     b.set(p.x, p.z, p.yaw - Math.PI / 2);

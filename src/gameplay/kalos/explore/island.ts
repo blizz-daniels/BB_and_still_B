@@ -1,7 +1,8 @@
-import {accessAction,type Authority} from "./access";
-import {stations,address} from "./places";
-import {interiors} from "./interiors";
-import {places,atCounter,visit,range,type Venue} from "./places";
+import { advanceClock, skyState, cityLights } from "./daylight";
+import { accessAction, type Authority } from "./access";
+import { stations, address } from "./places";
+import { interiors } from "./interiors";
+import { places, atCounter, visit, range, type Venue } from "./places";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { cornerLead } from "../../vehicles/chase";
 import { Balance } from "../../physics/balance";
@@ -29,7 +30,11 @@ import {
   parked,
 } from "../../vehicles/vehicle-physics";
 import { freshCondition, applyImpact } from "../../vehicles/vehicle-condition";
-import { fromExport, type Surface, type VehicleSpec } from "../../vehicles/handling";
+import {
+  fromExport,
+  type Surface,
+  type VehicleSpec,
+} from "../../vehicles/handling";
 import { physicsStep } from "../../../engine/core/fixed-step";
 import { disposeMeshScene } from "../../../engine/rendering/dispose-scene";
 import { createLead } from "../../kalagun/cast/model";
@@ -71,7 +76,8 @@ export type Controls = {
   item?: "pick" | "drop" | "throw";
   passenger?: boolean;
   rearPassenger?: boolean;
-  pin?:string;
+  pin?: string;
+  setMinute?: number;
   weather?: "day" | "rain" | "evening";
   horn?: boolean;
   jump: boolean;
@@ -83,7 +89,8 @@ export type Controls = {
   paused: boolean;
 };
 export type Display = {
-  guide?:string;
+  time: string;
+  guide?: string;
   mode: string;
   road: string;
   action: string;
@@ -227,7 +234,8 @@ export function play(
     renderer.shadowMap.needsUpdate = true;
     renderer.shadowMap.type = T.PCFShadowMap;
   }
-  world.add(new T.HemisphereLight(0xd6eaff, 0xf6b480, 1.83), sun, sun.target);
+  const hemi = new T.HemisphereLight(0xd6eaff, 0xf6b480, 1.83);
+  world.add(hemi, sun, sun.target);
   // Keep island physics live while the closed hotel occludes the exterior.
   const exterior = new T.Scene();
   world.add(exterior);
@@ -256,9 +264,9 @@ export function play(
   let lastHorn = -2;
   const physics = new PhysicsWorld(spawn());
   const materials = solids(exterior, physics);
-  const rooms=interiors(exterior,physics);
-  let venue:Venue|undefined;
-  const seen=new Set<string>();
+  const rooms = interiors(exterior, physics);
+  let venue: Venue | undefined;
+  const seen = new Set<string>();
   const hotel = grand(world, physics),
     lift = passengerLift(hotel, physics);
   const removeGrain = gl ? streetFinish(exterior) : undefined;
@@ -332,17 +340,32 @@ export function play(
       elevation(x, z) + 0.03,
     ]);
   }
-  const originalParking=parking.length;
+  const originalParking = parking.length;
   // The service forecourts use the same Creator platforms as their guided counterparts.
-  for(const p of stations)for(const sign of p.kind==='fire'?[-1]:[-1,1]){
-    const {x,z}=address(p,sign*p.w*.28,p.l/2+4.25)
-    parking.push([p.kind==='fire'?12:p.kind==='hospital'?11:2,x,z,
-     p.kind==='hospital'?'#fff5df':p.accent,p.r+Math.PI,elevation(x,z)+.02])
-  }
-  function spawnVehicle([n,x,z,paint,angle,ground]:typeof parking[number],owner:Authority,id:string){
+  for (const p of stations)
+    for (const sign of p.kind === "fire" ? [-1] : [-1, 1]) {
+      const { x, z } = address(p, sign * p.w * 0.28, p.l / 2 + 4.25);
+      parking.push([
+        p.kind === "fire" ? 12 : p.kind === "hospital" ? 11 : 2,
+        x,
+        z,
+        p.kind === "hospital" ? "#fff5df" : p.accent,
+        p.r + Math.PI,
+        elevation(x, z) + 0.02,
+      ]);
+    }
+  function spawnVehicle(
+    [n, x, z, paint, angle, ground]: (typeof parking)[number],
+    owner: Authority,
+    id: string,
+  ) {
     const data = platform(n).drive,
       profile = fromExport(data as VehicleSpec);
-    const at = { x, y: ground + chassisHeight + (owner==="traffic"?0:0.12), z };
+    const at = {
+      x,
+      y: ground + chassisHeight + (owner === "traffic" ? 0 : 0.12),
+      z,
+    };
     const motor = createVehiclePhysics(
       physics.world,
       profile,
@@ -351,10 +374,13 @@ export function play(
       false,
       (x, z, handle) => {
         // Use the topmost actual triangle, including curved fillets and raised bridge decks.
-        const surface = (handle !== undefined ? materials.get(handle) : undefined)
-          ?? (blocksRoad(x, z, 0.25) ? "asphalt" : "grass");
+        const surface =
+          (handle !== undefined ? materials.get(handle) : undefined) ??
+          (blocksRoad(x, z, 0.25) ? "asphalt" : "grass");
         if (input.weather !== "rain") return { surface };
-        return surface === "asphalt" ? { surface: "wet" } : { surface, wetness: 0.65 };
+        return surface === "asphalt"
+          ? { surface: "wet" }
+          : { surface, wetness: 0.65 };
       },
     );
     const rig = creatorRig(n, paint, !!gl, undefined, true),
@@ -363,18 +389,45 @@ export function play(
     rig.root.rotation.y = Math.PI;
     frame.add(rig.root);
     world.add(frame);
-    frame.name=id;frame.rotation.y=angle;frame.position.set(x,ground,z);
-    if(owner==="service"){
-      const trim=batch(frame);trim.set(0,0,0,false,0)
-      const {height,width,length}=data.dimensions;
-      const c=n===11?"#097572":n===12?"#ffc53b":"#f7eccc"
-      for(const side of [-1,1]){
-        trim.add(side*width*.5,height*.47,0,.032,.126,length*.72,c)
-        trim.add(side*.31,height+.07,-length*.14,.55,.12,.23,side===1?"#d63725":"#2479db")
+    frame.name = id;
+    frame.rotation.y = angle;
+    frame.position.set(x, ground, z);
+    if (owner === "service") {
+      const trim = batch(frame);
+      trim.set(0, 0, 0, false, 0);
+      const { height, width, length } = data.dimensions;
+      const c = n === 11 ? "#097572" : n === 12 ? "#ffc53b" : "#f7eccc";
+      for (const side of [-1, 1]) {
+        trim.add(
+          side * width * 0.5,
+          height * 0.47,
+          0,
+          0.032,
+          0.126,
+          length * 0.72,
+          c,
+        );
+        trim.add(
+          side * 0.31,
+          height + 0.07,
+          -length * 0.14,
+          0.55,
+          0.12,
+          0.23,
+          side === 1 ? "#d63725" : "#2479db",
+        );
       }
-      trim.add(0,height,-length*.14,1.2,.06,.26,"#233743")
-      trim.sign(n===11?"AMBULANCE":n===12?"FIRE":"POLICE",0,height*.58,length*.5+.02,width*.72,.25,n===11?"#097572":paint)
-      trim.finish()
+      trim.add(0, height, -length * 0.14, 1.2, 0.06, 0.26, "#233743");
+      trim.sign(
+        n === 11 ? "AMBULANCE" : n === 12 ? "FIRE" : "POLICE",
+        0,
+        height * 0.58,
+        length * 0.5 + 0.02,
+        width * 0.72,
+        0.25,
+        n === 11 ? "#097572" : paint,
+      );
+      trim.finish();
     }
     const wheels = rig.wheels.map((w) => ({
       ...w,
@@ -419,7 +472,10 @@ export function play(
       motor.body,
     );
     return {
-      motor,id,owner,taken:false,
+      motor,
+      id,
+      owner,
+      taken: false,
       rig,
       wheels,
       frame,
@@ -431,10 +487,19 @@ export function play(
       door: 0,
     };
   }
-  const vehicles=parking.map((row,i)=>spawnVehicle(row,i===0?"personal":i<originalParking?"private":"service","WI-P"+i));
+  const vehicles = parking.map((row, i) =>
+    spawnVehicle(
+      row,
+      i === 0 ? "personal" : i < originalParking ? "private" : "service",
+      "WI-P" + i,
+    ),
+  );
   const balance = new Balance(physics, root);
   physics.primary.yieldToCars();
   const life = streets(exterior, physics, gl ? paintCar : undefined);
+  const lighting = cityLights(world, hemi, sun, fog, life.props.pieces);
+  let minute = 15 * 60;
+  let conditions: Controls["weather"] = "day";
   const density = () => input.density ?? "normal";
   life.reset(density());
   let nextShadow = 0;
@@ -460,10 +525,18 @@ export function play(
         exit?: T.Vector3;
       }
     | undefined;
-  type ActiveCar=typeof vehicles[number];
-  let trafficCar:ReturnType<typeof life.stopped>;
-  let displacement:{v:ActiveCar,person:NonNullable<ReturnType<typeof life.take>>,clip:ReturnType<typeof carTake>,time:number,exit:T.Vector3}|undefined;
-  let reports=0;
+  type ActiveCar = (typeof vehicles)[number];
+  let trafficCar: ReturnType<typeof life.stopped>;
+  let displacement:
+    | {
+        v: ActiveCar;
+        person: NonNullable<ReturnType<typeof life.take>>;
+        clip: ReturnType<typeof carTake>;
+        time: number;
+        exit: T.Vector3;
+      }
+    | undefined;
+  let reports = 0;
   const handover = () =>
     !!displacement ||
     !!rearPassenger?.busy ||
@@ -641,29 +714,52 @@ export function play(
       }
       return say("Move to a clearer spot");
     }
-    if(venue){
-      if(!atCounter(venue,foot()))return say("Approach the counter · "+venue.name);
-      reply=1.4;reach=true;yaw=venue.r;
-      return say(venue.sale?wallet.order(...venue.sale):visit(venue));
+    if (venue) {
+      if (!atCounter(venue, foot()))
+        return say("Approach the counter · " + venue.name);
+      reply = 1.4;
+      reach = true;
+      yaw = venue.r;
+      return say(venue.sale ? wallet.order(...venue.sale) : visit(venue));
     }
-    if(!nearest&&trafficCar){
-      const c=trafficCar,eye=foot(),delta=new T.Vector3(c.x-eye.x,0,c.z-eye.z);
-      const distance=delta.length();
-      if(physics.firstFixedHit(eye,delta.normalize(),distance)!==undefined)return say("Move closer to the door");
-      const width=platform(c.model).width;
-      const sign=((eye.x-c.x)*c.dx+(eye.z-c.z)*c.dz)>0?1:-1;
-      const exit=new T.Vector3(width*.5+.92,0,sign*1.33);
-      const test=exit.clone().applyAxisAngle(up,c.yaw+Math.PI).add(new T.Vector3(c.x,eye.y,c.z));
-      if(!physics.canPlaceCharacter(test,physics.primary))return say("Driver needs clear space");
-      const person=life.take(c);
-      if(!person)return;
-      const v=spawnVehicle([c.model,c.x,c.z,person.paint,c.yaw+Math.PI,person.road],"traffic","WI-T"+c.id);
-      vehicles.push(v);v.taken=true;trafficCar=undefined;
-      const driver=person.view.root;v.frame.add(driver);driver.visible=true;
-      displacement={v,person,clip:carTake(driver),exit,time:0};
-      yaw=Math.atan2(eye.x-c.x,eye.z-c.z);
-      reply=1.18;reach=true;stopTravel();input.stick=undefined;
-      reports++; life.horn(c);return say("Driver getting out · Incident reported")
+    if (!nearest && trafficCar) {
+      const c = trafficCar,
+        eye = foot(),
+        delta = new T.Vector3(c.x - eye.x, 0, c.z - eye.z);
+      const distance = delta.length();
+      if (physics.firstFixedHit(eye, delta.normalize(), distance) !== undefined)
+        return say("Move closer to the door");
+      const width = platform(c.model).width;
+      const sign = (eye.x - c.x) * c.dx + (eye.z - c.z) * c.dz > 0 ? 1 : -1;
+      const exit = new T.Vector3(width * 0.5 + 0.92, 0, sign * 1.33);
+      const test = exit
+        .clone()
+        .applyAxisAngle(up, c.yaw + Math.PI)
+        .add(new T.Vector3(c.x, eye.y, c.z));
+      if (!physics.canPlaceCharacter(test, physics.primary))
+        return say("Driver needs clear space");
+      const person = life.take(c);
+      if (!person) return;
+      const v = spawnVehicle(
+        [c.model, c.x, c.z, person.paint, c.yaw + Math.PI, person.road],
+        "traffic",
+        "WI-T" + c.id,
+      );
+      vehicles.push(v);
+      v.taken = true;
+      trafficCar = undefined;
+      const driver = person.view.root;
+      v.frame.add(driver);
+      driver.visible = true;
+      displacement = { v, person, clip: carTake(driver), exit, time: 0 };
+      yaw = Math.atan2(eye.x - c.x, eye.z - c.z);
+      reply = 1.18;
+      reach = true;
+      stopTravel();
+      input.stick = undefined;
+      reports++;
+      life.horn(c);
+      return say("Driver getting out · Incident reported");
     }
     if (!nearest) {
       const shop = life.market(foot()),
@@ -747,12 +843,19 @@ export function play(
       Math.abs(start.z) > data.dimensions.length * 0.5 + 0.12
     )
       return say("Move beside the driver's door");
-    if(!nearest.taken&&nearest.owner!=="personal"){
-      const observed=nearest.owner==="service"||life.people.some(p=>p.enabled&&p.aboard<0&&Math.hypot(p.x-eye.x,p.z-eye.z)<14);
+    if (!nearest.taken && nearest.owner !== "personal") {
+      const observed =
+        nearest.owner === "service" ||
+        life.people.some(
+          (p) =>
+            p.enabled &&
+            p.aboard < 0 &&
+            Math.hypot(p.x - eye.x, p.z - eye.z) < 14,
+        );
       life.horn(eye);
-      if(observed)reports++;
-      say(observed?"Vehicle theft reported":"Vehicle taken");
-      nearest.taken=true;
+      if (observed) reports++;
+      say(observed ? "Vehicle theft reported" : "Vehicle taken");
+      nearest.taken = true;
     }
     current = nearest;
     input.stick = undefined;
@@ -873,7 +976,10 @@ export function play(
                 ),
               ),
               brake: keys.has("Space"),
-              handbrake: keys.has("ShiftLeft") || keys.has("ShiftRight") || keys.has("KeyX"),
+              handbrake:
+                keys.has("ShiftLeft") ||
+                keys.has("ShiftRight") ||
+                keys.has("KeyX"),
             }
           : parked,
         v.condition,
@@ -915,7 +1021,7 @@ export function play(
         };
       }),
       density(),
-      input.weather,
+      conditions,
       current || bus || lift.riding
         ? undefined
         : { p: start, v: motion, hit: impactActor, down: balance.active },
@@ -998,6 +1104,19 @@ export function play(
     if (input.paused) return;
     updateQuality();
     clock += dt;
+    if (input.weather === "evening") {
+      input.setMinute = 18 * 60;
+      input.weather = "day";
+    }
+    minute = advanceClock(input.setMinute ?? minute, dt);
+    input.setMinute = undefined;
+    const cycle = skyState(minute);
+    conditions =
+      input.weather === "rain"
+        ? "rain"
+        : cycle.night > 0.22
+          ? "evening"
+          : "day";
     elapsed += dt;
     life.props.clearPose();
     meeting.restore();
@@ -1019,7 +1138,8 @@ export function play(
       for (const v of vehicles)
         for (const d of v.rig.doors) d.door.rotation.y = 0;
       displacement?.clip?.restore();
-      displacement=undefined;reports=0;
+      displacement = undefined;
+      reports = 0;
       life.reset(density());
       entry = reply = 0;
       const suite = input.suite;
@@ -1038,9 +1158,12 @@ export function play(
             )
           : spawn(),
       );
-      for(const extra of vehicles.splice(parking.length)){
-        extra.motor.dispose();world.remove(extra.frame);
-        extra.frame.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose()});
+      for (const extra of vehicles.splice(parking.length)) {
+        extra.motor.dispose();
+        world.remove(extra.frame);
+        extra.frame.traverse((o) => {
+          if (o instanceof T.InstancedMesh) o.dispose();
+        });
       }
       root.rotation.y = yaw = Math.PI;
       animation.reset();
@@ -1049,14 +1172,20 @@ export function play(
         v.motor.body.setTranslation(v.at, true);
         v.motor.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
         v.motor.parkAt(v.at, v.angle);
-        v.condition = freshCondition();v.taken=false;
+        v.condition = freshCondition();
+        v.taken = false;
       }
       say(suite ? "Room 601 · Lift to your right" : "Kalos Grand");
     }
-    const building=rooms.update(current?.frame.position??foot(),dt,0);
-    venue=building.inside;
-    if(venue&&!seen.has(venue.code)){
-      seen.add(venue.code);say("Discovered · "+venue.name)
+    const building = rooms.update(
+      current?.frame.position ?? foot(),
+      dt,
+      cycle.night,
+    );
+    venue = building.inside;
+    if (venue && !seen.has(venue.code)) {
+      seen.add(venue.code);
+      say("Discovered · " + venue.name);
     }
     nearest = undefined;
     let dist = 3.85;
@@ -1067,8 +1196,11 @@ export function play(
         nearest = v;
       }
     }
-    trafficCar=!venue&&!current&&!displacement&&!life.wallet.ride?life.stopped(foot()):undefined;
-    if(trafficCar)nearest=undefined;
+    trafficCar =
+      !venue && !current && !displacement && !life.wallet.ride
+        ? life.stopped(foot())
+        : undefined;
+    if (trafficCar) nearest = undefined;
     if (input.horn) {
       input.horn = false;
       if (current && !handover() && clock - lastHorn > 1.2) {
@@ -1164,32 +1296,68 @@ export function play(
     }
     // Yield the physical seat before starting Charles's entry take. Keep the
     // driver as a local resident once outside, including if Charles was hit.
-    if(displacement){
-      const d=displacement,{v,person,clip,exit}=d,{root:driver,anim}=person.view;
-      d.time=Math.min(travelSeconds,d.time+1.36*dt);
+    if (displacement) {
+      const d = displacement,
+        { v, person, clip, exit } = d,
+        { root: driver, anim } = person.view;
+      d.time = Math.min(travelSeconds, d.time + 1.36 * dt);
       clip?.restore();
-      const hinge=v.rig.doors.find(o=>o.door.name==="door_front_left")
-      const t=d.time/travelSeconds;
-      anim.update(dt,0,true,t<.58?"Sit":t<.78?"Reach":undefined)
-      let open=0;
-      if(clip&&hinge&&v.rig.cabin){
-        open=clip.apply(v.frame,v.rig.cabin,v.rig.cabin.hip,hinge.door,d.time,true,exit,0,dt,true)
-      }else{
-        const seat=v.data.seat;
-        const pose=boardingPose(boardSeconds*(1-t),exit,new T.Vector3(-seat[0]!,seat[1]!-.977,-seat[2]!+.085),v.data.dimensions.width);
-        driver.position.copy(pose.pos);driver.rotation.set(pose.lean,pose.yaw,0);
-        open=pose.door
+      const hinge = v.rig.doors.find((o) => o.door.name === "door_front_left");
+      const t = d.time / travelSeconds;
+      anim.update(
+        dt,
+        0,
+        true,
+        t < 0.58 ? "Sit" : t < 0.78 ? "Reach" : undefined,
+      );
+      let open = 0;
+      if (clip && hinge && v.rig.cabin) {
+        open = clip.apply(
+          v.frame,
+          v.rig.cabin,
+          v.rig.cabin.hip,
+          hinge.door,
+          d.time,
+          true,
+          exit,
+          0,
+          dt,
+          true,
+        );
+      } else {
+        const seat = v.data.seat;
+        const pose = boardingPose(
+          boardSeconds * (1 - t),
+          exit,
+          new T.Vector3(-seat[0]!, seat[1]! - 0.977, -seat[2]! + 0.085),
+          v.data.dimensions.width,
+        );
+        driver.position.copy(pose.pos);
+        driver.rotation.set(pose.lean, pose.yaw, 0);
+        open = pose.door;
       }
-      if(hinge)hinge.door.rotation.y=open*hinge.angle*Math.PI/180
-      if(t>=1){
-        clip?.restore()
-        const at=v.frame.localToWorld(exit.clone());
-        life.release(person.driver,at,new T.Vector3(0,0,1).applyQuaternion(v.frame.quaternion));
-        person.driver.alarm=.9;person.driver.anger=3;person.driver.line="That's my car!";
-        displacement=undefined;
-        if(!balance.active&&range(foot(),v.frame.position)<4&&v.motor.speed()<.7){
-          nearest=v;trafficCar=undefined;interact()
-        }else say("Vehicle stopped · Return to the door")
+      if (hinge) hinge.door.rotation.y = (open * hinge.angle * Math.PI) / 180;
+      if (t >= 1) {
+        clip?.restore();
+        const at = v.frame.localToWorld(exit.clone());
+        life.release(
+          person.driver,
+          at,
+          new T.Vector3(0, 0, 1).applyQuaternion(v.frame.quaternion),
+        );
+        person.driver.alarm = 0.9;
+        person.driver.anger = 3;
+        person.driver.line = "That's my car!";
+        displacement = undefined;
+        if (
+          !balance.active &&
+          range(foot(), v.frame.position) < 4 &&
+          v.motor.speed() < 0.7
+        ) {
+          nearest = v;
+          trafficCar = undefined;
+          interact();
+        } else say("Vehicle stopped · Return to the door");
       }
     }
     if (rearPassenger?.update(dt)) {
@@ -1224,7 +1392,7 @@ export function play(
       const a = vehicleYaw(current.motor.body);
       const handling = current.motor.telemetry;
       const lead = reduced || boarding ? 0 : cornerLead(handling);
-      const follow = 9.8 - 4 * Math.min(1,Math.abs(handling.slip)*2);
+      const follow = 9.8 - 4 * Math.min(1, Math.abs(handling.slip) * 2);
       yaw += wrap(a + lead - yaw) * (1 - Math.exp(-dt * follow));
       const { cabin, rim } = current.rig;
       const steer = current.motor.telemetry.wheels[0]?.steer ?? 0;
@@ -1347,21 +1515,17 @@ export function play(
       Math.abs(x - grandX) < 21 && z > grandZ - 13 && z < grandZ + 13;
     exterior.visible = !inside || (target.y < grandY + 4 && z > grandZ + 5);
     if (exterior.visible) street.update(0, false, target);
-    const wet = input.weather === "rain",
-      late = input.weather === "evening";
-    rain.visible = wet;
+    const wet = input.weather === "rain";
+    rain.visible = wet && !inside && !venue;
     if (wet) {
       rain.position.set(x, target.y + 3, z);
       for (let i = 1; i < rainPos.length; i += 3)
         rainPos[i] = ((rainPos[i]! + 18 - dt * 8) % 12) - 6;
       rainPoints.attributes.position!.needsUpdate = true;
     }
-    sun.intensity = wet ? 1.45 : late ? 1.9 : 3.27;
-    sun.color.set(wet ? "#d7edff" : late ? "#ff9856" : "#ffdaa3");
-    fog.density = wet ? 0.013 : late ? 0.007 : 0.0054;
-    fog.color.set(wet ? "#92aaba" : late ? "#e29b89" : "#f6ddc0");
+    lighting.prepare(cycle, target, wet);
     const activity = exterior.visible
-      ? life.draw(dt, target, !!grading, cam, input.weather)
+      ? life.draw(dt, target, !!grading, cam, conditions, lighting.car)
       : undefined;
     meeting.update(
       dt,
@@ -1378,8 +1542,6 @@ export function play(
         (activity && clock >= nextShadow) ||
         lastShadow.distanceToSquared(target) > 0.0025)
     ) {
-      sun.target.position.copy(target);
-      sun.position.copy(target).add(new T.Vector3(-48, 57, 43));
       renderer.shadowMap.needsUpdate = true;
       lastShadow.copy(target);
       nextShadow = clock + (grading ? 0.08 : 0.16);
@@ -1388,12 +1550,28 @@ export function play(
 
     const high = target.y > grandY + guestY;
     const cabin = inside && Math.abs(x - grandX) < 1.84 && z < grandZ - 2.1;
-    lamp.intensity = venue?12:inside ? (cabin ? 4.4 : high ? 7.4 : 15.2) : 0;
+    lamp.intensity = venue
+      ? 9
+      : building.near
+        ? cycle.night * 33
+        : inside
+          ? cabin
+            ? 4.4
+            : high
+              ? 7.4
+              : 15.2
+          : 0;
     lamp.position.set(
       cabin ? grandX : x,
-      target.y + (venue?1.22:cabin ? 0.94 : high ? 1.16 : 2.5),
+      target.y + (venue ? 1.22 : cabin ? 0.94 : high ? 1.16 : 2.5),
       cabin ? grandZ - 3.5 : z,
     );
+    if (building.near && !venue)
+      lamp.position.set(
+        building.near.door.x + Math.sin(building.near.r) * 1.55,
+        building.near.floor + 2.51,
+        building.near.door.z + Math.cos(building.near.r) * 1.55,
+      );
     const orbit =
       cabinPose && boarding
         ? T.MathUtils.smoothstep(poseTime, 0, 0.38) *
@@ -1410,18 +1588,24 @@ export function play(
       initial.y += 1.29;
       target.lerp(initial, approach);
     }
-    const moving = current && !boarding && !reduced ? current.motor.telemetry : undefined;
+    const moving =
+      current && !boarding && !reduced ? current.motor.telemetry : undefined;
     const pace = T.MathUtils.smoothstep(moving?.speed ?? 0, 1, 34);
-    chaseLag = T.MathUtils.damp(chaseLag, T.MathUtils.clamp((moving?.acceleration ?? 0)*.035, -.30,.22), 6,dt);
-    const newFov = T.MathUtils.damp(cam.fov, 57+pace*8, 5,dt);
-    if (Math.abs(newFov-cam.fov)>.0001) {
-      cam.fov=newFov;
+    chaseLag = T.MathUtils.damp(
+      chaseLag,
+      T.MathUtils.clamp((moving?.acceleration ?? 0) * 0.035, -0.3, 0.22),
+      6,
+      dt,
+    );
+    const newFov = T.MathUtils.damp(cam.fov, 57 + pace * 8, 5, dt);
+    if (Math.abs(newFov - cam.fov) > 0.0001) {
+      cam.fov = newFov;
       cam.updateProjectionMatrix();
     }
     const distCam = bus
       ? 8.3
       : current
-        ? 7.7 + pace*.55 + chaseLag - 4.25 * orbit - 3.55 * approach
+        ? 7.7 + pace * 0.55 + chaseLag - 4.25 * orbit - 3.55 * approach
         : cabin
           ? 1.54
           : inside || venue
@@ -1439,7 +1623,18 @@ export function play(
             : 0.12),
       Math.cos(cameraYaw),
     ).normalize();
-    const hit = physics.firstFixedHit(target, dir, distCam);
+    const hit =
+      current || bus || balance.active
+        ? physics.firstFixedHit(target, dir, distCam)
+        : physics.world.castRay(
+            new RAPIER.Ray(target, dir),
+            distCam,
+            true,
+            RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+            undefined,
+            undefined,
+            physics.primary.body,
+          )?.timeOfImpact;
     cam.position
       .copy(target)
       .addScaledVector(dir, Math.max(0.45, (hit ?? distCam + 0.2) - 0.2));
@@ -1491,7 +1686,12 @@ export function play(
       cam.updateProjectionMatrix();
     }
     wave(clock);
-    sky(cam.position, clock);
+    sky(cam.position, clock, cycle, wet);
+    if (current) {
+      const { width, height, length } = current.data.dimensions;
+      lighting.car(current.frame, width, height, length, true);
+    }
+    lighting.draw(target, cam, current?.frame);
     present();
     if (clock >= nextHud) {
       nextHud = clock + 0.16;
@@ -1538,9 +1738,13 @@ export function play(
       canvas.dataset.passenger = passenger?.state ?? "none";
       canvas.dataset.cash = String(wallet.balance);
       canvas.dataset.items = String(wallet.basket.length);
-      canvas.dataset.vehicle=current?.id??displacement?.v.id??"";
-      canvas.dataset.theft=String(reports);
-      canvas.dataset.control=displacement?"yielding":current?.taken?"taken":"normal";
+      canvas.dataset.vehicle = current?.id ?? displacement?.v.id ?? "";
+      canvas.dataset.theft = String(reports);
+      canvas.dataset.control = displacement
+        ? "yielding"
+        : current?.taken
+          ? "taken"
+          : "normal";
       canvas.dataset.mode = bus
         ? "bus"
         : handover()
@@ -1553,20 +1757,40 @@ export function play(
       canvas.dataset.motion = root.userData.motion;
       canvas.dataset.speed = String(km);
       canvas.dataset.steering = String(current?.motor.telemetry.raw ?? 0);
-      canvas.dataset.braking = (current?.motor.telemetry.pressure ?? 0).toFixed(2);
-      canvas.dataset.handbrake = (current?.motor.telemetry.hand ?? 0).toFixed(2);
+      canvas.dataset.braking = (current?.motor.telemetry.pressure ?? 0).toFixed(
+        2,
+      );
+      canvas.dataset.handbrake = (current?.motor.telemetry.hand ?? 0).toFixed(
+        2,
+      );
       canvas.dataset.traffic = String(activity?.cars ?? 0);
       canvas.dataset.residents = String(activity?.walkers ?? 0);
       canvas.dataset.crossing = String(activity?.walking ?? 0);
       canvas.dataset.stopped = String(activity?.stopped ?? 0);
       canvas.dataset.density = density();
-      const pin=input.pin?places.find(p=>p.code===input.pin):undefined;
-      const bearing=pin?wrap(Math.atan2(x-pin.door.x,z-pin.door.z)-yaw):0;
-      const direction=["↑","↖","←","↙","↓","↘","→","↗"][(8+Math.round(bearing*4/Math.PI))%8];
-      canvas.dataset.venue=venue?.code??"";
-      canvas.dataset.visited=String(seen.size);
+      const pin = input.pin
+        ? places.find((p) => p.code === input.pin)
+        : undefined;
+      const bearing = pin
+        ? wrap(Math.atan2(x - pin.door.x, z - pin.door.z) - yaw)
+        : 0;
+      const direction = ["↑", "↖", "←", "↙", "↓", "↘", "→", "↗"][
+        (8 + Math.round((bearing * 4) / Math.PI)) % 8
+      ];
+      canvas.dataset.time = cycle.label;
+      canvas.dataset.venue = venue?.code ?? "";
+      canvas.dataset.visited = String(seen.size);
       hud({
-        guide:pin&&venue!==pin?direction+" "+pin.name+" · "+Math.round(range(pin.door,{x,z}))+" m":undefined,
+        time: cycle.label,
+        guide:
+          pin && venue !== pin
+            ? direction +
+              " " +
+              pin.name +
+              " · " +
+              Math.round(range(pin.door, { x, z })) +
+              " m"
+            : undefined,
         rearPassenger:
           current?.rig.rear && !handover() && current.motor.speed() < 0.22
             ? rearPassenger
@@ -1583,7 +1807,7 @@ export function play(
                 ? "Pick up"
                 : undefined
             : undefined,
-        road:venue?.name??road,
+        road: venue?.name ?? road,
         cars: vehicles.map((v) => [v.frame.position.x, v.frame.position.z]),
         mode: bus
           ? routes[bus.route]!.name + " danfo"
@@ -1610,49 +1834,74 @@ export function play(
                 : "Boarding"
             : current
               ? "Exit"
-              : venue ? atCounter(venue,foot())?venue.sale?"Order":"Enquire":"Map"
-              : destination ||
-                (trafficCar?"Hijack":nearest
-                  ? accessAction(nearest.owner,nearest.taken)
-                  : shop
-                    ? "Buy"
-                    : bay
-                      ? life.bus(bay)
-                        ? "Board"
-                        : "Wait"
-                      : !inside && life.closest(foot())
-                        ? "Greet"
-                        : "Find car"),
+              : venue
+                ? atCounter(venue, foot())
+                  ? venue.sale
+                    ? "Order"
+                    : "Enquire"
+                  : "Map"
+                : destination ||
+                  (trafficCar
+                    ? "Hijack"
+                    : nearest
+                      ? accessAction(nearest.owner, nearest.taken)
+                      : shop
+                        ? "Buy"
+                        : bay
+                          ? life.bus(bay)
+                            ? "Board"
+                            : "Wait"
+                          : !inside && life.closest(foot())
+                            ? "Greet"
+                            : "Find car"),
         speed: current || bus ? km + " km/h" : "On foot",
         hint:
           until > clock
             ? alert
-            : venue?venue.sale?venue.sale[0]+" · ₦"+venue.sale[1]+" / ₦"+wallet.balance:venue.code+" · Walk to the desk"
-            : building.near?"Entrance · "+building.near.name
-            : bus
-              ? rideHint
-              : shop
-                ? shop.product + " · ₦" + shop.price + "  /  ₦" + wallet.balance
-                : bay
-                  ? bay.name + " · ₦" + fare + "  /  ₦" + wallet.balance
-                  : inside
-                    ? cabin
-                      ? lift.riding
-                        ? "Lift in motion"
-                        : "Select your destination"
-                      : high
-                        ? "Room 601 · Follow the runner to the lift"
-                        : lift.moving
-                          ? "Lift called"
-                          : "Lift to floor 6 · Grand Court outside"
-                    : current
-                      ? current.taken?"Taken · "+current.id+(reports?" · Reports "+reports:""):""
-                      : trafficCar?"Stopped · "+platform(trafficCar.model).drive.name
-                      : nearest
-                        ? nearest.data.name
-                        : "Cars at Kalos Grand · " +
-                          Math.round(Math.hypot(928 - x, 4121 - z)) +
-                          " m",
+            : venue
+              ? venue.sale
+                ? venue.sale[0] +
+                  " · ₦" +
+                  venue.sale[1] +
+                  " / ₦" +
+                  wallet.balance
+                : venue.code + " · Walk to the desk"
+              : building.near
+                ? "Entrance · " + building.near.name
+                : bus
+                  ? rideHint
+                  : shop
+                    ? shop.product +
+                      " · ₦" +
+                      shop.price +
+                      "  /  ₦" +
+                      wallet.balance
+                    : bay
+                      ? bay.name + " · ₦" + fare + "  /  ₦" + wallet.balance
+                      : inside
+                        ? cabin
+                          ? lift.riding
+                            ? "Lift in motion"
+                            : "Select your destination"
+                          : high
+                            ? "Room 601 · Follow the runner to the lift"
+                            : lift.moving
+                              ? "Lift called"
+                              : "Lift to floor 6 · Grand Court outside"
+                        : current
+                          ? current.taken
+                            ? "Taken · " +
+                              current.id +
+                              (reports ? " · Reports " + reports : "")
+                            : ""
+                          : trafficCar
+                            ? "Stopped · " +
+                              platform(trafficCar.model).drive.name
+                            : nearest
+                              ? nearest.data.name
+                              : "Cars at Kalos Grand · " +
+                                Math.round(Math.hypot(928 - x, 4121 - z)) +
+                                " m",
       });
     }
   }

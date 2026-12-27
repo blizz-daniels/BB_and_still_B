@@ -1,4 +1,4 @@
-import {directory,range,stations} from "./places";
+import { directory, range, stations } from "./places";
 import { HeldKeys } from "../../../engine/input/held-keys";
 import { driveButton } from "../../vehicles/drive-buttons";
 import { markets } from "./economy";
@@ -35,10 +35,18 @@ export default function West({ back }: { back?: () => void }) {
   const [display, setDisplay] = useState<Display>(),
     [error, setError] = useState(""),
     [menu, setMenu] = useState(false);
-  const [pin,setPin]=useState(""),[category,setCategory]=useState("Emergency");
-  const position={x:Number(canvas.current?.dataset.x??928),z:Number(canvas.current?.dataset.z??4121)};
-  const options=menu?directory.filter(p=>p.category===category).sort((a,b)=>range(a.door,position)-range(b.door,position)):[];
-  const selected=pin?directory.find(p=>p.code===pin):undefined;
+  const [pin, setPin] = useState(""),
+    [category, setCategory] = useState("Emergency");
+  const position = {
+    x: Number(canvas.current?.dataset.x ?? 928),
+    z: Number(canvas.current?.dataset.z ?? 4121),
+  };
+  const options = menu
+    ? directory
+        .filter((p) => p.category === category)
+        .sort((a, b) => range(a.door, position) - range(b.door, position))
+    : [];
+  const selected = pin ? directory.find((p) => p.code === pin) : undefined;
   const driving = display?.action === "Exit";
   const audio = useRef<AudioContext | undefined>(undefined);
   function honk() {
@@ -106,7 +114,7 @@ export default function West({ back }: { back?: () => void }) {
         if (code === "KeyF" || code === "Enter") controls.action = true;
         if (code === "KeyR") controls.reset = true;
         if (code === "Space") controls.jump = true;
-        keys.press(e.code,code);
+        keys.press(e.code, code);
       }
     };
     const blur = () => {
@@ -185,7 +193,10 @@ export default function West({ back }: { back?: () => void }) {
         <>
           <header>
             <div>
-              <small>WEST ISLAND{display.light ? " · LIGHT 3D" : ""}</small>
+              <small>
+                WEST ISLAND · {display.time}
+                {display.light ? " · LIGHT 3D" : ""}
+              </small>
               <strong>{display.road}</strong>
             </div>
             {driving && !display.passenger && !display.rearPassenger && (
@@ -223,8 +234,10 @@ export default function West({ back }: { back?: () => void }) {
             <button onClick={toggle}>Map & pause</button>
           </header>
           <aside>
-            {display.mode}　<b>{display.speed}</b>
-            {display.guide && <span className="westGuide">{display.guide}</span>}
+            {display.mode} · {display.time}　<b>{display.speed}</b>
+            {display.guide && (
+              <span className="westGuide">{display.guide}</span>
+            )}
             {display.hint && <span>{display.hint}</span>}
           </aside>
           {display.action !== "Exit" &&
@@ -261,7 +274,8 @@ export default function West({ back }: { back?: () => void }) {
                   display.action === "Boarding"
                 )
                   return;
-                if (display.action === "Find car" || display.action === "Map") toggle();
+                if (display.action === "Find car" || display.action === "Map")
+                  toggle();
                 else controls.action = true;
               }}
             >
@@ -327,7 +341,15 @@ export default function West({ back }: { back?: () => void }) {
             {markets.map((m) => (
               <circle key={m.id} cx={m.x} cy={m.z} r="19" fill="#f46550" />
             ))}
-            {options.map(p=><circle key={p.code} cx={p.door.x} cy={p.door.z} r={category==="Emergency"?26:11} fill="#ff9065" />)}
+            {options.map((p) => (
+              <circle
+                key={p.code}
+                cx={p.door.x}
+                cy={p.door.z}
+                r={category === "Emergency" ? 26 : 11}
+                fill="#ff9065"
+              />
+            ))}
             {display?.cars.map(([x, z], i) => (
               <circle key={i} cx={x} cy={z} r="34" fill="#ffbd47" />
             ))}
@@ -339,24 +361,71 @@ export default function West({ back }: { back?: () => void }) {
               stroke="white"
               strokeWidth="13"
             />
-            {selected&&<g fill="none" stroke="#ff8658">
-              <line x1={position.x} y1={position.z} x2={selected.door.x} y2={selected.door.z} strokeWidth="9" strokeDasharray="19 17"/>
-              <circle cx={selected.door.x} cy={selected.door.z} r="53" strokeWidth="12"/>
-            </g>}
+            {selected && (
+              <g fill="none" stroke="#ff8658">
+                <line
+                  x1={position.x}
+                  y1={position.z}
+                  x2={selected.door.x}
+                  y2={selected.door.z}
+                  strokeWidth="9"
+                  strokeDasharray="19 17"
+                />
+                <circle
+                  cx={selected.door.x}
+                  cy={selected.door.z}
+                  r="53"
+                  strokeWidth="12"
+                />
+              </g>
+            )}
           </svg>
           <article>
             <small>KALOS CAPITAL　 /　 01</small>
             <h2>West Island</h2>
             <div className="westDirectory">
-              <label className="westQuality">Places<select value={category} onChange={e=>setCategory(e.target.value)}>
-                {[...new Set(directory.map(p=>p.category))].map(g=><option key={g}>{g}</option>)}
-              </select></label>
-              <label className="westQuality">Pin<select value={selected?.category===category?pin:""} onChange={e=>{controls.pin=e.target.value;setPin(controls.pin)}}>
-                <option value="">Choose an entrance</option>
-                {options.map(p=><option key={p.code} value={p.code}>{p.name} · {Math.round(range(position,p.door))} m</option>)}
-              </select></label>
-              {selected&&<button onClick={()=>{controls.pin="";setPin("")}}>Clear · {selected.name}</button>}
-              <small>{canvas.current?.dataset.visited??0} discovered · {stations.length} emergency services</small>
+              <label className="westQuality">
+                Places
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  {[...new Set(directory.map((p) => p.category))].map((g) => (
+                    <option key={g}>{g}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="westQuality">
+                Pin
+                <select
+                  value={selected?.category === category ? pin : ""}
+                  onChange={(e) => {
+                    controls.pin = e.target.value;
+                    setPin(controls.pin);
+                  }}
+                >
+                  <option value="">Choose an entrance</option>
+                  {options.map((p) => (
+                    <option key={p.code} value={p.code}>
+                      {p.name} · {Math.round(range(position, p.door))} m
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {selected && (
+                <button
+                  onClick={() => {
+                    controls.pin = "";
+                    setPin("");
+                  }}
+                >
+                  Clear · {selected.name}
+                </button>
+              )}
+              <small>
+                {canvas.current?.dataset.visited ?? 0} discovered ·{" "}
+                {stations.length} emergency services
+              </small>
             </div>
             <p>
               Green marks your location. Gold marks cars you can drive. Take the
@@ -364,8 +433,8 @@ export default function West({ back }: { back?: () => void }) {
             </p>
             <p>
               Drag to look. Use the stick or WASD to move. Left and right arrow
-              keys turn or steer. Use F or Enter at the driver's door. Steal a parked car or hijack stopped traffic. Tap
-              Greet near a neighbour.
+              keys turn or steer. Use F or Enter at the driver's door. Steal a
+              parked car or hijack stopped traffic. Tap Greet near a neighbour.
             </p>
             <p>
               WASD · Move　 F · Car, lift or greeting
@@ -411,18 +480,33 @@ export default function West({ back }: { back?: () => void }) {
               </select>
             </label>
             <label className="westQuality">
-              Conditions
+              Time of day
+              <select
+                defaultValue=""
+                onChange={(e) => {
+                  if (e.target.value)
+                    controls.setMinute = Number(e.target.value);
+                }}
+              >
+                <option value="">Continue · {display?.time}</option>
+                <option value="361">Dawn</option>
+                <option value="900">Afternoon</option>
+                <option value="1065">Sunset</option>
+                <option value="1140">Evening</option>
+                <option value="1340">Night</option>
+              </select>
+            </label>
+            <label className="westQuality">
+              Weather
               <select
                 defaultValue={controls.weather ?? "day"}
                 onChange={(e) => {
-                  const v = e.currentTarget.value;
-                  if (v === "day" || v === "rain" || v === "evening")
-                    controls.weather = v;
+                  controls.weather =
+                    e.currentTarget.value === "rain" ? "rain" : "day";
                 }}
               >
-                <option value="day">Afternoon</option>
+                <option value="day">Clear</option>
                 <option value="rain">Light rain</option>
-                <option value="evening">Evening</option>
               </select>
             </label>
             <label className="westQuality">

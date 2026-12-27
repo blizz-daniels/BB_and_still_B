@@ -105,7 +105,12 @@ export function trading() {
     return true;
   }
   return {
-    order(product:string,price:number){if(price>balance)return "Not enough cash";balance-=price;basket.push(product);return product+" · ₦"+balance+" left";},
+    order(product: string, price: number) {
+      if (price > balance) return "Not enough cash";
+      balance -= price;
+      basket.push(product);
+      return product + " · ₦" + balance + " left";
+    },
     buy,
     board,
     request,

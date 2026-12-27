@@ -1,5 +1,7 @@
 # Kalos Capital
 
+Choose **Explore West Island → Map & pause → Places** to pin a public entrance. The [West Island field guide](WEST_ISLAND_PLACES.md) covers food counters, emergency services, vehicles and night driving.
+
 Choose **Explore West Island → Map & pause → Start in 601** to [walk from the hotel room to Grand Court](kalos-handoff/15-west-island.md). Use **F** or the yellow destination button inside the lift.
 
 Choose **Kalagun Expressway** at the hotel for the [6.61 km drive from The Estates to Kalagun](kalos-handoff/13-expressway.md). Tap **Jump to expressway** during the opening shot to go straight to the Eastern Ring. The ride ends at 12 Road 8, New Haven.

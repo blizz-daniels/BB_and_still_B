@@ -1,5 +1,9 @@
 # Progress tracker
 
+## West Island discovery and lighting · 27 December 2026
+
+Opened 600 public ground floors, added entrance pins and counter actions, enabled theft and stopped-traffic handoffs and connected street lighting to a running clock. All 226 unit tests and three targeted browser checks passed. The controlled collision sweep reached and exited all 600 counters. The [West Island field guide](WEST_ISLAND_PLACES.md) covers the WebGL reel and verification scope.
+
 ## Grip and brake-assisted cornering · 27 December 2026
 
 The shared dynamic solver now has progressive tyre slip, speed-sensitive steering, controlled brake turn-in, yaw assistance and rear grip recovery. Twelve calibrations cover 28 vehicles. West Island samples contact materials per wheel. Free Drive and West Island have multi-touch steering and updated chase cameras. The proving ground exposes live tuning and telemetry.

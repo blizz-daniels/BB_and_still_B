@@ -4,7 +4,7 @@
 
 In Capital drives, choose West Island and Explore West Island. Move with WASD or the touch stick. A and D sidestep. Combine either with W or S for diagonals. Hold C to walk or Shift to sprint. Drag the view or use the left and right arrows to turn. S backs up and Space jumps. In a car, A and D or the arrow keys steer. Walk over to Dayo and Bisi outside the Grand and press F to greet. Use F or Enter beside the driver’s door. Stop before using Exit. On touch screens the button label follows the available action.
 
-The first red car has a waiting passenger at the hotel. While stationary, use **Pick up** or P. The passenger needs a clear approach within six metres of the passenger side. The car remains braked during boarding. After driving, stop on level ground with enough space on that side, then use **Drop off** or P. Let the passenger finish before exiting. H sounds the horn. The map menu includes afternoon, evening and light rain presets. These are local session choices.
+The first red car has a waiting passenger at the hotel. While stationary, use **Pick up** or P. The passenger needs a clear approach within six metres of the passenger side. The car remains braked during boarding. After driving, stop on level ground with enough space on that side, then use **Drop off** or P. Let the passenger finish before exiting. H sounds the horn. The [map menu](WEST_ISLAND_PLACES.md) lets you jump to a time of day and select light rain independently. These are local session choices.
 
 ### Replaying the movement checks
 

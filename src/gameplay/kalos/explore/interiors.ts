@@ -73,12 +73,27 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
       add(c, 1.55, f + 0.015, span - 0.65, 1.99, 0.08, "#385b67");
       for (let j = 0; j < 5; j++)
         add(c + ((j - 2) * span) / 5, 1.55, f + 0.09, 0.09, 2.08, 0.17, steel);
+      if (p.kind !== "fire") {
+        // Backlit clerestory panels remain readable from the road.
+        windows.add(c, 2.29, f + 0.07, span - 0.82, 0.34, 0.038, "#425966");
+        for (const offset of [-1, 1])
+          windows.add(
+            c + offset * span * 0.282,
+            1.25,
+            f + 0.07,
+            span * 0.135,
+            1.22,
+            0.04,
+            "#374c56",
+          );
+      }
       add(c, 0.51, f + 0.12, span, 0.095, 0.41, accent);
       add(s * 1.38, 1.54, f + 0.04, 0.14, 3.08, 0.31, steel);
       add(c, 2.84, f + 0.37, span, 0.14, 1.04, accent);
     }
     add(0, 2.93, f, 2.69, 0.32, 0.2, steel);
     add(0, 3.22, f + 0.57, 7.18, 0.86, 1.41, accent);
+    windows.add(0, 2.785, f + 0.82, 6.73, 0.074, 0.62, "#f7dbb2");
     add(0, 3.69, f + 0.58, 7.29, 0.09, 1.49, gold);
     if (h > 3.31) {
       add(0, (h + 3.31) / 2, 0, w, h - 3.31, l, p.paint);
@@ -99,6 +114,12 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
               0.06,
               "#45616c",
             );
+        }
+      }
+      for (let y = 4.98; y < h; y += 3.3) {
+        for (const s of [-1, 1]) {
+          const dz = (((p.seed + Math.floor(y)) % 5) - 2) * l * 0.139;
+          windows.add(s * (w / 2 + 0.081), y, dz, 0.06, 1.32, 1.75, "#415664");
         }
       }
       for (const s of [-1, 1])
@@ -261,7 +282,7 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
   let anchor: Point = { x: Infinity, z: Infinity };
   return {
     update(q: Point, dt: number, night: number) {
-      glow.emissiveIntensity = night * 1.25;
+      glow.emissiveIntensity = night * 0.76;
       if (range(anchor, q) > 5) {
         anchor = { x: q.x, z: q.z };
         for (const t of blocks.values()) t.group.visible = range(t, q) < 342;

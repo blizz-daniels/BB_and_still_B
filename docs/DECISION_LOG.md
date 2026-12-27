@@ -1,5 +1,9 @@
 # Decision log
 
+## West Island doors, traffic and lighting · 27 December 2026
+
+Use surveyed lots and emergency records for a single map and doorway directory. Stream local furniture and collision shapes around Charles. Retire a scheduled traffic slot once before giving its car to the driving solver. Keep vehicle ownership local to free roam. Drive the sky and lights from the society clock rate, with weather selected independently. Bound local light counts for mobile rendering. See the [West Island field guide](WEST_ISLAND_PLACES.md).
+
 ## Preserve contact forces during cornering · 27 December 2026
 
 Keep the free Rapier chassis and 60 Hz contact solver. Limit front slip with the measured approach angle and reserve lateral tyre capacity when braking. Bound yaw feedback by available grip, support and roll margin. Reduce assistance during deliberate slides and after impacts. Let tyre forces dissipate sideslip without overwriting velocity or orientation. Sample the West Island surface at each wheel using collider materials and fall back to the road graph for untagged contacts. See the [grip and cornering review](HANDLING_REVIEW.md).

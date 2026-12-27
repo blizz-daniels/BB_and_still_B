@@ -236,6 +236,30 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
     const x = s * (side * 0.56);
     plant(s * (side - 1.06), f - 1.12);
     plant(s * 3.6, z0);
+    if (dine || g === "Hospitality" || g === "Housing" || gallery) {
+      // Framed, repeating woven wall panels in the proprietor's colours.
+      for (let panel = -1; panel <= 1; panel++) {
+        const u = s * (side - 0.21),
+          v = panel * f * 0.56;
+        add(u, 1.74, v, 0.085, 1.94, 2.94, walnut);
+        add(u - s * 0.051, 1.74, v, 0.045, 1.81, 2.8, colour(panel + 2));
+        for (let i = -2; i <= 2; i++)
+          for (const sign of [-1, 1]) {
+            add(
+              u - s * 0.093,
+              1.74,
+              v + i * 0.49 + sign * 0.104,
+              0.084,
+              1.43,
+              0.066,
+              sign > 0 ? brass : linen,
+              cube,
+              Math.PI / 2,
+              sign * 0.39,
+            );
+          }
+      }
+    }
     if (dine) {
       const cols = side >= 10 ? 2 : 1;
       for (let col = 0; col < cols; col++)
@@ -263,7 +287,49 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
           add(a - 0.45, 0.98, z, 0.16, 0.32, 0.16, accent, disc);
           pendant(a, z);
         }
-      rack(x, -f + 0.6, "bottle");
+      if (s < 0 && k !== "Cafe") {
+        block(x, -f + 1.01, 3.7, 0.91, 1.12, steel);
+        add(x, 2.39, -f + 0.93, 3.87, 0.45, 1.35, ebony);
+        add(x, 2.14, -f + 1.06, 3.41, 0.05, 1.08, brass);
+        if (k === "Bakery") {
+          for (const i of [-1, 0, 1]) {
+            add(x + i, 1.46, -f + 1.13, 0.92, 1.16, 0.74, steel);
+            add(x + i, 1.46, -f + 1.52, 0.79, 0.84, 0.05, ebony);
+            for (let j = 0; j < 3; j++)
+              add(
+                x + i,
+                1.16 + j * 0.27,
+                -f + 1.57,
+                0.69,
+                0.19,
+                0.1,
+                wood,
+                stone,
+              );
+          }
+        } else if (k === "Grill house") {
+          for (let i = -7; i <= 7; i++) {
+            add(x + i * 0.212, 0.952, -f + 1.06, 0.045, 0.056, 0.98, ebony);
+            add(x + i * 0.212, 1.05, -f + 1.1, 0.036, 0.044, 1.35, wood);
+            for (let j = 0; j < 3; j++)
+              add(
+                x + i * 0.212,
+                1.08,
+                -f + 0.84 + j * 0.22,
+                0.208,
+                0.18,
+                0.2,
+                (i + j) % 2 ? "#9b4026" : brass,
+                stone,
+              );
+          }
+        } else
+          for (const i of [-1, 0, 1]) {
+            add(x + i, 1.15, -f + 1.08, 0.68, 0.44, 0.68, ebony, disc);
+            add(x + i, 1.39, -f + 1.08, 0.76, 0.06, 0.76, steel, disc);
+            add(x + i, 1.47, -f + 1.08, 0.16, 0.1, 0.16, bar, disc);
+          }
+      } else rack(x, -f + 0.6, "bottle");
     } else if (k === "fire") {
       // Turnout lockers with helmets, reflective bands, boots and hose reels.
       for (let j = 0; j < 4; j++) {
