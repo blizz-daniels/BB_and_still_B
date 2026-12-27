@@ -125,8 +125,9 @@ for (const id of ["fleet-01-hatchback", "fleet-04-suv", "lagoon-zr", "fleet-08-m
       let roll = 0,
         slide = 0;
       for (let i = 0; i < 220; i++) {
-        const steer = i < 26 ? 0.74 : i < 53 ? -0.68 : i < 78 ? 0.48 : Math.min(1, Math.max(-1, r.h.slip * 1.8));
-        r.tick(i < 78 ? 0.4 : 0.08, steer, false, i >= 56 && i < 72);
+        // Hold through the rear pressure ramp for the deliberate drift check.
+        const steer = i < 26 ? 0.74 : i < 53 ? -0.68 : i < 91 ? 0.48 : Math.min(1, Math.max(-1, r.h.slip * 1.8));
+        r.tick(i < 91 ? 0.4 : 0.08, steer, false, i >= 56 && i < 85);
         roll = Math.max(roll, Math.abs(r.h.roll));
         slide = Math.max(slide, Math.abs(r.h.slip));
       }

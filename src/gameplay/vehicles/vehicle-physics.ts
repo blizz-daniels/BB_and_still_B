@@ -121,7 +121,7 @@ export function createVehiclePhysics(
     along: 0,
     acceleration: 0,
     braking: 0,
-    pressure: 0, bias: 0, esc: 0, torqueCut: 0,
+    hand: 0, pressure: 0, bias: 0, esc: 0, torqueCut: 0,
     recovering: false, recovery: 0,
     shifting: 0,
     impact: 0,
@@ -195,7 +195,7 @@ export function createVehiclePhysics(
     h.radius = Math.abs(h.yawRate) > 0.01 ? h.speed / Math.abs(h.yawRate) : 0;
     const inputAmount = Math.abs(h.raw);
     const intent = -h.raw * (t.sensitivity + (1-t.sensitivity)*inputAmount);
-    const request = intent * steeringLock(t,s) * (1 - parts.suspension * 0.32);
+    const request = clamp(intent * (1 + h.hand),-1,1) * steeringLock(t,s) * (1 - parts.suspension * 0.32);
     const counter = request * h.steer < 0 || (request * h.slip < 0 && Math.abs(h.slip)>0.055);
     const rate = !request ? t.returnRate : counter ? t.counterRate : t.response;
     const forwardBlend = clamp((longitudinal - 5) / 9,0,1);
@@ -329,7 +329,16 @@ export function createVehiclePhysics(
     // Steering feed-forward is limited by the measured contact budget. A
     // single axle in the air cannot supply a correcting couple.
     const support = clamp(Math.min(frontN, rearN) / (mass * 9.81 * .26),0,1);
-    const authority = support * forwardBlend * (cooldown > 0 || up.y < .72 || input.handbrake ? 0 : 1);
+    const correcting = h.steer * h.slip < 0 && Math.abs(h.slip)>.05;
+    const recoveryRate = t.recoveryRate * (correcting ? 1.5 : 1) * clamp(h.grip, .6, 1.15);
+    h.hand = input.handbrake ? Math.min(1, h.hand + dt*3.9) : damp(h.hand,0,recoveryRate,dt);
+    if(h.hand < .002) h.hand = 0;
+    const intention = h.hand * clamp(s/7,0,1);
+    const authority = support * forwardBlend * (cooldown > 0 || up.y < .72 ? 0 : 1-.92*intention);
+    const rearLoad = rearN / Math.max(mass*9.81*(1-frontWeight),1);
+    const slide = clamp(intention * t.drift * (.88+.12*inputAmount)
+      * (drive==="RWD"?1.06:drive==="4WD"?.93:1) * clamp(1.16-.16*rearLoad,.88,1.14)
+      * (1-.22*clamp(Math.abs(h.slip)/.55,0,1)),0,1);
     const limitRate = h.grip * cornerCeiling * 9.81 / Math.max(s, 3);
     const kinematicRate = longitudinal * Math.tan(h.steer) / (wheelbase + .0038 * s*s);
     const targetRate = limitRate * (.94 + .045 * trail * h.pressure);
@@ -341,7 +350,7 @@ export function createVehiclePhysics(
     engine *= 1 - h.torqueCut;
     for (const w of wheels) {
       const driven = powered.includes(w),
-        locked = !w.front && input.handbrake;
+        locked = !w.front && h.hand > .86 && input.handbrake;
       const inertia = 0.61 * t.wheelMass * w.radius * w.radius,
         eq = inertia / (w.radius * w.radius);
       const bias = drive === "AWD" ? (w.front ? 0.41 : 0.59) : 0.5;
@@ -354,6 +363,7 @@ export function createVehiclePhysics(
           -Math.abs(engine) * 0.095,
           Math.abs(engine) * 0.095,
         );
+      if (!w.front) axle *= 1 - h.hand;
       if (!w.ground || w.load < 1) {
         w.omega = brake || locked ? 0 : clamp(w.omega + (axle * dt) / inertia, -200, 270) * 0.997;
         w.spin += w.omega * dt;
@@ -399,9 +409,10 @@ export function createVehiclePhysics(
       const pastPeak = Math.max(0, Math.abs(w.angle) - t.peakSlip);
       const limit = capacity * (1 - 0.16 * pastPeak / (pastPeak + 0.27));
       let lateralForce = -limit * clamp(normalized / Math.sqrt(Math.sqrt(1 + normalized ** 4)), -cornerCeiling, cornerCeiling);
-      if (locked) {
-        longitudinalForce = -capacity * Math.tanh(u * 2);
-        lateralForce *= 0.14;
+      if (!w.front && h.hand>0) {
+        const pull = Math.min(1,h.hand*t.handStrength);
+        longitudinalForce += (-capacity * Math.tanh(u*2) - longitudinalForce)*pull;
+        lateralForce *= 1 - .91*slide;
       }
       if (t.abs && demand > 0 && !locked && longitudinalForce * u < 0) {
         longitudinalForce = clamp(longitudinalForce,-ceiling,ceiling);
@@ -421,6 +432,12 @@ export function createVehiclePhysics(
       if (t.abs && !locked && demand > 0 && Math.abs(u)>1.5 && w.omega * w.radius / u < .87) {
         w.omega = .87 * u / w.radius;
         h.abs = true;
+      }
+      if (!w.front && h.hand && !locked) {
+        // A releasing rear wheel spins back up from the patch, without
+        // turning the parking brake into propulsive torque.
+        const free = u / w.radius;
+        w.omega = Math.sign(free)*Math.min(Math.abs(free)*(1-h.hand*h.hand),Math.max(0,w.omega*Math.sign(free)));
       }
       w.tyreSpeed = w.radius * w.omega;
       w.spin += dt * w.omega;
@@ -530,7 +547,9 @@ export function createVehiclePhysics(
         w.ground = false;
       });
       quiet = 0;
-      h.steer = h.pressure = 0;
+      h.steer = h.pressure = h.hand = h.recovery = h.esc = h.frontSlip = h.rearSlip = 0;
+      h.recovering = false;
+      prior.set(0,0,0);
       h.gear = 1;
       h.rpm = 865;
       h.shifting = 0;
