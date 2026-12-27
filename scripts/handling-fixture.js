@@ -1,16 +1,13 @@
 import R from "@dimforge/rapier3d-compat";
 import { initializePhysics } from "../src/engine/physics/physics-world";
-import {
-  createVehiclePhysics,
-  chassisHeight,
-  vehicleYaw,
-} from "../src/gameplay/vehicles/vehicle-physics";
+import { createVehiclePhysics, chassisHeight, vehicleYaw } from "../src/gameplay/vehicles/vehicle-physics";
 import { fromExport } from "../src/gameplay/vehicles/handling";
 import { freshCondition } from "../src/gameplay/vehicles/vehicle-condition";
 
 // Identical entry conditions, free chassis throughout each manoeuvre. Each row is
 // [km/h, input ticks, steer, service ticks, handbrake ticks, throttle, road, load].
 export const routes = {
+  uTurn: [15, 330, 1, 0, 0, 0.32],
   parking: [15, 90, 1, 0, 0, 0.13],
   city: [40, 90, 1],
   circle: [60, 135, 0.55, 0, 0, 0.27],
@@ -40,33 +37,15 @@ export async function measure(spec, bus) {
     deg = 180 / Math.PI;
   for (const [
     name,
-    [
-      speed,
-      n,
-      axis,
-      brakes = 0,
-      hand = 0,
-      throttle = 0,
-      surface = "asphalt",
-      load,
-    ],
+    [speed, n, axis, brakes = 0, hand = 0, throttle = 0, surface = "asphalt", load],
   ] of Object.entries(routes)) {
     const p = fromExport(load ? bus : spec),
       world = new R.World({ x: 0, y: -9.81, z: 0 });
     world.timestep = dt;
-    world.createCollider(
-      R.ColliderDesc.cuboid(500, 0.1, 500).setTranslation(0, -0.1, 0),
-    );
-    const car = createVehiclePhysics(
-      world,
-      p,
-      { x: 0, y: chassisHeight, z: 0 },
-      0,
-      false,
-      (_, z) => ({
-        surface: surface === "verge" ? (z > -8 ? "grass" : "asphalt") : surface,
-      }),
-    );
+    world.createCollider(R.ColliderDesc.cuboid(500, 0.1, 500).setTranslation(0, -0.1, 0));
+    const car = createVehiclePhysics(world, p, { x: 0, y: chassisHeight, z: 0 }, 0, false, (_, z) => ({
+      surface: surface === "verge" ? (z > -8 ? "grass" : "asphalt") : surface,
+    }));
     const { body, telemetry: h } = car,
       condition = freshCondition();
     car.rebalance(load ? 10 : 1, load ? 80 : 0);
@@ -91,6 +70,9 @@ export async function measure(spec, bus) {
       side = 0,
       roll = 0,
       reversal = null,
+      turnTime = null,
+      spin = false,
+      yawTravel = 0,
       unsettled = -1;
     let trace = [];
     const begin = performance.now();
@@ -101,30 +83,26 @@ export async function measure(spec, bus) {
       step(i < n ? throttle : 0, steer, i < brakes, i < hand);
       const v = body.linvel(),
         rate = body.angvel().y,
-        lat =
-          Math.abs(
-            (v.x - prev.x) * Math.cos(yaw) - (v.z - prev.z) * Math.sin(yaw),
-          ) / dt;
+        lat = Math.abs((v.x - prev.x) * Math.cos(yaw) - (v.z - prev.z) * Math.sin(yaw)) / dt;
       const pos = body.translation(),
         speedNow = car.speed();
+      yawTravel += rate * dt;
+      if (Math.abs(yawTravel) >= Math.PI && turnTime === null) turnTime = (i + 1) * dt;
+      if (speedNow > 2 && Math.abs(h.slip) > Math.PI / 2) spin = true;
       if (lag === null && Math.abs(rate) > 0.08) lag = (i + 1) * dt * 1000;
-      if (name === "lane" && i >= 24 && rate > 0.08 && reversal === null)
-        reversal = (i - 23) * dt * 1000;
+      if (name === "lane" && i >= 24 && rate > 0.08 && reversal === null) reversal = (i - 23) * dt * 1000;
       if (i === n - 1) {
         heading = vehicleYaw(body) * deg;
         side = pos.x;
       }
-      if (i === Math.min(n - 1, 59))
-        radius = speedNow / Math.max(0.001, Math.abs(rate));
+      if (i === Math.min(n - 1, 59)) radius = Math.abs(rate) > 0.01 ? speedNow / Math.abs(rate) : null;
       if (speedNow > 2) {
         slip = Math.max(slip, Math.abs(h.slip) * deg);
         ay = Math.max(ay, lat);
       }
       roll = Math.max(roll, Math.abs(h.roll) * deg);
-      if (i >= n && (Math.abs(rate) > 0.08 || Math.abs(h.slip) * deg > 2))
-        unsettled = i;
-      if (distance === null && speedNow < 0.1)
-        distance = Math.hypot(pos.x - start.x, pos.z - start.z);
+      if (i >= n && (Math.abs(rate) > 0.08 || Math.abs(h.slip) * deg > 2)) unsettled = i;
+      if (distance === null && speedNow < 0.1) distance = Math.hypot(pos.x - start.x, pos.z - start.z);
       if (i % 10 === 0)
         trace.push([
           i,
@@ -141,6 +119,8 @@ export async function measure(spec, bus) {
     rc = unsettled === n + 179 ? null : Math.max(0, (unsettled + 1 - n) * dt);
     result[name] = {
       lag,
+      turnTime,
+      spin,
       radius,
       slip,
       ay,
@@ -155,9 +135,5 @@ export async function measure(spec, bus) {
     };
     world.free();
   }
-  return JSON.parse(
-    JSON.stringify(result, (_, v) =>
-      typeof v === "number" ? +v.toFixed(3) : v,
-    ),
-  );
+  return JSON.parse(JSON.stringify(result, (_, v) => (typeof v === "number" ? +v.toFixed(3) : v)));
 }

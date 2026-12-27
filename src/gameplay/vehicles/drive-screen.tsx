@@ -57,7 +57,8 @@ function Panel({ game, r }: { game: Game; r: Readout }) {
         </tbody>
       </table>
       <p>
-        Roll {(h.roll * deg).toFixed(1)}° · Pitch {(h.pitch * deg).toFixed(1)}° · Steer {(h.steer * deg).toFixed(1)}°
+        Roll {(h.roll * deg).toFixed(1)}° · Pitch {(h.pitch * deg).toFixed(1)}° · Steer{" "}
+        {(h.steer * deg).toFixed(1)}°
         <br />
         COM{" "}
         {h.com
@@ -66,19 +67,22 @@ function Panel({ game, r }: { game: Game; r: Readout }) {
           .join(" / ")}{" "}
         m · {Math.round(h.mass)} kg
         <br />
-        Input {h.raw.toFixed(2)} · Radius {h.radius ? h.radius.toFixed(1)+" m" : "–"}
+        Input {h.raw.toFixed(2)} · Radius {h.radius ? h.radius.toFixed(1) + " m" : "–"}
         <br />
-        Slip F/R {(deg*h.frontSlip).toFixed(1)}° / {(deg*h.rearSlip).toFixed(1)}° · Body {(deg*h.slip).toFixed(1)}°
+        Slip F/R {(deg * h.frontSlip).toFixed(1)}° / {(deg * h.rearSlip).toFixed(1)}° · Body{" "}
+        {(deg * h.slip).toFixed(1)}°
         <br />
-        Yaw {(h.yawRate*deg).toFixed(1)} / {(h.targetYaw*deg).toFixed(1)}°/s target
+        Yaw {(h.yawRate * deg).toFixed(1)} / {(h.targetYaw * deg).toFixed(1)}°/s target
         <br />
         Lateral {h.lateralG.toFixed(2)} g · Grip μ {h.grip.toFixed(2)}
         <br />
-        Pressure {Math.round(h.pressure*100)}% · Front {Math.round(h.bias*100)}%
+        Pressure {Math.round(h.pressure * 100)}% · Front {Math.round(h.bias * 100)}%
         <br />
-        ESC {Math.round(Math.abs(h.esc)*100)}% · Torque cut {Math.round(h.torqueCut*100)}% · {h.tc?"TC":"–"} {h.abs?"ABS":"–"}
+        ESC {Math.round(Math.abs(h.esc) * 100)}% · Torque cut {Math.round(h.torqueCut * 100)}% ·{" "}
+        {h.tc ? "TC" : "–"} {h.abs ? "ABS" : "–"}
         <br />
-        {h.recovering?"Recovering":"Last recovery"} {h.recovery.toFixed(2)} s · Rear brake {Math.round(h.hand*100)}%
+        {h.recovering ? "Recovering" : "Last recovery"} {h.recovery.toFixed(2)} s · Rear brake{" "}
+        {Math.round(h.hand * 100)}%
         <br />
         Brake {Math.round(h.braking)} N · Solver {h.ms.toFixed(2)} ms
       </p>
@@ -270,7 +274,9 @@ export default function DriveScreen({
           <a href={yard ? "#sandbox" : "#"}>← {yard ? "Sandbox" : "Main menu"}</a>
           <p>KINGS OF KALA &nbsp; / &nbsp; {yard ? "DEVELOPMENT" : "KALAGUN"}</p>
           <h1>{yard ? "Vehicle testing" : "Free Drive"}</h1>
-          <p>{yard ? "Proving ground · Live tuning" : "Take the long way home. Story saves stay untouched."}</p>
+          <p>
+            {yard ? "Proving ground · Live tuning" : "Take the long way home. Story saves stay untouched."}
+          </p>
           <label>
             Driver
             <select value={actor} onChange={(e) => select(e.target.value as Actor)}>
@@ -341,8 +347,20 @@ export default function DriveScreen({
           {game && r ? (
             <>
               <div className="drive-touch" aria-label="Driving controls">
-                {([["KeyA","Left","‹"],["KeyD","Right","›"],["KeyX","Handbrake","Slide"],["KeyS","Reverse","↓"],["Space","Brake","Brake"],["KeyW","Forward","↑"]] as const).map(([code,label,text])=>
-                  <button key={code} aria-label={label} {...driveButton(game.controls,code)}>{text}</button>)}
+                {(
+                  [
+                    ["KeyA", "Left", "‹"],
+                    ["KeyD", "Right", "›"],
+                    ["KeyX", "Handbrake", "Slide"],
+                    ["KeyS", "Reverse", "↓"],
+                    ["Space", "Brake", "Brake"],
+                    ["KeyW", "Forward", "↑"],
+                  ] as const
+                ).map(([code, label, text]) => (
+                  <button key={code} aria-label={label} {...driveButton(game.controls, code)}>
+                    {text}
+                  </button>
+                ))}
               </div>
               <Gauge r={r} actor={actor} yard={yard} />
               <div className="drive-actions">

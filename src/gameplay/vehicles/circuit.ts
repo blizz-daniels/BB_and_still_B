@@ -61,7 +61,7 @@ export function follow(motor: Motor, target: number, direction = 1, offset = 0) 
   const bend = Math.atan2(5.3 * Math.sin(err), Math.hypot(p.x - dest.x, p.z - dest.z));
   const demand = MathUtils.clamp(-bend / steeringLock(motor.tune, speed), -1, 1);
   const k = motor.tune.sensitivity;
-  const strafe = 2 * demand / (k + Math.sqrt(k * k + 4 * (1 - k) * Math.abs(demand)));
+  const strafe = (2 * demand) / (k + Math.sqrt(k * k + 4 * (1 - k) * Math.abs(demand)));
   let goal = target;
   for (let j = 0; j < 80; j += 3) {
     const a = lane(at + j * direction, direction),
@@ -110,7 +110,10 @@ export function distantLane(motor: Motor, direction: number, speedLimit: number,
         body.setEnabled(true);
         if (motor.parkAt({ ...at, y: height(at.x, at.z) + 0.54 }, heading)) {
           const momentum = speed * body.mass();
-          body.applyImpulse({ x: -Math.sin(heading) * momentum, y: 0, z: -Math.cos(heading) * momentum }, true);
+          body.applyImpulse(
+            { x: -Math.sin(heading) * momentum, y: 0, z: -Math.cos(heading) * momentum },
+            true,
+          );
           for (const w of telemetry.wheels) w.omega = speed / w.radius;
           distant = false;
           return false;

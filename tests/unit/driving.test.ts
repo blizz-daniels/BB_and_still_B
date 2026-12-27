@@ -119,24 +119,29 @@ for (const id of ["fleet-01-hatchback", "fleet-04-suv", "lagoon-zr", "fleet-08-m
   });
   it(id + " turns, changes lane, slides under rear brake and recovers", () => {
     const values = [];
-    for (const speed of [9, 17, 24]) {
-      const r = rig(id);
-      r.reach(speed);
-      let roll = 0,
-        slide = 0;
-      for (let i = 0; i < 220; i++) {
-        // Hold through the rear pressure ramp for the deliberate drift check.
-        const steer = i < 26 ? 0.74 : i < 53 ? -0.68 : i < 91 ? 0.48 : Math.min(1, Math.max(-1, r.h.slip * 1.8));
-        r.tick(i < 91 ? 0.4 : 0.08, steer, false, i >= 56 && i < 85);
-        roll = Math.max(roll, Math.abs(r.h.roll));
-        slide = Math.max(slide, Math.abs(r.h.slip));
+    for (const speed of [9, 17, 24])
+      for (const end of [72, 85]) {
+        const r = rig(id);
+        r.reach(speed);
+        let roll = 0,
+          slide = 0;
+        for (let i = 0; i < 220; i++) {
+          // Hold through the rear pressure ramp for the deliberate drift check.
+          const steer =
+            i < 26 ? 0.74 : i < 53 ? -0.68 : i < end + 6 ? 0.48 : Math.min(1, Math.max(-1, r.h.slip * 1.8));
+          r.tick(i < end + 6 ? 0.4 : 0.08, steer, false, i >= 56 && i < end);
+          roll = Math.max(roll, Math.abs(r.h.roll));
+          slide = Math.max(slide, Math.abs(r.h.slip));
+        }
+        values.push([speed, end, round(roll * 57.3), round(slide * 57.3), round(r.h.slip * 57.3)]);
+        r.world.free();
       }
-      values.push([speed, round(roll * 57.3), round(slide * 57.3), round(r.h.slip * 57.3)]);
-      r.world.free();
-    }
     console.log("swerve", id, JSON.stringify(values));
-    for (const [, roll, peak, after] of values) {
-      expect(peak!).toBeGreaterThan(3);
+    for (const [, end, roll, peak, after] of values) {
+      // Keep the original 16-tick swerve as a stability check. Demand a
+      // deliberate slide only for the longer pull, after pressure has built.
+      if (end === 85) expect(peak!).toBeGreaterThan(3);
+      else expect(peak!).toBeLessThan(10);
       expect(Math.abs(after!)).toBeLessThan(2);
       expect(roll!).toBeGreaterThan(0.8);
       expect(roll!).toBeLessThan(35);
@@ -244,4 +249,120 @@ it("has an individual calibration for every registered fleet member", () => {
     expect(signatures.has(stamp), item.name).toBe(false);
     signatures.add(stamp);
   }
+});
+
+// Seed wheel and chassis speeds together. Never steer by moving the body.
+function sedan(kph: number, road?: Road) {
+  const r = rig("fleet-02-sedan", road);
+  r.car.rebalance(1);
+  r.run(60);
+  r.car.body.setLinvel({ x: 0, y: 0, z: -kph / 3.6 }, true);
+  for (const w of r.h.wheels) w.omega = kph / 3.6 / w.radius;
+  r.h.gear = Math.min(5, Math.round(kph / 27));
+  return r;
+}
+for (const sign of [-1, 1]) {
+  it("reverses yaw promptly and settles without a handbrake, direction " + sign, () => {
+    for (const speed of [100, 120, 160]) {
+      const r = sedan(speed);
+      let peak = 0,
+        reverse = 1000;
+      for (let i = 0; i < 140; i++) {
+        r.tick(0, i < 24 ? sign : i < 48 ? -sign : 0);
+        peak = Math.max(peak, Math.abs(r.h.slip));
+        if (i === 12) expect(r.h.yawRate * sign).toBeLessThan(-0.08);
+        if (i >= 24 && r.h.yawRate * sign > 0.08) reverse = Math.min(reverse, i - 23);
+        expect(r.h.wheels.every((w) => w.traction <= 1.00001)).toBe(true);
+      }
+      expect(reverse).toBeLessThan(15);
+      expect(peak).toBeLessThan(0.12);
+      expect(Math.abs(r.h.slip)).toBeLessThan(0.012);
+      expect(Math.abs(r.h.yawRate)).toBeLessThan(0.02);
+      r.world.free();
+    }
+  });
+  it("reserves grip under braking and tightens the arc, direction " + sign, () => {
+    const trial = (brake: boolean) => {
+      const r = sedan(80);
+      r.tick(0, sign, brake);
+      if (brake) {
+        expect(r.h.pressure).toBeGreaterThan(0);
+        expect(r.h.pressure).toBeLessThan(0.55);
+      }
+      r.run(44, 0, sign, brake);
+      if (brake) expect(r.h.pressure).toBeGreaterThan(0.98);
+      r.run(15, 0, sign);
+      const radius = r.h.radius;
+      expect(Math.abs(r.h.slip)).toBeLessThan(0.09);
+      expect(r.h.yawRate * sign).toBeLessThan(-0.25);
+      r.world.free();
+      return radius;
+    };
+    expect(trial(true)).toBeLessThan(trial(false) * 0.8);
+  });
+}
+it("distinguishes taps from deliberate slides and recovers on release", () => {
+  const trial = (duration: number) => {
+    const r = sedan(60);
+    let peak = 0;
+    for (let i = 0; i < 165; i++) {
+      r.tick(0, i < 36 ? 1 : 0, false, i < duration);
+      peak = Math.max(peak, Math.abs(r.h.slip) * 57.3);
+    }
+    expect(Math.abs(r.h.slip)).toBeLessThan(0.02);
+    expect(Math.abs(r.h.yawRate)).toBeLessThan(0.04);
+    r.world.free();
+    return peak;
+  };
+  expect(trial(5)).toBeLessThan(4);
+  const hold = trial(23);
+  expect(hold).toBeGreaterThan(8);
+  expect(hold).toBeLessThan(26);
+});
+it("uses different surface samples across the axle and disables assist while airborne", () => {
+  const r = sedan(75, (x) => ({ surface: x < 0 ? "wet" : "asphalt" }));
+  r.tick(0, 1);
+  expect(new Set(r.h.wheels.map((w) => w.surface)).size).toBe(2);
+  expect(r.h.wheels.find((w) => w.x < 0)!.friction).toBeLessThan(r.h.wheels.find((w) => w.x > 0)!.friction);
+  r.car.body.setTranslation({ x: 0, y: 4, z: 0 }, true);
+  r.run(8, 0, -1, true);
+  expect(r.h.esc).toBe(0);
+  expect(r.h.wheels.every((w) => !w.ground)).toBe(true);
+  r.world.free();
+});
+it("damps an unintended sideways impulse through tyre forces", () => {
+  const r = sedan(100);
+  r.car.body.applyImpulse({ x: r.h.mass * 4, y: 0, z: 0 }, true);
+  r.tick();
+  expect(Math.abs(r.h.slip)).toBeGreaterThan(0.1);
+  r.run(100);
+  expect(Math.abs(r.h.slip)).toBeLessThan(0.02);
+  expect(Math.abs(r.h.yawRate)).toBeLessThan(0.03);
+  expect(r.car.speed()).toBeGreaterThan(20);
+  r.world.free();
+});
+it("retains a rollover margin in the loaded passenger test", () => {
+  const r = rig("fleet-08-minibus");
+  r.car.rebalance(10, 80);
+  r.run(60);
+  r.reach(60 / 3.6);
+  let roll = 0;
+  for (let i = 0; i < 95; i++) {
+    r.tick(0, 0.7);
+    roll = Math.max(roll, Math.abs(r.h.roll));
+  }
+  expect(roll).toBeGreaterThan(0.04);
+  expect(roll).toBeLessThan(0.28);
+  r.world.free();
+});
+it("holds parking lock through a 15 km/h U-turn", () => {
+  const r = sedan(15);
+  let yaw = 0;
+  for (let i = 0; i < 240 && yaw < Math.PI; i++) {
+    r.tick(0.32, 1);
+    yaw -= r.car.body.angvel().y * dt;
+  }
+  expect(yaw).toBeGreaterThanOrEqual(Math.PI);
+  expect(r.pos().x).toBeLessThan(11);
+  r.world.free();
 });
