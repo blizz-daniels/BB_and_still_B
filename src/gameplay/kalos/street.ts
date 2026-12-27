@@ -212,7 +212,11 @@ function workshop(b:Batch,lot:Lot){
     for(let j=-1;j<=1;j++)add(-w*.34,.61,d+1.6+j*.81,.71,1.22,.71,j===0?trim:'#38615d',disc);
   }
 }
-function streetChunk(id: number,upper:boolean) {
+function anchor(b:Batch,x:number,side:number,height:number,label?:string,tint?:string){
+ const node=b.attach(new T.Group(),x);
+ node.userData.fixture={side,height,label,tint};
+}
+function streetChunk(id: number,upper:boolean,interactive=false) {
   const {sample,total,inWater,inOld,market,marks,crossings}=upper?campus:main;
   const {gate,stadium}=campus;
   const group = new T.Group(), b = batch(group), { add, set } = b, rand = randFor(id + 379);
@@ -290,7 +294,8 @@ function streetChunk(id: number,upper:boolean) {
         add(x+side*1.18,4.85,-.07,.43,.07,.05,ivory);
         add(x+side*1.18,4.64,-.07,.29,.07,.05,ivory);
       }
-      if (s % 32 === 14) {
+      if (interactive && s % 32 === 14) anchor(b,x+side*1.18,side,8.2);
+      else if (s % 32 === 14) {
         add(x + side * 1.18, 4.1, 0, .145, 8.2, .15, dark, pole);
         add(x - side * .24, 8.1, 0, 3, .13, .15, dark);
         add(x - side * 1.64, 8, 0, .84, .17, .39, '#e4dfcc');
@@ -353,6 +358,10 @@ function streetChunk(id: number,upper:boolean) {
       if(s<start||s>=end)continue;
       place(s,side*(sample(s).part.width/2+5),-side*Math.PI/2);
       const tint=side>0?'#c24323':'#0c706b';
+      if(interactive){
+        anchor(b,0,side,0,market(s)?(side>0?'PEPPER':'PLANTAIN'):side>0?'SUYA':'FRESH FRUIT',tint);
+        continue;
+      }
       add(0,1.25,0,.09,2.5,.09,dark);
       add(0,2.5,0,3.5,.17,2.65,tint);
       for(let i=-3;i<=3;i++)add(i*.49,2.56,0,.23,.12,2.67,ivory);
@@ -468,6 +477,7 @@ export function createStreet(scene: T.Scene,island=false) {
        q.add((road.w*.5-.21)*sign,.017,0,.095,.03,Math.hypot(x-u,z-v)+.03,'#dfd1ac');
        if(j%5===0)plant(q,off,0,1.28,j%3===0);
        else if(j%8===2){
+        if(island){anchor(q,off,sign,6.55);continue;}
         q.add(off,3.15,0,.13,6.55,.13,'#333f40',pole);
         q.add(off-sign*.71,6.24,0,1.55,.12,.17,'#344246');
         q.add(off-sign*1.25,6.15,0,.79,.11,.32,ivory);
@@ -564,7 +574,7 @@ export function createStreet(scene: T.Scene,island=false) {
           const key=branch?-1-i:i;
           wanted.add(key);
           if(live.has(key))continue;
-          const g=streetChunk(i,branch);scene.add(g);live.set(key,g);
+          const g=streetChunk(i,branch,island);scene.add(g);live.set(key,g);
         }
       }
       if(island){

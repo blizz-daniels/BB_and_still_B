@@ -1,3 +1,5 @@
+import { physicalStreet } from "./physicalStreet";
+import { crowdPhysics, type Walker } from "./crowdPhysics";
 import { seatFade } from "./boarding";
 import { fitStreet } from "./streetFurniture";
 import { markets, trading } from "./economy";
@@ -172,12 +174,14 @@ export function streets(
 ) {
   const group = new T.Group();
   exterior.add(group);
-  fitStreet(group, physics);
+  fitStreet(group);
+  const props = physicalStreet(exterior, physics);
   const lights = furniture(group);
   const models = new Map<string, ReturnType<typeof vehicle>[]>(),
     cast = new Map<number, ReturnType<typeof actor>>();
   // Only the immediate neighbourhood needs physics. Never teleport a live
   // kinematic body across the map when changing a district or resetting.
+  const crowd = crowdPhysics(physics, cast);
   const bodies = new Map<number, RAPIER.RigidBody>();
   const rotation = new T.Quaternion(),
     up = new T.Vector3(0, 1, 0);
@@ -190,6 +194,8 @@ export function streets(
   function reset(density: Density) {
     for (const body of bodies.values()) physics.world.removeRigidBody(body);
     bodies.clear();
+    crowd.reset();
+    props.reset();
     for (const a of cast.values()) {
       group.add(a.root);
       a.root.scale.setScalar(1);
@@ -214,7 +220,7 @@ export function streets(
     focus: Place,
     y: number,
     yaw: number,
-    model?: number,
+    model: number,
   ) {
     let body = bodies.get(id);
     if (distance(p, focus) > 48) {
@@ -232,15 +238,13 @@ export function streets(
           .setTranslation(p.x, y, p.z)
           .setRotation(rotation),
       );
-      const m = model ? platform(model) : undefined;
+      const m = platform(model);
       physics.world.createCollider(
-        m
-          ? RAPIER.ColliderDesc.cuboid(
-              m.width * 0.48,
-              m.height * 0.4,
-              m.length * 0.49,
-            )
-          : RAPIER.ColliderDesc.capsule(0.54, 0.26),
+        RAPIER.ColliderDesc.cuboid(
+          m.width * 0.48,
+          m.height * 0.4,
+          m.length * 0.49,
+        ).setSolverGroups(0x0004fff7),
         body,
       );
       bodies.set(id, body);
@@ -257,13 +261,17 @@ export function streets(
     obstacles: Obstacle[],
     density: Density,
     weather: "day" | "rain" | "evening" = "day",
+    walker?: Walker,
+    budget = 1,
   ) {
     time += dt;
     const vehicles = fleet
-      .filter((c) => c.enabled && c.speed > 2 && distance(c, focus) < 44)
+      .filter((c) => c.enabled && c.speed > 0.08 && distance(c, focus) < 44)
       .map((c) => ({
         x: c.x,
         z: c.z,
+        id: -1 - c.id,
+        yaw: c.yaw,
         radius: 0.9,
         halfLength: c.half,
         vx: c.dx * c.speed,
@@ -280,7 +288,16 @@ export function streets(
       first,
       fleet.find((c) => c.dwell > 0 && distance(c, focus) < 20),
       weather,
+      crowd.held,
     );
+    const nearbyCars = [...obstacles, ...vehicles];
+    const items = props.step(
+      dt,
+      focus,
+      nearbyCars,
+      walker?.down ? undefined : walker,
+    );
+    crowd.step(dt, people, focus, nearbyCars, walker, items, budget);
     first = false;
     // One commuter takes the kerb seat on a leg. At the next stop
     // they walk back to the shelter before joining the new queue.
@@ -312,25 +329,24 @@ export function streets(
       } else if (!seat && c.dwell > 1.4 && c.dwell < 3.2) {
         const rider = people.find(
           (p) =>
-            p.stop === bay.id && p.aboard < 0 && p.role === "wait" && !p.talk,
+            !crowd.held.has(p.id) &&
+            p.stop === bay.id &&
+            p.aboard < 0 &&
+            p.role === "wait" &&
+            !p.talk,
         );
         if (rider) rider.aboard = c.id;
       }
     }
     if (foot) obstacles.push({ ...foot, radius: 0.39 });
+    // Human contact is solved once by the local crowd, not by infinite-mass capsules.
     for (const p of people)
-      if ((!p.enabled || p.aboard >= 0) && bodies.has(-1 - p.id)) {
-        physics.world.removeRigidBody(bodies.get(-1 - p.id)!);
-        bodies.delete(-1 - p.id);
-      } else if (
-        p.enabled &&
-        p.aboard < 0 &&
-        (bodies.has(-1 - p.id) || distance(p, focus) < 49 || p.walking)
-      ) {
-        if (p.walking || distance(p, focus) < 46)
-          obstacles.push({ x: p.x, z: p.z, radius: 0.34 });
-        nearby(-1 - p.id, p, focus, elevation(p.x, p.z) + 0.9, p.yaw);
-      }
+      if (p.enabled && p.aboard < 0 && (p.walking || distance(p, focus) < 46))
+        obstacles.push({
+          x: p.x,
+          z: p.z,
+          radius: crowd.states.get(p.id)?.fall?.active ? 0.81 : 0.34,
+        });
     const holds = giveWay(lines);
     for (const [index, line] of lines.entries()) {
       line.update(
@@ -431,6 +447,13 @@ export function streets(
     }
     for (const p of people) {
       if (p.aboard === Number.MAX_SAFE_INTEGER) continue;
+      if (crowd.states.get(p.id)?.fall?.active) {
+        const a = cast.get(p.id)!;
+        a.root.visible = true;
+        a.phone.visible = false;
+        walkers++;
+        continue;
+      }
       const bus =
         p.aboard < 0 ? undefined : fleet.find((c) => c.id === p.aboard);
       const range = distance(bus ?? p, focus);
@@ -627,6 +650,11 @@ export function streets(
     };
   }
   return {
+    props,
+    crowd,
+    get people() {
+      return people;
+    },
     reset,
     step,
     draw,
@@ -651,6 +679,7 @@ export function streets(
       for (const p of people) {
         if (
           !p.enabled ||
+          crowd.held.has(p.id) ||
           p.role !== "wait" ||
           p.aboard >= 0 ||
           p.talk ||
@@ -692,7 +721,10 @@ export function streets(
       a.root.rotation.set(0, p.yaw, 0);
       p.line = "Thanks for the lift, Charles!";
     },
-    closest: (p: Place) => closest(people, p),
+    closest: (p: Place) => {
+      const candidate = closest(people, p);
+      return candidate && crowd.held.has(candidate.id) ? undefined : candidate;
+    },
     get wallet() {
       return wallet;
     },
@@ -704,7 +736,10 @@ export function streets(
       ),
     market: (p: Place) =>
       markets.find(
-        (m) => distance(p, m.customer) < 1.95 && distance(p, m) > 1.1,
+        (m) =>
+          !props.closed(m.id) &&
+          distance(p, m.customer) < 1.95 &&
+          distance(p, m) > 1.1,
       ),
     buy: (m: (typeof markets)[number]) => {
       const seller = people.find(
