@@ -126,9 +126,27 @@ export function fromExport(data: VehicleSpec): DriveProfile {
     })),
   };
 }
+// Steering rate, fast lock (rad), cornering stiffness, rear stiffness
+// ratio, yaw feedback, handbrake sensitivity, front and rear compound factors.
+const responseMap: Record<string, [number,number,number,number,number,number,number,number]> = {
+  hatchback: [15,.065,14.9,1.16,1,1,1.05,1.085],
+  sedan: [13,.062,14.6,1.18,1,1,1.045,1.09],
+  "luxury-sedan": [11.5,.057,14.9,1.21,1.1,.92,1.06,1.10],
+  coupe: [16,.072,16.5,1.14,.91,1.09,1.075,1.095],
+  suv: [11.9,.055,14.1,1.19,1.13,.93,1.05,1.10],
+  pickup: [11,.054,13.6,1.15,1.06,1.01,1.02,1.06],
+  wagon: [12.6,.061,14.3,1.19,1.05,.95,1.05,1.09],
+  minibus: [10,.05,13.2,1.18,1.13,.90,1.02,1.08],
+  van: [11,.052,13.6,1.18,1.1,.92,1.025,1.08],
+  truck: [8,.044,12.5,1.2,1.15,.8,1,1.045],
+  tricycle: [15,.045,12,1.27,1.18,.8,1,1.08],
+  motorcycle: [15.5,.051,14.8,1.14,.9,.85,1.04,1.08],
+};
 export function calibration(p: DriveProfile): Tune {
   const platform = p.platform ?? (p.mass > 1500 ? "van" : "hatchback"),
     [, , , height, hz, front] = setups[platform] ?? setups.sedan!;
+  const [response,highSpeed,tyre,rearStiffness,stability,drift,frontGrip,rearGrip] =
+    responseMap[platform] ?? responseMap.sedan!;
   const two = p.wheels?.length === 2,
     n = p.wheels?.length ?? 4,
     m = p.mass / n;
@@ -145,24 +163,24 @@ export function calibration(p: DriveProfile): Tune {
     rest: height > 0.65 ? 0.37 : 0.295,
     wheelMass: Math.max(7, Math.min(78, p.mass * 0.014)),
     lock: Math.min(0.64, p.steering * 0.38),
-    response: 13,
-    returnRate: 17,
-    counterRate: 25,
+    response,
+    returnRate: response + 4,
+    counterRate: response + 12,
     sensitivity: 0.8,
-    highSpeed: 0.062,
-    tyre: 14.6,
+    highSpeed,
+    tyre,
     longitudinal: 17,
-    frontGrip: 1.045,
-    rearGrip: 1.09,
-    rearStiffness: 1.18,
+    frontGrip,
+    rearGrip,
+    rearStiffness,
     peakSlip: 0.125,
     brakeBias: front + 0.12,
     pressureRate: 23,
     trail: 1,
-    stability: 1,
+    stability,
     handStrength: 1,
     recoveryRate: 6.8,
-    drift: 1,
+    drift,
     brake: platform === "truck" ? 7.45 : platform === "minibus" ? 8.6 : 10.9,
     torqueScale: 1,
     finalDrive: two ? 6.7 : platform === "tricycle" ? 5.8 : platform === "truck" ? 5.25 : height > 0.65 ? 4.31 : 3.81,
@@ -188,6 +206,6 @@ export type Road = (x: number, z: number, collider?: number) => RoadSample;
 
 // Mechanical lock fades into a finite tyre slip allowance. Speed is in m/s.
 export function steeringLock(t: Tune, speed: number) {
-  const blend = 1 / (1 + (speed / 7.6) ** 2);
+  const blend = 1 / (1 + (speed / 7.6) ** 2 * Math.min(1, speed / 9));
   return t.highSpeed + (t.lock - t.highSpeed) * blend;
 }

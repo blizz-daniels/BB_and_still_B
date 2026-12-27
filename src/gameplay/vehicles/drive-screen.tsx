@@ -34,7 +34,7 @@ function Panel({ game, r }: { game: Game; r: Readout }) {
       <table>
         <thead>
           <tr>
-            {["Hub", "mm", "N", "Grip", "Slip°", "μ"].map((t) => (
+            {["Hub", "mm", "N", "Grip", "Slip°", "μ", "Road"].map((t) => (
               <th key={t}>{t}</th>
             ))}
           </tr>
@@ -51,6 +51,7 @@ function Panel({ game, r }: { game: Game; r: Readout }) {
               <td>{Math.round(w.traction * 100)}%</td>
               <td>{(deg * w.angle).toFixed(1)}</td>
               <td>{w.ground ? w.friction.toFixed(2) : "–"}</td>
+              <td>{w.ground ? w.surface : "air"}</td>
             </tr>
           ))}
         </tbody>
@@ -64,6 +65,20 @@ function Panel({ game, r }: { game: Game; r: Readout }) {
           .map((n) => n.toFixed(2))
           .join(" / ")}{" "}
         m · {Math.round(h.mass)} kg
+        <br />
+        Input {h.raw.toFixed(2)} · Radius {h.radius ? h.radius.toFixed(1)+" m" : "–"}
+        <br />
+        Slip F/R {(deg*h.frontSlip).toFixed(1)}° / {(deg*h.rearSlip).toFixed(1)}° · Body {(deg*h.slip).toFixed(1)}°
+        <br />
+        Yaw {(h.yawRate*deg).toFixed(1)} / {(h.targetYaw*deg).toFixed(1)}°/s target
+        <br />
+        Lateral {h.lateralG.toFixed(2)} g · Grip μ {h.grip.toFixed(2)}
+        <br />
+        Pressure {Math.round(h.pressure*100)}% · Front {Math.round(h.bias*100)}%
+        <br />
+        ESC {Math.round(Math.abs(h.esc)*100)}% · Torque cut {Math.round(h.torqueCut*100)}% · {h.tc?"TC":"–"} {h.abs?"ABS":"–"}
+        <br />
+        {h.recovering?"Recovering":"Last recovery"} {h.recovery.toFixed(2)} s · Rear brake {Math.round(h.hand*100)}%
         <br />
         Brake {Math.round(h.braking)} N · Solver {h.ms.toFixed(2)} ms
       </p>
