@@ -1,5 +1,9 @@
 # Decision log
 
+## Preserve contact forces during cornering · 27 December 2026
+
+Keep the free Rapier chassis and 60 Hz contact solver. Limit front slip with the measured approach angle and reserve lateral tyre capacity when braking. Bound yaw feedback by available grip, support and roll margin. Reduce assistance during deliberate slides and after impacts. Let tyre forces dissipate sideslip without overwriting velocity or orientation. Sample the West Island surface at each wheel using collider materials and fall back to the road graph for untagged contacts. See the [grip and cornering review](HANDLING_REVIEW.md).
+
 ## One physics owner during falls · 27 December 2026
 
 Keep the existing 60 Hz Rapier world. Use swept contact and mass-weighted response for people, a separate collision layer during falls, and rotation-only pose transfer into the Creator rig. Suppress ordinary navigation and mixer writes until the supported pose can stand. Allocate full articulation to the lead and a limited number of residents.

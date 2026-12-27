@@ -1,5 +1,11 @@
 # Known issues and limits
 
+## Driving calibration · 27 December 2026
+
+At 60 km/h, holding 55% steering now makes a wider arc, from 28.9 to 40.4 m at the measurement point. The full-lock parking U-turn takes 0.09 s longer. The detailed comparisons use the sedan and loaded minibus. Scheduled traffic and guided tours retain their authored paths. The West Island survey stops at the bridge approaches.
+
+The [grip and cornering review](HANDLING_REVIEW.md) uses scripted runs with seeded entry speeds. Software WebGL capture ran below real time. Touch tests used Chromium emulation. Sustained performance and steering feel on physical Android and 4 GB Windows devices still need verification.
+
 ## Physical interactions · 27 December 2026
 
 The detailed environment pass covers selected West Island props and modular market stalls. Scheduled traffic remains kinematic. The two Kalagun leads use the physical recovery system, while scheduled residents have a lighter response. Broken fixtures reset with the session. Additional hand contact, joint overlap and crowded recovery work remains. Very tight spaces can delay standing. No dedicated crawl-out, wall-assisted or capture-specific side-rise clip has been added.

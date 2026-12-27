@@ -1,5 +1,11 @@
 # Progress tracker
 
+## Grip and brake-assisted cornering · 27 December 2026
+
+The shared dynamic solver now has progressive tyre slip, speed-sensitive steering, controlled brake turn-in, yaw assistance and rear grip recovery. Twelve calibrations cover 28 vehicles. West Island samples contact materials per wheel. Free Drive and West Island have multi-touch steering and updated chase cameras. The proving ground exposes live tuning and telemetry.
+
+The [grip and cornering review](HANDLING_REVIEW.md) covers 22 comparisons, the Garden Boulevard and East Terrace drives, 393 surface probes and replay instructions. All 220 unit tests and eight targeted browser tests passed across runs.
+
 ## Physical interactions · 27 December 2026
 
 West Island now uses directional pedestrian contact, a bounded 15-region physical fall, pose-based recovery, breakaway street fixtures, separate market parts and handheld items. Kalagun shares the lead fall controller and has reduced pedestrian resistance. See [Physical interactions](PHYSICAL_INTERACTIONS.md) for controls, affected paths, timing measurements, test fixtures and limits.

@@ -1,5 +1,7 @@
 # Kings of Kala · Free Drive
 
+**Cornering** · Hold Brake or Space as you turn in, then ease off and accelerate out of the corner. For a deliberate slide use Slide or X, release and countersteer. On touchscreens, keep one finger on a pedal and use the other to slide between steering directions. See the [grip and cornering review](HANDLING_REVIEW.md) for the current calibration, telemetry, measurements and replay instructions.
+
 Pick **Free Drive** in the main menu. Choose Reggie or Charles, select a vehicle and load it. Click **Take the wheel** to leave the garage. Road 8 runs past the market. Turn left at East Link, follow the wide road through the Market Road sign and turn south at West Link to return to New Haven. Other roads are open. The detailed streets are concentrated around this loop.
 
 | Input | Action |
@@ -33,6 +35,8 @@ The player and interacting traffic receive full wheel forces. Free Drive reduces
 Open **Development Sandbox → Vehicle testing** in the development build. The course selector resets the vehicle to the straight, slalom, wet lane, gravel and mud lane, diagonal bumps and potholes, hill and ramp, rough track, impact barrier, skidpad or bends. The long straight includes a red stop zone. The panel reports wheel travel in mm, normal load in N, grip utilisation, slip angle, friction coefficient, steering, pitch, roll, centre of mass, braking force, RPM, gear, speed and the player force calculation time. This timing excludes world integration and rendering. Select a parameter to tune it live. **Save profile** stores a validated per-model setup for later test sessions and Free Drive. To clear a custom tune, select **Defaults** and save again. The test yard discards its damage on reset.
 
 ## Repeatable measurements
+
+The four-vehicle table below records the original Free Drive calibration. For current handling comparisons see the [22 manoeuvres](HANDLING_REVIEW.md#before-and-after).
 
 Use `npm run check` and `npm run test:e2e`. For full traces run `npx vitest run tests/unit/driving.test.ts --disableConsoleIntercept --reporter verbose`. The tests launch from rest, brake at the first step at or above 80 km/h and measure from brake input to below 0.1 m/s. The loaded runs use three passengers and 80 kg of cargo, or ten passengers and 80 kg on the shuttle. These numbers describe the simulator.
 
