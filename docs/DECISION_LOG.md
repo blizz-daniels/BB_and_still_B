@@ -1,5 +1,9 @@
 # Decision log
 
+## West Island equipment and touch actions · 28 December 2026
+
+Share the same input ownership, animation pose layers, witness reports and physical response controller. Use replaceable device profiles and build geometry only on first use. Keep the test course, scripted inputs and observer cameras in the offline capture fixture.
+
 ## West Island close combat · 28 December 2026
 
 Test the animated hand, foot or equipment tip during contact frames. Route each confirmed blow once into the existing local crowd solver. Keep actor proportions and the live fall controller.

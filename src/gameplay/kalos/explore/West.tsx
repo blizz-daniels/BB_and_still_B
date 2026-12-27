@@ -26,6 +26,21 @@ export default function West({ back }: { back?: () => void }) {
   const keys = useRef(new HeldKeys()).current;
   const controls = useRef<Controls>({
     keys,
+    tone: (hz) => {
+      const ctx = audio.current;
+      if (!ctx || ctx.state !== "running") return;
+      const o = ctx.createOscillator(),
+        amp = ctx.createGain(),
+        t = ctx.currentTime;
+      o.type = hz < 200 ? "triangle" : "sine";
+      o.frequency.setValueAtTime(hz, t);
+      o.frequency.exponentialRampToValueAtTime(hz * 0.24, t + 0.17);
+      amp.gain.setValueAtTime(0.09, t);
+      amp.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+      o.connect(amp).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + 0.21);
+    },
     look: 0,
     pitch: 0.084,
     action: false,
@@ -48,6 +63,17 @@ export default function West({ back }: { back?: () => void }) {
         .sort((a, b) => range(a.door, position) - range(b.door, position))
     : [];
   const selected = pin ? directory.find((p) => p.code === pin) : undefined;
+  const [actions, setActions] = useState(false);
+  const [sensitivity, setSensitivity] = useState(1);
+  const onFoot =
+    display &&
+    !["Exit", "Boarding", "Riding"].includes(display.action) &&
+    (!display.field || display.field === "Foot pursuit");
+  const equipped = display?.device;
+  const ranged = display?.ranged;
+  useEffect(() => {
+    if (!onFoot) setActions(false);
+  }, [onFoot]);
   const driving = display?.action === "Exit";
   const audio = useRef<AudioContext | undefined>(undefined);
   // Unlock audio only on a gesture. One shared siren follows the nearest
@@ -214,12 +240,17 @@ export default function West({ back }: { back?: () => void }) {
         }}
         onPointerMove={(e) => {
           if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-          controls.look -= (e.clientX - drag.current[0]!) * 0.008;
+          controls.look -=
+            (e.clientX - drag.current[0]!) *
+            0.008 *
+            sensitivity *
+            (display?.aim && display.aim > 0.5 ? 0.62 : 1);
           controls.pitch = Math.max(
             -0.12,
             Math.min(
               0.72,
-              controls.pitch + (e.clientY - drag.current[1]!) * 0.004,
+              controls.pitch +
+                (e.clientY - drag.current[1]!) * 0.004 * sensitivity,
             ),
           );
           drag.current = [e.clientX, e.clientY];
@@ -293,6 +324,8 @@ export default function West({ back }: { back?: () => void }) {
             {display.guide && (
               <span className="westGuide">{display.guide}</span>
             )}
+            {display.device && <span>{display.device}</span>}
+            {display.combat && <span>{display.combat}</span>}
             {display.hint && <span>{display.hint}</span>}
           </aside>
           {(!display.field || display.field === "Foot pursuit") && (
@@ -322,46 +355,97 @@ export default function West({ back }: { back?: () => void }) {
                 {hold("KeyA", "‹", "Left")}
                 {hold("KeyD", "›", "Right")}
               </div>
-              <div className="wPad right">
-                <button
-                  className="getIn"
-                  onClick={() => {
-                    if (
-                      display.action === "Riding" ||
-                      display.action === "Boarding"
-                    )
-                      return;
-                    if (
-                      display.action === "Find car" ||
-                      display.action === "Map"
-                    )
-                      toggle();
-                    else controls.action = true;
+              {onFoot && (
+                <div className={"westTools" + (actions ? " open" : "")}>
+                  <button
+                    className="westToggle"
+                    onClick={() => {
+                      keys.clear();
+                      setActions(!actions);
+                    }}
+                  >
+                    {actions ? "Explore" : "Actions"}
+                  </button>
+                  {actions && (
+                    <>
+                      {hold("KeyV", "Switch", "Next device")}
+                      {equipped
+                        ? hold("KeyX", "Stow", "Holster device")
+                        : hold("KeyH", "Grapple", "Grapple")}
+                      {ranged
+                        ? hold("KeyN", "Charge", "Recharge")
+                        : hold("KeyI", "Push", "Push")}
+                      {ranged
+                        ? hold("KeyC", "Low", "Crouch while aiming")
+                        : hold("KeyU", "Kick", "Kick")}
+                      {ranged
+                        ? hold("KeyZ", "Aim", "Aim")
+                        : hold("KeyL", "Block", "Block")}
+                      {hold("KeyQ", "Dodge", "Dodge")}
+                      {!ranged && hold("KeyK", "Heavy", "Heavy attack")}
+                      {hold(
+                        "KeyJ",
+                        ranged ? "Fire" : "Strike",
+                        ranged ? "Fire" : "Light attack",
+                      )}
+                      {hold("ShiftLeft", "Run", "Run")}
+                      {hold("Space", "Jump", "Jump or brake")}
+                    </>
+                  )}
+                </div>
+              )}
+              {!!display.aim && display.aim > 0.22 && (
+                <div
+                  aria-hidden="true"
+                  className="westSight"
+                  style={{
+                    width: 2 * (display.spread ?? 8),
+                    opacity: display.aim,
                   }}
-                >
-                  {display.action}
-                </button>
-                {hold("KeyW", "↑", "Forward")}
-                {hold(
-                  "ShiftLeft",
-                  driving ? "Slide" : "Run",
-                  "Sprint or handbrake",
-                )}
-                {hold(
-                  "Space",
-                  driving
-                    ? "Brake"
-                    : display.traverse === "Hang"
-                      ? "Pull up"
-                      : display.traverse || "Jump",
-                  "Jump or brake",
-                )}
-                {hold(
-                  "KeyS",
-                  display.traverse === "Hang" ? "Drop" : "↓",
-                  "Reverse",
-                )}
-              </div>
+                />
+              )}
+              {(!actions || !onFoot) && (
+                <div className="wPad right">
+                  <button
+                    className="getIn"
+                    onClick={() => {
+                      if (
+                        display.action === "Riding" ||
+                        display.action === "Boarding"
+                      )
+                        return;
+                      if (
+                        display.action === "Find car" ||
+                        display.action === "Map"
+                      )
+                        toggle();
+                      else controls.action = true;
+                    }}
+                  >
+                    {display.action}
+                  </button>
+                  {hold("KeyW", "↑", "Forward")}
+                  {hold(
+                    "ShiftLeft",
+                    driving ? "Slide" : "Run",
+                    "Sprint or handbrake",
+                  )}
+                  {hold(
+                    "Space",
+                    driving
+                      ? "Brake"
+                      : display.traverse === "Hang"
+                        ? "Pull up"
+                        : display.traverse || "Jump",
+                    "Jump or brake",
+                  )}
+                  {hold(
+                    "KeyS",
+                    display.traverse === "Hang" ? "Drop" : "↓",
+                    "Reverse",
+                  )}
+                </div>
+              )}
             </>
           )}
         </>
@@ -650,6 +734,22 @@ export default function West({ back }: { back?: () => void }) {
             >
               Start in 601
             </button>
+            <label>
+              Look sensitivity{" "}
+              <input
+                aria-label="Look sensitivity"
+                type="range"
+                min=".4"
+                max="1.6"
+                step=".1"
+                value={sensitivity}
+                onChange={(e) => setSensitivity(Number(e.target.value))}
+              />
+            </label>
+            <p>
+              J strike / fire · K heavy · L cover · Q dodge · H grapple · U kick
+              · I push · 1–0 select · V cycle · Z aim · N recharge · X holster
+            </p>
             {back && <button onClick={back}>Capital drives</button>}
           </article>
         </section>

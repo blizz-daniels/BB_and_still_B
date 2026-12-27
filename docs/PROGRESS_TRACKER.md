@@ -1,5 +1,9 @@
 # Progress tracker
 
+## West Island equipment and touch actions · 28 December 2026
+
+Added ten original devices, layered grip targets, camera aiming, energy, effects, temporary EMP interference and mist. The production build and npm run check passed with 272 tests in 56 files. Two 820 × 410 Chromium touch cases passed for map/time controls and switching, holstering and returning to exploration. Inspected software WebGL samples of equipment, melee and a continuous level-four pursuit from contact through escort. The separate booking run reached release. See [controls and capture](WEST_ISLAND_PLACES.md#equipment-and-touch-controls).
+
 ## West Island close combat · 28 December 2026
 
 Added strikes, cover, counters, dodge, a close grapple, knockdowns, local responses and witnessed assaults. Grand Court footage shows the block, counter, dodge, heavy contact and the resident getting back up.

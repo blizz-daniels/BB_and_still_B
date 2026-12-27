@@ -1,3 +1,4 @@
+import { Arsenal } from "./arsenal";
 import { Fight } from "./combat";
 import { Traversal } from "./traversal";
 import { Custody, Crew } from "./custody";
@@ -102,6 +103,7 @@ export type Controls = {
   horn?: boolean;
   surrender?: boolean;
   bond?: boolean;
+  tone?: (hz: number) => void;
   jump: boolean;
   reset: boolean;
   suite?: boolean;
@@ -111,6 +113,10 @@ export type Controls = {
   paused: boolean;
 };
 export type Display = {
+  device?: string;
+  ranged?: boolean;
+  aim?: number;
+  spread?: number;
   combat?: string;
   traverse?: string;
   field?: string;
@@ -593,6 +599,16 @@ export function play(
     const eye = new T.Vector3(a.x, elevation(a.x, a.z) + 1.34, a.z);
     const ray = new T.Vector3(b.x, elevation(b.x, b.z) + 1.34, b.z).sub(eye);
     const length = ray.length();
+    if (
+      gear.mist.length &&
+      gear.mist.some(
+        (m) =>
+          new T.Line3(eye, eye.clone().add(ray))
+            .closestPointToPoint(m.p, true, new T.Vector3())
+            .distanceTo(m.p) < 2.4,
+      )
+    )
+      return false;
     return (
       length < 0.1 ||
       physics.firstFixedHit(eye, ray.normalize(), length) === undefined
@@ -606,6 +622,14 @@ export function play(
       { name: a.name, quality: 0.86 },
       String(a.id),
     ),
+  );
+  const gear = new Arsenal(
+    world,
+    physics,
+    fight,
+    vehicles,
+    (p) => (p ? fight.report(p) : report("pulse", undefined, foot())),
+    (hz) => input.tone?.(hz),
   );
   function report(
     kind: Offence,
@@ -1350,6 +1374,17 @@ export function play(
           forward < 0 || keys.has("KeyX"),
         );
       if (climbing) motion.jump = false;
+      gear.tick(
+        dt,
+        keys,
+        !climbing && !life.props.held && !greeting && meeting.state === "none",
+      );
+      if (gear.item) {
+        const scale = gear.item.speed * (1 - 0.39 * gear.aim);
+        goal.x *= scale;
+        goal.z *= scale;
+      }
+
       if (
         !climbing &&
         !motion.jump &&
@@ -1358,7 +1393,23 @@ export function play(
         meeting.state === "none" &&
         physics.primary.isGrounded
       ) {
-        fight.tick(dt, keys, start, yaw, walkSpeed, goal);
+        if (!gear.item || (gear.tool && gear.ready > 0.95))
+          fight.tick(dt, keys, start, yaw, walkSpeed, goal, gear.tool);
+        else if (
+          gear.item &&
+          !gear.tool &&
+          (keys.has("KeyQ") || fight.combo.evade > 0)
+        ) {
+          fight.opponent = undefined;
+          fight.tick(
+            dt,
+            new Set([...keys].filter((k) => k === "KeyQ" || k === "KeyA")),
+            start,
+            yaw,
+            walkSpeed,
+            goal,
+          );
+        } else if (fight.attention > 0 || fight.guard > 0.001) fight.reset();
       } else if (fight.attention > 0) fight.reset();
       motion = momentum.advance(
         dt,
@@ -1366,31 +1417,34 @@ export function play(
         physics.primary.isGrounded || clock - lastGround < 0.09,
       );
     } else {
+      gear.tick(dt, keys, false);
       stopTravel();
       if (fight.attention > 0 || fight.guard > 0.001) fight.reset();
     }
     for (const v of vehicles) {
       v.motor.prepare(
         dt,
-        v === current && !handover() && !wanted.custody
-          ? {
-              forward,
-              strafe: Math.max(
-                -1,
-                Math.min(
-                  1,
-                  strafe +
-                    Number(keys.has("ArrowRight")) -
-                    Number(keys.has("ArrowLeft")),
+        gear.emp.has(v)
+          ? parked
+          : v === current && !handover() && !wanted.custody
+            ? {
+                forward,
+                strafe: Math.max(
+                  -1,
+                  Math.min(
+                    1,
+                    strafe +
+                      Number(keys.has("ArrowRight")) -
+                      Number(keys.has("ArrowLeft")),
+                  ),
                 ),
-              ),
-              brake: keys.has("Space"),
-              handbrake:
-                keys.has("ShiftLeft") ||
-                keys.has("ShiftRight") ||
-                keys.has("KeyX"),
-            }
-          : (orders.get(v) ?? parked),
+                brake: keys.has("Space"),
+                handbrake:
+                  keys.has("ShiftLeft") ||
+                  keys.has("ShiftRight") ||
+                  keys.has("KeyX"),
+              }
+            : (orders.get(v) ?? parked),
         v.condition,
         1,
       );
@@ -1542,11 +1596,13 @@ export function play(
     meeting.restore();
     custody.restore();
     vault.layer.restore();
+    gear.layer.restore();
     fight.layer.restore();
     displacement?.pair?.restore();
     driverTake?.restore();
     if (input.reset || input.suite) {
       vault.reset();
+      gear.reset();
       fight.reset();
       greeting = undefined;
       balance.reset();
@@ -2133,28 +2189,35 @@ export function play(
       6,
       dt,
     );
-    const newFov = T.MathUtils.damp(cam.fov, 57 + pace * 8, 5, dt);
+    const newFov = T.MathUtils.damp(
+      cam.fov,
+      57 + pace * 8 - gear.aim * 9,
+      5,
+      dt,
+    );
     if (Math.abs(newFov - cam.fov) > 0.0001) {
       cam.fov = newFov;
       cam.updateProjectionMatrix();
     }
     const distCam =
-      custody.stage === "Transport"
-        ? 8.2
-        : custody.locked && !venue
-          ? 5
-          : bus
-            ? 8.3
-            : current
-              ? 7.7 + pace * 0.55 + chaseLag - 4.25 * orbit - 3.55 * approach
-              : cabin
-                ? 1.54
-                : inside || venue
-                  ? 2.74
-                  : displacement?.pair
-                    ? 4.15 -
-                      0.7 * T.MathUtils.smoothstep(displacement.time, 0, 0.72)
-                    : 4.15;
+      !current && !custody.locked && gear.aim > 0.01
+        ? 4.15 - gear.aim * 2.04
+        : custody.stage === "Transport"
+          ? 8.2
+          : custody.locked && !venue
+            ? 5
+            : bus
+              ? 8.3
+              : current
+                ? 7.7 + pace * 0.55 + chaseLag - 4.25 * orbit - 3.55 * approach
+                : cabin
+                  ? 1.54
+                  : inside || venue
+                    ? 2.74
+                    : displacement?.pair
+                      ? 4.15 -
+                        0.7 * T.MathUtils.smoothstep(displacement.time, 0, 0.72)
+                      : 4.15;
     cameraTurn = T.MathUtils.damp(cameraTurn, 0, 4, dt);
     const cameraYaw =
       (custody.stage === "Apprehend" ||
@@ -2180,6 +2243,19 @@ export function play(
               : 0.12),
       Math.cos(cameraYaw),
     ).normalize();
+    if (!current && !custody.locked && gear.aim > 0.01) {
+      const offset = new T.Vector3(0.59, 0.24, 0)
+        .applyAxisAngle(new T.Vector3(0, 1, 0), yaw)
+        .multiplyScalar(gear.aim);
+      if (
+        physics.firstFixedHit(
+          target,
+          offset.clone().normalize(),
+          offset.length(),
+        ) === undefined
+      )
+        target.add(offset);
+    }
     const hit =
       custody.locked || current || bus || balance.active || displacement
         ? physics.firstFixedHit(target, dir, distCam)
@@ -2224,15 +2300,25 @@ export function play(
       if (h !== undefined) cam.position.y = Math.max(cam.position.y, h + 0.32);
     }
     cam.lookAt(target);
-    if (
-      !vault.active &&
+    const standing =
       !custody.locked &&
       !balance.active &&
       !bus &&
       !current &&
-      !displacement
+      !displacement &&
+      !lift.riding;
+    const drawGear = () => gear.draw(dt, root, cam, standing, walkSpeed);
+    if (
+      standing &&
+      !vault.active &&
+      (gear.tool || fight.combo.evade > 0) &&
+      fight.guard > 0.002
     )
-      fight.draw(root);
+      fight.draw(root, drawGear);
+    else {
+      if (standing && !vault.active && !gear.item) fight.draw(root);
+      drawGear();
+    }
     const aspect =
       Math.max(1, canvas.clientWidth) / Math.max(1, canvas.clientHeight);
     const w = Math.max(
@@ -2354,6 +2440,13 @@ export function play(
       hud({
         traverse:
           !current && !custody.locked ? (vault.label ?? vault.hint) : undefined,
+        device:
+          standing && gear.item
+            ? gear.item.name + " · " + gear.status + " · " + gear.energy + "%"
+            : undefined,
+        ranged: !!gear.item && !gear.item.melee,
+        aim: standing ? gear.aim : 0,
+        spread: Math.round(7 + walkSpeed + gear.kick * 9),
         combat: fight.label,
         field: custody.locked
           ? custody.stage
@@ -2526,6 +2619,7 @@ export function play(
     street.dispose();
     removeGrain?.();
     grading?.dispose();
+    gear.dispose();
     disposeMeshScene(world);
     sun.shadow.dispose();
     renderer.dispose();

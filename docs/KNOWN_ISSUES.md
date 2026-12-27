@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## West Island equipment and touch actions · 28 December 2026
+
+This is West Island free roam. Ranged impacts target active nearby residents. Officers pursue and apprehend but are not full melee opponents. EMP suspends controls of physical cars, not the distant scripted traffic fleet. The grips and heavy equipment shoulder clearance are approximate. The expanding smoke volumes do not model airflow. Software WebGL and emulated touch cannot establish Android or 4 GB hardware performance. No physical device benchmark was run.
+
 ## West Island close combat · 28 December 2026
 
 One resident fights back at a time. Defensive timing varies by resident and round. The grapple is a short clinch and shove. Sustained holds, multi-party tactics and persistent reputation are still open.

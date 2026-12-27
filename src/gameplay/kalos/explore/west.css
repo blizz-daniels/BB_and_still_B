@@ -373,3 +373,55 @@
     height: 16px;
   }
 }
+.westTools {
+  position: absolute;
+  right: 3%;
+  bottom: calc(
+    max(18px, env(safe-area-inset-bottom)) + clamp(122px, 17vw, 162px)
+  );
+  display: grid;
+  gap: 5px;
+}
+.westTools.open {
+  bottom: max(18px, env(safe-area-inset-bottom));
+  grid-template-columns: repeat(3, clamp(50px, 7vw, 66px));
+}
+.westTools button {
+  font-size: 11px;
+  padding: 4px 6px;
+  min-height: 44px;
+  border: 1px solid #ffffff85;
+}
+.westTools .westToggle {
+  color: #ffca77;
+  min-width: 78px;
+  grid-column: span 2;
+}
+.westTools button[data-control="KeyJ"] {
+  background: #ffc161;
+  color: #102426;
+}
+.westSight {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  aspect-ratio: 1;
+  border: 1px solid white;
+  outline: 1px solid #1123;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.westSight:before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 2px);
+  background: white;
+  box-shadow: 0 0 2px #000;
+  border-radius: 50%;
+}
+@media (max-height: 460px) {
+  .westTools:not(.open) {
+    bottom: 165px;
+  }
+}

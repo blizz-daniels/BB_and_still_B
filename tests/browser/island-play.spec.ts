@@ -144,3 +144,45 @@ test("touch map pins a service entrance and keeps the clock independent of rain"
   expect(await canvas.getAttribute("data-time")).toBe(t);
   expect(errors).toEqual([]);
 });
+
+test("touch action panel switches equipment and returns to exploration", async ({
+  page,
+}) => {
+  test.setTimeout(210000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await page.locator('a[href="#west-island"]').click();
+  await page
+    .getByRole("button", { name: "Explore West Island" })
+    .tap({ timeout: 85000 });
+  const game = page.locator("canvas[data-mode]");
+  await expect(game).toHaveAttribute("data-mode", "foot", { timeout: 90000 });
+  await page
+    .getByRole("button", { name: "Actions", exact: true })
+    .tap({ timeout: 30000 });
+  await page
+    .getByRole("button", { name: "Next device" })
+    .tap({ timeout: 30000 });
+  await expect(page.locator(".westPlay aside")).toContainText("Street Bat", {
+    timeout: 30000,
+  });
+  await page.keyboard.press("Digit4");
+  await expect(page.locator(".westPlay aside")).toContainText("Spark Pistol", {
+    timeout: 30000,
+  });
+  await expect(
+    page.getByRole("button", { name: "Fire", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Holster device" })
+    .tap({ timeout: 30000 });
+  await expect(page.getByRole("button", { name: "Light attack" })).toBeVisible({
+    timeout: 30000,
+  });
+  await page
+    .getByRole("button", { name: "Explore", exact: true })
+    .tap({ timeout: 30000 });
+  await expect(page.locator(".wPad.right")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
