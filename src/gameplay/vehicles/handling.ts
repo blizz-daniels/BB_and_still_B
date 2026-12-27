@@ -46,6 +46,7 @@ export type Tune = {
   brake: number;
   brakeBias: number;
   trail: number;
+  stability: number;
   pressureRate: number;
   torqueScale: number;
   finalDrive: number;
@@ -155,6 +156,7 @@ export function calibration(p: DriveProfile): Tune {
     brakeBias: front + 0.12,
     pressureRate: 23,
     trail: 1,
+    stability: 1,
     brake: platform === "truck" ? 7.45 : platform === "minibus" ? 8.6 : 10.9,
     torqueScale: 1,
     finalDrive: two ? 6.7 : platform === "tricycle" ? 5.8 : platform === "truck" ? 5.25 : height > 0.65 ? 4.31 : 3.81,
