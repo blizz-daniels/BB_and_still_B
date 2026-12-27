@@ -46,6 +46,30 @@ export class ResidentMotion {
     physics.createCollider(rapier.ColliderDesc.capsule(0.62 * scale.x, 0.31 * scale.x), this.body);
   }
 
+  // Opt in only where the district supplies its own two-way contact solver.
+  public yieldToPedestrians(): void {
+    this.body.setBodyType(this.rapier.RigidBodyType.KinematicPositionBased, true);
+    this.body.collider(0).setSensor(true);
+  }
+
+  public displace(x: number, z: number): void {
+    const at = this.character.root.position;
+    this.center.set(at.x, at.y + this.offset, at.z);
+    this.direction.set(x, 0, z);
+    const hit = this.physics.castShape(
+      this.center,
+      this.identity,
+      this.direction,
+      this.probe,
+      0.01,
+      1,
+      false,
+      this.rapier.QueryFilterFlags.ONLY_FIXED,
+    );
+    if (!hit) at.add(this.direction);
+    this.body.setNextKinematicTranslation({ x: at.x, y: at.y + this.offset, z: at.z });
+  }
+
   public talk(player: THREE.Vector3): void {
     const { position } = this.character.root;
     this.turn(Math.atan2(position.x - player.x, position.z - player.z), 1);

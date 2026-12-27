@@ -313,13 +313,14 @@ export function advancePeople(
   first = false,
   minibus?: Place,
   weather: "day" | "rain" | "evening" = "day",
+  held?: ReadonlySet<number>,
 ) {
   const tier = density === "busy" ? 2 : density === "normal" ? 1 : 0;
   const step = dt;
   const local = all.filter((p) => p.aboard < 0 && dist(p, focus) < 57);
   for (const p of all) {
     const range = dist(p, focus);
-    if (p.aboard >= 0) continue;
+    if (p.aboard >= 0 || held?.has(p.id)) continue;
     p.elapsed += step;
     if (!first && range > 95 && p.role !== "cross" && p.elapsed < 0.24)
       continue;

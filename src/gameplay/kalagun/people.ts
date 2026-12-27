@@ -1,3 +1,4 @@
+import { yieldContact } from "../physics/impact";
 import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { ResidentMotion } from "../../engine/tyron/ResidentMotion";
@@ -154,6 +155,7 @@ export function residents(scene: T.Scene, physics: PhysicsWorld, d: Day) {
         root.add(contact);
         scene.add(root);
         const motion = new ResidentMotion(citizen, 1.15, physics.world, RAPIER, path);
+        motion.yieldToPedestrians();
         person = { root, motion };
         roster.set(name, person);
       }
@@ -173,6 +175,12 @@ export function residents(scene: T.Scene, physics: PhysicsWorld, d: Day) {
   parcel.add(band);
   return {
     update,
+    contact(p: XZ & { y: number }, v: XZ, dt: number) {
+      for (const { root, motion } of roster.values()) {
+        const push = yieldContact(p, v, root.position, dt);
+        if (push) motion.displace(push.x, push.z);
+      }
+    },
     location: (key: string) => roster.get(key)?.root.position,
     pose: (key: string) => roster.get(key)?.root.userData.motion,
     talk: (key: string, p: T.Vector3) => roster.get(key)?.motion.talk(p),
