@@ -372,6 +372,7 @@ function streetChunk(id: number,upper:boolean,interactive=false) {
   for(const lot of lots){
     if(lot.upper!==upper||lot.at<start||lot.at>=end)continue;
     set(lot.x,lot.z,lot.r);
+    if(interactive&&lot.x<1710)continue;
     if(station(b,lot.x,lot.z))continue;
     if(inOld(lot.at)){
       if(capitalTypes[lot.id]!.family==='Housing')compound(b,lot);
@@ -396,6 +397,13 @@ export function createStreet(scene: T.Scene,island=false) {
   }
   // Close the small wedge between Marina Drive and the hotel pickup tangent.
   set(928,4144,0,true);add(0,-.058,0,5,.144,13.8,asphalt);
+  // Keep trees and the Grand gardens off the surrounding public floors and ramps.
+  const clear=(x:number,z:number)=>!island||!lots.some(p=>{
+    const a=x-p.x,b=z-p.z;
+    if(Math.abs(a)>32||Math.abs(b)>32)return false;
+    const u=Math.abs(a*Math.cos(p.r)-b*Math.sin(p.r)),v=a*Math.sin(p.r)+b*Math.cos(p.r);
+    return (u<p.w/2+1.5&&Math.abs(v)<p.l/2+1.5)||(u<2.8&&v>0&&v<p.l/2+6);
+  });
   // Palm Circus, yacht berths and the working waterfront.
   set(880,3368,0);add(0,0,0,51,.55,51,'#648744',disc);
   for(let j=0;j<7;j++)plant(b,14*Math.cos(j*.9),14*Math.sin(j*.9),1.5,true);
@@ -416,7 +424,7 @@ export function createStreet(scene: T.Scene,island=false) {
   // of remote buildings to the depth and shadow passes behind the fog.
   const tiles=new Map<number,{cx:number;cz:number;group:T.Group;builder:Batch}>();
   for(const lot of lots){
-    if(lot.at>=0||(island&&lot.x>1710))continue;
+    if(lot.at>=0||island)continue;
     const {x,z,w,l,h,r,paint,trim}=lot;
     const size=x<1710?104:192;
     const cx=Math.floor(x/size)*size+size/2,cz=Math.floor(z/size)*size+size/2;
@@ -514,17 +522,17 @@ export function createStreet(scene: T.Scene,island=false) {
     if (cx>2000) add(0, -.11, 0, 134, .244, 14, asphalt);
     for (let side of [-1, 1]) {
       for (let n = 0; n < 6; n++)
-        plant(b, side * (26 + n * 6), -22 - rnd() * 15, 1.6, n % 2 === 0);
+        {const dx=side*(26+n*6),dz=-22-rnd()*15;if(clear(cx+dx,cz+dz))plant(b,dx,dz,1.6,n%2===0)}
       for (let n = 0; n < 5; n++)
-        plant(b, side * (34 + n * 5), -55, 2, false);
-      add(side * 30, .04, -13, 20, .18, 9, '#91a253');
+        if(clear(cx+side*(34+n*5),cz-55))plant(b, side * (34 + n * 5), -55, 2, false);
+      if(clear(cx+side*30,cz-13))add(side * 30, .04, -13, 20, .18, 9, '#91a253');
     }
   }
   // Grand Court drop-off garden. Leave the centre clear for turning.
   for(const side of [-1,1]){
     for(let j=0;j<6;j++){
       const x=928+side*(10+j*6.1),z=4158+Math.sin(j)*1.5;
-      if(blocksRoad(x,z,2.7))continue;
+      if(blocksRoad(x,z,2.7)||!clear(x,z))continue;
       set(x,z,0,true);plant(b,0,0,1.46,j%3!==0);
       add(0,.2,0,4.95,.57,1.32,'#486332');
       add(0,.01,0,5.1,.36,1.54,ivory);
@@ -538,6 +546,7 @@ export function createStreet(scene: T.Scene,island=false) {
     if(i<6)add(2.65+i*3.35,.046,30,3.36,.018,.11,'#f5e6c6');
   }
   for (let x of [-23, -14, 14, 23]) {
+    if(!clear(928+x,4112))continue;
     plant(b, x, 24, 1.4, true);
     add(x, .27, 24, 4, .53, 4, ivory, disc);
   }

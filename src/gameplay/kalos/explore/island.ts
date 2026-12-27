@@ -1,3 +1,5 @@
+import {interiors} from "./interiors";
+import {places,atCounter,visit,range,type Venue} from "./places";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { cornerLead } from "../../vehicles/chase";
 import { Balance } from "../../physics/balance";
@@ -35,7 +37,7 @@ import { skyAndWater } from "../portside/world";
 import { softwareRenderer } from "../estates/software";
 import { batch, createStreet, cube, pole } from "../street";
 import { elevation, westShore, networks } from "../roads";
-import { blocksRoad, lots, offset } from "../blocks";
+import { blocksRoad, offset } from "../blocks";
 import { creatorRig, platform } from "../models/creator";
 import { sample, crossings } from "../trip";
 import { inApron } from "../../../world/emergency";
@@ -67,6 +69,7 @@ export type Controls = {
   item?: "pick" | "drop" | "throw";
   passenger?: boolean;
   rearPassenger?: boolean;
+  pin?:string;
   weather?: "day" | "rain" | "evening";
   horn?: boolean;
   jump: boolean;
@@ -78,6 +81,7 @@ export type Controls = {
   paused: boolean;
 };
 export type Display = {
+  guide?:string;
   mode: string;
   road: string;
   action: string;
@@ -156,8 +160,6 @@ function solids(world: T.Scene, physics: PhysicsWorld) {
       }
     }
   });
-  for (const { x, z, w, h, l, r } of lots)
-    if (x < 1710) box(x, elevation(x, z) + h / 2 - 1, z, w, h + 2, l, r);
   const court = box(928, elevation(928, 4088) - 0.04, 4119, 61, 0.14, 35);
   materials.set(court.collider(0).handle, "asphalt");
   // Water remains outside the first walkable district. A low sea wall marks the edge.
@@ -252,6 +254,9 @@ export function play(
   let lastHorn = -2;
   const physics = new PhysicsWorld(spawn());
   const materials = solids(exterior, physics);
+  const rooms=interiors(exterior,physics);
+  let venue:Venue|undefined;
+  const seen=new Set<string>();
   const hotel = grand(world, physics),
     lift = passengerLift(hotel, physics);
   const removeGrain = gl ? streetFinish(exterior) : undefined;
@@ -609,6 +614,11 @@ export function play(
         }
       }
       return say("Move to a clearer spot");
+    }
+    if(venue){
+      if(!atCounter(venue,foot()))return say("Approach the counter · "+venue.name);
+      reply=1.4;reach=true;yaw=venue.r;
+      return say(venue.sale?wallet.order(...venue.sale):visit(venue));
     }
     if (!nearest) {
       const shop = life.market(foot()),
@@ -985,6 +995,11 @@ export function play(
       }
       say(suite ? "Room 601 · Lift to your right" : "Kalos Grand");
     }
+    const building=rooms.update(current?.frame.position??foot(),dt,0);
+    venue=building.inside;
+    if(venue&&!seen.has(venue.code)){
+      seen.add(venue.code);say("Discovered · "+venue.name)
+    }
     nearest = undefined;
     let dist = 3.85;
     for (const v of vehicles) {
@@ -1283,10 +1298,10 @@ export function play(
 
     const high = target.y > grandY + guestY;
     const cabin = inside && Math.abs(x - grandX) < 1.84 && z < grandZ - 2.1;
-    lamp.intensity = inside ? (cabin ? 4.4 : high ? 7.4 : 15.2) : 0;
+    lamp.intensity = venue?12:inside ? (cabin ? 4.4 : high ? 7.4 : 15.2) : 0;
     lamp.position.set(
       cabin ? grandX : x,
-      target.y + (cabin ? 0.94 : high ? 1.16 : 2.5),
+      target.y + (venue?1.22:cabin ? 0.94 : high ? 1.16 : 2.5),
       cabin ? grandZ - 3.5 : z,
     );
     const orbit =
@@ -1319,7 +1334,7 @@ export function play(
         ? 7.7 + pace*.55 + chaseLag - 4.25 * orbit - 3.55 * approach
         : cabin
           ? 1.54
-          : inside
+          : inside || venue
             ? 2.74
             : 4.15;
     cameraTurn = T.MathUtils.damp(cameraTurn, 0, 4, dt);
@@ -1452,7 +1467,13 @@ export function play(
       canvas.dataset.crossing = String(activity?.walking ?? 0);
       canvas.dataset.stopped = String(activity?.stopped ?? 0);
       canvas.dataset.density = density();
+      const pin=input.pin?places.find(p=>p.code===input.pin):undefined;
+      const bearing=pin?wrap(Math.atan2(x-pin.door.x,z-pin.door.z)-yaw):0;
+      const direction=["↑","↖","←","↙","↓","↘","→","↗"][(8+Math.round(bearing*4/Math.PI))%8];
+      canvas.dataset.venue=venue?.code??"";
+      canvas.dataset.visited=String(seen.size);
       hud({
+        guide:pin&&venue!==pin?direction+" "+pin.name+" · "+Math.round(range(pin.door,{x,z}))+" m":undefined,
         rearPassenger:
           current?.rig.rear && !handover() && current.motor.speed() < 0.22
             ? rearPassenger
@@ -1469,7 +1490,7 @@ export function play(
                 ? "Pick up"
                 : undefined
             : undefined,
-        road,
+        road:venue?.name??road,
         cars: vehicles.map((v) => [v.frame.position.x, v.frame.position.z]),
         mode: bus
           ? routes[bus.route]!.name + " danfo"
@@ -1496,6 +1517,7 @@ export function play(
                 : "Boarding"
             : current
               ? "Exit"
+              : venue ? atCounter(venue,foot())?venue.sale?"Order":"Enquire":"Map"
               : destination ||
                 (nearest
                   ? "Enter"
@@ -1512,6 +1534,8 @@ export function play(
         hint:
           until > clock
             ? alert
+            : venue?venue.sale?venue.sale[0]+" · ₦"+venue.sale[1]+" / ₦"+wallet.balance:venue.code+" · Walk to the desk"
+            : building.near?"Entrance · "+building.near.name
             : bus
               ? rideHint
               : shop
@@ -1543,6 +1567,7 @@ export function play(
     cancelAnimationFrame(raf);
     balance.reset();
     life.crowd.reset();
+    rooms.dispose();
     life.dispose();
     animation.dispose();
     physics.dispose();

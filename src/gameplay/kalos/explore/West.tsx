@@ -1,3 +1,4 @@
+import {directory,range,stations} from "./places";
 import { HeldKeys } from "../../../engine/input/held-keys";
 import { driveButton } from "../../vehicles/drive-buttons";
 import { markets } from "./economy";
@@ -34,6 +35,10 @@ export default function West({ back }: { back?: () => void }) {
   const [display, setDisplay] = useState<Display>(),
     [error, setError] = useState(""),
     [menu, setMenu] = useState(false);
+  const [pin,setPin]=useState(""),[category,setCategory]=useState("Emergency");
+  const position={x:Number(canvas.current?.dataset.x??928),z:Number(canvas.current?.dataset.z??4121)};
+  const options=menu?directory.filter(p=>p.category===category).sort((a,b)=>range(a.door,position)-range(b.door,position)):[];
+  const selected=pin?directory.find(p=>p.code===pin):undefined;
   const driving = display?.action === "Exit";
   const audio = useRef<AudioContext | undefined>(undefined);
   function honk() {
@@ -219,6 +224,7 @@ export default function West({ back }: { back?: () => void }) {
           </header>
           <aside>
             {display.mode}　<b>{display.speed}</b>
+            {display.guide && <span className="westGuide">{display.guide}</span>}
             {display.hint && <span>{display.hint}</span>}
           </aside>
           {display.action !== "Exit" &&
@@ -255,7 +261,7 @@ export default function West({ back }: { back?: () => void }) {
                   display.action === "Boarding"
                 )
                   return;
-                if (display.action === "Find car") toggle();
+                if (display.action === "Find car" || display.action === "Map") toggle();
                 else controls.action = true;
               }}
             >
@@ -321,6 +327,7 @@ export default function West({ back }: { back?: () => void }) {
             {markets.map((m) => (
               <circle key={m.id} cx={m.x} cy={m.z} r="19" fill="#f46550" />
             ))}
+            {options.map(p=><circle key={p.code} cx={p.door.x} cy={p.door.z} r={category==="Emergency"?26:11} fill="#ff9065" />)}
             {display?.cars.map(([x, z], i) => (
               <circle key={i} cx={x} cy={z} r="34" fill="#ffbd47" />
             ))}
@@ -332,10 +339,25 @@ export default function West({ back }: { back?: () => void }) {
               stroke="white"
               strokeWidth="13"
             />
+            {selected&&<g fill="none" stroke="#ff8658">
+              <line x1={position.x} y1={position.z} x2={selected.door.x} y2={selected.door.z} strokeWidth="9" strokeDasharray="19 17"/>
+              <circle cx={selected.door.x} cy={selected.door.z} r="53" strokeWidth="12"/>
+            </g>}
           </svg>
           <article>
             <small>KALOS CAPITAL　 /　 01</small>
             <h2>West Island</h2>
+            <div className="westDirectory">
+              <label className="westQuality">Places<select value={category} onChange={e=>setCategory(e.target.value)}>
+                {[...new Set(directory.map(p=>p.category))].map(g=><option key={g}>{g}</option>)}
+              </select></label>
+              <label className="westQuality">Pin<select value={selected?.category===category?pin:""} onChange={e=>{controls.pin=e.target.value;setPin(controls.pin)}}>
+                <option value="">Choose an entrance</option>
+                {options.map(p=><option key={p.code} value={p.code}>{p.name} · {Math.round(range(position,p.door))} m</option>)}
+              </select></label>
+              {selected&&<button onClick={()=>{controls.pin="";setPin("")}}>Clear · {selected.name}</button>}
+              <small>{canvas.current?.dataset.visited??0} discovered · {stations.length} emergency services</small>
+            </div>
             <p>
               Green marks your location. Gold marks cars you can drive. Take the
               hotel lift to floor 6. The causeways and Lagoon Bridge are closed.

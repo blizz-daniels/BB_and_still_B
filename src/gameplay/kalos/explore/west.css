@@ -269,3 +269,7 @@
     display: none;
   }
 }
+.westPlay .westDirectory {border-block:1px solid #ffffff30;padding:6px 0 10px;color:#ffe0ba}
+.westPlay .westDirectory select {max-width: min(245px,57vw);text-overflow:ellipsis}
+.westPlay .westDirectory small {display:block; margin-top:6px}
+.westPlay aside .westGuide { color:#ffcb81; font-weight:600 }
