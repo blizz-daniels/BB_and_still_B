@@ -56,6 +56,7 @@ export default function West({ back }: { back?: () => void }) {
   }
   function toggle() {
     controls.keys.clear();
+    controls.stick = undefined;
     controls.passenger = false;
     controls.rearPassenger = false;
     controls.action = false;
@@ -77,8 +78,6 @@ export default function West({ back }: { back?: () => void }) {
           {
             ArrowUp: "KeyW",
             ArrowDown: "KeyS",
-            ArrowLeft: "KeyA",
-            ArrowRight: "KeyD",
           } as Record<string, string>
         )[e.code] ?? e.code;
       if (e.type === "keyup") {
@@ -100,6 +99,7 @@ export default function West({ back }: { back?: () => void }) {
     };
     const blur = () => {
       controls.keys.clear();
+      controls.stick = undefined;
       if (document.hidden && !controls.paused) toggle();
     };
     window.addEventListener("keydown", key);
@@ -131,6 +131,19 @@ export default function West({ back }: { back?: () => void }) {
     </button>
   );
   const drag = useRef([0, 0]);
+  const stick = (e: React.PointerEvent<HTMLDivElement>) => {
+    const pad = e.currentTarget;
+    if (!pad.hasPointerCapture(e.pointerId)) return;
+    const r = pad.getBoundingClientRect();
+    const x = (e.clientX - r.left - r.width / 2) / (r.width * 0.38),
+      z = (r.top + r.height / 2 - e.clientY) / (r.height * 0.38);
+    const d = Math.hypot(x, z);
+    const amount =
+      Math.min(1, Math.max(0, (d - 0.12) / 0.88)) / Math.max(d, 0.001);
+    controls.stick = { right: x * amount, forward: z * amount };
+    pad.style.setProperty("--sx", x * amount * 31 + "%");
+    pad.style.setProperty("--sz", -z * amount * 31 + "%");
+  };
   return (
     <main className="westPlay" onContextMenu={(e) => e.preventDefault()}>
       <canvas
@@ -193,6 +206,27 @@ export default function West({ back }: { back?: () => void }) {
             {display.mode}　<b>{display.speed}</b>
             {display.hint && <span>{display.hint}</span>}
           </aside>
+          {display.action !== "Exit" &&
+            display.action !== "Boarding" &&
+            display.action !== "Riding" && (
+              <div
+                className="wStick"
+                role="group"
+                aria-label="Movement joystick"
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  stick(e);
+                }}
+                onPointerMove={stick}
+                onLostPointerCapture={(e) => {
+                  controls.stick = undefined;
+                  e.currentTarget.style.removeProperty("--sx");
+                  e.currentTarget.style.removeProperty("--sz");
+                }}
+              >
+                <span />
+              </div>
+            )}
           <div className="wPad">
             {hold("KeyA", "‹", "Left")}
             {hold("KeyD", "›", "Right")}
@@ -292,8 +326,9 @@ export default function West({ back }: { back?: () => void }) {
               hotel lift to floor 6. The causeways and Lagoon Bridge are closed.
             </p>
             <p>
-              Drag to look around. Hold the arrows to move and steer. Use Enter
-              or Exit at the driver's door. Tap Greet near a neighbour.
+              Drag to look. Use the stick or WASD to move. Left and right arrow
+              keys turn or steer. Use Enter or Exit at the driver's door. Tap
+              Greet near a neighbour.
             </p>
             <p>
               WASD · Move　 F · Car, lift or greeting

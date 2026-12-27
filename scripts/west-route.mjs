@@ -174,9 +174,10 @@ window.captureRoute = async (draw, trafficOnly, cabin = false) => {
         return true;
       }
     };
-    if (i < 59) walk(935.58, 4114.64);
+    // Finish braking in hand contact range before triggering the greeting.
+    if (i < 61) walk(935.58, 4114.64);
     else if (i < 84) {
-      if (!greeted && hud.action === "Greet") {
+      if (i >= 64 && !greeted && hud.action === "Greet") {
         input.action = true;
         greeted = i;
       }
@@ -236,7 +237,7 @@ window.captureRoute = async (draw, trafficOnly, cabin = false) => {
       let aim = way[Math.min(way.length - 1, next + Math.round(4 + s * 0.53))];
       aim = [
         aim[0],
-        aim[1] - 2.6 * Math.min(1, Math.max(0, (812 - aim[0]) / 15)),
+        aim[1] - 3.65 * Math.min(1, Math.max(0, (812 - aim[0]) / 15)),
       ];
       let q = Math.atan2(pos.x - aim[0], pos.z - aim[1]) - vehicleYaw(b);
       let error = Math.atan2(Math.sin(q), Math.cos(q)),

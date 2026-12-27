@@ -160,6 +160,8 @@ function actor(p: Resident) {
     elapsed: 0,
     alarm: false,
     seatTime: 0,
+    lastX: p.x,
+    lastZ: p.z,
     surface: new T.Vector3(Infinity, 0, Infinity),
   };
 }
@@ -562,9 +564,31 @@ export function streets(
                         (p.role === "wait" && cycle < 9)
                       ? "Observe"
                       : undefined;
+        const dx = p.x - a.lastX,
+          dz = p.z - a.lastZ;
+        const speed = Math.hypot(dx, dz) / a.elapsed;
+        // Keep the close view in step through course changes. Ignore
+        // discontinuities when an actor is streamed in or leaves a bus.
+        const measured = range < 12 && speed < 6 && p.pace > 0;
+        // Keep the gait clock running when a resident leaves the view.
+        // Reserve the additional leg solves for nearby actors and visible
+        // course changes. Straight travel already has a captured stride.
+        const solveFeet =
+          measured &&
+          (range < 5 ||
+            p.alarm ||
+            p.talk ||
+            ((!camera || view.intersectsSphere(bounds)) &&
+              -(dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) <
+                speed * a.elapsed * 0.97));
+        const travel = solveFeet
+          ? { x: dx / a.elapsed, z: dz / a.elapsed }
+          : undefined;
+        a.lastX = p.x;
+        a.lastZ = p.z;
         anim.update(
           a.elapsed,
-          p.pace,
+          measured ? speed : p.pace,
           true,
           p.alarm
             ? undefined
@@ -585,6 +609,9 @@ export function streets(
                         : p.role === "wait"
                           ? "Fold"
                           : undefined,
+          undefined,
+          false,
+          travel,
         );
         anim.layer(a.elapsed, work && !p.alarm ? undefined : layer);
         a.elapsed = 0;

@@ -1,5 +1,13 @@
 # Progress tracker
 
+## Eight-way movement · 27 December 2026
+
+Separated facing from travel for the two leads. West Island now supports camera-relative movement on a touch stick and keyboard. The shared controller blends measured speed and local heading, aligns the walk, jog and sprint cycles, and solves foot placement over the original rig. Kalagun uses the same phase for audible steps. Nearby West Island walkers use their actual displacement.
+
+The private and public controller tests exercised both leads. The first rapid reversal showed a wide step and an abrupt change in stance, so the revised rig bends at the hips, tracks the solved ankle and releases the old support point during a reversal. At the Grand, the scripted approach now lets Charles brake in handshake range. On Marina Drive, the fixture now pulls farther over so both doors clear the passing lane. Keep the normal passenger collision checks. A near-opposite approach to the driver door exposed a spin from adding two independently interpolated turns. Blend the pelvis once in vehicle space before converting it back to the animated root.
+
+`npm run check` passed all 202 tests. The separate public motion suite passed 53 and skipped eight tests that need the owner’s motion data. Chromium checks covered keyboard and touch movement, changing leads and clothing, three vehicle models, reset, interruption, both passenger seats and a purchase. The movement replay also exercised Reggie as a test actor at the Grand. The footage uses High graphics, Busy streets, scripted controls, camera cuts and labels. See [the movement replay instructions](WEST_ISLAND_ANIMATION.md#replaying-the-movement-checks) and [movement limits](KNOWN_ISSUES.md#directional-movement--27-december-2026).
+
 ## West Island cabin motion · 27 December 2026
 
 Applied the supplied full entry and exit tracks to Charles and passenger actors. Refit seven playable platforms, including the Courier without a passenger bench. Added a close-up recording option, door clearance tests, joint contact checks, seated mesh checks and a same-side landing search. The original Creator vehicle files, street traffic and character IDs remain unchanged. See [installation, testing and limits](WEST_ISLAND_ANIMATION.md#full-body-cabin-motion).

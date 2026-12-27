@@ -12,6 +12,7 @@ import { graphicsPresets } from "../../engine/rendering/graphics-presets";
 import { cameraRelativeMovement } from "../../engine/input/scene-input";
 import { TerrainStream } from "../../engine/tyron/terrain-stream";
 import { DayNight } from "../../engine/tyron/day-night";
+import { strideRate } from "./cast/direction";
 import { FootfallClock, strideGait } from "../../engine/tyron/FootfallClock";
 import { StreetSound } from "../../engine/tyron/sound";
 import type { PoseCue } from "../characters/protagonist-party";
@@ -418,7 +419,7 @@ export function play(
     if (!boarded) mindful(p, physics, movement, intent.sprint);
     const outside = (["charles", "reggie"] as const).flatMap((id) => (cars.riding(id) ? [] : [d.people[id]]));
     cars.before(dt, intent, [...people.walkers(), ...outside]);
-    party.step(dt, movement);
+    party.step(dt, movement, camera.yaw);
     cars.after(dt);
     copyActors();
     const speed = Math.hypot(oldX - p.x, oldZ - p.z) / dt;
@@ -429,7 +430,8 @@ export function play(
     }
     if (!boarded && speed > 0.3 && party.activeMotor.isGrounded) {
       const gait = strideGait(speed);
-      const foot = clock.advance(gait, dt, speed / (gait === "sprint" ? 5.3 : gait === "walk" ? 1.5 : 2.7));
+      const reference = gait === "sprint" ? 5.3 : gait === "walk" ? 1.5 : 2.7;
+      const foot = clock.advance(gait, dt, speed / reference, strideRate(speed));
       if (foot) sound.footstep(foot, groundAt(p));
     } else clock.stop();
   }
@@ -470,7 +472,7 @@ export function play(
     }
     if (d.car.driver === id) return { grip: "wheel" };
     if (cars.riding(id)) return {};
-    const phase = id === d.active ? clock.phase : 0;
+    const phase = id === d.active ? clock.phase : undefined;
     if (id === "reggie" && d.generator === "trolley") return { grip: "cart", phase };
     if (d.delivery === "carrying" && d.courier === id) return { gesture: "Carry", grip: "parcel", phase };
     if (conversation && id === d.active) return { gesture: "Nod" };

@@ -1,3 +1,10 @@
+import {
+  directionalPose,
+  gaitWeights,
+  localVelocity,
+  strideRate,
+  type Travel,
+} from "./direction";
 import { layers, pack } from "./layers";
 import { strideGait } from "../../../engine/tyron/FootfallClock";
 import { reactionPoses } from "./reactions";
@@ -88,6 +95,8 @@ if (local || pack) {
     );
   }
 }
+// Give reverse playback its own action so crossing zero never seeks a live clip.
+if (!pack) library.set("ReverseWalk", library.get("Stroll")!.clone());
 reactionPoses(library);
 export type Reaction =
   | "Stop"
@@ -104,8 +113,11 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
   const mixer = new T.AnimationMixer(root);
   let overlay: ReturnType<typeof layers> | undefined;
   let current: Gait = "Idle",
-    active: T.AnimationAction | undefined,
-    phase = start % 1;
+    phase = start % 1,
+    priorSpeed = 0;
+  root.userData.stridePhase = phase;
+  root.userData.direction = "idle";
+  let correction: ReturnType<typeof directionalPose> | undefined;
   let transient: Reaction | undefined,
     remaining = 0,
     cooldown = 0,
@@ -123,50 +135,96 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     remaining = library.get(name)!.duration;
     cooldown = remaining + 0.18;
   }
-  function play(name: string, cut = false) {
-    const clip = library.get(name)!;
-    if (active?.getClip() === clip && !cut) return active;
-    const prev = active;
-    // Existing rides cut to the seated pose. An on-foot boarding sequence can
-    // blend the knees and torso out of the reach during the hip drop.
-    const entering = name === "Sit" && seatFade > 0;
-    if (
-      cut ||
-      (name === "Sit" && !entering) ||
-      (root.userData.motion === "Sit" && !seatFade)
-    )
+  // All fading actions keep advancing on one clock. Reversing a fade
+  // starts at the pose's current weight, even on a third input mid-blend.
+  const playing = new Map<string, T.AnimationAction>();
+  const goal = new Map<string, number>();
+  function blend(
+    dt: number,
+    name: string,
+    gait: boolean,
+    speed: number,
+    reverse: number,
+    cut = false,
+  ) {
+    const previous = root.userData.motion;
+    const seat = name === "Sit" || previous === "Sit";
+    if (cut || (!seatFade && seat && name !== previous)) {
       mixer.stopAllAction();
-    const action = mixer.clipAction(clip);
-    const once = name === "Jump" || name === transient || name === "Reach";
-    action
-      .reset()
-      .setLoop(once ? T.LoopOnce : T.LoopRepeat, once ? 1 : Infinity)
-      .setEffectiveWeight(1)
-      .play();
-    action.clampWhenFinished = once;
-    if (entering && prev?.enabled && !cut)
-      action.crossFadeFrom(prev, seatFade, false);
-    else if (
-      prev &&
-      prev !== action &&
-      prev.enabled &&
-      !cut &&
-      name !== "Sit" &&
-      (root.userData.motion !== "Sit" || seatFade > 0)
-    )
-      action.crossFadeFrom(
-        prev,
-        name === "Jump" || name === "Land"
-          ? 0.085
-          : prev.isRunning()
-            ? 0.14
-            : 0.12,
-        false,
-      );
-    if (name === idle || name === "Stroll") action.time = start % clip.duration;
+      playing.clear();
+    }
+    goal.clear();
+    if (gait) {
+      const w = gaitWeights(speed);
+      const moving = T.MathUtils.smoothstep(speed, 0.05, 0.73);
+      goal.set(idle, 1 - moving);
+      goal.set("Stroll", moving * w.walk * (1 - reverse));
+      goal.set(pack ? "Backstep" : "ReverseWalk", moving * w.walk * reverse);
+      goal.set("Walk", moving * w.jog);
+      goal.set("Run", moving * w.run);
+    } else goal.set(name, 1);
+    const fade = seat
+      ? seatFade * 0.92
+      : name === "Land" || name === "Jump"
+        ? 0.085
+        : name === "Stop"
+          ? 0.14
+          : gait && previous === "Stop"
+            ? 0.075
+            : gait
+              ? 0.115
+              : 0.16;
+    const alpha = playing.size && fade ? 1 - Math.exp((-3.8 * dt) / fade) : 1;
+    for (const [key, target] of goal) {
+      if (target <= 0 || playing.has(key)) continue;
+      const a = mixer.clipAction(library.get(key)!);
+      const once = key === "Jump" || key === transient || key === "Reach";
+      a.reset()
+        .setLoop(once ? T.LoopOnce : T.LoopRepeat, once ? 1 : Infinity)
+        .setEffectiveWeight(0)
+        .play();
+      a.clampWhenFinished = once;
+      if (key === idle) a.time = start % a.getClip().duration;
+      playing.set(key, a);
+    }
+    for (const [key, a] of playing) {
+      const target = goal.get(key) ?? 0;
+      const amount = T.MathUtils.lerp(a.weight, target, alpha);
+      if (target === 0 && amount < 0.0005) {
+        a.stop();
+        playing.delete(key);
+        continue;
+      }
+      a.setEffectiveWeight(amount);
+      if (
+        ["Stroll", "Walk", "Run", "Backstep", "ReverseWalk", "Carry"].includes(
+          key,
+        )
+      ) {
+        const cycles = key === "Walk" && local ? 3 : 1;
+        const offset =
+          key === "Backstep"
+            ? 0.16
+            : !local
+              ? 0
+              : key === "Run"
+                ? 0.325
+                : key === "Walk"
+                  ? 0.148
+                  : key === "Stroll"
+                    ? 0.173
+                    : 0;
+        // In reverse the trailing foot becomes the first foot to land.
+        const time = key === "ReverseWalk" ? 0.5 - phase : phase;
+        a.setEffectiveTimeScale(0);
+        a.time =
+          (T.MathUtils.euclideanModulo(time + offset, cycles) *
+            a.getClip().duration) /
+          cycles;
+      } else a.setEffectiveTimeScale(1);
+    }
     root.userData.motion = name;
-    active = action;
-    return action;
+    mixer.update(dt);
   }
   return {
     get gait() {
@@ -185,11 +243,12 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     reset() {
       overlay?.reset();
       current = "Idle";
-      active = undefined;
+      correction?.reset();
+      phase = start % 1;
+      root.userData.stridePhase = phase;
       transient = undefined;
-      air = remaining = cooldown = 0;
-      play(idle, true);
-      mixer.update(0);
+      priorSpeed = air = remaining = cooldown = 0;
+      blend(0, idle, false, 0, 0, true);
     },
     update(
       dt: number,
@@ -198,8 +257,10 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       gesture?: Gesture,
       contact?: number,
       backward = false,
+      velocity?: Travel,
     ) {
       overlay?.restore();
+      correction?.restore();
       cooldown = Math.max(0, cooldown - dt);
       if (transient && (remaining -= dt) <= 0) {
         const down = transient === "Down";
@@ -213,13 +274,22 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         if (air > 0.26 && !gesture) react("Land");
         air = 0;
       }
-      if (gesture === "Sit") transient = undefined;
       if (
-        (transient === "Stop" && speed > 2 && remaining < 0.32) ||
-        (transient === "Land" && speed > 1 && remaining < 0.28) ||
-        (transient === "Brace" && speed > 2 && remaining < 0.32)
+        gesture === "Sit" ||
+        (gesture && transient !== "Down" && transient !== "Rise")
       )
         transient = undefined;
+      if (
+        speed > 0.26 &&
+        ((transient === "Stop" &&
+          (remaining < 0.35 || speed > priorSpeed + 0.035)) ||
+          transient?.startsWith("Turn") ||
+          (velocity && transient?.startsWith("Bank")) ||
+          (transient === "Land" && remaining < 0.36) ||
+          (transient === "Brace" && speed > 2 && remaining < 0.32))
+      )
+        transient = undefined;
+      priorSpeed = speed;
       current = gaitFor(speed, ground);
       // The legacy Walk slot holds the jog. Stroll is the full walking stride.
       const locomotion =
@@ -232,32 +302,46 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         transient === "Down" || transient === "Rise"
           ? transient
           : (gesture ?? transient ?? locomotion);
-      const a = play(backward && name === "Stroll" && pack ? "Backstep" : name);
-      const cycles = name === "Walk" && local ? 3 : 1;
-      if (
-        name === "Walk" ||
-        name === "Run" ||
-        name === "Carry" ||
-        (name === "Stroll" && contact !== undefined)
-      ) {
-        const duration = a.getClip().duration,
-          ref = name === "Run" ? 5.3 : name === "Carry" ? 1.52 : 2.7;
+      const gait =
+        ground &&
+        (!gesture || gesture === "Stroll") &&
+        !transient &&
+        speed >= 0.19;
+      const localZ = velocity
+        ? localVelocity(velocity, root.rotation.y).forward
+        : 0;
+      const reverse = backward
+        ? 1
+        : T.MathUtils.smoothstep(-localZ / Math.max(0.12, speed), 0.12, 0.98);
+      if (gait || name === "Carry") {
         if (contact !== undefined && contact >= 0) {
           if (contact + 0.5 < phase % 1) phase += 1;
-          phase = (Math.floor(phase) + contact) % cycles;
-        } else
-          phase = (phase + ((dt * speed) / (ref * duration)) * cycles) % cycles;
-        a.setEffectiveTimeScale(0);
-        a.time = (phase * duration) / cycles;
-      } else
-        a.setEffectiveTimeScale(
-          name === "Stroll" ? Math.max(0.38, speed / 1.33) : 1,
+          phase = (Math.floor(phase) + contact) % 3;
+        } else phase = (phase + dt * strideRate(speed)) % 3;
+      }
+      blend(
+        dt,
+        reverse > 0.5 && name === "Stroll" && pack ? "Backstep" : name,
+        gait,
+        speed,
+        reverse,
+      );
+      if (
+        velocity &&
+        ground &&
+        (gait ||
+          name === "Carry" ||
+          ((name === "Stop" || name === idle) && correction))
+      ) {
+        correction ??= directionalPose(root);
+        correction.update(
+          dt,
+          velocity,
+          phase,
+          gait || name === "Carry" ? 1 : 0,
         );
-      if (backward && name === "Stroll")
-        a.setEffectiveTimeScale(
-          pack ? Math.max(0.4, speed / 0.54) : -Math.max(0.38, speed / 1.33),
-        );
-      mixer.update(dt);
+      } else if (name === "Sit") correction?.reset();
+      else correction?.release(dt);
     },
     dispose() {
       mixer.stopAllAction();

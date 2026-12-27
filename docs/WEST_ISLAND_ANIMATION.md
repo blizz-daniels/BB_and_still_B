@@ -2,9 +2,43 @@
 
 ## Playing the update
 
-In Capital drives, choose West Island and Explore West Island. Use C with forward to walk, Shift to sprint, S to back up and Space to jump. Walk over to Dayo and Bisi outside the Grand and press F to greet. Use F or Enter beside the driver’s door. Stop before using Exit. On touch screens the button label follows the available action.
+In Capital drives, choose West Island and Explore West Island. Move with WASD or the touch stick. A and D sidestep. Combine either with W or S for diagonals. Hold C to walk or Shift to sprint. Drag the view or use the left and right arrows to turn. S backs up and Space jumps. In a car, A and D or the arrow keys steer. Walk over to Dayo and Bisi outside the Grand and press F to greet. Use F or Enter beside the driver’s door. Stop before using Exit. On touch screens the button label follows the available action.
 
 The first red car has a waiting passenger at the hotel. While stationary, use **Pick up** or P. The passenger needs a clear approach within six metres of the passenger side. The car remains braked during boarding. After driving, stop on level ground with enough space on that side, then use **Drop off** or P. Let the passenger finish before exiting. H sounds the horn. The map menu includes afternoon, evening and light rain presets. These are local session choices.
+
+### Replaying the movement checks
+
+Run from the repository root with Playwright Chromium installed. Set `WEST_CHROMIUM` for a local executable. The standard commands run the mounted game controller, including Rapier, the existing resident simulation and vehicle handoff. The fixture supplies the commands and the inspection cameras. It never places the driver at the door.
+
+| Command | Check |
+| --- | --- |
+| `node scripts/capture-west-route.mjs --movement` | Charles at the Grand, all eight directions, left and right sprint, a full camera turn, analog reversals, entry, exit, restart and backpedal |
+| `node scripts/capture-west-route.mjs --movement --reggie` | Same input route with the Reggie rig substituted in the capture build only |
+| `node scripts/capture-west-route.mjs --movement new-take` | Write 768 × 432 JPEG frames at 20 simulation steps per second and a joint trace to a new directory |
+| `node scripts/benchmark-west-motion.mjs --travel` | Time the same forward walk, jog, sprint, deceleration and stop at 640 × 360 with Busy streets |
+| `node scripts/benchmark-west-motion.mjs --verify` | Check interactions, three cars, airborne transitions and resets using the placement fixture |
+| `node scripts/capture-west-route.mjs` | Walk to Dayo, greet, take both riders, drive, unload, exit and buy a parcel |
+
+The video uses selected runs of this fixture, with labels and cuts between takes. The right label shows the scripted command or interaction. The body can still be braking after a command changes. No release build contains the camera override or the Reggie substitution.
+
+### Movement review · 27 December 2026
+
+The recording is a 43.9-second edit of actual WebGL frames. At the first left-to-right sprint reversal the horizontal displacement of the left ankle relative to the root between frames 130 and 131 fell from 28 cm to 10 cm. This is one sampled change of direction at 20 Hz. It is not a measure of sliding over an entire stride.
+
+The first exit angle put the windscreen in front of Charles, so the inspection camera now changes to the open side. The driver’s joints are sampled through the existing cabin take. The seat, latch and steering targets keep their original timing. Regression tests check total hip rotation at the doorway, both lead costumes, contact phase, reversal, foot anchoring on a raised surface and the shared sound clock.
+
+### Movement timing
+
+These samples use Chromium 158 with software WebGL at 640 × 360, Balanced graphics, Busy streets, 18–20 residents and the owner’s motion packs. The same `--travel` harness ran a walk, jog, sprint, slowdown and stop on each build. Each run records 184 updates without rendering and eight frames with a forced readback. All times are milliseconds.
+
+| Build in run order | Median update | 95th percentile update | Median forced readback |
+| --- | ---: | ---: | ---: |
+| Previous cabin build, first run | 8.7 | 18.5 | 407.5 |
+| Movement before adjusting NPC leg work | 11.7 | 28.6 | 659.0 |
+| Final movement build | 10.3 | 21.6 | 641.8 |
+| Previous cabin build, repeat | 13.5 | 29.6 | 780.5 |
+
+The final median fell between the two baseline runs. Host variation is too large to claim a speedup or rule out a regression. Nearby residents keep the measured cadence. Extra leg solves are limited to very close people, interactions, alarms and visible course changes within 12 metres. Test on target hardware before assigning a frame budget.
 
 ### Two riders and close greetings
 
@@ -136,7 +170,7 @@ The fixture uses the running West Island free-roam controller, High graphics, Bu
 
 | Context | Available now in West Island | Work still open |
 | --- | --- | --- |
-| On foot | Idle and breathing variants, walk, jog, sprint, backstep, turning, braking, bank, jump and landing. Ground probes adjust the lead’s feet. | Dedicated confident walk, lateral strafing, stepped terrain, kerbs, full foot locking, walking phone calls. |
+| On foot | Idle and breathing variants, blended eight-way walk, jog, sprint, backstep, turning, braking, jump and landing. Ground probes adjust the lead’s feet. | Dedicated confident walk, captured lateral runs, stepped terrain, kerbs, full foot locking, walking phone calls. |
 | Vehicle | Charles enters at the driver’s side. The front and rear passenger-side seats accept nearby waiting residents. Steering and reversing influence hand and head poses. | Far rear door, route planning around obstructions, mirror and gear actions, motorcycle mounting, fuel and inspection interactions. |
 | Social | A close paired handshake and a longer-range greeting, short conversations with alternating gestures, remembered visits, seller response and parcel transfer. | Hugs, full finger contact, friend-specific greetings, argument and apology exchanges, giving cash and general item transfers. |
 | Street life | Bus waiting and hailing, simplified boarding, stand work, porter and phone poses, shopping and pedestrian crossings. | Dedicated bus steps and handrails, eating, sweeping, photography, dancing, queue spacing and broader occupational schedules. |
@@ -146,4 +180,4 @@ The fixture uses the running West Island free-roam controller, High graphics, Bu
 
 At most two private passengers can ride at a time. Only the passenger side opens for riders. Drop-off checks ground and available space but cannot guarantee a safe kerb or obstacle-free onward route. The approach uses a short direct path. Door sweep and wheel contact are approximations. Hand, clothing, glass and foot clipping remain possible. Bus entry remains simplified. There is no general object grasp, individual eye or finger tracking, full foot locking, or navigation over arbitrary stairs.
 
-Independent strafing, dedicated stair and kerb motion, refuelling, motorcycle interactions, far-side rear boarding, gear shifting, passenger-specific motion capture, hugs, cash handoffs, sweeping, photography and the wider activity list remain open. Weather and lighting presets do not provide a continuous clock or long-term NPC schedules. This work targets West Island free roam. It does not open other districts.
+Dedicated lateral motion capture, stair and kerb motion, refuelling, motorcycle interactions, far-side rear boarding, gear shifting, passenger-specific motion capture, hugs, cash handoffs, sweeping, photography and the wider activity list remain open. Weather and lighting presets do not provide a continuous clock or long-term NPC schedules. This work targets West Island free roam. It does not open other districts.

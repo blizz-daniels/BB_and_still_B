@@ -1,5 +1,13 @@
 # Decision log
 
+## Local travel and contact timing · 27 December 2026
+
+Use the collision-resolved horizontal velocity in the character’s current frame. Keep view heading separate from travel on foot. A and D now step sideways in West Island. The arrow keys retain keyboard turning and both layouts steer in the car.
+
+The Creator library has different 0.61-second left and right turn takes. Neither supplies a continuous shuffle. Keep these as short reactions and generate lateral foot paths on top of the existing gait blend. This keeps the owner’s compatible character skins, public fallback, vehicle takes and bone lengths intact. The direction label is for inspection. The blend uses continuous components, including between the eight named directions.
+
+Keep the calibrated full-body car tracks in vehicle space. Their internal seat and latch timing takes priority over the foot controller. Use the same two-link solver for legs and existing contact work.
+
 ## West Island cabin fit · 27 December 2026
 
 Use the owner’s two full-length FBX takes as the source of whole-body entry and exit. Keep their hip travel in car space and let the vehicle physics retain world authority. The same timing drives the door, hand contacts and parking interlock. Mirror the source for Charles and reuse its passenger orientation for both near-side rows. Keep the original Creator characters at full size during these takes.

@@ -1,5 +1,11 @@
 # Known issues and limits
 
+## Directional movement · 27 December 2026
+
+Side steps use generated foot paths over the shared clips. At high speed the shuffled stance has less variety than dedicated captured side runs. A planted foot can release early during a pivot, a large surface change or a reach beyond the leg’s length. The nearby crowd uses the lighter version without a raycast for each moving foot. Stairs, steep kerbs and a full set of directional stop takes remain open.
+
+The West Island capture uses a fixed simulation clock, scripted commands and inspection cameras. Reggie is a test substitution at the Grand. Recording cadence and software WebGL readback times do not establish performance on an Android phone or the minimum Windows target.
+
 ## West Island cabin motion · 27 December 2026
 
 The full-body takes need the private cabin pack at build time. The public branch includes the cabin geometry, controller and compatible fallback. Rebuild after installing private motion. The avatar’s wrists and ankles use constrained targets. Individual fingers, clothing, the swept volume of the open door and moving traffic remain approximate. A blocked landing may still require repositioning. The public fallback retains the older shorter motion. Validation uses the default Charles outfit. Other hair, body and clothing combinations need separate checks.

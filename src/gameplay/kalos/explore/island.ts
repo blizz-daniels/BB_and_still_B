@@ -1,3 +1,5 @@
+import { stride } from "../../kalagun/cast/stride";
+import { travelIntent } from "../../kalagun/cast/direction";
 import { carTake, doorTravel, travelSeconds } from "./carTake";
 import { encounters } from "./encounters";
 import { contacts } from "./contact";
@@ -54,6 +56,7 @@ const spawn = () =>
 const wrap = (n: number) => Math.atan2(Math.sin(n), Math.cos(n));
 export type Controls = {
   keys: Set<string>;
+  stick?: { right: number; forward: number };
   look: number;
   pitch: number;
   action: boolean;
@@ -275,6 +278,7 @@ export function play(
     legs = footwell(root),
     driverTake = carTake(root),
     ik = contacts(root);
+  root.rotation.y = Math.PI;
   const meeting = encounters(world, root);
   world.add(root);
   root.traverse((o) => {
@@ -386,7 +390,16 @@ export function play(
   const keys = input.keys;
   let passenger: ReturnType<typeof rideAlong> | undefined;
   let rearPassenger: typeof passenger;
-  let previousSpeed = 0;
+  const momentum = stride(animation.react);
+  const terrain = (x: number, z: number, y: number) => {
+    const h = physics.firstFixedHit({ x, z, y: y + 0.32 }, down, 0.82);
+    return h === undefined ? undefined : y + 0.32 - h;
+  };
+  const travel = { x: 0, z: 0, terrain };
+  function stopTravel() {
+    momentum.reset();
+    travel.x = travel.z = walkSpeed = 0;
+  }
   let boarding:
     | {
         time: number;
@@ -431,7 +444,7 @@ export function play(
     world.add(root);
     root.scale.setScalar(1);
     root.rotation.set(0, yaw, 0);
-    walkSpeed = 0;
+    stopTravel();
     nextHud = 0;
   }
   let reply = 0,
@@ -526,7 +539,8 @@ export function play(
     }
     if (lift.riding || handover()) return;
     if (!current && lift.board()) {
-      walkSpeed = 0;
+      input.stick = undefined;
+      stopTravel();
       nextHud = 0;
       return;
     }
@@ -644,6 +658,7 @@ export function play(
     )
       return say("Move beside the driver's door");
     current = nearest;
+    input.stick = undefined;
     const seat = new T.Vector3(
       -data.seat[0]!,
       data.seat[1]! - 0.977,
@@ -668,7 +683,7 @@ export function play(
     entry = Math.max(0, entry - dt);
     const forward = Number(keys.has("KeyW")) - Number(keys.has("KeyS"));
     const strafe = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
-    const motion = { x: 0, z: 0, jump: input.jump && !current };
+    let motion = { x: 0, z: 0, jump: input.jump && !current };
     input.jump = false;
     if (lift.update(dt)) {
       yaw = Math.PI;
@@ -681,26 +696,38 @@ export function play(
     const start = foot();
     if (lift.riding) motion.jump = false;
     if (!current && !lift.riding && !bus) {
-      yaw -= strafe * dt * 2.15;
-      const speed =
-        forward *
-        (forward < 0
-          ? 0.76
-          : keys.has("KeyC")
-            ? 1.4
-            : keys.has("ShiftLeft")
-              ? 5.3
-              : 2.35);
-      motion.x = -Math.sin(yaw) * speed;
-      motion.z = -Math.cos(yaw) * speed;
-    }
+      yaw +=
+        (Number(keys.has("ArrowLeft")) - Number(keys.has("ArrowRight"))) *
+        dt *
+        2.15;
+      const goal = travelIntent(
+        strafe + (input.stick?.right ?? 0),
+        forward + (input.stick?.forward ?? 0),
+        yaw,
+        keys.has("KeyC"),
+        keys.has("ShiftLeft") || keys.has("ShiftRight"),
+      );
+      motion = momentum.advance(
+        dt,
+        { ...goal, jump: motion.jump },
+        physics.primary.isGrounded || clock - lastGround < 0.09,
+      );
+    } else stopTravel();
     for (const v of vehicles) {
       v.motor.prepare(
         dt,
         v === current && !handover()
           ? {
               forward,
-              strafe,
+              strafe: Math.max(
+                -1,
+                Math.min(
+                  1,
+                  strafe +
+                    Number(keys.has("ArrowRight")) -
+                    Number(keys.has("ArrowLeft")),
+                ),
+              ),
               brake: keys.has("Space"),
               handbrake: keys.has("ShiftLeft"),
             }
@@ -760,9 +787,12 @@ export function play(
     physics.step(dt, motion);
     if (motion.jump && !bus) lastGround = -1;
     if (physics.primary.isGrounded) lastGround = clock;
-    if (!current) {
+    if (!current && !bus && !lift.riding) {
       const p = foot();
-      walkSpeed = Math.hypot(start.x - p.x, start.z - p.z) / dt;
+      travel.x = (p.x - start.x) / dt;
+      travel.z = (p.z - start.z) / dt;
+      walkSpeed = Math.hypot(travel.x, travel.z);
+      momentum.resolved(travel.x, travel.z, physics.primary.isGrounded);
     }
     for (const v of vehicles) {
       const impact = v.motor.impact();
@@ -788,7 +818,7 @@ export function play(
       input.rearPassenger = false;
       passenger = undefined;
       input.passenger = false;
-      previousSpeed = 0;
+      stopTravel();
       for (const v of vehicles)
         for (const d of v.rig.doors) d.door.rotation.y = 0;
       life.reset(density());
@@ -809,7 +839,9 @@ export function play(
             )
           : spawn(),
       );
-      yaw = Math.PI;
+      root.rotation.y = yaw = Math.PI;
+      animation.reset();
+      input.stick = undefined;
       for (const v of vehicles) {
         v.motor.body.setTranslation(v.at, true);
         v.motor.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
@@ -1012,19 +1044,14 @@ export function play(
           dt,
         );
       }
-      previousSpeed = 0;
+      stopTravel();
     } else {
       root.position.copy(foot());
       root.position.y -= characterFootOffset;
       const dy = wrap(yaw - root.rotation.y);
       root.rotation.y += dy * (1 - Math.exp(-dt * 14));
-      if (walkSpeed > 4 && Math.abs(dy) > 0.12)
-        animation.react(dy > 0 ? "BankL" : "BankR");
-      if (previousSpeed > 2 && walkSpeed < 0.22 && !reply)
-        animation.react("Stop");
-      if (walkSpeed < 0.1 && !reply && Math.abs(dy) > 0.12)
+      if (walkSpeed < 0.1 && !reply && Math.abs(dy) > 0.22)
         animation.react(dy > 0 ? "TurnL" : "TurnR");
-      previousSpeed = walkSpeed;
       animation.update(
         dt,
         walkSpeed,
@@ -1035,7 +1062,8 @@ export function play(
             : "Nod"
           : undefined,
         undefined,
-        keys.has("KeyS"),
+        false,
+        travel,
       );
       animation.layer(
         dt,
@@ -1043,11 +1071,8 @@ export function play(
           ? "Wave"
           : undefined,
       );
-      if (physics.primary.isGrounded && !lift.riding)
-        ik.ground((x, z, y) => {
-          const h = physics.firstFixedHit({ x, z, y: y + 0.34 }, down, 0.66);
-          return h === undefined ? undefined : y + 0.34 - h;
-        });
+      if (physics.primary.isGrounded && !lift.riding && walkSpeed < 0.19)
+        ik.ground(terrain);
     }
     const target = (current?.frame.position ?? root.position).clone();
     const { x, z } = target;
@@ -1228,6 +1253,8 @@ export function play(
         : "";
       canvas.dataset.rearPassenger = rearPassenger?.state ?? "none";
       canvas.dataset.gesture = meeting.state;
+      canvas.dataset.direction =
+        current || bus ? "seated" : (root.userData.direction ?? "idle");
       canvas.dataset.cabin = driverTake ? "fbx" : "standard";
       canvas.dataset.passenger = passenger?.state ?? "none";
       canvas.dataset.cash = String(wallet.balance);

@@ -230,3 +230,42 @@
     padding-inline: 9px;
   }
 }
+
+.wStick {
+  position: absolute;
+  bottom: calc(
+    max(18px, env(safe-area-inset-bottom)) + clamp(59px, 8vw + 8px, 83px)
+  );
+  left: 4%;
+  width: clamp(86px, min(19vw, 25vh), 118px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #ffffff8a;
+  touch-action: none;
+  background: radial-gradient(
+    circle,
+    #10242675 46%,
+    #10242699 48%,
+    #10242660 68%
+  );
+}
+.wStick span {
+  position: absolute;
+  inset: 28%;
+  background: #fff9ecbb;
+  border: 1px solid white;
+  border-radius: 50%;
+  left: calc(28% + var(--sx, 0%));
+  top: calc(28% + var(--sz, 0%));
+  width: 44%;
+  height: 44%;
+  pointer-events: none;
+}
+.wStick:active span {
+  background: #ffbd54;
+}
+@media (pointer: fine) {
+  .wStick {
+    display: none;
+  }
+}

@@ -47,9 +47,17 @@ export function createProtagonistParty(
     const standingYaw = (layout?.heading ?? 0) + (id === "charles" ? 0 : -0.25);
     let heading = standingYaw;
     let speed = 0;
+    const travel = {
+      x: 0, z: 0,
+      terrain(x: number, z: number, y: number) {
+        const hit = physics.firstFixedHit({ x, z, y: y + 0.32 }, { x: 0, y: -1, z: 0 }, 0.82);
+        return hit === undefined ? undefined : y + 0.32 - hit;
+      },
+    };
 
     function snap() {
       inertia?.reset();
+      travel.x = travel.z = 0;
       const at = motor.body.translation();
       position.set(at.x, at.y, at.z);
       previous.copy(position);
@@ -75,15 +83,18 @@ export function createProtagonistParty(
         heading = yaw;
         model.root.rotation.y = yaw;
       },
-      afterStep(seconds: number, motion?: CharacterMotion) {
+      afterStep(seconds: number, motion?: CharacterMotion, facing?: number) {
         previous.copy(position);
         const at = motor.body.translation();
         position.set(at.x, at.y, at.z);
-        if (!motor.isSeated)
-          inertia?.resolved((position.x - previous.x) / seconds, (position.z - previous.z) / seconds, motor.isGrounded);
-        const movement = Math.hypot(position.x - previous.x, position.z - previous.z) / seconds;
+        travel.x = (position.x - previous.x) / seconds;
+        travel.z = (position.z - previous.z) / seconds;
+        if (!motor.isSeated) inertia?.resolved(travel.x, travel.z, motor.isGrounded);
+        const movement = Math.hypot(travel.x, travel.z);
         speed = MathUtils.damp(speed, movement, movement === 0 ? 23 : 17, seconds);
-        if (motion && (motion.x || motion.z) && movement > 0.06)
+        if (facing !== undefined && !motor.isSeated && !inertia?.recoiling && movement > 0.06)
+          heading = facing;
+        else if (motion && (motion.x || motion.z) && movement > 0.06)
           heading = inertia?.recoiling ? Math.atan2(motion.x, motion.z) : Math.atan2(-motion.x, -motion.z);
       },
       draw(alpha: number, seconds: number, reducedMotion: boolean, cue?: PoseCue) {
@@ -101,6 +112,8 @@ export function createProtagonistParty(
           grounded || motor.isSeated,
           posture === "Carry" && (!grounded || speed < 0.19 || speed >= 3.9) ? undefined : posture,
           cue?.phase,
+          false,
+          motor.isSeated ? undefined : travel,
         );
         if (cue?.grip) hands.apply(cue.grip);
       },
@@ -152,14 +165,14 @@ export function createProtagonistParty(
     strike(id: ProtagonistId, x: number, z: number) {
       if (!actors[id].motor.isSeated) actors[id].inertia?.strike(x, z);
     },
-    step(seconds: number, motion: CharacterMotion) {
+    step(seconds: number, motion: CharacterMotion, facing?: number) {
       airborneGrace = Math.max(0, airborneGrace - seconds);
       const lead = actors[active],
         friend = actors[active === "charles" ? "reggie" : "charles"];
       const walk = lead.inertia?.advance(seconds, motion, lead.motor.isGrounded) ?? motion;
       const coast = friend.inertia?.advance(seconds, { x: 0, z: 0, jump: false }, friend.motor.isGrounded);
       physics.step(seconds, walk, lead.motor, coast);
-      lead.afterStep(seconds, walk);
+      lead.afterStep(seconds, walk, facing);
       friend.afterStep(seconds, coast);
     },
     draw(alpha: number, seconds: number, reducedMotion: boolean, cues?: Partial<Record<ProtagonistId, PoseCue>>) {

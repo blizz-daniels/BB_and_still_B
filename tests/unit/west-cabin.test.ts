@@ -131,3 +131,36 @@ it.skipIf(!hasCabinTakes).each(platforms)(
     }
   },
 );
+it.skipIf(!hasCabinTakes)(
+  "takes the short arc when Charles arrives facing back along the car",
+  () => {
+    const { frame, rig, c } = fixture(1);
+    const root = createLead("charles", defaultWardrobe.charles).root;
+    frame.add(root);
+    const pelvis = root.getObjectByName("pelvis")!;
+    const take = carTake(root)!;
+    const door = rig.doors.find((d) => d.door.name === "door_front_left")!.door;
+    const outside = new V(1.74, 0, c.hip.z + 0.59);
+    let previous: T.Quaternion | undefined;
+    let distance = 0;
+    for (let i = 0; i <= 24; i++) {
+      take.restore();
+      take.apply(
+        frame,
+        c,
+        c.hip,
+        door,
+        i / 60,
+        false,
+        outside,
+        -2.98,
+        1 / 60,
+        true,
+      );
+      const orientation = pelvis.getWorldQuaternion(new T.Quaternion());
+      if (previous) distance += orientation.angleTo(previous);
+      previous = orientation;
+    }
+    expect(distance).toBeLessThan(Math.PI);
+  },
+);

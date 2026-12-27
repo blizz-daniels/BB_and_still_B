@@ -25,7 +25,7 @@ const result = await build({
         import {travelSeconds} from "/src/gameplay/kalos/explore/carTake"
         import {play} from "/src/gameplay/kalos/explore/island"
         import {hasPerformance} from "/src/gameplay/kalagun/cast/performance"
-        window.benchmark=async(verify)=>{
+        window.benchmark=async([verify,travel])=>{
           await initializePhysics()
           const canvas=document.querySelector("canvas")
           let frame
@@ -95,6 +95,12 @@ const result = await build({
           }
           const cpu=[],render=[],counts=[]
           for(let i=0;i<240;i++){
+            if(travel){
+              input.keys.clear()
+              if(i>=48 && i<216)input.keys.add("KeyW")
+              if(i<100)input.keys.add("KeyC")
+              if(i>=144 && i<185)input.keys.add("ShiftLeft")
+            }
             window.paint=i===0||i%24===23
             const t=performance.now()
             frame(now+=1000/60)
@@ -109,7 +115,7 @@ const result = await build({
             list.sort((a,b)=>a-b)
             return {samples:list.length,medianMs:list[Math.floor(list.length/2)],p95Ms:list[Math.floor(list.length*.95)]}
           }
-          const info={hasPerformance,hasActions,graphics:canvas.dataset.graphics,size:[canvas.width,canvas.height],startup,residents:[Math.min(...counts),Math.max(...counts)],update:stats(cpu),webglReadback:stats(render)}
+          const info={travel,hasPerformance,hasActions,graphics:canvas.dataset.graphics,size:[canvas.width,canvas.height],startup,residents:[Math.min(...counts),Math.max(...counts)],update:stats(cpu),webglReadback:stats(render)}
           stop()
           return info
         }
@@ -157,7 +163,7 @@ try {
         version: browser.version(),
         ...(await page.evaluate(
           (v) => window.benchmark(v),
-          process.argv.includes("--verify"),
+          [process.argv.includes("--verify"), process.argv.includes("--travel")],
         )),
       },
       null,

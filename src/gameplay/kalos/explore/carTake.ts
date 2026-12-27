@@ -137,6 +137,17 @@ export function carTake(root: T.Group) {
         q.slerpQuaternions(a.rot[j]!, b.rot[j]!, f - index);
         if (driver) q.set(q.x, -q.y, -q.z, q.w);
         base[i]!.copy(bone.quaternion);
+        if (i === 0 && blend < 1) {
+          // Approach and take can straddle ±π. Blend the pelvis in the
+          // vehicle frame so two individually short turns cannot add up
+          // to a full spin. Then return to the current root's local space.
+          const facing = new Q().setFromAxisAngle(new V(0, 1, 0), angle);
+          bone.quaternion
+            .premultiply(facing)
+            .slerp(q, blend)
+            .premultiply(root.quaternion.clone().invert());
+          return;
+        }
         // Preserve the captured leg pose throughout driving. Passengers
         // relax their arms into the existing Rider layer instead of steering.
         const arm = (i >= 10 && i < 14) || i >= 18;
