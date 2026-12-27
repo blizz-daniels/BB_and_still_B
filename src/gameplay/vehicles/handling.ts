@@ -30,6 +30,11 @@ export type Tune = {
   rest: number;
   wheelMass: number;
   tyre: number;
+  longitudinal: number;
+  frontGrip: number;
+  rearGrip: number;
+  rearStiffness: number;
+  peakSlip: number;
   height: number;
   front: number;
   brake: number;
@@ -126,7 +131,12 @@ export function calibration(p: DriveProfile): Tune {
     travel: height > 0.65 ? 0.21 : 0.152,
     rest: height > 0.65 ? 0.37 : 0.295,
     wheelMass: Math.max(7, Math.min(78, p.mass * 0.014)),
-    tyre: 9.3,
+    tyre: 14.6,
+    longitudinal: 17,
+    frontGrip: 1.045,
+    rearGrip: 1.09,
+    rearStiffness: 1.18,
+    peakSlip: 0.125,
     brake: platform === "truck" ? 7.45 : platform === "minibus" ? 8.6 : 10.9,
     torqueScale: 1,
     finalDrive: two ? 6.7 : platform === "tricycle" ? 5.8 : platform === "truck" ? 5.25 : height > 0.65 ? 4.31 : 3.81,

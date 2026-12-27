@@ -282,7 +282,8 @@ export function createVehiclePhysics(
         (1 - 0.49 * parts.tyres) *
         (1 - 0.38 * (data.wetness ?? 0)) *
         clamp((w.width / 0.19) ** 0.14, 0.78, 1.18) *
-        clamp(1.09 - (0.09 * w.load) / staticLoad, 0.77, 1.1);
+        (w.front ? t.frontGrip : t.rearGrip) *
+        clamp(1.055 - (0.055 * w.load) / staticLoad, 0.82, 1.055);
     }
     for (const pair of axles)
       if (pair.length === 2) {
@@ -319,7 +320,7 @@ export function createVehiclePhysics(
         velocity = vec(body.velocityAtPoint(w.point));
       const u = velocity.dot(fwd),
         lat = velocity.dot(side),
-        ref = Math.max(2.35, Math.abs(u));
+        ref = Math.max(3.3, Math.abs(u));
       w.angle = Math.atan2(lat, ref);
       w.ratio = (w.omega * w.radius - u) / ref;
       const capacity = w.load * w.friction;
@@ -339,16 +340,21 @@ export function createVehiclePhysics(
 
       // Backward Euler tyre patch. Integrate spin against the actual force that
       // fits inside the friction ellipse, leaving excess engine torque as wheelspin.
-      const patch = (t.tyre * w.load * 1.46) / ref;
+      const patch = (t.longitudinal * w.load) / ref;
       let longitudinalForce =
         (axle / w.radius - brakeForce + ((w.omega * w.radius - u) * eq) / dt) / (1 + eq / (dt * patch));
-      let lateralForce = -w.load * t.tyre * w.angle * (1 - 0.22 * parts.suspension);
+      // Brush approximation. Approach peak force progressively, then lose
+      // adhesion gradually with slip angle rather than raw torque demand.
+      const stiffness = t.tyre * (w.front ? 1 : t.rearStiffness) * (1 - 0.22 * parts.suspension);
+      const normalized = stiffness * w.angle / w.friction;
+      const pastPeak = Math.max(0, Math.abs(w.angle) - t.peakSlip);
+      const limit = capacity * (1 - 0.16 * pastPeak / (pastPeak + 0.27));
+      let lateralForce = -limit * normalized / Math.sqrt(Math.sqrt(1 + normalized ** 4));
       if (locked) {
         longitudinalForce = -capacity * Math.tanh(u * 2);
         lateralForce *= 0.14;
       }
       const requested = Math.hypot(longitudinalForce, lateralForce);
-      const limit = capacity * (1 - 0.19 * clamp((requested / capacity - 1) * 0.36, 0, 1));
       const scale = Math.min(1, limit / Math.max(0.01, requested));
       const fx = longitudinalForce * scale,
         fy = lateralForce * scale;
