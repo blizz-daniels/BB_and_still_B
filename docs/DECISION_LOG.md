@@ -1,5 +1,11 @@
 # Decision log
 
+## One physics owner during falls · 27 December 2026
+
+Keep the existing 60 Hz Rapier world. Use swept contact and mass-weighted response for people, a separate collision layer during falls, and rotation-only pose transfer into the Creator rig. Suppress ordinary navigation and mixer writes until the supported pose can stand. Allocate full articulation to the lead and a limited number of residents.
+
+Use the same body for an anchored fixture and its released state. Preserve structural buildings and permanent shop shells. Restore fixture state on district reset. Keep the WebGL inspection entry in scripts, outside the shipped player menus. See [the implementation notes](PHYSICAL_INTERACTIONS.md).
+
 ## Local travel and contact timing · 27 December 2026
 
 Use the collision-resolved horizontal velocity in the character’s current frame. Keep view heading separate from travel on foot. A and D now step sideways in West Island. The arrow keys retain keyboard turning and both layouts steer in the car.

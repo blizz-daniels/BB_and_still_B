@@ -1,5 +1,11 @@
 # Progress tracker
 
+## Physical interactions · 27 December 2026
+
+West Island now uses directional pedestrian contact, a bounded 15-region physical fall, pose-based recovery, breakaway street fixtures, separate market parts and handheld items. Kalagun shares the lead fall controller and has reduced pedestrian resistance. See [Physical interactions](PHYSICAL_INTERACTIONS.md) for controls, affected paths, timing measurements, test fixtures and limits.
+
+The full unit run passed 209 tests. The source-only motion subset passed 42 and skipped eight optional-pack tests. All 23 West Island physics scenarios ran in Chromium, with additional back, side and wall checks for Reggie. The two targeted browser tests passed for driving and touch movement. The integrated passenger route passed after restoring the short step into hand contact. Frame inspection included a chair, box, streetlight, awning, stair flight and character recovery. The demonstration uses scripted inputs and inspection cameras.
+
 ## Eight-way movement · 27 December 2026
 
 Separated facing from travel for the two leads. West Island now supports camera-relative movement on a touch stick and keyboard. The shared controller blends measured speed and local heading, aligns the walk, jog and sprint cycles, and solves foot placement over the original rig. Kalagun uses the same phase for audible steps. Nearby West Island walkers use their actual displacement.

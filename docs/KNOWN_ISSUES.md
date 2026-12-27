@@ -1,5 +1,11 @@
 # Known issues and limits
 
+## Physical interactions · 27 December 2026
+
+The detailed environment pass covers selected West Island props and modular market stalls. Scheduled traffic remains kinematic. The two Kalagun leads use the physical recovery system, while scheduled residents have a lighter response. Broken fixtures reset with the session. Additional hand contact, joint overlap and crowded recovery work remains. Very tight spaces can delay standing. No dedicated crawl-out, wall-assisted or capture-specific side-rise clip has been added.
+
+Cloud software rendering is variable and has not validated a 4 GB target or physical phones. The [test and performance notes](PHYSICAL_INTERACTIONS.md) distinguish replay fixtures from ordinary controls.
+
 ## Directional movement · 27 December 2026
 
 Side steps use generated foot paths over the shared clips. At high speed the shuffled stance has less variety than dedicated captured side runs. A planted foot can release early during a pivot, a large surface change or a reach beyond the leg’s length. The nearby crowd uses the lighter version without a raycast for each moving foot. Stairs, steep kerbs and a full set of directional stop takes remain open.
