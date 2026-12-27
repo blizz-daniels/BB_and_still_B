@@ -137,6 +137,8 @@ export function crowdPhysics(physics: PhysicsWorld, cast: Map<number, Actor>) {
             hit({ ...s, height: 0.74 });
             const impulse = Math.min(720, s.strength * 65);
             car.recoil?.(s, impulse, p);
+            if (id >= 0 && s.closing > 3.5)
+              car.onIncident?.("pedestrian", id, s.closing, p);
           }
           if (
             !down &&

@@ -6,8 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const mode = process.argv[2] ?? "paths";
-if (!["paths", "reel", "takeover"].includes(mode))
-  throw Error("Choose paths, reel or takeover");
+if (!["paths", "reel", "takeover", "wanted"].includes(mode))
+  throw Error("Choose paths, reel, takeover or wanted");
 const dir = process.argv[3] ?? "test-results/west-" + mode;
 fs.mkdirSync(dir, { recursive: true });
 const out = await build({
@@ -77,6 +77,19 @@ try {
     throw Error("Check obstructed routes in trace");
   if (mode === "reel" && !data.some((p) => p.control === "taken"))
     throw Error("No successful transfer");
+  if (mode === "wanted") {
+    const stages = ["Reported", "Pursuit", "Stopping", "Questioning", "Clear"];
+    let stage = 0;
+    for (const row of data) if (row.phase === stages[stage]) stage++;
+    if (
+      stage !== stages.length ||
+      data[0].level !== 3 ||
+      data.at(-1).status !== "Questioned" ||
+      !data.some((row) => row.units === 2) ||
+      data.at(-1).level !== 0
+    )
+      throw Error("Incomplete police response");
+  }
   if (mode === "takeover") {
     const peak = Math.max(...data.map((p) => p.open));
     if (

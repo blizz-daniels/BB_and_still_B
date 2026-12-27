@@ -7,6 +7,12 @@ export type Strike = {
   height?: number;
 };
 export type Chassis = Planar & {
+  onIncident?: (
+    kind: "pedestrian" | "damage",
+    id: number,
+    speed: number,
+    p: Planar,
+  ) => void;
   recoil?: (n: Planar, j: number, p: Planar) => void;
   yaw?: number;
   radius: number;

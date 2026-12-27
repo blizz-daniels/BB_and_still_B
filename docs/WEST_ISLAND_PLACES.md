@@ -15,9 +15,39 @@ The free-roam directory is derived from the 600 surveyed lots west of the bridge
 
 The geometry, signage and patterns are generated in the game. Neighbourhood blocks share instanced shell geometry. Doors, signs, ramps, furniture and physics stream in by proximity with a wider unloading radius. A local attendant and light pool follow the nearest active interior.
 
+## Wanted levels
+
+In West Island free roam, the five harbour shields show the current response to Charles. The HUD appears only while there is a report in progress. Open **Map & pause → Police reports** to see the latest incidents, sources, identification confidence and outcomes. Blue markers denote responding patrols. The amber ring marks the last sighting.
+
+| Incident | Added levels | Source |
+| --- | ---: | --- |
+| Taking a private parked vehicle | 1 | Witness or patrol |
+| Breaking an anchored street fixture while driving | 1 | Witness or patrol |
+| Taking an emergency vehicle | 2 | Fleet alarm, with low identification confidence on its own |
+| Striking a pedestrian above 3.5 m/s closing speed | 2 | Victim or observer |
+| Serious pedestrian impact at 9 m/s or above | 3 | Victim or observer |
+| Taking a vehicle from its driver | 3 | Displaced driver |
+| Continuing above 5 m/s under close pursuit for 12 observed seconds | 1 | Patrol sighting |
+
+Charles's own car and re-entering a vehicle he already took produce no theft report. Repeated contacts are filtered. Pedestrian accounts depend on proximity, line of sight, facing, familiarity, daylight and rain. Police can recognize the reported vehicle even with a weak description of the driver.
+
+The first report gives patrols 2 seconds to respond, or 3.5 seconds at level one. Levels one and two request one cruiser, three and four request two and five requests three. Deployment depends on open roads and available cars. Responders share a shortest-path tree based on the last known position. The simulation steers them using the normal vehicle controller. Lights and a distance-sensitive siren signal their approach. Sound starts after a player gesture.
+
+To comply, stop in view within 16 metres of a patrol. Stay still for four seconds or tap **Yield** or press **Y** once the prompt appears. At the police station, use **Give statement** at the counter while wanted. Questioning lasts five seconds and releases control in place. No fine or automatic conviction follows.
+
+Breaking contact for 1.8 seconds starts a search. The first level expires after 8 seconds plus 2 per shield out of sight. Each remaining level takes another 5 seconds. A fresh sighting resets the timer. Closing the session or resetting at the hotel ends active pursuit and retains open incidents for review.
+
+The last 24 records are stored locally under `kala.west.cases.v1` independently of campaign saves. Cases stay in memory when storage is blocked or invalid. Weak leads below 50% confidence move from review to unresolved after two real minutes from filing, checked every ten seconds of play. Higher-confidence cases can remain under review. The police desk can report the latest outcome.
+
+### Response verification
+
+Run `node scripts/west-discovery.mjs wanted` with Playwright Chromium installed or set `WEST_CHROMIUM` to its executable. The fixture places Charles beside stopped traffic, invokes the normal takeover and waits without driving. It checks dispatch, pause, a two-car response, automatic questioning, release and hotel reset. No police state or response car is injected.
+
+In a 190-sample run on Court Avenue, the first pursuit sample appeared at 2.1 s, the stop at 7.2 s, questioning at 11.2 s and release at 16.2 s. Samples use the zero-based 10 Hz capture clock. A separate touch run tapped **Yield**, verified early questioning and checked the saved outcome. A separate acceleration run confirmed that police followed a moving car. The demonstration uses scripted starting position and camera framing in software WebGL, with the production wanted display, simplified surrounding HUD and a cut during questioning. It does not measure physical Android performance.
+
 ## Taking a vehicle
 
-The red sedan beside Charles remains his starting car. Use F, Enter or the named touch action beside the driver's door. **Steal** takes an unoccupied car. **Hijack** is available at the driver's side below 0.55 m/s with room to exit. Approach a vehicle at a traffic signal. Passengers can still board normally at a bus stop. If a scheduled bus changes hands, its simulated commuter disembarks. Cars taken in free roam remain driveable at their new position until reset. Nearby witnesses react and incidents can be reported in the HUD. This is session state without a pursuit or prosecution system.
+The red sedan beside Charles remains his starting car. Use F, Enter or the named touch action beside the driver's door. **Steal** takes an unoccupied car. **Hijack** is available at the driver's side below 0.55 m/s with room to exit. Approach a vehicle at a traffic signal. Passengers can still board normally at a bus stop. If a scheduled bus changes hands, its simulated commuter disembarks. Cars taken in free roam remain driveable at their new position until reset. Nearby witnesses react and incidents can be reported in the HUD. See [wanted levels](#wanted-levels) for patrol response and case records.
 
 The traffic slot retires before creating a dynamic motor with the same model, paint, location and facing. It stays retired across density changes. Scheduled cars have no previous mechanical damage record. The dynamic car starts with a fresh condition. Fixed service scenery becomes two police cars, two ambulance vans and a fire response truck on Creator platforms. These vehicles have markings and lights, with standard driving controls.
 

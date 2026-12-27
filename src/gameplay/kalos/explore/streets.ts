@@ -714,6 +714,9 @@ export function streets(
       cast.set(driver.id, view);
       return { driver, view, paint: trafficPaint(c), road: ground(c) };
     },
+    occupied(p: Place) {
+      return fleet.some((c) => c.enabled && distance(c, p) < c.half + 3);
+    },
     get people() {
       return people;
     },

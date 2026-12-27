@@ -1,3 +1,13 @@
+import {
+  accounts,
+  caseStorage,
+  Wanted,
+  offences,
+  teamSize,
+  type Offence,
+  type Bulletin,
+} from "./wanted";
+import { PatrolRoads, distance, facing, pursuitInput } from "./patrol";
 import { advanceClock, skyState, cityLights } from "./daylight";
 import { accessAction, type Authority } from "./access";
 import { stations, address } from "./places";
@@ -49,7 +59,7 @@ import { perform } from "../../kalagun/cast/performance";
 import { defaultWardrobe } from "../../characters/wardrobe-schema";
 import { skyAndWater } from "../portside/world";
 import { softwareRenderer } from "../estates/software";
-import { batch, createStreet, cube, pole } from "../street";
+import { batch, createStreet, cube, pole, stone } from "../street";
 import { elevation, westShore, networks } from "../roads";
 import { blocksRoad, offset } from "../blocks";
 import { creatorRig, platform } from "../models/creator";
@@ -87,6 +97,7 @@ export type Controls = {
   setMinute?: number;
   weather?: "day" | "rain" | "evening";
   horn?: boolean;
+  surrender?: boolean;
   jump: boolean;
   reset: boolean;
   suite?: boolean;
@@ -96,6 +107,7 @@ export type Controls = {
   paused: boolean;
 };
 export type Display = {
+  law: Bulletin;
   time: string;
   guide?: string;
   mode: string;
@@ -394,6 +406,12 @@ export function play(
       frame = new T.Group();
     if (gl) paintCar(rig.root);
     rig.root.rotation.y = Math.PI;
+    // Passenger-compatible shells lift the liner to fit the seated skeleton.
+    // Measure once in vehicle space so the beacon clears the finished roof.
+    const roof =
+      owner === "service"
+        ? new T.Box3().setFromObject(rig.root, true).max.y
+        : data.dimensions.height;
     frame.add(rig.root);
     world.add(frame);
     frame.name = id;
@@ -416,7 +434,7 @@ export function play(
         );
         trim.add(
           side * 0.31,
-          height + 0.07,
+          roof + 0.09,
           -length * 0.14,
           0.55,
           0.12,
@@ -424,7 +442,7 @@ export function play(
           side === 1 ? "#d63725" : "#2479db",
         );
       }
-      trim.add(0, height, -length * 0.14, 1.2, 0.06, 0.26, "#233743");
+      trim.add(0, roof, -length * 0.14, 1.2, 0.06, 0.26, "#233743");
       trim.sign(
         n === 11 ? "AMBULANCE" : n === 12 ? "FIRE" : "POLICE",
         0,
@@ -482,6 +500,7 @@ export function play(
       motor,
       id,
       owner,
+      roof,
       taken: false,
       rig,
       wheels,
@@ -546,7 +565,262 @@ export function play(
         exit: T.Vector3;
       }
     | undefined;
-  let reports = 0;
+  const wanted = new Wanted(caseStorage());
+  const patrols: {
+    v: ActiveCar;
+    lamps: T.Mesh[];
+    driver: T.Group;
+    active: boolean;
+    aim: Planar;
+    seen: boolean;
+    stuck: number;
+    reverse: number;
+  }[] = [];
+  const orders = new Map<ActiveCar, typeof parked>();
+  let roads: PatrolRoads | undefined,
+    plan = 0,
+    dispatch = 0;
+  const clearView = (a: Planar, b: Planar) => {
+    const eye = new T.Vector3(a.x, elevation(a.x, a.z) + 1.34, a.z);
+    const ray = new T.Vector3(b.x, elevation(b.x, b.z) + 1.34, b.z).sub(eye);
+    const length = ray.length();
+    return (
+      length < 0.1 ||
+      physics.firstFixedHit(eye, ray.normalize(), length) === undefined
+    );
+  };
+  function report(
+    kind: Offence,
+    v: ActiveCar,
+    at: Planar,
+    source?: { name: string; quality: number },
+    subject = "",
+  ) {
+    const witnesses = accounts(
+      life.people,
+      at,
+      skyState(minute).night > 0.35,
+      conditions === "rain",
+      clearView,
+    );
+    if (source && !witnesses.some((w) => w.name === source.name))
+      witnesses.unshift(source);
+    if (
+      patrols.some(
+        (u) =>
+          u.active &&
+          distance(u.v.frame.position, at) < 35 &&
+          clearView(u.v.frame.position, at),
+      )
+    )
+      witnesses.unshift({ name: "Patrol sighting", quality: 0.85 });
+    if (!wanted.report(kind, v.id, at, minute, witnesses, subject))
+      return false;
+    plan = 0;
+    say(offences[kind][0] + " reported");
+    return true;
+  }
+  function incident(
+    kind: "pedestrian" | "damage",
+    id: number,
+    speed: number,
+    p: Planar,
+  ) {
+    if (!current || handover() || current.motor.speed() < 2) return;
+    if (kind === "damage") report("damage", current, p);
+    else {
+      const victim = life.people.find((a) => a.id === id);
+      report(
+        speed >= 9 ? "serious" : "collision",
+        current,
+        p,
+        victim ? { name: victim.name, quality: 0.56 } : undefined,
+        String(id),
+      );
+    }
+  }
+  function response(dt: number, at: Planar, speed: number) {
+    orders.clear();
+    const plate = current?.id ?? displacement?.v.id ?? "";
+    if (!wanted.level && !patrols.some((u) => u.active)) {
+      for (const u of patrols) u.driver.visible = !u.v.taken;
+      wanted.tick(dt, at, plate, speed, minute, Infinity, false, false);
+      input.surrender = false;
+      dispatch = plan = 0;
+      return;
+    }
+    const goal = wanted.last;
+    plan -= dt;
+    dispatch -= dt;
+    let count = wanted.ready ? teamSize(wanted.level) : 0;
+    const deployed: Planar[] = [];
+    // Keep inactive cruisers parked and accessible. A stolen unit loses AI control.
+    for (const u of patrols) {
+      u.driver.visible = !u.v.taken;
+      u.active =
+        !u.v.taken &&
+        count > 0 &&
+        distance(u.v.motor.body.translation(), goal!) < 240;
+      if (u.active) {
+        count--;
+        deployed.push(u.v.frame.position);
+      } else {
+        u.stuck = u.reverse = 0;
+        u.seen = false;
+      }
+    }
+    if (goal && count && dispatch <= 0 && !wanted.custody) {
+      dispatch = 1.25;
+      roads ??= new PatrolRoads();
+      const start = roads.dispatch(
+        goal,
+        (p) =>
+          distance(p, at) > 42 &&
+          !life.occupied(p) &&
+          vehicles.every((v) => distance(v.frame.position, p) > 6),
+        deployed,
+      );
+      if (start) {
+        const { x, z, yaw } = start;
+        const idle = patrols.find(
+          (u) =>
+            !u.active && !u.v.taken && distance(u.v.frame.position, at) > 205,
+        );
+        if (idle) {
+          if (
+            idle.v.motor.parkAt(
+              { x, z, y: elevation(x, z) + chassisHeight + 0.12 },
+              yaw,
+            )
+          ) {
+            idle.active = true;
+            idle.aim = goal;
+            idle.v.condition = freshCondition();
+          }
+        } else if (patrols.length < 12) {
+          const v = spawnVehicle(
+            [2, x, z, "#174576", yaw, elevation(x, z)],
+            "service",
+            "WI-R" + (patrols.length + 1),
+          );
+          vehicles.push(v);
+          const { length } = v.data.dimensions;
+          const lamps = [-1, 1].map((side) => {
+            const mesh = new T.Mesh(
+              cube,
+              new T.MeshBasicMaterial({
+                color: side === 1 ? "#ff5038" : "#55ccff",
+                toneMapped: false,
+              }),
+            );
+            mesh.scale.set(0.56, 0.135, 0.24);
+            mesh.position.set(side * 0.31, v.roof + 0.09, -length * 0.14);
+            v.frame.add(mesh);
+            return mesh;
+          });
+          const driver = new T.Group(),
+            uniform = batch(driver);
+          v.rig.root.add(driver);
+          const [sx, sy, sz] = v.data.seat;
+          uniform.set(sx!, sy!, sz!, false, 0);
+          uniform.add(0, 0.29, 0, 0.43, 0.56, 0.32, "#213a5c", stone);
+          uniform.add(0, 0.58, 0.03, 0.234, 0.294, 0.242, "#653922", stone);
+          uniform.add(0, 0.68, 0.042, 0.256, 0.149, 0.28, "#111e37", stone);
+          uniform.add(0, 0.66, 0.17, 0.22, 0.02, 0.1, "#142639");
+          uniform.finish();
+          patrols.push({
+            v,
+            lamps,
+            driver,
+            active: true,
+            aim: goal,
+            seen: false,
+            stuck: 0,
+            reverse: 0,
+          });
+        }
+        plan = 0;
+      }
+    }
+    let nearestSeen = Infinity;
+    if (plan <= 0 && roads && goal && wanted.ready) roads.route(goal);
+    for (const u of patrols) {
+      u.lamps.forEach(
+        (lamp, i) =>
+          (lamp.visible =
+            u.active && !wanted.custody && Math.floor(clock * 5) % 2 === i),
+      );
+      if (!u.active || !goal || wanted.custody) continue;
+      const m = u.v.motor,
+        body = m.body,
+        p = body.translation(),
+        yaw = vehicleYaw(body),
+        range = distance(p, at);
+      if (plan <= 0) {
+        u.seen =
+          !venue &&
+          !lift.riding &&
+          !(Math.abs(at.x - grandX) < 21 && Math.abs(at.z - grandZ) < 13) &&
+          range < (conditions === "day" ? 74 : 49) &&
+          (range < 18 || Math.cos(facing(p, at) - yaw) > -0.25) &&
+          wanted.matches(plate, range) &&
+          clearView(p, at);
+        u.aim = roads!.aim(p, u.seen ? at : goal, m.speed(), u.seen);
+      }
+      if (u.seen) nearestSeen = Math.min(nearestSeen, range);
+      const d = u.seen ? range : distance(p, goal);
+      if (m.speed() < 0.55 && d > 12 && !u.reverse) u.stuck += dt;
+      else u.stuck = 0;
+      if (u.stuck > 1.8) {
+        u.reverse = 1;
+        u.stuck = 0;
+      }
+      u.reverse = Math.max(0, u.reverse - dt);
+      orders.set(
+        u.v,
+        pursuitInput(
+          p,
+          yaw,
+          m.speed(),
+          u.aim,
+          d,
+          m.speed() - (u.seen ? speed : 0),
+          u.reverse > 0,
+        ),
+      );
+    }
+    if (plan <= 0) plan = 0.16;
+    const msg = wanted.tick(
+      dt,
+      at,
+      plate,
+      speed,
+      minute,
+      nearestSeen,
+      handover() ||
+        balance.active ||
+        !!life.wallet.ride ||
+        lift.riding ||
+        meeting.state !== "none",
+      !!input.surrender,
+    );
+    input.surrender = false;
+    if (msg) {
+      say(msg);
+      if (!wanted.level)
+        for (const u of patrols) {
+          u.active = u.seen = false;
+          u.stuck = u.reverse = 0;
+          u.lamps.forEach((l) => (l.visible = false));
+        }
+    }
+    if (wanted.custody) {
+      input.jump = false;
+      input.stick = undefined;
+      keys.clear();
+    }
+  }
+
   const handover = () =>
     !!displacement ||
     !!rearPassenger?.busy ||
@@ -730,6 +1004,16 @@ export function play(
       reply = 1.4;
       reach = true;
       yaw = venue.r;
+      if (venue.kind === "police") {
+        if (wanted.volunteer())
+          return say("Marine patrol · Statement in progress");
+        const recent = wanted.cases[0];
+        return say(
+          recent
+            ? "Case #" + recent.id + " · " + recent.status
+            : "Marine patrol · No reports on file",
+        );
+      }
       return say(venue.sale ? wallet.order(...venue.sale) : visit(venue));
     }
     if (!nearest && trafficCar) {
@@ -785,7 +1069,7 @@ export function play(
       reach = false;
       stopTravel();
       input.stick = undefined;
-      reports++;
+      report("hijack", v, c, { name: person.driver.name, quality: 0.94 });
       life.horn(c);
       return say("Taking vehicle · Incident reported");
     }
@@ -873,16 +1157,14 @@ export function play(
       return say("Move beside the driver's door");
     if (!nearest.taken && nearest.owner !== "personal") {
       const observed =
-        nearest.owner === "service" ||
-        life.people.some(
-          (p) =>
-            p.enabled &&
-            p.aboard < 0 &&
-            Math.hypot(p.x - eye.x, p.z - eye.z) < 14,
-        );
+        nearest.owner === "service"
+          ? report("service", nearest, eye, {
+              name: "Fleet alarm",
+              quality: 0.18,
+            })
+          : report("theft", nearest, eye);
       life.horn(eye);
-      if (observed) reports++;
-      say(observed ? "Vehicle theft reported" : "Vehicle taken");
+      if (!observed) say("Vehicle taken");
       nearest.taken = true;
     }
     current = nearest;
@@ -943,8 +1225,20 @@ export function play(
       );
     }
     const start = foot();
-    if (lift.riding || displacement) motion.jump = false;
-    if (!current && !displacement && !lift.riding && !bus && !balance.active) {
+    response(
+      dt,
+      bus ?? current?.motor.body.translation() ?? start,
+      current?.motor.speed() ?? walkSpeed,
+    );
+    if (lift.riding || displacement || wanted.custody) motion.jump = false;
+    if (
+      !current &&
+      !displacement &&
+      !lift.riding &&
+      !bus &&
+      !balance.active &&
+      !wanted.custody
+    ) {
       yaw +=
         (Number(keys.has("ArrowLeft")) - Number(keys.has("ArrowRight"))) *
         dt *
@@ -991,7 +1285,7 @@ export function play(
     for (const v of vehicles) {
       v.motor.prepare(
         dt,
-        v === current && !handover()
+        v === current && !handover() && !wanted.custody
           ? {
               forward,
               strafe: Math.max(
@@ -1009,7 +1303,7 @@ export function play(
                 keys.has("ShiftRight") ||
                 keys.has("KeyX"),
             }
-          : parked,
+          : (orders.get(v) ?? parked),
         v.condition,
         1,
       );
@@ -1034,6 +1328,7 @@ export function play(
           y,
           mass: v.motor.body.mass(),
           spin: v.motor.body.angvel().y,
+          onIncident: v === current ? incident : undefined,
           recoil(n: Planar, j: number, p: Planar) {
             v.motor.body.applyImpulseAtPoint(
               { x: -n.x * j, y: 0, z: -n.z * j },
@@ -1168,7 +1463,14 @@ export function play(
         for (const d of v.rig.doors) d.door.rotation.y = 0;
       displacement?.clip?.restore();
       displacement = undefined;
-      reports = 0;
+      wanted.reset();
+      wanted.reports = 0;
+      dispatch = plan = 0;
+      orders.clear();
+      for (const u of patrols)
+        for (const lamp of u.lamps) (lamp.material as T.Material).dispose();
+      patrols.length = 0;
+      input.surrender = false;
       life.reset(density());
       entry = reply = 0;
       const suite = input.suite;
@@ -1230,6 +1532,11 @@ export function play(
         ? life.stopped(foot())
         : undefined;
     if (trafficCar) nearest = undefined;
+    if (wanted.custody) {
+      input.item = undefined;
+      input.horn = false;
+      input.action = input.passenger = input.rearPassenger = false;
+    }
     if (input.horn) {
       input.horn = false;
       if (current && !handover() && clock - lastHorn > 1.2) {
@@ -1853,7 +2160,11 @@ export function play(
       canvas.dataset.cash = String(wallet.balance);
       canvas.dataset.items = String(wallet.basket.length);
       canvas.dataset.vehicle = current?.id ?? displacement?.v.id ?? "";
-      canvas.dataset.theft = String(reports);
+      canvas.dataset.theft = String(wanted.reports);
+      canvas.dataset.wanted = String(wanted.level);
+      canvas.dataset.dispatch = wanted.phase;
+      canvas.dataset.cases = String(wanted.cases.length);
+      canvas.dataset.units = String(patrols.filter((u) => u.active).length);
       canvas.dataset.control = displacement
         ? "yielding"
         : current?.taken
@@ -1895,6 +2206,9 @@ export function play(
       canvas.dataset.venue = venue?.code ?? "";
       canvas.dataset.visited = String(seen.size);
       hud({
+        law: wanted.bulletin(
+          patrols.filter((u) => u.active).map((u) => u.v.frame.position),
+        ),
         time: cycle.label,
         guide:
           pin && venue !== pin
@@ -1922,7 +2236,9 @@ export function play(
                 : undefined
             : undefined,
         road: venue?.name ?? road,
-        cars: vehicles.map((v) => [v.frame.position.x, v.frame.position.z]),
+        cars: vehicles
+          .filter((v) => !patrols.some((u) => u.active && u.v === v))
+          .map((v) => [v.frame.position.x, v.frame.position.z]),
         mode: bus
           ? routes[bus.route]!.name + " danfo"
           : (current?.data.name ?? "Charles"),
@@ -1950,9 +2266,11 @@ export function play(
               ? "Exit"
               : venue
                 ? atCounter(venue, foot())
-                  ? venue.sale
-                    ? "Order"
-                    : "Enquire"
+                  ? venue.kind === "police" && wanted.level
+                    ? "Give statement"
+                    : venue.sale
+                      ? "Order"
+                      : "Enquire"
                   : "Map"
                 : destination ||
                   (trafficCar
@@ -2006,7 +2324,9 @@ export function play(
                           ? current.taken
                             ? "Taken · " +
                               current.id +
-                              (reports ? " · Reports " + reports : "")
+                              (wanted.reports
+                                ? " · Reports " + wanted.reports
+                                : "")
                             : ""
                           : trafficCar
                             ? "Stopped · " +
@@ -2022,6 +2342,7 @@ export function play(
   raf = requestAnimationFrame(frame);
   return () => {
     cancelAnimationFrame(raf);
+    wanted.reset();
     balance.reset();
     life.crowd.reset();
     rooms.dispose();

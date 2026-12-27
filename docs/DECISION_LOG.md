@@ -1,5 +1,9 @@
 # Decision log
 
+## Keep a report separate from a chase · 27 December 2026
+
+Treat a witnessed event as an allegation with its own evidence and outcome. Use the West Island free-roam storage key so resetting a map can clear active pursuit without erasing the record or altering campaign finances. Use real vehicle bodies with bounded dispatch, steering and sight updates. The interface displays five original harbour shields. See [wanted levels](WEST_ISLAND_PLACES.md#wanted-levels) for tuning and review rules.
+
 ## One door and two actors · 27 December 2026
 
 Let one clock own the hinge until the driver is clear. Compose a procedural reach, pull and balancing step over the seat motion. Solve the contacts against the current door and driver bones. Restore those rotations before the next animation sample. Move Charles’s capsule with the step and transfer him into vehicle space before sampling the first frame of boarding. These choices keep the door open through the exchange and avoid a one-frame jump. See [West Island vehicle access](WEST_ISLAND_PLACES.md#paired-motion).

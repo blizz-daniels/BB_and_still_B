@@ -1,3 +1,4 @@
+import { WantedHUD, CaseLog } from "./WantedHUD";
 import { directory, range, stations } from "./places";
 import { HeldKeys } from "../../../engine/input/held-keys";
 import { driveButton } from "../../vehicles/drive-buttons";
@@ -49,6 +50,38 @@ export default function West({ back }: { back?: () => void }) {
   const selected = pin ? directory.find((p) => p.code === pin) : undefined;
   const driving = display?.action === "Exit";
   const audio = useRef<AudioContext | undefined>(undefined);
+  // Unlock audio only on a gesture. One shared siren follows the nearest
+  // responding car, fading while paused, searching or at a stop.
+  const siren = useRef<GainNode | undefined>(undefined);
+  function enableAudio() {
+    if (!window.AudioContext) return;
+    const ctx = (audio.current ??= new AudioContext());
+    if (ctx.state === "suspended") void ctx.resume().catch(() => {});
+    if (siren.current) return;
+    const tone = ctx.createOscillator(),
+      sweep = ctx.createOscillator(),
+      depth = ctx.createGain();
+    const volume = ctx.createGain();
+    tone.frequency.value = 775;
+    sweep.frequency.value = 0.61;
+    depth.gain.value = 238;
+    volume.gain.value = 0;
+    sweep.connect(depth).connect(tone.frequency);
+    tone.connect(volume).connect(ctx.destination);
+    sweep.start();
+    tone.start();
+    siren.current = volume;
+  }
+  useEffect(() => {
+    const gain = siren.current;
+    if (!gain) return;
+    const law = display?.law;
+    let level = 0;
+    if (!menu && law && (law.phase === "Pursuit" || law.phase === "Responding"))
+      for (const unit of law.units)
+        level = Math.max(level, 1 - range(unit, position) / 90);
+    gain.gain.setTargetAtTime(0.031 * level, gain.context.currentTime, 0.12);
+  }, [display, menu]);
   function honk() {
     controls.horn = true;
     if (!window.AudioContext) return;
@@ -75,6 +108,7 @@ export default function West({ back }: { back?: () => void }) {
     controls.stick = undefined;
     controls.passenger = false;
     controls.rearPassenger = false;
+    controls.surrender = false;
     controls.action = false;
     controls.item = undefined;
     controls.jump = false;
@@ -112,6 +146,7 @@ export default function West({ back }: { back?: () => void }) {
         if (code === "KeyG") controls.item = "drop";
         if (code === "KeyT") controls.item = "throw";
         if (code === "KeyF" || code === "Enter") controls.action = true;
+        if (code === "KeyY") controls.surrender = true;
         if (code === "KeyR") controls.reset = true;
         if (code === "Space") controls.jump = true;
         keys.press(e.code, code);
@@ -122,13 +157,19 @@ export default function West({ back }: { back?: () => void }) {
       controls.stick = undefined;
       if (document.hidden && !controls.paused) toggle();
     };
+    window.addEventListener("pointerdown", enableAudio);
+    window.addEventListener("keydown", enableAudio);
     window.addEventListener("keydown", key);
     window.addEventListener("keyup", key);
     window.addEventListener("blur", blur);
     document.addEventListener("visibilitychange", blur);
     return () => {
       dead = true;
+      window.removeEventListener("pointerdown", enableAudio);
+      window.removeEventListener("keydown", enableAudio);
       void audio.current?.close();
+      audio.current = undefined;
+      siren.current = undefined;
       audio.current = undefined;
       stop?.();
       window.removeEventListener("keydown", key);
@@ -191,6 +232,12 @@ export default function West({ back }: { back?: () => void }) {
       )}
       {display && (
         <>
+          <WantedHUD
+            law={display.law}
+            onYield={() => {
+              controls.surrender = true;
+            }}
+          />
           <header>
             <div>
               <small>
@@ -350,8 +397,32 @@ export default function West({ back }: { back?: () => void }) {
                 fill="#ff9065"
               />
             ))}
+            {display?.law.last && (
+              <circle
+                cx={display.law.last.x}
+                cy={display.law.last.z}
+                r={86}
+                fill="#ffac4538"
+                stroke="#ffbe5e"
+                strokeWidth="9"
+                strokeDasharray="18 11"
+              />
+            )}
             {display?.cars.map(([x, z], i) => (
               <circle key={i} cx={x} cy={z} r="34" fill="#ffbd47" />
+            ))}
+            {display?.law.units.map((p, i) => (
+              <rect
+                key={i}
+                x={p.x - 25}
+                y={p.z - 36}
+                rx="11"
+                width="50"
+                height="72"
+                fill="#2673f4"
+                stroke="#c2ecff"
+                strokeWidth="11"
+              />
             ))}
             <circle
               cx={canvas.current?.dataset.x}
@@ -383,6 +454,7 @@ export default function West({ back }: { back?: () => void }) {
           <article>
             <small>KALOS CAPITAL　 /　 01</small>
             <h2>West Island</h2>
+            {display && <CaseLog law={display.law} />}
             <div className="westDirectory">
               <label className="westQuality">
                 Places

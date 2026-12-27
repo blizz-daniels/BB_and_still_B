@@ -1,5 +1,9 @@
 # Progress tracker
 
+## West Island wanted levels · 27 December 2026
+
+Added five response levels for Charles, witness and victim accounts, road-based patrols, an independent local incident log and voluntary or automatic stops. The [field guide](WEST_ISLAND_PLACES.md#wanted-levels) covers the rules and scripted verification. All 248 unit tests passed, including 11 new checks. A 190-sample takeover run, an emulated touch yield and the built game’s touch map test passed. The wider Phase 13 justice system remains open.
+
 ## West Island paired carjacking · 27 December 2026
 
 Charles and an occupied vehicle's driver share a single opening, arm contact, recovery step and seat transfer. All 237 unit tests passed, including checks for eight platforms and three sample rates. The 11 takeover checks also passed with private animation imports suppressed. The [West Island field guide](WEST_ISLAND_PLACES.md#paired-motion) covers the scripted sedan review, public fallback and limitations.

@@ -45,7 +45,7 @@ window.start = async (mode) => {
     run(12);
   }
   run(6);
-  if (mode === "takeover") {
+  if (mode === "takeover" || mode === "wanted") {
     input.reset = true;
     run(50);
     for (const c of f.life
@@ -63,6 +63,38 @@ window.start = async (mode) => {
       tick(false);
       const d = window.refs.displacement;
       if (!d?.pair) continue;
+      if (mode === "wanted") {
+        // The only setup is the starting position above. The reported driver,
+        // dispatch, road choice and stop all run in the production controller.
+        for (let i = 0; i < 190; i++) {
+          tick(false, 100);
+          const { level, phase, units, files } = hud.law;
+          results.push({
+            time: i / 10,
+            phase,
+            level,
+            units: units.length,
+            status: files[0]?.status,
+          });
+          if (i === 35) {
+            input.paused = true;
+            run(20);
+            input.paused = false;
+            if (files.length !== 1 || hud.law.phase !== phase)
+              throw Error("Paused response advanced");
+          }
+        }
+        input.reset = true;
+        run(4);
+        if (
+          hud.law.units.length ||
+          hud.law.level ||
+          hud.law.files[0]?.status !== "Questioned" ||
+          f.vehicles.includes(d.v)
+        )
+          throw Error("Reset lost the report or retained the pursuit");
+        break;
+      }
       const { frame, rig } = d.v;
       const hinge = rig.doors.find(
         ({ door }) => door.name === "door_front_left",

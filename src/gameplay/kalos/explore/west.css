@@ -269,7 +269,107 @@
     display: none;
   }
 }
-.westPlay .westDirectory {border-block:1px solid #ffffff30;padding:6px 0 10px;color:#ffe0ba}
-.westPlay .westDirectory select {max-width: min(245px,57vw);text-overflow:ellipsis}
-.westPlay .westDirectory small {display:block; margin-top:6px}
-.westPlay aside .westGuide { color:#ffcb81; font-weight:600 }
+.westPlay .westDirectory {
+  border-block: 1px solid #ffffff30;
+  padding: 6px 0 10px;
+  color: #ffe0ba;
+}
+.westPlay .westDirectory select {
+  max-width: min(245px, 57vw);
+  text-overflow: ellipsis;
+}
+.westPlay .westDirectory small {
+  display: block;
+  margin-top: 6px;
+}
+.westPlay aside .westGuide {
+  color: #ffcb81;
+  font-weight: 600;
+}
+
+.westWanted {
+  position: absolute;
+  right: 3%;
+  top: calc(max(12px, env(safe-area-inset-top)) + 55px);
+  background: #0a1c22ed;
+  color: #ff916d;
+  border: 1px solid #ffffff32;
+  border-radius: 13px;
+  padding: 9px 12px;
+  font: 600 13px/1.45 system-ui;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.westWanted[data-phase="Searching"],
+.westWanted[data-phase="Reported"] {
+  color: #ffcc70;
+}
+.westWanted[data-phase="Questioning"],
+.westWanted[data-phase="Stopping"] {
+  color: #7cdefd;
+}
+.westBadges {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  margin-bottom: 3px;
+}
+.westBadges b {
+  margin-left: 5px;
+  font-size: 11px;
+  color: #fff;
+}
+.westWanted span {
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+}
+.westPlay .westWanted button {
+  pointer-events: auto;
+  background: #8cdefd;
+  color: #102026;
+  width: 100%;
+  padding: 5px;
+  margin-top: 4px;
+  border-radius: 9px;
+}
+.westCases {
+  padding: 10px 12px;
+  margin: 8px 0;
+  border: 1px solid #8ccaca49;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.westCases summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #a3eaff;
+}
+.westCases div {
+  padding: 8px 0;
+  border-top: 1px solid #ffffff30;
+  line-height: 1.6;
+}
+@media (max-width: 720px), (orientation: portrait) {
+  .westPlay:has(.westWanted) aside {
+    left: 3%;
+    transform: none;
+    max-width: calc(94% - 160px);
+    text-align: left;
+  }
+  .westWanted {
+    top: calc(max(12px, env(safe-area-inset-top)) + 65px);
+    padding: 6px 8px;
+    max-width: 142px;
+  }
+}
+@media (max-height: 400px) {
+  .westWanted {
+    top: calc(max(8px, env(safe-area-inset-top)) + 51px);
+    padding: 5px 8px;
+  }
+  .westBadges svg {
+    width: 16px;
+    height: 16px;
+  }
+}

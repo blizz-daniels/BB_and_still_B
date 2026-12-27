@@ -470,6 +470,7 @@ export function physicalStreet(scene: T.Scene, physics: PhysicsWorld) {
         p.bend = Math.min(1, impulse / f.release);
         if (p.damage >= f.release) {
           detach(p, s, s.closing);
+          c.onIncident?.("damage", p.node.id, s.closing, pos);
           break;
         }
       }
