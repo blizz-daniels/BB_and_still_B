@@ -33,6 +33,21 @@ Run `node scripts/pack-traffic.mjs` after changing the Creator GLBs. This rebuil
 - Run `node scripts/capture-west-route.mjs --cabin` in a WebGL 2 environment with the private packs and Playwright Chromium. Add a new output directory to save 186 JPEG frames plus the joint trace. The test checks door angles, action changes and wrist-to-handle distance at two contact moments. The silent 800 × 450 recording is 12.4 seconds at 15 fps, High graphics with Busy streets. The script triggers Enter and Exit near the Grand and controls the camera. It does not reposition the actor or vehicle. This close-up stays parked.
 - The separate route check without that flag greeted Dayo, picked up both riders, drove through Marina traffic, released both passengers, exited and bought plantain. The three-car WebGL fixture places Charles beside the test vehicles, then uses normal controls. The close-up is a separate recording from those checks.
 
+The touch regression passed in Chromium with an 820 × 410 viewport. It held acceleration during pickup, attempted to exit with riders present, released both passengers and reset during rear boarding in rain. The timed touch run preceded the last roof and shoe clearance adjustments. The mesh tests and the recorded High close-up include those adjustments. The measured wrist-to-latch distances in that take were 1 mm at frame 25 and about 30 mm at frame 159. These two samples do not establish continuous contact throughout the swing.
+
+### Cabin performance comparison
+
+The previous build at `65a480a` used both earlier packs. The updated build at `307b39a` added the third. Two pairs of runs used `node scripts/benchmark-west-motion.mjs` with Chromium 158, software WebGL, Balanced at 640 × 360 and Busy streets at the Grand. The second pair reversed the order. Each run measured 184 simulation updates and eight forced WebGL readbacks after warmup. All times below are milliseconds.
+
+| Run | Startup | Median update | 95th percentile update | Median frame with readback |
+| --- | ---: | ---: | ---: | ---: |
+| Previous 1 | 1675.8 | 7.4 | 15.4 | 287.4 |
+| Cabin 1 | 1366.0 | 7.5 | 15.3 | 375.6 |
+| Cabin 2 | 1627.4 | 7.8 | 15.0 | 296.1 |
+| Previous 2 | 1351.9 | 7.1 | 11.7 | 297.9 |
+
+The median simulation cost increased by 0.1 and 0.7 ms in the two pairs. The first pair showed slower readback with the cabin. Readback medians were within 2 ms in the other pair. This fixture measures a stationary hotel scene and includes graphics driver synchronization for readback. It cannot establish frame rates on a phone or isolate the cost of the moving limbs.
+
 ## Source inventory and installation
 
 The [original 16-action inventory and public sources](CAST_AND_MOTION.md) remain in use. The second pack contains these eleven newly acquired, motion-only Adobe Mixamo FBX clips. All used 30 fps, binary format, no keyframe reduction and no mesh. Source names below are local filenames for the bake script. Mixamo showed a WebGL warning in the acquisition browser. Verification used decoded tracks and the game runtime. The first Driving download repeated the Exiting Car track and was discarded. The replacement lasts five seconds.
