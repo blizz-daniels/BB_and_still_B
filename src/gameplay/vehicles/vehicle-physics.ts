@@ -3,7 +3,7 @@ import type { RigidBody, Vector } from "@dimforge/rapier3d-compat";
 import { Vector3 as V, Quaternion, MathUtils } from "three";
 import { canDrive, impactZone } from "./vehicle-condition";
 import type { Condition, Impact } from "./vehicle-condition";
-import { calibration, surfaces, type DriveProfile, type Road, type Surface, type Tune } from "./handling";
+import { calibration, steeringLock, surfaces, type DriveProfile, type Road, type Surface, type Tune } from "./handling";
 export type { DriveProfile } from "./handling";
 export interface DriveInput {
   forward: number;
@@ -109,6 +109,8 @@ export function createVehiclePhysics(
   const h = {
     rpm: 875,
     gear: 1,
+    raw: 0, yawRate: 0, targetYaw: 0, frontSlip: 0, rearSlip: 0,
+    lateralG: 0, grip: 0, radius: 0,
     steer: 0,
     roll: 0,
     pitch: 0,
@@ -178,18 +180,27 @@ export function createVehiclePhysics(
     h.roll = Math.atan2(right.y, up.y);
     h.pitch = Math.asin(clamp(nose.y, -1, 1));
     h.slip = Math.atan2(lateral, Math.max(1, s));
+    h.lateralG = damp(h.lateralG, clamp((lateral - prior.dot(right)) / (9.81 * dt), -3,3),15,dt);
     h.acceleration = damp(h.acceleration, clamp((longitudinal - prior.dot(nose)) / dt, -20, 15), 12, dt);
     prior.copy(v);
     cooldown = Math.max(0, cooldown - dt);
     h.impact *= Math.exp(-dt * 8);
     h.shock *= Math.exp(-dt * 12);
-    h.steer = damp(
-      h.steer,
-      ((-clamp(input.strafe, -1, 1) * Math.min(0.62, p.steering * 0.372)) / (1 + 0.00355 * s * s)) *
-        (1 - parts.suspension * 0.32),
-      input.strafe ? 8 : 10,
-      dt,
-    );
+    h.raw = clamp(input.strafe,-1,1);
+    h.yawRate = vec(body.angvel()).dot(up);
+    h.radius = Math.abs(h.yawRate) > 0.01 ? h.speed / Math.abs(h.yawRate) : 0;
+    const inputAmount = Math.abs(h.raw);
+    const intent = -h.raw * (t.sensitivity + (1-t.sensitivity)*inputAmount);
+    const request = intent * steeringLock(t,s) * (1 - parts.suspension * 0.32);
+    const counter = request * h.steer < 0 || (request * h.slip < 0 && Math.abs(h.slip)>0.055);
+    const rate = !request ? t.returnRate : counter ? t.counterRate : t.response;
+    const forwardBlend = clamp((longitudinal - 5) / 9,0,1);
+    // The tyre sees the velocity at the axle, including chassis yaw. Don't
+    // add more lock when the front patch is already at its useful slip.
+    const incidence = Math.atan2(lateral + h.yawRate * (front[0]!.z - com.z),Math.max(s,3));
+    const useful = Math.max(0.022, t.peakSlip - Math.sign(request)*incidence);
+    const target = request + forwardBlend * (clamp(request,-useful,useful)-request);
+    h.steer = damp(h.steer, target, rate, dt);
     const opposed = input.forward * longitudinal < -0.2;
     const brake = input.brake || opposed;
     h.throttle = damp(h.throttle, brake || !canDrive(condition, fuel) ? 0 : Math.abs(input.forward), 13, dt);
@@ -368,6 +379,9 @@ export function createVehiclePhysics(
       w.spin += dt * w.omega;
       w.force.copy(w.normal).multiplyScalar(w.load).addScaledVector(fwd, fx).addScaledVector(side, fy);
     }
+    const slipMean = (axle: typeof wheels) => axle.reduce((sum,w)=>sum+w.angle,0)/axle.length;
+    h.frontSlip = slipMean(front);
+    h.rearSlip = slipMean(rear);
     for (const w of wheels) if (w.ground && w.load >= 1) pulse(w.force, w.point, dt);
     const air = 0.39 * p.width * (p.mass > 1700 ? 1.75 : 1.14);
     body.applyImpulse(v.clone().multiplyScalar(-air * v.length() * dt), true);

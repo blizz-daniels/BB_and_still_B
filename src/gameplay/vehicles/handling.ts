@@ -29,6 +29,12 @@ export type Tune = {
   travel: number;
   rest: number;
   wheelMass: number;
+  lock: number;
+  response: number;
+  returnRate: number;
+  counterRate: number;
+  sensitivity: number;
+  highSpeed: number;
   tyre: number;
   longitudinal: number;
   frontGrip: number;
@@ -131,6 +137,12 @@ export function calibration(p: DriveProfile): Tune {
     travel: height > 0.65 ? 0.21 : 0.152,
     rest: height > 0.65 ? 0.37 : 0.295,
     wheelMass: Math.max(7, Math.min(78, p.mass * 0.014)),
+    lock: Math.min(0.64, p.steering * 0.38),
+    response: 13,
+    returnRate: 17,
+    counterRate: 25,
+    sensitivity: 0.8,
+    highSpeed: 0.062,
     tyre: 14.6,
     longitudinal: 17,
     frontGrip: 1.045,
@@ -159,3 +171,9 @@ export const surfaces = {
 export type Surface = keyof typeof surfaces;
 export type RoadSample = { surface: Surface; lift?: number; wetness?: number };
 export type Road = (x: number, z: number, collider?: number) => RoadSample;
+
+// Mechanical lock fades into a finite tyre slip allowance. Speed is in m/s.
+export function steeringLock(t: Tune, speed: number) {
+  const blend = 1 / (1 + (speed / 7.6) ** 2);
+  return t.highSpeed + (t.lock - t.highSpeed) * blend;
+}
