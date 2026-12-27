@@ -1,3 +1,6 @@
+import { driverSide, transfer } from "./access";
+import { physicalStreet } from "./physicalStreet";
+import { crowdPhysics, type Walker } from "./crowdPhysics";
 import { seatFade } from "./boarding";
 import { fitStreet } from "./streetFurniture";
 import { markets, trading } from "./economy";
@@ -28,6 +31,7 @@ import {
   closest,
   greet,
   population,
+  resident,
   type Resident,
 } from "./publicLife";
 
@@ -75,6 +79,10 @@ const paints = [
   "#b6aca1",
   "#2a3944",
 ];
+const trafficPaint = (c: Driver) =>
+  c.model === 8 || c.model === 9
+    ? "#ffb412"
+    : paints[(c.id * 5) % paints.length]!;
 function vehicle(
   c: Driver,
   paint: string,
@@ -160,6 +168,8 @@ function actor(p: Resident) {
     elapsed: 0,
     alarm: false,
     seatTime: 0,
+    lastX: p.x,
+    lastZ: p.z,
     surface: new T.Vector3(Infinity, 0, Infinity),
   };
 }
@@ -170,12 +180,14 @@ export function streets(
 ) {
   const group = new T.Group();
   exterior.add(group);
-  fitStreet(group, physics);
+  fitStreet(group);
+  const props = physicalStreet(exterior, physics);
   const lights = furniture(group);
   const models = new Map<string, ReturnType<typeof vehicle>[]>(),
     cast = new Map<number, ReturnType<typeof actor>>();
   // Only the immediate neighbourhood needs physics. Never teleport a live
   // kinematic body across the map when changing a district or resetting.
+  const crowd = crowdPhysics(physics, cast);
   const bodies = new Map<number, RAPIER.RigidBody>();
   const rotation = new T.Quaternion(),
     up = new T.Vector3(0, 1, 0);
@@ -188,7 +200,10 @@ export function streets(
   function reset(density: Density) {
     for (const body of bodies.values()) physics.world.removeRigidBody(body);
     bodies.clear();
+    crowd.reset();
+    props.reset();
     for (const a of cast.values()) {
+      a.root.visible = false;
       group.add(a.root);
       a.root.scale.setScalar(1);
       a.root.rotation.set(0, 0, 0);
@@ -200,6 +215,21 @@ export function streets(
       a.alarm = false;
     }
     people = population();
+    for (const [id, a] of cast)
+      if (id >= people.length) {
+        group.remove(a.root);
+        a.anim.dispose();
+        a.phone.geometry.dispose();
+        a.phone.material.dispose();
+        a.root.traverse((o) => {
+          if (o instanceof T.SkinnedMesh) {
+            o.skeleton.dispose();
+            o.geometry.dispose();
+            o.material.dispose();
+          }
+        });
+        cast.delete(id);
+      }
     lines = routes.map((_, i) => traffic(density, i));
     fleet = lines.flatMap((l) => l.cars);
     wallet = trading();
@@ -212,7 +242,7 @@ export function streets(
     focus: Place,
     y: number,
     yaw: number,
-    model?: number,
+    model: number,
   ) {
     let body = bodies.get(id);
     if (distance(p, focus) > 48) {
@@ -230,15 +260,13 @@ export function streets(
           .setTranslation(p.x, y, p.z)
           .setRotation(rotation),
       );
-      const m = model ? platform(model) : undefined;
+      const m = platform(model);
       physics.world.createCollider(
-        m
-          ? RAPIER.ColliderDesc.cuboid(
-              m.width * 0.48,
-              m.height * 0.4,
-              m.length * 0.49,
-            )
-          : RAPIER.ColliderDesc.capsule(0.54, 0.26),
+        RAPIER.ColliderDesc.cuboid(
+          m.width * 0.48,
+          m.height * 0.4,
+          m.length * 0.49,
+        ).setSolverGroups(0x0004fff7),
         body,
       );
       bodies.set(id, body);
@@ -255,13 +283,17 @@ export function streets(
     obstacles: Obstacle[],
     density: Density,
     weather: "day" | "rain" | "evening" = "day",
+    walker?: Walker,
+    budget = 1,
   ) {
     time += dt;
     const vehicles = fleet
-      .filter((c) => c.enabled && c.speed > 2 && distance(c, focus) < 44)
+      .filter((c) => c.enabled && c.speed > 0.08 && distance(c, focus) < 44)
       .map((c) => ({
         x: c.x,
         z: c.z,
+        id: -1 - c.id,
+        yaw: c.yaw,
         radius: 0.9,
         halfLength: c.half,
         vx: c.dx * c.speed,
@@ -278,7 +310,16 @@ export function streets(
       first,
       fleet.find((c) => c.dwell > 0 && distance(c, focus) < 20),
       weather,
+      crowd.held,
     );
+    const nearbyCars = [...obstacles, ...vehicles];
+    const items = props.step(
+      dt,
+      focus,
+      nearbyCars,
+      walker?.down ? undefined : walker,
+    );
+    crowd.step(dt, people, focus, nearbyCars, walker, items, budget);
     first = false;
     // One commuter takes the kerb seat on a leg. At the next stop
     // they walk back to the shelter before joining the new queue.
@@ -310,25 +351,24 @@ export function streets(
       } else if (!seat && c.dwell > 1.4 && c.dwell < 3.2) {
         const rider = people.find(
           (p) =>
-            p.stop === bay.id && p.aboard < 0 && p.role === "wait" && !p.talk,
+            !crowd.held.has(p.id) &&
+            p.stop === bay.id &&
+            p.aboard < 0 &&
+            p.role === "wait" &&
+            !p.talk,
         );
         if (rider) rider.aboard = c.id;
       }
     }
     if (foot) obstacles.push({ ...foot, radius: 0.39 });
+    // Human contact is solved once by the local crowd, not by infinite-mass capsules.
     for (const p of people)
-      if ((!p.enabled || p.aboard >= 0) && bodies.has(-1 - p.id)) {
-        physics.world.removeRigidBody(bodies.get(-1 - p.id)!);
-        bodies.delete(-1 - p.id);
-      } else if (
-        p.enabled &&
-        p.aboard < 0 &&
-        (bodies.has(-1 - p.id) || distance(p, focus) < 49 || p.walking)
-      ) {
-        if (p.walking || distance(p, focus) < 46)
-          obstacles.push({ x: p.x, z: p.z, radius: 0.34 });
-        nearby(-1 - p.id, p, focus, elevation(p.x, p.z) + 0.9, p.yaw);
-      }
+      if (p.enabled && p.aboard < 0 && (p.walking || distance(p, focus) < 46))
+        obstacles.push({
+          x: p.x,
+          z: p.z,
+          radius: crowd.states.get(p.id)?.fall?.active ? 0.81 : 0.34,
+        });
     const holds = giveWay(lines);
     for (const [index, line] of lines.entries()) {
       line.update(
@@ -363,6 +403,12 @@ export function streets(
     high: boolean,
     camera?: T.Camera,
     weather = "day",
+    headlights?: (
+      root: T.Group,
+      width: number,
+      height: number,
+      length: number,
+    ) => void,
   ) {
     if (camera) {
       camera.updateMatrixWorld();
@@ -386,10 +432,7 @@ export function streets(
       const range = distance(c, focus);
       if (range > (high ? 150 : 96)) continue;
       const distant = range > (high ? 88 : 54);
-      const paintId =
-        c.model === 8 || c.model === 9
-          ? "#ffb412"
-          : paints[(c.id * 5) % paints.length]!;
+      const paintId = trafficPaint(c);
       const key = c.model + paintId + (distant ? "far" : "");
       let pool = models.get(key);
       if (!pool) {
@@ -426,9 +469,18 @@ export function streets(
         w.wheel.rotation.x = c.travel / w.radius;
       }
       m.brakes.visible = c.braking;
+      const dims = platform(c.model);
+      headlights?.(root, dims.width, dims.height, dims.length);
     }
     for (const p of people) {
       if (p.aboard === Number.MAX_SAFE_INTEGER) continue;
+      if (crowd.states.get(p.id)?.fall?.active) {
+        const a = cast.get(p.id)!;
+        a.root.visible = true;
+        a.phone.visible = false;
+        walkers++;
+        continue;
+      }
       const bus =
         p.aboard < 0 ? undefined : fleet.find((c) => c.id === p.aboard);
       const range = distance(bus ?? p, focus);
@@ -565,9 +617,31 @@ export function streets(
                         (p.role === "wait" && cycle < 9)
                       ? "Observe"
                       : undefined;
+        const dx = p.x - a.lastX,
+          dz = p.z - a.lastZ;
+        const speed = Math.hypot(dx, dz) / a.elapsed;
+        // Keep the close view in step through course changes. Ignore
+        // discontinuities when an actor is streamed in or leaves a bus.
+        const measured = range < 12 && speed < 6 && p.pace > 0;
+        // Keep the gait clock running when a resident leaves the view.
+        // Reserve the additional leg solves for nearby actors and visible
+        // course changes. Straight travel already has a captured stride.
+        const solveFeet =
+          measured &&
+          (range < 5 ||
+            p.alarm ||
+            p.talk ||
+            ((!camera || view.intersectsSphere(bounds)) &&
+              -(dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) <
+                speed * a.elapsed * 0.97));
+        const travel = solveFeet
+          ? { x: dx / a.elapsed, z: dz / a.elapsed }
+          : undefined;
+        a.lastX = p.x;
+        a.lastZ = p.z;
         anim.update(
           a.elapsed,
-          p.pace,
+          measured ? speed : p.pace,
           true,
           p.alarm
             ? undefined
@@ -588,6 +662,9 @@ export function streets(
                         : p.role === "wait"
                           ? "Fold"
                           : undefined,
+          undefined,
+          false,
+          travel,
         );
         anim.layer(a.elapsed, work && !p.alarm ? undefined : layer);
         a.elapsed = 0;
@@ -603,6 +680,49 @@ export function streets(
     };
   }
   return {
+    props,
+    crowd,
+    stopped(p: Place) {
+      return fleet.find(
+        (c) =>
+          Math.abs(c.x - p.x) < 5 &&
+          Math.abs(c.z - p.z) < 5 &&
+          driverSide(c, p),
+      );
+    },
+    take(c: Driver) {
+      if (!transfer(c)) return;
+      const body = bodies.get(c.id);
+      if (body) physics.world.removeRigidBody(body);
+      bodies.delete(c.id);
+      // A simulated commuter is never left attached to a retired bus ID.
+      for (const rider of people)
+        if (rider.aboard === c.id) {
+          rider.aboard = -1;
+          rider.x = c.x + c.dz * 1.94;
+          rider.z = c.z - c.dx * 1.94;
+          rider.role = "walk";
+          rider.pause = 0.8;
+          rider.alarm = 0.65;
+        }
+      const driver = resident(people.length, "walk", c, {
+        x: c.x + c.dx * 6,
+        z: c.z + c.dz * 6,
+      });
+      driver.aboard = Number.MAX_SAFE_INTEGER;
+      driver.route = c.route;
+      people.push(driver);
+      const view = actor(driver);
+      view.anim.reset();
+      cast.set(driver.id, view);
+      return { driver, view, paint: trafficPaint(c), road: ground(c) };
+    },
+    occupied(p: Place) {
+      return fleet.some((c) => c.enabled && distance(c, p) < c.half + 3);
+    },
+    get people() {
+      return people;
+    },
     reset,
     step,
     draw,
@@ -627,6 +747,7 @@ export function streets(
       for (const p of people) {
         if (
           !p.enabled ||
+          crowd.held.has(p.id) ||
           p.role !== "wait" ||
           p.aboard >= 0 ||
           p.talk ||
@@ -668,7 +789,10 @@ export function streets(
       a.root.rotation.set(0, p.yaw, 0);
       p.line = "Thanks for the lift, Charles!";
     },
-    closest: (p: Place) => closest(people, p),
+    closest: (p: Place) => {
+      const candidate = closest(people, p);
+      return candidate && crowd.held.has(candidate.id) ? undefined : candidate;
+    },
     get wallet() {
       return wallet;
     },
@@ -680,7 +804,10 @@ export function streets(
       ),
     market: (p: Place) =>
       markets.find(
-        (m) => distance(p, m.customer) < 1.95 && distance(p, m) > 1.1,
+        (m) =>
+          !props.closed(m.id) &&
+          distance(p, m.customer) < 1.95 &&
+          distance(p, m) > 1.1,
       ),
     buy: (m: (typeof markets)[number]) => {
       const seller = people.find(

@@ -7,7 +7,7 @@ import {elevation,links,networks,westShore,type XY} from './roads';
 import {points,segments} from './trip';
 import * as campus from './campus';
 
-function sheet(root:T.Group,color:string){
+function sheet(root:T.Group,color:string,surface: "grass" | "asphalt" | "pavement" = "asphalt"){
   const xyz:number[]=[],faces:number[]=[];
   function row(pts:XY[],offset:number,first:boolean){
     const start=xyz.length/3;
@@ -42,7 +42,7 @@ function sheet(root:T.Group,color:string){
       const geometry=new T.BufferGeometry();
       geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
       geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();
-      const m=new T.Mesh(geometry,material);m.userData.ground=true;m.receiveShadow=true;root.add(m);
+      const m=new T.Mesh(geometry,material);m.userData.ground=true;m.userData.surface=surface;m.receiveShadow=true;root.add(m);
     }
   }
   return {row,finish};
@@ -51,7 +51,7 @@ function sheet(root:T.Group,color:string){
 // Sample both banks on each scanline. Extra columns are concentrated in
 // the hilly area so the outer, flat parts of the capital stay inexpensive.
 function land(root:T.Group,outline:XY[],mainland:boolean){
-  const soil=sheet(root,mainland?'#899a59':'#879758');
+  const soil=sheet(root,mainland?'#899a59':'#879758','grass');
   const rows=new Set(outline.map(p=>p[1]));
   if(mainland)rows.add(6199.99);
   for(let z=370;z<5000;z+=11)rows.add(z);
@@ -74,7 +74,7 @@ function land(root:T.Group,outline:XY[],mainland:boolean){
 export function terrain(root:T.Group){
   land(root,westShore,false);
   land(root,[...coast,[0,8192]],true);
-  const lane=sheet(root,'#515054'),side=sheet(root,'#686564'),kerb=sheet(root,'#af9f85');
+  const lane=sheet(root,'#515054'),side=sheet(root,'#686564'),kerb=sheet(root,'#af9f85','pavement');
   // Share the same cross-section on adjoining spans, even on the inside
   // of a bend. Closed circuits use the same tangent on both sides of the seam.
   function ribbon(v:XY[],width:number,profile?:typeof segments){

@@ -1,3 +1,4 @@
+import { steeringLock } from "./handling";
 import { MathUtils, Vector2 } from "three";
 import { vehicleYaw, type Motor } from "./vehicle-physics";
 import type { XZ } from "../../world/kalagun";
@@ -58,7 +59,9 @@ export function follow(motor: Motor, target: number, direction = 1, offset = 0) 
   const dest = lane(at + direction * Math.round(look / 0.72), direction, offset);
   const err = Math.atan2(p.x - dest.x, p.z - dest.z) - vehicleYaw(motor.body);
   const bend = Math.atan2(5.3 * Math.sin(err), Math.hypot(p.x - dest.x, p.z - dest.z));
-  const strafe = MathUtils.clamp((-bend * (1 + speed ** 2 * 0.00355)) / 0.53, -1, 1);
+  const demand = MathUtils.clamp(-bend / steeringLock(motor.tune, speed), -1, 1);
+  const k = motor.tune.sensitivity;
+  const strafe = (2 * demand) / (k + Math.sqrt(k * k + 4 * (1 - k) * Math.abs(demand)));
   let goal = target;
   for (let j = 0; j < 80; j += 3) {
     const a = lane(at + j * direction, direction),
@@ -107,7 +110,10 @@ export function distantLane(motor: Motor, direction: number, speedLimit: number,
         body.setEnabled(true);
         if (motor.parkAt({ ...at, y: height(at.x, at.z) + 0.54 }, heading)) {
           const momentum = speed * body.mass();
-          body.applyImpulse({ x: -Math.sin(heading) * momentum, y: 0, z: -Math.cos(heading) * momentum }, true);
+          body.applyImpulse(
+            { x: -Math.sin(heading) * momentum, y: 0, z: -Math.cos(heading) * momentum },
+            true,
+          );
           for (const w of telemetry.wheels) w.omega = speed / w.radius;
           distant = false;
           return false;

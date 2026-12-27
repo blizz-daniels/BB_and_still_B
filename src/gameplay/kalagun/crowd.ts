@@ -1,3 +1,4 @@
+import { yieldContact } from "../physics/impact";
 import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import type { PhysicsWorld } from "../../engine/physics/physics-world";
@@ -128,7 +129,7 @@ export function streetLife(
         item.body = physics.world.createRigidBody(
           RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y + 0.86 * h, z),
         );
-        physics.world.createCollider(RAPIER.ColliderDesc.capsule(0.52 * h, 0.28 * h), item.body);
+        physics.world.createCollider(RAPIER.ColliderDesc.capsule(0.52 * h, 0.28 * h).setSensor(true), item.body);
       }
       if (item.body && dist > 7) {
         physics!.world.removeRigidBody(item.body);
@@ -168,6 +169,29 @@ export function streetLife(
   }
   return {
     update,
+    contact(p: XZ & { y: number }, v: XZ, dt: number) {
+      for (const item of active.values()) {
+        const pos = item.model.root.position;
+        const push = yieldContact(p, v, pos, dt);
+        if (!push) continue;
+        const len = Math.hypot(push.x, push.z);
+        if (
+          len < 0.0001 ||
+          physics?.firstFixedHit(
+            { x: pos.x, y: pos.y + 0.8, z: pos.z },
+            { x: push.x / len, y: 0, z: push.z / len },
+            len + 0.27,
+          ) !== undefined
+        )
+          continue;
+        item.dx += push.x;
+        item.dz += push.z;
+        if (item.cooldown <= 0) {
+          item.model.animation.react(push.closing > 2 ? "Brace" : "Flinch");
+          item.cooldown = 1.15;
+        }
+      }
+    },
     get closest() {
       return closest?.name;
     },

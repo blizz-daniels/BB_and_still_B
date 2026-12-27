@@ -258,6 +258,7 @@ function lane(dir: number, index: number) {
       speed: 7,
       braking: false,
       enabled: true,
+      claimed: false,
       shift: 0,
       dwell: 0,
       served: false,
@@ -267,6 +268,7 @@ function lane(dir: number, index: number) {
 }
 export type Driver = ReturnType<typeof lane>[number];
 function wanted(c: Driver, d: Density) {
+  if (c.claimed) return false;
   return (
     c.model === 8 ||
     d === "busy" ||
@@ -304,6 +306,10 @@ export function traffic(density: Density = "normal", index = 0) {
         // Park vacant slots between their live neighbours, preserving lane order
         // through tailbacks and subsequent increases in population.
         if (!c.enabled) {
+          if (!lane.some((other) => other.enabled)) {
+            c.enabled = true;
+            continue;
+          }
           let left = 1,
             right = 1;
           while (!lane[(i - left + lane.length) % lane.length]!.enabled) left++;

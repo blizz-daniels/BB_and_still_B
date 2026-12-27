@@ -24,7 +24,9 @@ export class FootfallClock {
   public phase = 0;
   private gait?: Gait;
 
-  public advance(gait: Gait, delta: number, speedRatio: number): Footfall | undefined {
+  // A blended stride can supply the exact cadence while impact volume still follows speed.
+  public advance(gait: Gait, delta: number, speedRatio: number, cyclesPerSecond?: number): Footfall | undefined {
+    const increment = delta * (cyclesPerSecond ?? speedRatio / clips[gait].duration);
     const next = clips[gait];
     if (!this.gait) {
       this.phase = wrap(next.left - 0.11);
@@ -41,7 +43,6 @@ export class FootfallClock {
     }
     this.gait = gait;
 
-    const increment = (delta * speedRatio) / next.duration;
     const hitLeft = this.crosses(next.left, increment);
     const hitRight = this.crosses(next.right, increment);
     this.phase = wrap(this.phase + increment);

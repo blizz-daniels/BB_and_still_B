@@ -1,0 +1,116 @@
+// Instrument the mounted West Island controller in memory for a deterministic
+// camera run. The production build never sees these hooks.
+import { chromium } from "playwright";
+import { build } from "vite";
+import fs from "node:fs";
+import path from "node:path";
+
+const mode = process.argv[2] ?? "paths";
+if (!["paths", "reel", "takeover", "wanted"].includes(mode))
+  throw Error("Choose paths, reel, takeover or wanted");
+const dir = process.argv[3] ?? "test-results/west-" + mode;
+fs.mkdirSync(dir, { recursive: true });
+const out = await build({
+  configFile: false,
+  plugins: [
+    {
+      name: "discovery-review",
+      enforce: "pre",
+      transform(s, id) {
+        if (id.endsWith("/explore/streets.ts"))
+          return s.replace(
+            "    get people() {",
+            "    trafficList(){return fleet},get people(){",
+          );
+        if (id.endsWith("/explore/island.ts"))
+          return s
+            .replace(
+              "    raf = requestAnimationFrame(frame);",
+              "    raf = requestAnimationFrame(frame);window.refs={rooms,life,foot,physics,root,cam,leave,get displacement(){return displacement},get current(){return current},vehicles,places,setYaw(y){yaw=y}};",
+            )
+            .replace("    present();", "    if(window.capture)present();");
+      },
+    },
+  ],
+  logLevel: "error",
+  build: {
+    write: false,
+    lib: {
+      entry: "scripts/west-discovery-fixture.js",
+      formats: ["iife"],
+      name: "WestTest",
+    },
+  },
+});
+const b = await chromium.launch({
+  executablePath: process.env.WEST_CHROMIUM,
+  args: [
+    "--no-sandbox",
+    "--disable-dev-shm-usage",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+  ],
+});
+try {
+  const page = await b.newPage({ viewport: { width: 1440, height: 810 } });
+  page.on("pageerror", (e) => console.error(e.message));
+  await page.route("http://local/**", async (r) => {
+    if (r.request().method() === "POST")
+      fs.writeFileSync(
+        path.join(dir, path.basename(new URL(r.request().url()).pathname)),
+        r.request().postDataBuffer(),
+      );
+    await r.fulfill({ contentType: "text/html", body: "<html></html>" });
+  });
+  page.on("console", (m) => console.log(m.text().slice(0, 300)));
+  await page.goto("http://local/");
+  await page.addScriptTag({
+    content: out[0].output.find((o) => o.isEntry).code,
+  });
+  const data = await page.evaluate((mode) => window.start(mode), mode);
+  fs.writeFileSync(path.join(dir, "trace.json"), JSON.stringify(data));
+  if (
+    mode === "paths" &&
+    (data.length !== 600 ||
+      data.some((p) => !(Math.abs(p.desk) < 1.95 && p.out > 1)))
+  )
+    throw Error("Check obstructed routes in trace");
+  if (mode === "reel" && !data.some((p) => p.control === "taken"))
+    throw Error("No successful transfer");
+  if (mode === "wanted") {
+    const stages = ["Reported", "Pursuit", "Stopping", "Questioning", "Clear"];
+    let stage = 0;
+    for (const row of data) if (row.phase === stages[stage]) stage++;
+    if (
+      stage !== stages.length ||
+      data[0].level !== 3 ||
+      data.at(-1).status !== "Questioned" ||
+      !data.some((row) => row.units === 2) ||
+      data.at(-1).level !== 0
+    )
+      throw Error("Incomplete police response");
+  }
+  if (mode === "takeover") {
+    const peak = Math.max(...data.map((p) => p.open));
+    if (
+      data.length !== 135 ||
+      peak < 0.99 ||
+      !data.some((p) => p.control === "taken") ||
+      data.at(-1).open > 0.01
+    )
+      throw Error("Incomplete takeover");
+    let closing = false;
+    for (const [i, p] of data.entries()) {
+      const prev = data[i - 1];
+      if (!prev) continue;
+      if (p.open < prev.open - 0.001) closing = true;
+      if (closing && p.open > prev.open + 0.001)
+        throw Error("Door reopened at " + i);
+      if (Math.hypot(...p.position.map((x, j) => x - prev.position[j])) > 0.48)
+        throw Error("Root discontinuity at " + i);
+    }
+  }
+  console.log(mode, data.length, "samples");
+} finally {
+  await b.close();
+}

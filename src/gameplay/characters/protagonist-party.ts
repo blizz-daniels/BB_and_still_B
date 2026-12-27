@@ -1,3 +1,5 @@
+import { Balance } from "../physics/balance";
+import { landing } from "../physics/impact";
 import { createLead } from "../kalagun/cast/model";
 import { perform } from "../kalagun/cast/performance";
 import { stride } from "../kalagun/cast/stride";
@@ -38,6 +40,7 @@ export function createProtagonistParty(
 
   function makeActor(id: ProtagonistId, spawn: Vector3) {
     const model = createLead(id, wardrobe[id]);
+    const balance = layout?.momentum ? new Balance(physics, model.root) : undefined;
     const animation = perform(model.root, id === "charles" ? 0.22 : 1.54);
     const inertia = layout?.momentum ? stride(animation.react) : undefined;
     const hands = createGripSolver(model.rig);
@@ -47,13 +50,41 @@ export function createProtagonistParty(
     const standingYaw = (layout?.heading ?? 0) + (id === "charles" ? 0 : -0.25);
     let heading = standingYaw;
     let speed = 0;
+    const travel = {
+      x: 0,
+      z: 0,
+      terrain(x: number, z: number, y: number) {
+        const hit = physics.firstFixedHit({ x, z, y: y + 0.32 }, { x: 0, y: -1, z: 0 }, 0.82);
+        return hit === undefined ? undefined : y + 0.32 - hit;
+      },
+    };
 
     function snap() {
       inertia?.reset();
+      travel.x = travel.z = 0;
       const at = motor.body.translation();
       position.set(at.x, at.y, at.z);
       previous.copy(position);
       model.root.position.copy(position).y -= characterFootOffset;
+    }
+    function strike(x: number, z: number) {
+      const strength = Math.hypot(x, z);
+      if (motor.isSeated) return;
+      if (!balance || strength < 3.55) {
+        if (!balance?.active) inertia?.strike(x, z);
+        return;
+      }
+      hands.release();
+      balance.hit({ x: x / strength, z: z / strength, strength }, new Vector3(travel.x, 0, travel.z));
+      motor.suspend(true);
+      inertia?.reset();
+    }
+    function release() {
+      if (balance?.active) {
+        balance.reset();
+        motor.suspend(false);
+        animation.reset();
+      }
     }
     snap();
     model.root.rotation.y = heading;
@@ -64,7 +95,29 @@ export function createProtagonistParty(
       motor,
       inertia,
       dress: model.dress,
+      strike,
+      get down() {
+        return !!balance?.active;
+      },
+      physicsPose(seconds: number) {
+        if (!balance?.active) return;
+        balance.step(seconds);
+        motor.move(balance.feet.clone().add(new Vector3(0, characterFootOffset, 0)));
+        if (!balance.active) {
+          motor.suspend(false);
+          animation.reset();
+          inertia?.reset();
+          heading = Math.atan2(
+            2 * (model.root.quaternion.w * model.root.quaternion.y),
+            1 - 2 * model.root.quaternion.y ** 2,
+          );
+          model.root.rotation.set(0, heading, 0);
+          speed = 0;
+          snap();
+        }
+      },
       seat(seated: boolean, at: Vector3, yaw: number) {
+        release();
         if (motor.isSeated && !seated) {
           hands.release();
           animation.reset();
@@ -75,18 +128,33 @@ export function createProtagonistParty(
         heading = yaw;
         model.root.rotation.y = yaw;
       },
-      afterStep(seconds: number, motion?: CharacterMotion) {
+      afterStep(seconds: number, motion?: CharacterMotion, facing?: number) {
         previous.copy(position);
         const at = motor.body.translation();
         position.set(at.x, at.y, at.z);
-        if (!motor.isSeated)
-          inertia?.resolved((position.x - previous.x) / seconds, (position.z - previous.z) / seconds, motor.isGrounded);
-        const movement = Math.hypot(position.x - previous.x, position.z - previous.z) / seconds;
+        travel.x = (position.x - previous.x) / seconds;
+        travel.z = (position.z - previous.z) / seconds;
+        if (balance?.active) return;
+        if (balance && motor.landingSpeed > 5.45) {
+          const strength = landing(motor.landingSpeed);
+          if (strength >= 3.55) {
+            model.root.position.copy(position).y -= characterFootOffset;
+            strike(-strength * Math.sin(heading), -strength * Math.cos(heading));
+            return;
+          }
+        }
+        if (!motor.isSeated) inertia?.resolved(travel.x, travel.z, motor.isGrounded);
+        const movement = Math.hypot(travel.x, travel.z);
         speed = MathUtils.damp(speed, movement, movement === 0 ? 23 : 17, seconds);
-        if (motion && (motion.x || motion.z) && movement > 0.06)
+        if (facing !== undefined && !motor.isSeated && !inertia?.recoiling && movement > 0.06) heading = facing;
+        else if (motion && (motion.x || motion.z) && movement > 0.06)
           heading = inertia?.recoiling ? Math.atan2(motion.x, motion.z) : Math.atan2(-motion.x, -motion.z);
       },
       draw(alpha: number, seconds: number, reducedMotion: boolean, cue?: PoseCue) {
+        if (balance?.active) {
+          model.root.userData.motion = balance.state === "recover" ? "Rise" : "Down";
+          return;
+        }
         model.root.position.lerpVectors(previous, position, alpha).y -= characterFootOffset;
         const current = model.root.rotation.y;
         const turn = MathUtils.euclideanModulo(heading - current + Math.PI, 2 * Math.PI) - Math.PI;
@@ -101,6 +169,8 @@ export function createProtagonistParty(
           grounded || motor.isSeated,
           posture === "Carry" && (!grounded || speed < 0.19 || speed >= 3.9) ? undefined : posture,
           cue?.phase,
+          false,
+          motor.isSeated ? undefined : travel,
         );
         if (cue?.grip) hands.apply(cue.grip);
       },
@@ -114,6 +184,7 @@ export function createProtagonistParty(
         };
       },
       reset() {
+        release();
         hands.release();
         motor.move(spawn);
         snap();
@@ -122,7 +193,10 @@ export function createProtagonistParty(
         model.root.rotation.y = heading;
         animation.reset();
       },
-      dispose: animation.dispose,
+      dispose() {
+        release();
+        animation.dispose();
+      },
     };
   }
 
@@ -150,23 +224,29 @@ export function createProtagonistParty(
       for (const id of protagonistIds) actors[id].dress(value[id]);
     },
     strike(id: ProtagonistId, x: number, z: number) {
-      if (!actors[id].motor.isSeated) actors[id].inertia?.strike(x, z);
+      actors[id].strike(x, z);
     },
-    step(seconds: number, motion: CharacterMotion) {
+    get down() {
+      return actors[active].down;
+    },
+    step(seconds: number, motion: CharacterMotion, facing?: number) {
       airborneGrace = Math.max(0, airborneGrace - seconds);
       const lead = actors[active],
         friend = actors[active === "charles" ? "reggie" : "charles"];
       const walk = lead.inertia?.advance(seconds, motion, lead.motor.isGrounded) ?? motion;
       const coast = friend.inertia?.advance(seconds, { x: 0, z: 0, jump: false }, friend.motor.isGrounded);
+      lead.physicsPose(seconds);
+      friend.physicsPose(seconds);
       physics.step(seconds, walk, lead.motor, coast);
-      lead.afterStep(seconds, walk);
+      lead.afterStep(seconds, walk, facing);
       friend.afterStep(seconds, coast);
     },
     draw(alpha: number, seconds: number, reducedMotion: boolean, cues?: Partial<Record<ProtagonistId, PoseCue>>) {
       for (const id of protagonistIds) actors[id].draw(alpha, seconds, reducedMotion, cues?.[id]);
       transition = reducedMotion ? 1 : Math.min(1, transition + seconds / 0.42);
       const eased = MathUtils.smoothstep(transition, 0, 1);
-      cameraSubject.lerpVectors(transitionStart, actors[active].root.position, eased).y += characterFootOffset * eased;
+      cameraSubject.lerpVectors(transitionStart, actors[active].root.position, eased).y +=
+        characterFootOffset * eased;
       return cameraSubject;
     },
     sample(): ProtagonistSample {

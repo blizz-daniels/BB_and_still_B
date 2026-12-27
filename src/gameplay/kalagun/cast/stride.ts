@@ -45,7 +45,9 @@ export function stride(react: (name: Reaction) => void) {
           cooldown = 0.55;
         }
       }
-      const force = !ground ? 4.5 : lock ? 13 : !goal ? 19 : goal < speed ? 17 : 14;
+      // Brake against the previous heading first. Accelerate normally once the velocity changes sign.
+      const reversing = x * tx + z * tz < 0;
+      const force = !ground ? 4.5 : lock ? 13 : !goal ? 19 : reversing ? 24 : goal < speed ? 17 : 14;
       const f = Math.min(1, (force * dt) / Math.max(1e-6, Math.hypot(dx, dz)));
       x += dx * f;
       z += dz * f;

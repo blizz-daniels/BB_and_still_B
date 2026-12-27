@@ -22,9 +22,10 @@ const result = await build({
         import {Vector3} from 'three'
         import {characterFootOffset} from '/src/engine/physics/physics-world'
         import {hasActions} from '/src/gameplay/kalagun/cast/layers'
+        import {travelSeconds} from "/src/gameplay/kalos/explore/carTake"
         import {play} from "/src/gameplay/kalos/explore/island"
         import {hasPerformance} from "/src/gameplay/kalagun/cast/performance"
-        window.benchmark=async(verify)=>{
+        window.benchmark=async([verify,travel])=>{
           await initializePhysics()
           const canvas=document.querySelector("canvas")
           let frame
@@ -61,11 +62,11 @@ const result = await build({
             for(const v of window.rig.vehicles.slice(0,3)){
               const at=v.frame.localToWorld(new Vector3(v.data.dimensions.width/2+.82,characterFootOffset+.06,.12))
               window.rig.leave(at);tick(7)
-              press();tick(19,true);tick(28)
+              press();tick(19,true);tick(Math.ceil(travelSeconds*20)-15)
               if(window.rig.current!==v)throw Error("Could not enter "+v.data.name)
               input.horn=true;input.keys.add("KeyW");tick(7)
               input.keys.clear();input.keys.add("Space");tick(32)
-              input.keys.clear();press();tick(48,true)
+              input.keys.clear();press();tick(Math.ceil(travelSeconds*20)+6,true)
               if(window.rig.current)throw Error("Could not exit "+v.data.name)
               cars.push(v.data.name)
             }
@@ -94,6 +95,12 @@ const result = await build({
           }
           const cpu=[],render=[],counts=[]
           for(let i=0;i<240;i++){
+            if(travel){
+              input.keys.clear()
+              if(i>=48 && i<216)input.keys.add("KeyW")
+              if(i<100)input.keys.add("KeyC")
+              if(i>=144 && i<185)input.keys.add("ShiftLeft")
+            }
             window.paint=i===0||i%24===23
             const t=performance.now()
             frame(now+=1000/60)
@@ -108,7 +115,7 @@ const result = await build({
             list.sort((a,b)=>a-b)
             return {samples:list.length,medianMs:list[Math.floor(list.length/2)],p95Ms:list[Math.floor(list.length*.95)]}
           }
-          const info={hasPerformance,hasActions,graphics:canvas.dataset.graphics,size:[canvas.width,canvas.height],startup,residents:[Math.min(...counts),Math.max(...counts)],update:stats(cpu),webglReadback:stats(render)}
+          const info={travel,hasPerformance,hasActions,graphics:canvas.dataset.graphics,size:[canvas.width,canvas.height],startup,residents:[Math.min(...counts),Math.max(...counts)],update:stats(cpu),webglReadback:stats(render)}
           stop()
           return info
         }
@@ -156,7 +163,7 @@ try {
         version: browser.version(),
         ...(await page.evaluate(
           (v) => window.benchmark(v),
-          process.argv.includes("--verify"),
+          [process.argv.includes("--verify"), process.argv.includes("--travel")],
         )),
       },
       null,

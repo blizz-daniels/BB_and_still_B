@@ -12,7 +12,7 @@ export function initializePhysics(): Promise<void> {
   return initialization;
 }
 
-export type CharacterMotion = { limit?:number; x: number; z: number; jump: boolean };
+export type CharacterMotion = { limit?: number; x: number; z: number; jump: boolean };
 const offset = 0.02;
 const probeRadius = 0.3;
 const probeHalfSegment = 0.53;
@@ -26,12 +26,31 @@ export class CharacterMotor {
   private verticalSpeed = 0;
   private grounded = false;
   private seated = false;
+  private suspended = false;
+  landingSpeed = 0;
+  // Hand ownership of the capsule to an articulated actor without changing seat state.
+  suspend(value: boolean) {
+    this.suspended = value;
+    this.body.setEnabled(!this.seated && !value);
+    this.verticalSpeed = this.landingSpeed = 0;
+    this.grounded = false;
+  }
+  yieldToCars() {
+    this.collider.setCollisionGroups(0x0002fff7);
+    this.collider.setSolverGroups(0x0002fff3);
+  }
 
-  constructor(private readonly world: RAPIER.World, spawn: Vector) {
+  constructor(
+    private readonly world: RAPIER.World,
+    spawn: Vector,
+  ) {
     this.body = world.createRigidBody(
       RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(spawn.x, spawn.y, spawn.z),
     );
-    this.collider = world.createCollider(RAPIER.ColliderDesc.capsule(probeHalfSegment, probeRadius), this.body);
+    this.collider = world.createCollider(
+      RAPIER.ColliderDesc.capsule(probeHalfSegment, probeRadius).setCollisionGroups(0x0002fff7),
+      this.body,
+    );
     this.controller = world.createCharacterController(offset);
     this.controller.setApplyImpulsesToDynamicBodies(true);
     this.controller.setCharacterMass(65);
@@ -40,41 +59,58 @@ export class CharacterMotor {
   }
 
   /** Allow resting on the 33–36 degree landings in New Haven without sliding downhill. */
-  private trackSlope=false;
-  useStairRamps(){
-    this.trackSlope=true;
-    this.controller.setMaxSlopeClimbAngle(.73);
-    this.controller.setMinSlopeSlideAngle(.75);
+  private trackSlope = false;
+  useStairRamps() {
+    this.trackSlope = true;
+    this.controller.setMaxSlopeClimbAngle(0.73);
+    this.controller.setMinSlopeSlideAngle(0.75);
   }
 
-  get isGrounded(): boolean { return this.grounded; }
-  get isSeated(): boolean { return this.seated; }
+  get isGrounded(): boolean {
+    return this.grounded;
+  }
+  get isSeated(): boolean {
+    return this.seated;
+  }
 
   prepareStep(seconds: number, motion: CharacterMotion): void {
-    if (this.seated) return;
+    this.landingSpeed = 0;
+    if (this.seated || this.suspended) return;
     if (motion.jump && this.grounded) this.verticalSpeed = 5.2;
     this.verticalSpeed -= 15 * seconds;
     const position = this.body.translation();
-    let vy=this.verticalSpeed;
+    let vy = this.verticalSpeed;
     // Move along the actual walkable incline. Preserve gravity on falls and vertical faces.
-    if(this.trackSlope&&!motion.jump&&vy<=0&&vy>-2.5){
-      const ray=new RAPIER.Ray(position,{x:0,y:-1,z:0});
-      const n=this.world.castRayAndGetNormal(ray,1.04,false,RAPIER.QueryFilterFlags.ONLY_FIXED)?.normal;
-      if(n&&n.y>.745&&n.y<.94){
-        const along=-(n.x*motion.x+n.z*motion.z)/n.y;
-        vy=along-.035;
-        this.verticalSpeed=0;
+    if (this.trackSlope && !motion.jump && vy <= 0 && vy > -2.5) {
+      const ray = new RAPIER.Ray(position, { x: 0, y: -1, z: 0 });
+      const n = this.world.castRayAndGetNormal(ray, 1.04, false, RAPIER.QueryFilterFlags.ONLY_FIXED)?.normal;
+      if (n && n.y > 0.745 && n.y < 0.94) {
+        const along = -(n.x * motion.x + n.z * motion.z) / n.y;
+        vy = along - 0.035;
+        this.verticalSpeed = 0;
       }
     }
-    this.controller.computeColliderMovement(this.collider, {
-      x: motion.x * seconds, y: vy * seconds, z: motion.z * seconds,
-    });
+    this.controller.computeColliderMovement(
+      this.collider,
+      {
+        x: motion.x * seconds,
+        y: vy * seconds,
+        z: motion.z * seconds,
+      },
+      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+    );
     const actual = this.controller.computedMovement();
+    const previous = this.grounded;
     this.grounded = this.controller.computedGrounded();
+    if (!previous && this.grounded) this.landingSpeed = Math.max(0, -vy);
     if (this.grounded || (this.verticalSpeed > 0 && actual.y < this.verticalSpeed * seconds - offset)) {
       this.verticalSpeed = 0;
     }
-    this.body.setNextKinematicTranslation({ x: position.x + actual.x, y: position.y + actual.y, z: position.z + actual.z });
+    this.body.setNextKinematicTranslation({
+      x: position.x + actual.x,
+      y: position.y + actual.y,
+      z: position.z + actual.z,
+    });
   }
 
   move(position: Vector): void {
@@ -91,10 +127,12 @@ export class CharacterMotor {
     }
     this.seated = seated;
     this.move(position);
-    this.body.setEnabled(!seated);
+    this.body.setEnabled(!seated && !this.suspended);
   }
 
-  dispose(): void { this.world.removeCharacterController(this.controller); }
+  dispose(): void {
+    this.world.removeCharacterController(this.controller);
+  }
 }
 
 export class PhysicsWorld {
@@ -107,7 +145,9 @@ export class PhysicsWorld {
     this.primary = this.addCharacter(spawn);
   }
 
-  get probe() { return this.primary.body; }
+  get probe() {
+    return this.primary.body;
+  }
 
   addCharacter(spawn: Vector): CharacterMotor {
     const motor = new CharacterMotor(this.world, spawn);
@@ -120,36 +160,50 @@ export class PhysicsWorld {
     description.setTranslation(position.x, position.y, position.z).setRotation(rotation);
     if (dynamic) description.setLinearDamping(0.35).setAngularDamping(0.45).setCcdEnabled(true);
     const body = this.world.createRigidBody(description);
-    this.world.createCollider(RAPIER.ColliderDesc.cuboid(size.x / 2, size.y / 2, size.z / 2)
-      .setFriction(0.7)
-      .setRestitution(dynamic ? 0.2 : 0), body);
+    this.world.createCollider(
+      RAPIER.ColliderDesc.cuboid(size.x / 2, size.y / 2, size.z / 2)
+        .setFriction(0.7)
+        .setRestitution(dynamic ? 0.2 : 0),
+      body,
+    );
     return body;
   }
 
   addTerrain(vertices: Float32Array, indices: Uint32Array) {
     const terrain = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    this.world.createCollider(RAPIER.ColliderDesc.trimesh(vertices, indices, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES)
-      .setFriction(0.8), terrain);
+    this.world.createCollider(
+      RAPIER.ColliderDesc.trimesh(vertices, indices, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES).setFriction(0.8),
+      terrain,
+    );
     return terrain;
   }
 
   step(seconds: number, motion: CharacterMotion, active = this.primary, companion = idle): void {
-    for (const character of this.characters) character.prepareStep(seconds, character === active ? motion : companion);
+    for (const character of this.characters)
+      character.prepareStep(seconds, character === active ? motion : companion);
     this.world.step();
   }
 
-  moveProbe(position: Vector): void { this.primary.move(position); }
+  moveProbe(position: Vector): void {
+    this.primary.move(position);
+  }
 
   firstFixedHit(origin: Vector, direction: Vector, distance: number): number | undefined {
-    return this.world.castRay(
-      new RAPIER.Ray(origin, direction), distance, true, RAPIER.QueryFilterFlags.ONLY_FIXED,
-    )?.timeOfImpact;
+    return this.world.castRay(new RAPIER.Ray(origin, direction), distance, true, RAPIER.QueryFilterFlags.ONLY_FIXED)
+      ?.timeOfImpact;
   }
 
   canPlaceCharacter(position: Vector, ignored: CharacterMotor): boolean {
     const shape = new RAPIER.Capsule(probeHalfSegment, probeRadius);
-    return !this.world.intersectionWithShape(position, { x: 0, y: 0, z: 0, w: 1 }, shape,
-      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, ignored.body);
+    return !this.world.intersectionWithShape(
+      position,
+      { x: 0, y: 0, z: 0, w: 1 },
+      shape,
+      RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+      undefined,
+      undefined,
+      ignored.body,
+    );
   }
 
   dispose(): void {

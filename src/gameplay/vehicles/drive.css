@@ -281,3 +281,15 @@
     padding: 18px;
   }
 }
+.drive-touch { display:none; }
+@media (any-pointer:coarse) {
+  .drive-page canvas, .drive-touch button { touch-action:none; user-select:none; }
+  .drive-touch { display:flex; position:absolute; inset:auto 2% max(10px,env(safe-area-inset-bottom)); gap:5px; z-index:3; pointer-events:none; }
+  .drive-touch button { pointer-events:auto; width:clamp(46px,8vw,66px); aspect-ratio:1; border-radius:50%; background:#0b292ad9; font:bold 12px system-ui; padding:0; border-color:#fff9; }
+  .drive-touch button:is(:first-child,:nth-child(2),:nth-child(4),:last-child){font-size:24px}
+  .drive-touch button:active { background:#f4ba51; color:#132d32 }
+  .drive-touch button:nth-child(3){margin-left:auto}
+  .drive-gauge,.drive-locator{bottom:clamp(76px,13vw,92px);font-size:10px}
+  .drive-locator {display:none}
+  .test-tools {width:min(325px,60vw);max-height:53vh;}
+}

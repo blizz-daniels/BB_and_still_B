@@ -1,3 +1,14 @@
+KINGS OF KALA   /   KALOS CAPITAL   /   WEST ISLAND
+
+Choose Play Kalos to start on foot outside the Grand. Capital drives opens
+the guided tours. Use WASD or the stick to move, drag to look, Space to
+jump or vault and F to interact or drive. Brake with Space. P and O manage
+the two passenger seats. M opens the map, place directory and pause menu.
+
+Tap Actions for combat and equipment. On keyboard J strikes, K charges a
+heavy attack, Q dodges and L blocks. V switches equipment, Z aims, J fires
+and X stows. Y offers surrender near an officer. New Game opens Chapter One.
+
 KINGS OF KALA    /    CHAPTER ONE    /    NEW HAVEN
 
 Extract the entire folder. Use Node.js 22.12+ or 24 and a current browser

@@ -230,3 +230,198 @@
     padding-inline: 9px;
   }
 }
+
+.wStick {
+  position: absolute;
+  bottom: calc(
+    max(18px, env(safe-area-inset-bottom)) + clamp(59px, 8vw + 8px, 83px)
+  );
+  left: 4%;
+  width: clamp(86px, min(19vw, 25vh), 118px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #ffffff8a;
+  touch-action: none;
+  background: radial-gradient(
+    circle,
+    #10242675 46%,
+    #10242699 48%,
+    #10242660 68%
+  );
+}
+.wStick span {
+  position: absolute;
+  inset: 28%;
+  background: #fff9ecbb;
+  border: 1px solid white;
+  border-radius: 50%;
+  left: calc(28% + var(--sx, 0%));
+  top: calc(28% + var(--sz, 0%));
+  width: 44%;
+  height: 44%;
+  pointer-events: none;
+}
+.wStick:active span {
+  background: #ffbd54;
+}
+@media (pointer: fine) {
+  .wStick {
+    display: none;
+  }
+}
+.westPlay .westDirectory {
+  border-block: 1px solid #ffffff30;
+  padding: 6px 0 10px;
+  color: #ffe0ba;
+}
+.westPlay .westDirectory select {
+  max-width: min(245px, 57vw);
+  text-overflow: ellipsis;
+}
+.westPlay .westDirectory small {
+  display: block;
+  margin-top: 6px;
+}
+.westPlay aside .westGuide {
+  color: #ffcb81;
+  font-weight: 600;
+}
+
+.westWanted {
+  position: absolute;
+  right: 3%;
+  top: calc(max(12px, env(safe-area-inset-top)) + 55px);
+  background: #0a1c22ed;
+  color: #ff916d;
+  border: 1px solid #ffffff32;
+  border-radius: 13px;
+  padding: 9px 12px;
+  font: 600 13px/1.45 system-ui;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.westWanted[data-phase="Searching"],
+.westWanted[data-phase="Reported"] {
+  color: #ffcc70;
+}
+.westWanted[data-phase="Questioning"],
+.westWanted[data-phase="Stopping"] {
+  color: #7cdefd;
+}
+.westBadges {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  margin-bottom: 3px;
+}
+.westBadges b {
+  margin-left: 5px;
+  font-size: 11px;
+  color: #fff;
+}
+.westWanted span {
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+}
+.westPlay .westWanted button {
+  pointer-events: auto;
+  background: #8cdefd;
+  color: #102026;
+  width: 100%;
+  padding: 5px;
+  margin-top: 4px;
+  border-radius: 9px;
+}
+.westCases {
+  padding: 10px 12px;
+  margin: 8px 0;
+  border: 1px solid #8ccaca49;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.westCases summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #a3eaff;
+}
+.westCases div {
+  padding: 8px 0;
+  border-top: 1px solid #ffffff30;
+  line-height: 1.6;
+}
+@media (max-width: 720px), (orientation: portrait) {
+  .westPlay:has(.westWanted) aside {
+    left: 3%;
+    transform: none;
+    max-width: calc(94% - 160px);
+    text-align: left;
+  }
+  .westWanted {
+    top: calc(max(12px, env(safe-area-inset-top)) + 65px);
+    padding: 6px 8px;
+    max-width: 142px;
+  }
+}
+@media (max-height: 400px) {
+  .westWanted {
+    top: calc(max(8px, env(safe-area-inset-top)) + 51px);
+    padding: 5px 8px;
+  }
+  .westBadges svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+.westTools {
+  position: absolute;
+  right: 3%;
+  bottom: calc(
+    max(18px, env(safe-area-inset-bottom)) + clamp(122px, 17vw, 162px)
+  );
+  display: grid;
+  gap: 5px;
+}
+.westTools.open {
+  bottom: max(18px, env(safe-area-inset-bottom));
+  grid-template-columns: repeat(3, clamp(50px, 7vw, 66px));
+}
+.westTools button {
+  font-size: 11px;
+  padding: 4px 6px;
+  min-height: 44px;
+  border: 1px solid #ffffff85;
+}
+.westTools .westToggle {
+  color: #ffca77;
+  min-width: 78px;
+  grid-column: span 2;
+}
+.westTools button[data-control="KeyJ"] {
+  background: #ffc161;
+  color: #102426;
+}
+.westSight {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  aspect-ratio: 1;
+  border: 1px solid white;
+  outline: 1px solid #1123;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.westSight:before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 2px);
+  background: white;
+  box-shadow: 0 0 2px #000;
+  border-radius: 50%;
+}
+@media (max-height: 460px) {
+  .westTools:not(.open) {
+    bottom: 165px;
+  }
+}

@@ -42,7 +42,9 @@ export const markets = stands.map(
   },
 );
 export const fare = 100;
+export const policeBond = 250;
 export function trading() {
+  let bond = 0;
   let balance = 1000,
     ride: Driver | undefined,
     requested: Stop | undefined;
@@ -112,6 +114,27 @@ export function trading() {
     return true;
   }
   return {
+    get bond() {
+      return bond;
+    },
+    postBond() {
+      if (bond || balance < policeBond) return false;
+      bond = policeBond;
+      balance -= bond;
+      return true;
+    },
+    collectBond() {
+      const amount = bond;
+      bond = 0;
+      balance += amount;
+      return amount;
+    },
+    order(product: string, price: number) {
+      if (price > balance) return "Not enough cash";
+      balance -= price;
+      basket.push(product);
+      return product + " · ₦" + balance + " left";
+    },
     buy,
     board,
     request,

@@ -1,13 +1,23 @@
 import * as T from "three";
 import { crosswalks, routes, stops } from "./flow";
 import { markets } from "./economy";
-import { batch, pole, stone } from "../street";
+import { batch, pole } from "../street";
 import { elevation } from "../roads";
-import type { PhysicsWorld } from "../../../engine/physics/physics-world";
 
-export function fitStreet(group: T.Group, physics: PhysicsWorld) {
+export function fitStreet(group: T.Group) {
   const b = batch(group);
   const { add, sign } = b;
+  for (const side of [-1, 1])
+    for (const dz of [15.4, 44.6]) {
+      b.set(
+        928 + side * 18.6,
+        4088 + dz,
+        0,
+        false,
+        elevation(928, 4088) + 0.04,
+      );
+      b.attach(new T.Group()).userData.fixture = { height: 6.3, side };
+    }
   for (const bay of stops) {
     const p = routes[bay.route]!.pose(bay.s, 1, -bay.curb - 2.85);
     b.set(p.x, p.z, p.yaw - Math.PI / 2);
@@ -32,58 +42,12 @@ export function fitStreet(group: T.Group, physics: PhysicsWorld) {
       m.id === 0 ? elevation(928, 4088) + 0.03 : elevation(m.x, m.z) - 0.085;
     const yaw = m.yaw - Math.PI / 2;
     b.set(m.x, m.z, yaw, false, y);
-    add(0, 0.44, 0.83, 2.36, 0.89, 0.82, m.tint);
-    add(0, 0.9, 0.83, 2.5, 0.115, 0.96, "#d9ac75");
-    for (const x of [-1.35, 1.35])
-      add(x, 1.27, 0.35, 0.1, 2.6, 0.1, "#714125", pole);
-    for (let j = -5; j <= 5; j++) {
-      add(
-        j * 0.293,
-        2.62 - 0.029 * Math.abs(j),
-        0.29,
-        0.303,
-        0.117,
-        2.6,
-        j % 2 === 0 ? m.tint : "#ffedbb",
-      );
-      add(
-        j * 0.293,
-        2.42,
-        1.54,
-        0.3,
-        0.21,
-        0.14,
-        j % 2 === 0 ? m.tint : "#ffedbb",
-      );
-    }
-    sign(
-      m.name + "  /  " + m.product + "   ₦" + m.price,
-      0,
-      2.19,
-      1.63,
-      3.17,
-      0.44,
-      m.tint,
-    );
-    for (let i = -4; i <= 4; i++)
-      for (let k = 0; k < 3; k++)
-        add(
-          i * 0.254,
-          1.05 + 0.05 * (k % 2),
-          0.56 + k * 0.26,
-          0.25,
-          0.26,
-          0.26,
-          ["#ef9132", "#efbc29", "#7caa39"][(i + 5 + k + m.id) % 3]!,
-          stone,
-          i * 0.7,
-        );
-    const c = routes[m.route]!.pose(m.s, 1, 0.83 - m.offset);
-    physics.addBox(
-      { x: c.x, y: y + 0.44, z: c.z },
-      { x: 2.36, y: 0.9, z: 0.82 },
-      { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) },
-    );
+    const marker = b.attach(new T.Group());
+    marker.userData.fixture = {
+      label: m.name + "  /  " + m.product + "   ₦" + m.price,
+      tint: m.tint,
+      market: m.id,
+    };
   }
   for (const [i, s] of crosswalks.entries()) {
     if (!i) continue;
@@ -96,8 +60,7 @@ export function fitStreet(group: T.Group, physics: PhysicsWorld) {
       add((-dir * w) / 2, 0.054, -dir * 3.65, w - 0.6, 0.02, 0.24, "#ffedad");
       const v = routes[i]!.pose(s - dir * 5, dir, w + 1.69);
       b.set(v.x, v.z, v.yaw + Math.PI);
-      add(0, 1.39, 0, 0.09, 2.95, 0.09, "#304043", pole);
-      sign("WALK", 0, 2.54, 0.08, 1.12, 0.51, "#205973");
+      b.attach(new T.Group()).userData.fixture = { sign: true };
       b.set(p.x, p.z, p.yaw, true);
     }
   }

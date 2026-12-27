@@ -1,5 +1,9 @@
 import { StreetSound } from "../../../engine/tyron/sound";
-import { markets } from "./economy";
+import { WantedHUD, CaseLog } from "./WantedHUD";
+import { directory, range, stations } from "./places";
+import { HeldKeys } from "../../../engine/input/held-keys";
+import { driveButton } from "../../vehicles/drive-buttons";
+import { markets, policeBond } from "./economy";
 import { routes, stops } from "./flow";
 import { useEffect, useRef, useState } from "react";
 import { initializePhysics } from "../../../engine/physics/physics-world";
@@ -20,8 +24,24 @@ const causeway = path(
 
 export default function West({ back }: { back?: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const keys = useRef(new HeldKeys()).current;
   const controls = useRef<Controls>({
-    keys: new Set(),
+    keys,
+    tone: (hz) => {
+      const ctx = audio.current;
+      if (!ctx || ctx.state !== "running") return;
+      const o = ctx.createOscillator(),
+        amp = ctx.createGain(),
+        t = ctx.currentTime;
+      o.type = hz < 200 ? "triangle" : "sine";
+      o.frequency.setValueAtTime(hz, t);
+      o.frequency.exponentialRampToValueAtTime(hz * 0.24, t + 0.17);
+      amp.gain.setValueAtTime(0.09 * (controls.volume ?? 0.72), t);
+      amp.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+      o.connect(amp).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + 0.21);
+    },
     look: 0,
     pitch: 0.084,
     action: false,
@@ -32,15 +52,74 @@ export default function West({ back }: { back?: () => void }) {
   const [display, setDisplay] = useState<Display>(),
     [error, setError] = useState(""),
     [menu, setMenu] = useState(false);
+  const [pin, setPin] = useState(""),
+    [category, setCategory] = useState("Emergency");
+  const position = {
+    x: Number(canvas.current?.dataset.x ?? 928),
+    z: Number(canvas.current?.dataset.z ?? 4121),
+  };
+  const options = menu
+    ? directory
+        .filter((p) => p.category === category)
+        .sort((a, b) => range(a.door, position) - range(b.door, position))
+    : [];
+  const selected = pin ? directory.find((p) => p.code === pin) : undefined;
+  const [actions, setActions] = useState(false);
+  const [sensitivity, setSensitivity] = useState(1);
+  const onFoot =
+    display &&
+    !["Exit", "Boarding", "Riding"].includes(display.action) &&
+    (!display.field || display.field === "Foot pursuit");
+  const equipped = display?.device;
+  const ranged = display?.ranged;
+  useEffect(() => {
+    if (!onFoot) setActions(false);
+  }, [onFoot]);
   const driving = display?.action === "Exit";
+  const audio = useRef<AudioContext | undefined>(undefined);
+  // Unlock audio only on a gesture. One shared siren follows the nearest
+  // responding car, fading while paused, searching or at a stop.
+  const siren = useRef<GainNode | undefined>(undefined);
+  function enableAudio() {
+    if (!window.AudioContext) return;
+    const ctx = (audio.current ??= new AudioContext());
+    if (ctx.state === "suspended") void ctx.resume().catch(() => {});
+    if (siren.current) return;
+    const tone = ctx.createOscillator(),
+      sweep = ctx.createOscillator(),
+      depth = ctx.createGain();
+    const volume = ctx.createGain();
+    tone.frequency.value = 775;
+    sweep.frequency.value = 0.61;
+    depth.gain.value = 238;
+    volume.gain.value = 0;
+    sweep.connect(depth).connect(tone.frequency);
+    tone.connect(volume).connect(ctx.destination);
+    sweep.start();
+    tone.start();
+    siren.current = volume;
+  }
+  useEffect(() => {
+    const gain = siren.current;
+    if (!gain) return;
+    const law = display?.law;
+    let level = 0;
+    if (!menu && law && (law.phase === "Pursuit" || law.phase === "Responding"))
+      for (const unit of law.units)
+        level = Math.max(level, 1 - range(unit, position) / 90);
+    gain.gain.setTargetAtTime(0.031 * level * (controls.volume ?? 0.72), gain.context.currentTime, 0.12);
+  }, [display, menu]);
   function honk() {
     controls.horn = true;
   }
   function toggle() {
     controls.keys.clear();
+    controls.stick = undefined;
     controls.passenger = false;
     controls.rearPassenger = false;
+    controls.surrender = false;
     controls.action = false;
+    controls.item = undefined;
     controls.jump = false;
     controls.paused = !controls.paused;
     controls.audio?.pause(controls.paused);
@@ -72,12 +151,10 @@ export default function West({ back }: { back?: () => void }) {
           {
             ArrowUp: "KeyW",
             ArrowDown: "KeyS",
-            ArrowLeft: "KeyA",
-            ArrowRight: "KeyD",
           } as Record<string, string>
         )[e.code] ?? e.code;
       if (e.type === "keyup") {
-        controls.keys.delete(code);
+        keys.release(e.code);
         return;
       }
       if (code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
@@ -87,22 +164,35 @@ export default function West({ back }: { back?: () => void }) {
         if (code === "KeyH" && canvas.current?.dataset.mode === "drive") honk();
         if (code === "KeyO") controls.rearPassenger = true;
         if (code === "KeyP") controls.passenger = true;
+        if (code === "KeyE") controls.item = "pick";
+        if (code === "KeyG") controls.item = "drop";
+        if (code === "KeyT") controls.item = "throw";
         if (code === "KeyF" || (code === "Enter" && !(e.target instanceof HTMLButtonElement))) controls.action = true;
+        if (code === "KeyB") controls.bond = true;
+        if (code === "KeyY") controls.surrender = true;
         if (code === "KeyR") controls.reset = true;
         if (code === "Space") controls.jump = true;
-        controls.keys.add(code);
+        keys.press(e.code, code);
       }
     };
     const blur = () => {
       controls.keys.clear();
+      controls.stick = undefined;
       if (document.hidden && !controls.paused) toggle();
     };
+    window.addEventListener("pointerdown", enableAudio);
+    window.addEventListener("keydown", enableAudio);
     window.addEventListener("keydown", key);
     window.addEventListener("keyup", key);
     window.addEventListener("blur", blur);
     document.addEventListener("visibilitychange", blur);
     return () => {
       dead = true;
+      window.removeEventListener("pointerdown", enableAudio);
+      window.removeEventListener("keydown", enableAudio);
+      void audio.current?.close();
+      audio.current = undefined;
+      siren.current = undefined;
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
       controls.audio?.dispose();
@@ -113,21 +203,31 @@ export default function West({ back }: { back?: () => void }) {
       window.removeEventListener("blur", blur);
       document.removeEventListener("visibilitychange", blur);
     };
-  }, [controls]);
+  }, [controls, keys]);
   const hold = (code: string, label: string, title: string) => (
     <button
       aria-label={title}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        controls.keys.add(code);
+      {...driveButton(keys, code, () => {
         if (code === "Space") controls.jump = true;
-      }}
-      onLostPointerCapture={() => controls.keys.delete(code)}
+      })}
     >
       {label}
     </button>
   );
   const drag = useRef([0, 0]);
+  const stick = (e: React.PointerEvent<HTMLDivElement>) => {
+    const pad = e.currentTarget;
+    if (!pad.hasPointerCapture(e.pointerId)) return;
+    const r = pad.getBoundingClientRect();
+    const x = (e.clientX - r.left - r.width / 2) / (r.width * 0.38),
+      z = (r.top + r.height / 2 - e.clientY) / (r.height * 0.38);
+    const d = Math.hypot(x, z);
+    const amount =
+      Math.min(1, Math.max(0, (d - 0.12) / 0.88)) / Math.max(d, 0.001);
+    controls.stick = { right: x * amount, forward: z * amount };
+    pad.style.setProperty("--sx", x * amount * 31 + "%");
+    pad.style.setProperty("--sz", -z * amount * 31 + "%");
+  };
   return (
     <main className="westPlay" onContextMenu={(e) => e.preventDefault()}>
       <canvas
@@ -139,12 +239,17 @@ export default function West({ back }: { back?: () => void }) {
         }}
         onPointerMove={(e) => {
           if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-          controls.look -= (e.clientX - drag.current[0]!) * 0.008;
+          controls.look -=
+            (e.clientX - drag.current[0]!) *
+            0.008 *
+            sensitivity *
+            (display?.aim && display.aim > 0.5 ? 0.62 : 1);
           controls.pitch = Math.max(
             -0.12,
             Math.min(
               0.72,
-              controls.pitch + (e.clientY - drag.current[1]!) * 0.004,
+              controls.pitch +
+                (e.clientY - drag.current[1]!) * 0.004 * sensitivity,
             ),
           );
           drag.current = [e.clientX, e.clientY];
@@ -158,9 +263,20 @@ export default function West({ back }: { back?: () => void }) {
       )}
       {display && (
         <>
+          <WantedHUD
+            law={display.law}
+            field={display.field}
+            yieldNear={display.yieldNear}
+            onYield={() => {
+              controls.surrender = true;
+            }}
+          />
           <header>
             <div>
-              <small>WEST ISLAND{display.light ? " · LIGHT 3D" : ""}</small>
+              <small>
+                WEST ISLAND · {display.time}
+                {display.light ? " · LIGHT 3D" : ""}
+              </small>
               <strong>{display.road}</strong>
             </div>
             {driving && !display.passenger && !display.rearPassenger && (
@@ -184,40 +300,153 @@ export default function West({ back }: { back?: () => void }) {
                 {display.rearPassenger}
               </button>
             )}
+            {display.item && (
+              <button onClick={() => (controls.item = "pick")}>
+                {display.item}
+              </button>
+            )}
+            {display.item === "Place" && (
+              <>
+                <button onClick={() => (controls.item = "drop")}>Drop</button>
+                <button onClick={() => (controls.item = "throw")}>Throw</button>
+              </>
+            )}
+            {display.field === "Detention" && (
+              <button onClick={() => (controls.bond = true)}>
+                Bail · ₦{policeBond}
+              </button>
+            )}
             <button onClick={toggle}>Map & pause</button>
           </header>
           <aside>
-            {display.mode}　<b>{display.speed}</b>
+            {display.mode} · {display.time}　<b>{display.speed}</b>
+            {display.guide && (
+              <span className="westGuide">{display.guide}</span>
+            )}
+            {display.device && <span>{display.device}</span>}
+            {display.combat && <span>{display.combat}</span>}
             {display.hint && <span>{display.hint}</span>}
           </aside>
-          <div className="wPad">
-            {hold("KeyA", "‹", "Left")}
-            {hold("KeyD", "›", "Right")}
-          </div>
-          <div className="wPad right">
-            <button
-              className="getIn"
-              onClick={() => {
-                if (
-                  display.action === "Riding" ||
-                  display.action === "Boarding"
-                )
-                  return;
-                if (display.action === "Find car") toggle();
-                else controls.action = true;
-              }}
-            >
-              {display.action}
-            </button>
-            {hold("KeyW", "↑", "Forward")}
-            {hold(
-              "ShiftLeft",
-              driving ? "Slide" : "Run",
-              "Sprint or handbrake",
-            )}
-            {hold("Space", driving ? "Brake" : "Jump", "Jump or brake")}
-            {hold("KeyS", "↓", "Reverse")}
-          </div>
+          {(!display.field || display.field === "Foot pursuit") && (
+            <>
+              {display.action !== "Exit" &&
+                display.action !== "Boarding" &&
+                display.action !== "Riding" && (
+                  <div
+                    className="wStick"
+                    role="group"
+                    aria-label="Movement joystick"
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      stick(e);
+                    }}
+                    onPointerMove={stick}
+                    onLostPointerCapture={(e) => {
+                      controls.stick = undefined;
+                      e.currentTarget.style.removeProperty("--sx");
+                      e.currentTarget.style.removeProperty("--sz");
+                    }}
+                  >
+                    <span />
+                  </div>
+                )}
+              <div className="wPad">
+                {hold("KeyA", "‹", "Left")}
+                {hold("KeyD", "›", "Right")}
+              </div>
+              {onFoot && (
+                <div className={"westTools" + (actions ? " open" : "")}>
+                  <button
+                    className="westToggle"
+                    onClick={() => {
+                      keys.clear();
+                      setActions(!actions);
+                    }}
+                  >
+                    {actions ? "Explore" : "Actions"}
+                  </button>
+                  {actions && (
+                    <>
+                      {hold("KeyV", "Switch", "Next device")}
+                      {equipped
+                        ? hold("KeyX", "Stow", "Holster device")
+                        : hold("KeyH", "Grapple", "Grapple")}
+                      {ranged
+                        ? hold("KeyN", "Charge", "Recharge")
+                        : hold("KeyI", "Push", "Push")}
+                      {ranged
+                        ? hold("KeyC", "Low", "Crouch while aiming")
+                        : hold("KeyU", "Kick", "Kick")}
+                      {ranged
+                        ? hold("KeyZ", "Aim", "Aim")
+                        : hold("KeyL", "Block", "Block")}
+                      {hold("KeyQ", "Dodge", "Dodge")}
+                      {!ranged && hold("KeyK", "Heavy", "Heavy attack")}
+                      {hold(
+                        "KeyJ",
+                        ranged ? "Fire" : "Strike",
+                        ranged ? "Fire" : "Light attack",
+                      )}
+                      {hold("ShiftLeft", "Run", "Run")}
+                      {hold("Space", "Jump", "Jump or brake")}
+                    </>
+                  )}
+                </div>
+              )}
+              {!!display.aim && display.aim > 0.22 && (
+                <div
+                  aria-hidden="true"
+                  className="westSight"
+                  style={{
+                    width: 2 * (display.spread ?? 8),
+                    opacity: display.aim,
+                  }}
+                />
+              )}
+              {(!actions || !onFoot) && (
+                <div className="wPad right">
+                  <button
+                    className="getIn"
+                    onClick={() => {
+                      if (
+                        display.action === "Riding" ||
+                        display.action === "Boarding"
+                      )
+                        return;
+                      if (
+                        display.action === "Find car" ||
+                        display.action === "Map"
+                      )
+                        toggle();
+                      else controls.action = true;
+                    }}
+                  >
+                    {display.action}
+                  </button>
+                  {hold("KeyW", "↑", "Forward")}
+                  {hold(
+                    "ShiftLeft",
+                    driving ? "Slide" : "Run",
+                    "Sprint or handbrake",
+                  )}
+                  {hold(
+                    "Space",
+                    driving
+                      ? "Brake"
+                      : display.traverse === "Hang"
+                        ? "Pull up"
+                        : display.traverse || "Jump",
+                    "Jump or brake",
+                  )}
+                  {hold(
+                    "KeyS",
+                    display.traverse === "Hang" ? "Drop" : "↓",
+                    "Reverse",
+                  )}
+                </div>
+              )}
+            </>
+          )}
         </>
       )}
       {menu && (
@@ -269,8 +498,41 @@ export default function West({ back }: { back?: () => void }) {
             {markets.map((m) => (
               <circle key={m.id} cx={m.x} cy={m.z} r="19" fill="#f46550" />
             ))}
+            {options.map((p) => (
+              <circle
+                key={p.code}
+                cx={p.door.x}
+                cy={p.door.z}
+                r={category === "Emergency" ? 26 : 11}
+                fill="#ff9065"
+              />
+            ))}
+            {display?.law.last && (
+              <circle
+                cx={display.law.last.x}
+                cy={display.law.last.z}
+                r={86}
+                fill="#ffac4538"
+                stroke="#ffbe5e"
+                strokeWidth="9"
+                strokeDasharray="18 11"
+              />
+            )}
             {display?.cars.map(([x, z], i) => (
               <circle key={i} cx={x} cy={z} r="34" fill="#ffbd47" />
+            ))}
+            {display?.law.units.map((p, i) => (
+              <rect
+                key={i}
+                x={p.x - 25}
+                y={p.z - 36}
+                rx="11"
+                width="50"
+                height="72"
+                fill="#2673f4"
+                stroke="#c2ecff"
+                strokeWidth="11"
+              />
             ))}
             <circle
               cx={canvas.current?.dataset.x}
@@ -280,23 +542,87 @@ export default function West({ back }: { back?: () => void }) {
               stroke="white"
               strokeWidth="13"
             />
+            {selected && (
+              <g fill="none" stroke="#ff8658">
+                <line
+                  x1={position.x}
+                  y1={position.z}
+                  x2={selected.door.x}
+                  y2={selected.door.z}
+                  strokeWidth="9"
+                  strokeDasharray="19 17"
+                />
+                <circle
+                  cx={selected.door.x}
+                  cy={selected.door.z}
+                  r="53"
+                  strokeWidth="12"
+                />
+              </g>
+            )}
           </svg>
           <article>
             <small>KALOS CAPITAL　 /　 01</small>
             <h2>West Island</h2>
+            {display && <CaseLog law={display.law} />}
+            <div className="westDirectory">
+              <label className="westQuality">
+                Places
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  {[...new Set(directory.map((p) => p.category))].map((g) => (
+                    <option key={g}>{g}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="westQuality">
+                Pin
+                <select
+                  value={selected?.category === category ? pin : ""}
+                  onChange={(e) => {
+                    controls.pin = e.target.value;
+                    setPin(controls.pin);
+                  }}
+                >
+                  <option value="">Choose an entrance</option>
+                  {options.map((p) => (
+                    <option key={p.code} value={p.code}>
+                      {p.name} · {Math.round(range(position, p.door))} m
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {selected && (
+                <button
+                  onClick={() => {
+                    controls.pin = "";
+                    setPin("");
+                  }}
+                >
+                  Clear · {selected.name}
+                </button>
+              )}
+              <small>
+                {canvas.current?.dataset.visited ?? 0} discovered ·{" "}
+                {stations.length} emergency services
+              </small>
+            </div>
             <p>
               Green marks your location. Gold marks cars you can drive. Take the
               hotel lift to floor 6. The causeways and Lagoon Bridge are closed.
             </p>
             <p>
-              Drag to look around. Hold the arrows to move and steer. Use Enter
-              or Exit at the driver's door. Tap Greet near a neighbour.
+              Drag to look. Use the stick or WASD to move. Left and right arrow
+              keys turn or steer. Use F or Enter at the driver's door. Steal a
+              parked car or hijack stopped traffic. Tap Greet near a neighbour.
             </p>
             <p>
               WASD · Move　 F · Car, lift or greeting
               <br />
               C · Walk　 Shift · Run / slide　 Space · Jump / brake
-              <br />Q / E · Sidestep　 Shift + S · Jog backwards
+              <br />A / D · Sidestep　 Shift + S · Jog backwards
               <br />H · Horn　 P · Front seat　 O · Rear seat. Stop to pick up
               or drop off. Pull up beside a waiting passenger on the passenger
               side.
@@ -328,18 +654,48 @@ export default function West({ back }: { back?: () => void }) {
               </label>
             )}
             <label className="westQuality">
-              Conditions
+              Physics
+              <select
+                defaultValue={controls.physicsQuality ?? "auto"}
+                onChange={(e) => {
+                  const value = e.currentTarget.value;
+                  controls.physicsQuality =
+                    value === "low" || value === "high" ? value : undefined;
+                }}
+              >
+                <option value="auto">Automatic</option>
+                <option value="low">One nearby fall</option>
+                <option value="high">Three nearby falls</option>
+              </select>
+            </label>
+            <label className="westQuality">
+              Time of day
+              <select
+                defaultValue=""
+                onChange={(e) => {
+                  if (e.target.value)
+                    controls.setMinute = Number(e.target.value);
+                }}
+              >
+                <option value="">Continue · {display?.time}</option>
+                <option value="361">Dawn</option>
+                <option value="900">Afternoon</option>
+                <option value="1065">Sunset</option>
+                <option value="1140">Evening</option>
+                <option value="1340">Night</option>
+              </select>
+            </label>
+            <label className="westQuality">
+              Weather
               <select
                 defaultValue={controls.weather ?? "day"}
                 onChange={(e) => {
-                  const v = e.currentTarget.value;
-                  if (v === "day" || v === "rain" || v === "evening")
-                    controls.weather = v;
+                  controls.weather =
+                    e.currentTarget.value === "rain" ? "rain" : "day";
                 }}
               >
-                <option value="day">Afternoon</option>
+                <option value="day">Clear</option>
                 <option value="rain">Light rain</option>
-                <option value="evening">Evening</option>
               </select>
             </label>
             <label className="westQuality">
@@ -384,11 +740,25 @@ export default function West({ back }: { back?: () => void }) {
             >
               Start in 601
             </button>
-            {back && <>
-              <button onClick={back}>Capital drives</button>
-              <button onClick={() => { location.hash = "#new"; }}>Chapter One · Kalagun</button>
-              <button onClick={() => { location.hash = ""; }}>Main menu</button>
-            </>}
+            <label>
+              Look sensitivity{" "}
+              <input
+                aria-label="Look sensitivity"
+                type="range"
+                min=".4"
+                max="1.6"
+                step=".1"
+                value={sensitivity}
+                onChange={(e) => setSensitivity(Number(e.target.value))}
+              />
+            </label>
+            <p>
+              J strike / fire · K heavy · L cover · Q dodge · H grapple · U kick
+              · I push · 1–0 select · V cycle · Z aim · N recharge · X holster
+            </p>
+            {back && <button onClick={back}>Capital drives</button>}
+            <button onClick={() => { location.hash = "#new"; }}>Chapter One · Kalagun</button>
+            <button onClick={() => { location.hash = ""; }}>Main menu</button>
           </article>
         </section>
       )}

@@ -212,7 +212,11 @@ function workshop(b:Batch,lot:Lot){
     for(let j=-1;j<=1;j++)add(-w*.34,.61,d+1.6+j*.81,.71,1.22,.71,j===0?trim:'#38615d',disc);
   }
 }
-function streetChunk(id: number,upper:boolean) {
+function anchor(b:Batch,x:number,side:number,height:number,label?:string,tint?:string){
+ const node=b.attach(new T.Group(),x);
+ node.userData.fixture={side,height,label,tint};
+}
+function streetChunk(id: number,upper:boolean,interactive=false) {
   const {sample,total,inWater,inOld,market,marks,crossings}=upper?campus:main;
   const {gate,stadium}=campus;
   const group = new T.Group(), b = batch(group), { add, set } = b, rand = randFor(id + 379);
@@ -290,7 +294,8 @@ function streetChunk(id: number,upper:boolean) {
         add(x+side*1.18,4.85,-.07,.43,.07,.05,ivory);
         add(x+side*1.18,4.64,-.07,.29,.07,.05,ivory);
       }
-      if (s % 32 === 14) {
+      if (interactive && s % 32 === 14) anchor(b,x+side*1.18,side,8.2);
+      else if (s % 32 === 14) {
         add(x + side * 1.18, 4.1, 0, .145, 8.2, .15, dark, pole);
         add(x - side * .24, 8.1, 0, 3, .13, .15, dark);
         add(x - side * 1.64, 8, 0, .84, .17, .39, '#e4dfcc');
@@ -353,6 +358,10 @@ function streetChunk(id: number,upper:boolean) {
       if(s<start||s>=end)continue;
       place(s,side*(sample(s).part.width/2+5),-side*Math.PI/2);
       const tint=side>0?'#c24323':'#0c706b';
+      if(interactive){
+        anchor(b,0,side,0,market(s)?(side>0?'PEPPER':'PLANTAIN'):side>0?'SUYA':'FRESH FRUIT',tint);
+        continue;
+      }
       add(0,1.25,0,.09,2.5,.09,dark);
       add(0,2.5,0,3.5,.17,2.65,tint);
       for(let i=-3;i<=3;i++)add(i*.49,2.56,0,.23,.12,2.67,ivory);
@@ -363,6 +372,7 @@ function streetChunk(id: number,upper:boolean) {
   for(const lot of lots){
     if(lot.upper!==upper||lot.at<start||lot.at>=end)continue;
     set(lot.x,lot.z,lot.r);
+    if(interactive&&lot.x<1710)continue;
     if(station(b,lot.x,lot.z))continue;
     if(inOld(lot.at)){
       if(capitalTypes[lot.id]!.family==='Housing')compound(b,lot);
@@ -387,6 +397,13 @@ export function createStreet(scene: T.Scene,island=false) {
   }
   // Close the small wedge between Marina Drive and the hotel pickup tangent.
   set(928,4144,0,true);add(0,-.058,0,5,.144,13.8,asphalt);
+  // Keep trees and the Grand gardens off the surrounding public floors and ramps.
+  const clear=(x:number,z:number)=>!island||!lots.some(p=>{
+    const a=x-p.x,b=z-p.z;
+    if(Math.abs(a)>32||Math.abs(b)>32)return false;
+    const u=Math.abs(a*Math.cos(p.r)-b*Math.sin(p.r)),v=a*Math.sin(p.r)+b*Math.cos(p.r);
+    return (u<p.w/2+1.5&&Math.abs(v)<p.l/2+1.5)||(u<2.8&&v>0&&v<p.l/2+6);
+  });
   // Palm Circus, yacht berths and the working waterfront.
   set(880,3368,0);add(0,0,0,51,.55,51,'#648744',disc);
   for(let j=0;j<7;j++)plant(b,14*Math.cos(j*.9),14*Math.sin(j*.9),1.5,true);
@@ -407,7 +424,7 @@ export function createStreet(scene: T.Scene,island=false) {
   // of remote buildings to the depth and shadow passes behind the fog.
   const tiles=new Map<number,{cx:number;cz:number;group:T.Group;builder:Batch}>();
   for(const lot of lots){
-    if(lot.at>=0||(island&&lot.x>1710))continue;
+    if(lot.at>=0||island)continue;
     const {x,z,w,l,h,r,paint,trim}=lot;
     const size=x<1710?104:192;
     const cx=Math.floor(x/size)*size+size/2,cz=Math.floor(z/size)*size+size/2;
@@ -468,6 +485,7 @@ export function createStreet(scene: T.Scene,island=false) {
        q.add((road.w*.5-.21)*sign,.017,0,.095,.03,Math.hypot(x-u,z-v)+.03,'#dfd1ac');
        if(j%5===0)plant(q,off,0,1.28,j%3===0);
        else if(j%8===2){
+        if(island){anchor(q,off,sign,6.55);continue;}
         q.add(off,3.15,0,.13,6.55,.13,'#333f40',pole);
         q.add(off-sign*.71,6.24,0,1.55,.12,.17,'#344246');
         q.add(off-sign*1.25,6.15,0,.79,.11,.32,ivory);
@@ -504,17 +522,17 @@ export function createStreet(scene: T.Scene,island=false) {
     if (cx>2000) add(0, -.11, 0, 134, .244, 14, asphalt);
     for (let side of [-1, 1]) {
       for (let n = 0; n < 6; n++)
-        plant(b, side * (26 + n * 6), -22 - rnd() * 15, 1.6, n % 2 === 0);
+        {const dx=side*(26+n*6),dz=-22-rnd()*15;if(clear(cx+dx,cz+dz))plant(b,dx,dz,1.6,n%2===0)}
       for (let n = 0; n < 5; n++)
-        plant(b, side * (34 + n * 5), -55, 2, false);
-      add(side * 30, .04, -13, 20, .18, 9, '#91a253');
+        if(clear(cx+side*(34+n*5),cz-55))plant(b, side * (34 + n * 5), -55, 2, false);
+      if(clear(cx+side*30,cz-13))add(side * 30, .04, -13, 20, .18, 9, '#91a253');
     }
   }
   // Grand Court drop-off garden. Leave the centre clear for turning.
   for(const side of [-1,1]){
     for(let j=0;j<6;j++){
       const x=928+side*(10+j*6.1),z=4158+Math.sin(j)*1.5;
-      if(blocksRoad(x,z,2.7))continue;
+      if(blocksRoad(x,z,2.7)||!clear(x,z))continue;
       set(x,z,0,true);plant(b,0,0,1.46,j%3!==0);
       add(0,.2,0,4.95,.57,1.32,'#486332');
       add(0,.01,0,5.1,.36,1.54,ivory);
@@ -528,6 +546,7 @@ export function createStreet(scene: T.Scene,island=false) {
     if(i<6)add(2.65+i*3.35,.046,30,3.36,.018,.11,'#f5e6c6');
   }
   for (let x of [-23, -14, 14, 23]) {
+    if(!clear(928+x,4112))continue;
     plant(b, x, 24, 1.4, true);
     add(x, .27, 24, 4, .53, 4, ivory, disc);
   }
@@ -564,7 +583,7 @@ export function createStreet(scene: T.Scene,island=false) {
           const key=branch?-1-i:i;
           wanted.add(key);
           if(live.has(key))continue;
-          const g=streetChunk(i,branch);scene.add(g);live.set(key,g);
+          const g=streetChunk(i,branch,island);scene.add(g);live.set(key,g);
         }
       }
       if(island){

@@ -1,3 +1,4 @@
+import { cornerLead } from "./chase";
 import { canDrive } from "./vehicle-condition";
 import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
@@ -246,10 +247,10 @@ export function drive(
     zoom = clamp(zoom + look.zoom, -1.5, 5);
     if (!look.yaw && h.speed > 1) orbit = damp(orbit, 0, 2.05, dt);
     const speed = Math.min(1, h.speed / 30);
-    const desired = yaw + (chase && !still ? clamp(h.steer * 0.4 - h.slip * 0.37, -0.24, 0.24) : 0);
+    const desired = yaw + (chase && !still ? cornerLead(h) : 0);
     angle +=
       Math.atan2(Math.sin(desired - angle), Math.cos(desired - angle)) *
-      (still || !chase ? 1 : 1 - Math.exp(-6.4 * dt));
+      (still || !chase ? 1 : 1 - Math.exp(-(9.8 - 4*clamp(Math.abs(h.slip)*2,0,1)) * dt));
     lag = damp(lag, still ? 0 : h.acceleration * 0.047, 4.4, dt);
     const height = spec.dimensions.height,
       l = profile.length;
@@ -347,9 +348,9 @@ export function drive(
         lastRoad = { x: p.x, z: p.z, yaw: vehicleYaw(body) };
     }
   }
-  function advance(dt: number, intent: DriveInput, draw: boolean) {
+  function advance(dt: number, intent: DriveInput | undefined, draw: boolean) {
     streamRoad();
-    simulation.advance(dt, (step) => tick(step, intent));
+    simulation.advance(dt, (step) => tick(step, intent ?? input.movement()));
     const p = body.translation(),
       yaw = vehicleYaw(body);
     if (draw) {
@@ -389,12 +390,13 @@ export function drive(
   function render(now: number) {
     const dt = last ? Math.min(0.083, (now - last) / 1000) : 1 / 60;
     last = now;
-    advance(dt, input.movement(), true);
+    advance(dt, undefined, true);
   }
   canvas.focus();
   renderer.setAnimationLoop(render);
   return {
     motor,
+    controls: input.keys,
     base,
     reset,
     changeView,

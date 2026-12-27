@@ -9,6 +9,7 @@ const fleet = JSON.parse(
 );
 const models = {};
 const rows = {};
+const cabins = {};
 for (const i of [1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13]) {
   const { id, root } = fleet[i - 1],
     file = "public/kalagun/" + root + id;
@@ -43,6 +44,16 @@ for (const i of [1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13]) {
       s.occupantPosition[2] < spec.seats[0].occupantPosition[2] - 0.4,
   );
   const ranges = [];
+  const fit = {
+    remove: [],
+    handles: {},
+    sides: [],
+    dash: [],
+    floor: 0,
+    sill: Infinity,
+    liner: 0,
+  };
+  if ([1, 2, 3, 4, 5, 11, 13].includes(i)) cabins[i] = fit;
   const pieces = [...spec.wheels, ...hinges];
   const pt = new T.Vector3();
   scene.traverse((o) => {
@@ -95,6 +106,52 @@ for (const i of [1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13]) {
       if (new Set(tri).size === 3 && !chunk.faces.has(key)) {
         chunk.faces.add(key);
         chunk.ids.push(...tri);
+      }
+    }
+    // Compact offsets refer to unfiltered triangle indices, never vertex
+    // numbers. Only a controlled car gets a walk-through cabin.
+    if (cabins[i] && chunk.ids.length > first) {
+      const name = o.name,
+        parent = o.parent.name;
+      const box = new T.Box3().setFromObject(o);
+      const values = (v) => v.toArray().map((x) => +x.toFixed(4));
+      const mark = (list) => {
+        if (list.at(-1)?.[1] === first) list.at(-1)[1] = chunk.ids.length;
+        else list.push([first, chunk.ids.length]);
+      };
+      if (part === "door_front_left")
+        fit.sill = Math.min(fit.sill, +box.min.y.toFixed(4));
+      if (
+        name.startsWith("door_handle") &&
+        (rear || part.startsWith("door_front"))
+      ) {
+        fit.handles[rear ? "door_rear_right" : part] = values(
+          box.getCenter(new T.Vector3()),
+        );
+      }
+      if (part === "body" && !rear) {
+        if (name === "headliner") fit.liner = +box.min.y.toFixed(4);
+        if (name === "cabin_floor") fit.floor = +box.max.y.toFixed(4);
+        if (name.startsWith("body_side_"))
+          fit.sides.push([...values(box.min), ...values(box.max)]);
+        if (
+          name.startsWith("body_side_") ||
+          parent.startsWith("seat_") ||
+          parent === "steering_wheel" ||
+          [
+            "accelerator",
+            "brake",
+            "clutch",
+            "cabin_floor",
+            "chassis_rails",
+          ].includes(name)
+        )
+          mark(fit.remove);
+        if (
+          (parent === "dashboard" && name !== "centre_console") ||
+          (o.parent.parent?.name === "dashboard" && name.startsWith("mesh"))
+        )
+          mark(fit.dash);
       }
     }
     if (rear && chunk.ids.length > first) {
@@ -176,4 +233,18 @@ fs.writeFileSync(
 fs.writeFileSync(
   "src/gameplay/kalos/models/rear.json",
   JSON.stringify(rows, null, 2) + "\n",
+);
+for (const [id, fit] of Object.entries(cabins)) {
+  if (
+    !Number.isFinite(fit.sill) ||
+    !fit.liner ||
+    !fit.floor ||
+    fit.sides.length !== 2 ||
+    !fit.handles.door_front_left
+  )
+    throw Error("Invalid cabin " + id);
+}
+fs.writeFileSync(
+  "src/gameplay/kalos/models/fittings.json",
+  JSON.stringify(cabins, null, 2) + "\n",
 );

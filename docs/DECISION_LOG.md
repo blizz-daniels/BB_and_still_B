@@ -1,5 +1,61 @@
 # Decision log
 
+## Play Kalos integration · 28 December 2026
+
+Keep the title menu, chapter saves, compiled rig and street audio from main. The new movement controller supplies the footfall cadence. Use A/D for local movement, Q for evasion and E for objects. Keep raw takes and all three local motion overrides outside the published tree.
+
+## West Island equipment and touch actions · 28 December 2026
+
+Share the same input ownership, animation pose layers, witness reports and physical response controller. Use replaceable device profiles and build geometry only on first use. Keep the test course, scripted inputs and observer cameras in the offline capture fixture.
+
+## West Island close combat · 28 December 2026
+
+Test the animated hand, foot or equipment tip during contact frames. Route each confirmed blow once into the existing local crowd solver. Keep actor proportions and the live fall controller.
+
+## Grand Court traversal · 27 December 2026
+
+Keep ordinary movement under the existing motor. For a vetted route, borrow the capsule while following the sampled path and hand back at the landing. Share constraints and hand targets with the patrol, with a lower automatic reach limit.
+
+## West Island custody · 27 December 2026
+
+Use the existing Rapier patrol and report as the authority for the journey. Hand off each actor between a live capsule and a seat at the door, layer hand targets over the current rig and restore bones before sampling again. Keep booking separate from proof, with a free timed release even if the wallet is empty.
+
+## Keep a report separate from a chase · 27 December 2026
+
+Treat a witnessed event as an allegation with its own evidence and outcome. Use the West Island free-roam storage key so resetting a map can clear active pursuit without erasing the record or altering campaign finances. Use real vehicle bodies with bounded dispatch, steering and sight updates. The interface displays five original harbour shields. See [wanted levels](WEST_ISLAND_PLACES.md#wanted-levels) for tuning and review rules.
+
+## One door and two actors · 27 December 2026
+
+Let one clock own the hinge until the driver is clear. Compose a procedural reach, pull and balancing step over the seat motion. Solve the contacts against the current door and driver bones. Restore those rotations before the next animation sample. Move Charles’s capsule with the step and transfer him into vehicle space before sampling the first frame of boarding. These choices keep the door open through the exchange and avoid a one-frame jump. See [West Island vehicle access](WEST_ISLAND_PLACES.md#paired-motion).
+
+## West Island doors, traffic and lighting · 27 December 2026
+
+Use surveyed lots and emergency records for a single map and doorway directory. Stream local furniture and collision shapes around Charles. Retire a scheduled traffic slot once before giving its car to the driving solver. Keep vehicle ownership local to free roam. Drive the sky and lights from the society clock rate, with weather selected independently. Bound local light counts for mobile rendering. See the [West Island field guide](WEST_ISLAND_PLACES.md).
+
+## Preserve contact forces during cornering · 27 December 2026
+
+Keep the free Rapier chassis and 60 Hz contact solver. Limit front slip with the measured approach angle and reserve lateral tyre capacity when braking. Bound yaw feedback by available grip, support and roll margin. Reduce assistance during deliberate slides and after impacts. Let tyre forces dissipate sideslip without overwriting velocity or orientation. Sample the West Island surface at each wheel using collider materials and fall back to the road graph for untagged contacts. See the [grip and cornering review](HANDLING_REVIEW.md).
+
+## One physics owner during falls · 27 December 2026
+
+Keep the existing 60 Hz Rapier world. Use swept contact and mass-weighted response for people, a separate collision layer during falls, and rotation-only pose transfer into the Creator rig. Suppress ordinary navigation and mixer writes until the supported pose can stand. Allocate full articulation to the lead and a limited number of residents.
+
+Use the same body for an anchored fixture and its released state. Preserve structural buildings and permanent shop shells. Restore fixture state on district reset. Keep the WebGL inspection entry in scripts, outside the shipped player menus. See [the implementation notes](PHYSICAL_INTERACTIONS.md).
+
+## Local travel and contact timing · 27 December 2026
+
+Use the collision-resolved horizontal velocity in the character’s current frame. Keep view heading separate from travel on foot. A and D now step sideways in West Island. The arrow keys retain keyboard turning and both layouts steer in the car.
+
+The Creator library has different 0.61-second left and right turn takes. Neither supplies a continuous shuffle. Keep these as short reactions and generate lateral foot paths on top of the existing gait blend. This keeps the owner’s compatible character skins, public fallback, vehicle takes and bone lengths intact. The direction label is for inspection. The blend uses continuous components, including between the eight named directions.
+
+Keep the calibrated full-body car tracks in vehicle space. Their internal seat and latch timing takes priority over the foot controller. Use the same two-link solver for legs and existing contact work.
+
+## West Island cabin fit · 27 December 2026
+
+Use the owner’s two full-length FBX takes as the source of whole-body entry and exit. Keep their hip travel in car space and let the vehicle physics retain world authority. The same timing drives the door, hand contacts and parking interlock. Mirror the source for Charles and reuse its passenger orientation for both near-side rows. Keep the original Creator characters at full size during these takes.
+
+Build walk-through interiors for controlled vehicles at runtime using per-platform measurements from the Creator exports. This keeps the original GLBs and compact traffic meshes intact. Preserve the previous action controller for checkouts without the private pack. Keep source files and retargeted data out of public Git.
+
 ## One capital · 26 December 2026
 
 The owner chose a single city for the story. Kalos Capital and its existing districts supply the locations. Preserve Road 8, New Haven, Chapter One save IDs and older bookmarks. Keep playable exploration and guided routes distinct in the menu. The six feature branches plus the gait correction share the same history through 65a480a.

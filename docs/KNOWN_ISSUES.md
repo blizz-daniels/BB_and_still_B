@@ -1,5 +1,59 @@
 # Known issues and limits
 
+## Play Kalos integration · 28 December 2026
+
+The public player uses the existing bundled rig and fitted-car fallback. The optional full-length entry and exit takes are available in the private build only. The pursuit, place directory, parkour and equipment systems run in West Island free roam. Other capital routes remain guided. Mobile hardware performance still needs device testing.
+
+## West Island equipment and touch actions · 28 December 2026
+
+This is West Island free roam. Ranged impacts target active nearby residents. Officers pursue and apprehend but are not full melee opponents. EMP suspends controls of physical cars, not the distant scripted traffic fleet. The grips and heavy equipment shoulder clearance are approximate. The expanding smoke volumes do not model airflow. Software WebGL and emulated touch cannot establish Android or 4 GB hardware performance. No physical device benchmark was run.
+
+## West Island close combat · 28 December 2026
+
+One resident fights back at a time. Defensive timing varies by resident and round. The grapple is a short clinch and shove. Sustained holds, multi-party tactics and persistent reputation are still open.
+
+## Grand Court traversal · 27 December 2026
+
+Uses existing collision proxies. Thin rails without physics and compound or moving tops are unreliable. The sampled arc cannot predict an object entering mid-flight. Limb contact is approximate. Only pursuing patrol officers use the automatic vault logic. The review course is staged by the fixture.
+
+## West Island custody · 27 December 2026
+
+The arrest is a controlled catch. One officer steps out per unit. Contact uses constrained arm reach and can drift on turns or an obstructed approach. Local detours can fail and transport can time out into a field release. Detention is supervised at reception. Court, interviews, long-term reputation, journal and campaign wallet persistence are outside this slice. Software WebGL capture does not measure Android performance.
+
+## West Island police response · 27 December 2026
+
+This pass covers Charles in West Island free roam. Dispatch places cruisers on available roads, with at most three responding and twelve created per session. Blocked lanes and road edges can delay them. Released units park and can be reused. A stopped cruiser uses the service vehicle access flow. Questioning is a timed control pause with text feedback. Officers now disembark in foot pursuits. Routine walking beats, clothing comparisons, contradictory statements, long-term investigations, court proceedings, penalties and campaign integration remain future work. Records belong to the local browser profile. Mobile checks use Chromium touch emulation.
+
+## West Island paired motion · 27 December 2026
+
+This pass covers one unarmed exchange with a nearly stationary driver. The character catches the driver by the arm and the driver stumbles to their feet. The tricycle has no hinged driver door and retains the simpler handoff. Joint targets are approximate at the limit of arm reach. Door and elbow clearance can vary with passing traffic and body proportions. See [paired motion](WEST_ISLAND_PLACES.md#paired-motion).
+
+## West Island public rooms and vehicle access · 27 December 2026
+
+The 600 public rooms share procedural layouts. Upper floors and private wings remain closed outside the existing Grand route. Pins give a bearing and distance. Vehicle handoffs require a nearly stationary driver and exit clearance. Private motion packs and procedural fallback differ. Software WebGL checks sample the visuals and cannot measure phone performance. See the [West Island field guide](WEST_ISLAND_PLACES.md).
+
+## Driving calibration · 27 December 2026
+
+At 60 km/h, holding 55% steering now makes a wider arc, from 28.9 to 40.4 m at the measurement point. The full-lock parking U-turn takes 0.09 s longer. The detailed comparisons use the sedan and loaded minibus. Scheduled traffic and guided tours retain their authored paths. The West Island survey stops at the bridge approaches.
+
+The [grip and cornering review](HANDLING_REVIEW.md) uses scripted runs with seeded entry speeds. Software WebGL capture ran below real time. Touch tests used Chromium emulation. Sustained performance and steering feel on physical Android and 4 GB Windows devices still need verification.
+
+## Physical interactions · 27 December 2026
+
+The detailed environment pass covers selected West Island props and modular market stalls. Scheduled traffic remains kinematic. The two Kalagun leads use the physical recovery system, while scheduled residents have a lighter response. Broken fixtures reset with the session. Additional hand contact, joint overlap and crowded recovery work remains. Very tight spaces can delay standing. No dedicated crawl-out, wall-assisted or capture-specific side-rise clip has been added.
+
+Cloud software rendering is variable and has not validated a 4 GB target or physical phones. The [test and performance notes](PHYSICAL_INTERACTIONS.md) distinguish replay fixtures from ordinary controls.
+
+## Directional movement · 27 December 2026
+
+Side steps use generated foot paths over the shared clips. At high speed the shuffled stance has less variety than dedicated captured side runs. A planted foot can release early during a pivot, a large surface change or a reach beyond the leg’s length. The nearby crowd uses the lighter version without a raycast for each moving foot. Stairs, steep kerbs and a full set of directional stop takes remain open.
+
+The West Island capture uses a fixed simulation clock, scripted commands and inspection cameras. Reggie is a test substitution at the Grand. Recording cadence and software WebGL readback times do not establish performance on an Android phone or the minimum Windows target.
+
+## West Island cabin motion · 27 December 2026
+
+The full-body takes need the private cabin pack at build time. The public branch includes the cabin geometry, controller and compatible fallback. Rebuild after installing private motion. The avatar’s wrists and ankles use constrained targets. Individual fingers, clothing, the swept volume of the open door and moving traffic remain approximate. A blocked landing may still require repositioning. The public fallback retains the older shorter motion. Validation uses the default Charles outfit. Other hair, body and clothing combinations need separate checks.
+
 ## Kalos integration · 26 December 2026
 
 West Island is freely playable. The other capital drives are guided. The island wallet, shopping, residents and vehicles still reset when leaving that mode. Continue Game restores campaign saves. The 4 GB Windows and phone performance targets need physical testing.
@@ -8,13 +62,13 @@ All 46 movement and interaction states are bundled. The game uses joint targets 
 
 ## West Island transport and crowds · 26 December 2026
 
-Four fixed circuits serve West Island. Cars can queue and pass stopped vehicles on selected wide sections. Drivers do not dynamically choose a new path through the whole road graph. Narrow lanes can stay blocked until the obstruction moves. The buses have a simplified boarding transition. The ambient vehicles and pedestrians use local kinematic bodies, so collision responses are limited. Only the nine player cars use the full driving model.
+Four fixed circuits serve West Island. Cars can queue and pass stopped vehicles on selected wide sections. Drivers do not dynamically choose a new path through the whole road graph. Narrow lanes can stay blocked until the obstruction moves. The buses have a simplified boarding transition. The ambient vehicles and pedestrians use local kinematic bodies, so collision responses are limited. Scheduled vehicles switch to the full driving model on takeover.
 
-Routines and recognition are local to this session. The island cash balance, fares and purchases are separate from the story save. The crowd reuses character appearances. Emergency dispatch, long-term schedules and ownership transfers are still open. Hardware performance on physical phones and a 4 GB Windows machine is unverified.
+Routines and recognition are local to this session. The island cash balance, fares and purchases are separate from the story save. The crowd reuses character appearances. Emergency dispatch, long-term schedules and persistent ownership are still open. Hardware performance on physical phones and a 4 GB Windows machine is unverified.
 
 ## West Island pilot · 26 December 2026
 
-High graphics require WebGL 2. Lobby reflections also require half-float colour rendering. Entry and exit use the driver’s door. One passenger can ride in front and a second can ride in the near-side rear seat on equipped cars. Boarding uses a direct approach and checks nearby ground and obstacles. It cannot guarantee clearance from moving traffic during a drop. The parcel represents the purchase visually and is stowed when entering a vehicle. Finger grips and cloth contact remain approximate. See [animation limits and test coverage](WEST_ISLAND_ANIMATION.md#remaining-limitations). Kalos Grand opens its ground-floor public areas and sixth-floor suites in West Island free roam. Other hotel levels and the surrounding buildings retain exterior collision envelopes. The interactive cars and their damage reset on leaving. Boats have a workshop helm and remain moored on the map. Phone-sized browser checks leave real Android and 4 GB Windows performance unverified. See [scope and rebuild instructions](kalos-handoff/15-west-island.md).
+High graphics require WebGL 2. Lobby reflections also require half-float colour rendering. Entry and exit use the driver’s door. One passenger can ride in front and a second can ride in the near-side rear seat on equipped cars. Boarding uses a direct approach and checks nearby ground and obstacles. It cannot guarantee clearance from moving traffic during a drop. The parcel represents the purchase visually and is stowed when entering a vehicle. Finger grips and cloth contact remain approximate. See [animation limits and test coverage](WEST_ISLAND_ANIMATION.md#remaining-limitations). Kalos Grand opens its ground-floor public areas and sixth-floor suites in West Island free roam. Other hotel levels remain closed. Surrounding buildings have public ground floors. The interactive cars and their damage reset on leaving. Boats have a workshop helm and remain moored on the map. Phone-sized browser checks leave real Android and 4 GB Windows performance unverified. See [scope and rebuild instructions](kalos-handoff/15-west-island.md).
 
 ## Public Kalagun build · 22 December 2026
 

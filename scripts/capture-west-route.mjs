@@ -4,8 +4,12 @@ import { chromium } from "playwright";
 import { build } from "vite";
 import fs from "node:fs";
 import path from "node:path";
-const dir = process.argv[2];
+const movement = process.argv.includes("--movement");
+const reggie = movement && process.argv.includes("--reggie");
+const cabin = process.argv.includes("--cabin");
+const dir = process.argv.slice(2).find((s) => !s.startsWith("--"));
 const trafficOnly = !!dir && process.argv.includes("--traffic-only");
+if (movement && cabin) throw Error("Choose one capture route");
 if (dir) fs.mkdirSync(dir);
 const res = await build({
   configFile: false,
@@ -22,10 +26,15 @@ const res = await build({
         ])
           if (!s.includes(target))
             throw Error("Check capture hooks in island.ts");
+        if (reggie) {
+          const lead = 'createLead("charles", defaultWardrobe.charles)';
+          if (!s.includes(lead)) throw Error("Check test actor hook");
+          s = s.replace(lead, 'createLead("reggie", defaultWardrobe.reggie)');
+        }
         return s
           .replace(
             "    raf = requestAnimationFrame(frame);",
-            "    raf = requestAnimationFrame(frame);window.refs={renderer,root,current,foot,get yaw(){return yaw}};",
+            "    raf = requestAnimationFrame(frame);window.refs={renderer,root,vehicles,current,foot,get yaw(){return yaw}};",
           )
           .replace(
             "    present();",
@@ -39,7 +48,7 @@ const res = await build({
     write: false,
     minify: false,
     lib: {
-      entry: "scripts/west-route.mjs",
+      entry: movement ? "scripts/west-movement.mjs" : "scripts/west-route.mjs",
       formats: ["iife"],
       name: "WestCapture",
     },
@@ -77,27 +86,59 @@ try {
   await p.goto("http://capture.invalid/");
   await p.addScriptTag({ content: res[0].output.find((o) => o.isEntry).code });
   const data = await p.evaluate(
-    ([draw, traffic]) => window.captureRoute(draw, traffic),
-    [!!dir, trafficOnly],
+    ([draw, traffic, cabin]) => window.captureRoute(draw, traffic, cabin),
+    [!!dir, trafficOnly, cabin],
   );
-  const keys = [
-    "frame",
-    "x",
-    "z",
-    "y",
-    "speed",
-    "waypoint",
-    "mode",
-    "action",
-    "hint",
-    "front",
-    "frontPrompt",
-    "motion",
-    "rear",
-    "rearPrompt",
-    "gesture",
-    "items",
-  ];
+  const keys = movement
+    ? [
+        "frame",
+        "action",
+        "x",
+        "y",
+        "z",
+        "motion",
+        "direction",
+        "yaw",
+        "phase",
+        "footL",
+        "footR",
+        "toeL",
+        "toeR",
+        "handL",
+        "handR",
+        "head",
+      ]
+    : cabin
+      ? [
+          "frame",
+          "action",
+          "door",
+          "pelvis",
+          "head",
+          "handR",
+          "handL",
+          "footR",
+          "footL",
+          "latch",
+        ]
+      : [
+          "frame",
+          "x",
+          "z",
+          "y",
+          "speed",
+          "waypoint",
+          "mode",
+          "action",
+          "hint",
+          "front",
+          "frontPrompt",
+          "motion",
+          "rear",
+          "rearPrompt",
+          "gesture",
+          "items",
+        ];
   const frames = data.map((row) =>
     Object.fromEntries(keys.map((key, i) => [key, row[i]])),
   );
@@ -105,24 +146,92 @@ try {
     fs.writeFileSync(path.join(dir, "trace.json"), JSON.stringify(frames), {
       flag: "wx",
     });
-  for (const [key, values] of Object.entries({
-    front: ["boarding", "seated", "leaving"],
-    rear: ["boarding", "seated", "leaving"],
-    gesture: ["handshake", "purchase", "carry"],
-  })) {
-    for (const value of values)
-      if (!frames.some((f) => f[key] === value))
-        throw Error("Missing " + key + " " + value);
+  if (movement) {
+    for (const key of [
+      "left",
+      "right",
+      "forward",
+      "forward-left",
+      "forward-right",
+      "back",
+      "back-left",
+      "back-right",
+      "idle",
+    ]) {
+      if (!frames.some((f) => f.direction === key))
+        throw Error("Missing " + key);
+    }
+    if (
+      !frames
+        .slice(109, 127)
+        .some((f) => f.motion === "Run" && f.direction === "left") ||
+      !frames
+        .slice(141, 166)
+        .some((f) => f.motion === "Run" && f.direction === "right")
+    )
+      throw Error("Sprint mapping");
+    for (const f of frames) {
+      for (const k of [
+        "footL",
+        "footR",
+        "toeL",
+        "toeR",
+        "head",
+        "handL",
+        "handR",
+      ]) {
+        if (!f[k].every(Number.isFinite))
+          throw Error("Invalid " + k + " at " + f.frame);
+      }
+    }
+    const exit = frames.findLastIndex((f) => f.action === "Exiting");
+    if (
+      !frames.some((f) => f.action === "Exit") ||
+      exit < 0 ||
+      !frames
+        .slice(exit + 1, exit + 10)
+        .some((f) => f.direction === "forward-right")
+    )
+      throw Error("Missed vehicle handoff");
+    if (
+      !frames.slice(850).some((f) => f.direction === "back") ||
+      frames.at(-1).direction !== "idle"
+    )
+      throw Error("Missed stop or reversal");
+    console.log("West Island movement passed", reggie ? "Reggie" : "Charles");
+  } else if (cabin) {
+    if (
+      frames[88].action !== "Exit" ||
+      frames.at(-1).action !== "Enter" ||
+      ![39, 135].every((i) => frames[i].door > 1) ||
+      ![90, 185].every((i) => frames[i].door === 0)
+    )
+      throw Error("Cabin sequence incomplete");
+    const gap = ({ handR, latch }) =>
+      Math.hypot(...handR.map((e, i) => e - latch[i]));
+    if (gap(frames[25]) > 0.055 || gap(frames[159]) > 0.065)
+      throw Error("Missed latch");
+    console.log("West Island cabin passed");
+  } else {
+    for (const [key, values] of Object.entries({
+      front: ["boarding", "seated", "leaving"],
+      rear: ["boarding", "seated", "leaving"],
+      gesture: ["handshake", "purchase", "carry"],
+    })) {
+      for (const value of values)
+        if (!frames.some((f) => f[key] === value))
+          throw Error("Missing " + key + " " + value);
+    }
+    if (
+      !frames.some(
+        (f) => f.speed > 5 && f.front === "seated" && f.rear === "seated",
+      ) ||
+      frames.at(-1).mode !== "foot" ||
+      frames.at(-1).items !== "1"
+    )
+      throw Error("Route incomplete");
+    console.log("West Island route passed");
   }
-  if (
-    !frames.some(
-      (f) => f.speed > 5 && f.front === "seated" && f.rear === "seated",
-    ) ||
-    frames.at(-1).mode !== "foot" ||
-    frames.at(-1).items !== "1"
-  )
-    throw Error("Route incomplete");
-  console.log("West Island route passed");
 } finally {
   await browser.close();
 }

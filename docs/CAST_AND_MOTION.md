@@ -1,5 +1,15 @@
 # Cast and movement in Kalagun
 
+## Eight directions and gait timing · 27 December 2026
+
+West Island, Kalagun, the Kalagos controller and the two-lead yard use the shared Creator mixer. Look in `kalagun/cast/direction.ts` for local travel, step length, support and swing, chest lean and terrain adjustments. The actor faces local −Z. Transform actual XZ velocity by the inverse of the current root yaw. Positive local X means right. Physics owns translation. The visual root turns by the shortest angle.
+
+The shared clock marks left contact at phase zero and right contact at 0.5. The private Stroll, Walk, Run and Backstep sample offsets are 0.173, 0.148, 0.325 and 0.16 of a stride. Walk holds three cycles. The public reverse action reads its own copy of the walk backwards, offset by half a stride. Kalagun passes the same blended cadence to its footstep clock so changing speed keeps sound and pose together.
+
+Each mixer retains the current weights when a fade is interrupted. The time constants depend on the action. Walking and running share the advancing phase even while their blend weights change. Input reversal brakes the previous motion before building speed on the new heading. Terrain probes, world-space support anchors and a short recovery limit reduce skating. Skin changes retain the joint hierarchy. The directional layer releases for jumps, gestures, recovery, lifts and vehicle handoff.
+
+If replacing a take, remeasure the number of cycles and the first left touchdown before updating the offsets. Test both leads and the public build without the private files.
+
 [The integrated player](KALOS_PLAY.md) includes the KoK controller for movement and recovery, with no local asset installation required. Earlier checkout notes below document the source of the original 16 actions.
 
 ## Kalagun walking, jogging and sprinting · 24 December 2026

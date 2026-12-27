@@ -12,6 +12,7 @@ import { graphicsPresets } from "../../engine/rendering/graphics-presets";
 import { cameraRelativeMovement } from "../../engine/input/scene-input";
 import { TerrainStream } from "../../engine/tyron/terrain-stream";
 import { DayNight } from "../../engine/tyron/day-night";
+import { strideRate } from "./cast/direction";
 import { FootfallClock, strideGait } from "../../engine/tyron/FootfallClock";
 import { StreetSound } from "../../engine/tyron/sound";
 import type { PoseCue } from "../characters/protagonist-party";
@@ -226,7 +227,7 @@ export function play(
     emit();
   }
   function choose(t: Target) {
-    if (panel) return;
+    if (panel || party.down) return;
     sound.unlock();
     if (t.panel) {
       open(t.panel);
@@ -246,7 +247,7 @@ export function play(
     canvas.focus();
   }
   function greet() {
-    if (panel || cars.riding(d.active)) return;
+    if (panel || party.down || cars.riding(d.active)) return;
     const greeting = crowd.greet();
     if (greeting) {
       tell(greeting);
@@ -415,10 +416,16 @@ export function play(
       ? { x: 0, z: 0, jump: false }
       : cameraRelativeMovement(intent, camera.yaw, input.walkHeld ? 1.5 : 2.7, cart ? 3.5 : 5.3);
     if (cart) movement.jump = false;
-    if (!boarded) mindful(p, physics, movement, intent.sprint);
+    if (!boarded) {
+      mindful(p, physics, movement, intent.sprint);
+      if (!party.down) {
+        crowd.contact(p, movement, dt);
+        people.contact(p, movement, dt);
+      }
+    }
     const outside = (["charles", "reggie"] as const).flatMap((id) => (cars.riding(id) ? [] : [d.people[id]]));
     cars.before(dt, intent, [...people.walkers(), ...outside]);
-    party.step(dt, movement);
+    party.step(dt, movement, camera.yaw);
     cars.after(dt);
     copyActors();
     const speed = Math.hypot(oldX - p.x, oldZ - p.z) / dt;
@@ -429,7 +436,8 @@ export function play(
     }
     if (!boarded && speed > 0.3 && party.activeMotor.isGrounded) {
       const gait = strideGait(speed);
-      const foot = clock.advance(gait, dt, speed / (gait === "sprint" ? 5.3 : gait === "walk" ? 1.5 : 2.7));
+      const reference = gait === "sprint" ? 5.3 : gait === "walk" ? 1.5 : 2.7;
+      const foot = clock.advance(gait, dt, speed / reference, strideRate(speed));
       if (foot) sound.footstep(foot, groundAt(p));
     } else clock.stop();
   }
@@ -470,7 +478,7 @@ export function play(
     }
     if (d.car.driver === id) return { grip: "wheel" };
     if (cars.riding(id)) return {};
-    const phase = id === d.active ? clock.phase : 0;
+    const phase = id === d.active ? clock.phase : undefined;
     if (id === "reggie" && d.generator === "trolley") return { grip: "cart", phase };
     if (d.delivery === "carrying" && d.courier === id) return { gesture: "Carry", grip: "parcel", phase };
     if (conversation && id === d.active) return { gesture: "Nod" };
@@ -564,7 +572,8 @@ export function play(
           ? d.car.yaw + (options.reducedMotion ? 0 : cars.telemetry.steer * 0.38 - cars.telemetry.slip * 0.24)
           : actor().heading;
       if ((d.car.driver === d.active && cars.speed > 0.5) || d.bus.passenger === d.active) {
-        camera.yaw += Math.atan2(Math.sin(yaw - camera.yaw), Math.cos(yaw - camera.yaw)) * (1 - Math.exp(-seconds * 4));
+        camera.yaw +=
+          Math.atan2(Math.sin(yaw - camera.yaw), Math.cos(yaw - camera.yaw)) * (1 - Math.exp(-seconds * 4));
       }
       subject.y += 1.2;
     }

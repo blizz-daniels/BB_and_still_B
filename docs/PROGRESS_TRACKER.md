@@ -1,5 +1,61 @@
 # Progress tracker
 
+## Play Kalos integration · 28 December 2026
+
+Merged the West Island work through ce6a538 with the Play Kalos entry point on a5cc788. Free roam and the guided tour share the updated island. The player and development bundles build. Type checking passed. The public unit run passed 269 checks and skipped eight optional cabin checks. The separate private run passed all 277.
+
+## West Island equipment and touch actions · 28 December 2026
+
+Added ten original devices, layered grip targets, camera aiming, energy, effects, temporary EMP interference and mist. The production build and npm run check passed with 272 tests in 56 files. Two 820 × 410 Chromium touch cases passed for map/time controls and switching, holstering and returning to exploration. Inspected software WebGL samples of equipment, melee and a continuous level-four pursuit from contact through escort. The separate booking run reached release. See [controls and capture](WEST_ISLAND_PLACES.md#equipment-and-touch-controls).
+
+## West Island close combat · 28 December 2026
+
+Added strikes, cover, counters, dodge, a close grapple, knockdowns, local responses and witnessed assaults. Grand Court footage shows the block, counter, dodge, heavy contact and the resident getting back up.
+
+## Grand Court traversal · 27 December 2026
+
+Seven traversal checks cover obstacle selection, rejection, overhead bars and ledge control. The WebGL run staged collidable hurdles and platforms at Grand Court. Charles and a responding officer cleared the hurdles. Charles then grabbed the taller ledge, moved sideways, pulled up and leapt the gap.
+
+## West Island custody · 27 December 2026
+
+Added paired patrol crews, search on foot, surrender and capture, restraints, escort, rear seat transport, booking and optional refundable bond. The WebGL fixture followed the car and foot pursuit to Lagoon Marine Police. The level-four branch was exercised by raising the level during custody. Eight focused tests cover door motion, clearance, pose reset, route choice, case storage and bond accounting. See [field guide](WEST_ISLAND_PLACES.md#foot-pursuit-and-booking).
+
+## West Island wanted levels · 27 December 2026
+
+Added five response levels for Charles, witness and victim accounts, road-based patrols, an independent local incident log and voluntary or automatic stops. The [field guide](WEST_ISLAND_PLACES.md#wanted-levels) covers the rules and scripted verification. All 248 unit tests passed, including 11 new checks. A 190-sample takeover run, an emulated touch yield and the built game’s touch map test passed. The wider Phase 13 justice system remains open.
+
+## West Island paired carjacking · 27 December 2026
+
+Charles and an occupied vehicle's driver share a single opening, arm contact, recovery step and seat transfer. All 237 unit tests passed, including checks for eight platforms and three sample rates. The 11 takeover checks also passed with private animation imports suppressed. The [West Island field guide](WEST_ISLAND_PLACES.md#paired-motion) covers the scripted sedan review, public fallback and limitations.
+
+## West Island discovery and lighting · 27 December 2026
+
+Opened 600 public ground floors, added entrance pins and counter actions, enabled theft and stopped-traffic handoffs and connected street lighting to a running clock. All 226 unit tests and three targeted browser checks passed. The controlled collision sweep reached and exited all 600 counters. The [West Island field guide](WEST_ISLAND_PLACES.md) covers the WebGL reel and verification scope.
+
+## Grip and brake-assisted cornering · 27 December 2026
+
+The shared dynamic solver now has progressive tyre slip, speed-sensitive steering, controlled brake turn-in, yaw assistance and rear grip recovery. Twelve calibrations cover 28 vehicles. West Island samples contact materials per wheel. Free Drive and West Island have multi-touch steering and updated chase cameras. The proving ground exposes live tuning and telemetry.
+
+The [grip and cornering review](HANDLING_REVIEW.md) covers 22 comparisons, the Garden Boulevard and East Terrace drives, 393 surface probes and replay instructions. All 220 unit tests and eight targeted browser tests passed across runs.
+
+## Physical interactions · 27 December 2026
+
+West Island now uses directional pedestrian contact, a bounded 15-region physical fall, pose-based recovery, breakaway street fixtures, separate market parts and handheld items. Kalagun shares the lead fall controller and has reduced pedestrian resistance. See [Physical interactions](PHYSICAL_INTERACTIONS.md) for controls, affected paths, timing measurements, test fixtures and limits.
+
+The full unit run passed 209 tests. The source-only motion subset passed 42 and skipped eight optional-pack tests. All 23 West Island physics scenarios ran in Chromium, with additional back, side and wall checks for Reggie. The two targeted browser tests passed for driving and touch movement. The integrated passenger route passed after restoring the short step into hand contact. Frame inspection included a chair, box, streetlight, awning, stair flight and character recovery. The demonstration uses scripted inputs and inspection cameras.
+
+## Eight-way movement · 27 December 2026
+
+Separated facing from travel for the two leads. West Island now supports camera-relative movement on a touch stick and keyboard. The shared controller blends measured speed and local heading, aligns the walk, jog and sprint cycles, and solves foot placement over the original rig. Kalagun uses the same phase for audible steps. Nearby West Island walkers use their actual displacement.
+
+The private and public controller tests exercised both leads. The first rapid reversal showed a wide step and an abrupt change in stance, so the revised rig bends at the hips, tracks the solved ankle and releases the old support point during a reversal. At the Grand, the scripted approach now lets Charles brake in handshake range. On Marina Drive, the fixture now pulls farther over so both doors clear the passing lane. Keep the normal passenger collision checks. A near-opposite approach to the driver door exposed a spin from adding two independently interpolated turns. Blend the pelvis once in vehicle space before converting it back to the animated root.
+
+`npm run check` passed all 202 tests. The separate public motion suite passed 53 and skipped eight tests that need the owner’s motion data. Chromium checks covered keyboard and touch movement, changing leads and clothing, three vehicle models, reset, interruption, both passenger seats and a purchase. The movement replay also exercised Reggie as a test actor at the Grand. The footage uses High graphics, Busy streets, scripted controls, camera cuts and labels. See [the movement replay instructions](WEST_ISLAND_ANIMATION.md#replaying-the-movement-checks) and [movement limits](KNOWN_ISSUES.md#directional-movement--27-december-2026).
+
+## West Island cabin motion · 27 December 2026
+
+Applied the supplied full entry and exit tracks to Charles and passenger actors. Refit seven playable platforms, including the Courier without a passenger bench. Added a close-up recording option, door clearance tests, joint contact checks, seated mesh checks and a same-side landing search. The original Creator vehicle files, street traffic and character IDs remain unchanged. See [installation, testing and limits](WEST_ISLAND_ANIMATION.md#full-body-cabin-motion).
+
 ## Play Kalos · 26 December 2026
 
 All six capital feature branches and the Kalagun gait correction are in the history ending at 65a480a. The single-city story direction is recorded in the master prompt. [Play Kalos](KALOS_PLAY.md) starts on foot at the Grand. Capital drives retains guided routes. Chapter One, Free Drive, saved days and the editor build are still available. The Vercel configuration selects the player build.

@@ -16,14 +16,16 @@ import { civicShot } from '../civic/camera';
 import type { Ride } from './ride';
 const wrap = (a: number, b: number) => a - b * Math.floor(a / b);
 export function skyAndWater(world: T.Scene, radius: number, cloudLayer=false) {
+  const cycle={night:{value:0},dusk:{value:0},solar:{value:new T.Vector3(-.62,.32,.63).normalize()},wetSky:{value:0}};
   const sky = new T.Mesh(
     new T.SphereGeometry(radius, 32, 24),
     new T.ShaderMaterial({
+      uniforms:cycle,
       side: T.BackSide,
       depthWrite: false,
       vertexShader:
         'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 dir;
+      fragmentShader: `varying vec3 dir; uniform float night,dusk,wetSky;uniform vec3 solar;
    float fleck(vec2 p){
      vec3 k=fract(p.xyx*.1031);
      k+=dot(k,k.yzx+33.33);return fract((k.x+k.y)*k.z);
@@ -43,8 +45,17 @@ export function skyAndWater(world: T.Scene, radius: number, cloudLayer=false) {
     color=mix(vec3(1.,.78,.53),vec3(.047,.25,.67),sqrt(u));
     color=mix(color,vec3(1.32,1.17,.98),.81*smoothstep(.47,.81,cover)*smoothstep(.035,.28,d.y));
    }`:''}
-   float sun=max(0.,dot(d,normalize(vec3(-.62,.32,.63))));
+   vec3 afterglow=mix(vec3(1.15,.31,.105),vec3(.085,.067,.23),sqrt(u));
+   color=mix(color,afterglow,.87*dusk);
+   vec3 midnight=mix(vec3(.026,.043,.105),vec3(.002,.005,.022),sqrt(u));
+   vec2 starCell=d.xz*392./(d.y+.16);
+   float stars=step(.996,fleck(floor(starCell)))*(1.-smoothstep(.04,.28,length(fract(starCell)-.5)))*u;
+   float moon=max(0.,dot(d,-solar));
+   midnight+=vec3(.56,.73,1.)*(stars+.09*pow(moon,45.)+.13*pow(moon,340.)+smoothstep(.99931,.99943,moon));
+   color=mix(color,midnight,night);
+   float sun=max(0.,dot(d,solar));
    color+=vec3(1.,.72,.38)*(.36*pow(sun,18.)+.87*pow(sun,520.)+step(.9996,sun));
+   color=mix(color,mix(vec3(.36,.44,.5),vec3(.012,.025,.052),night),wetSky*.78);
    gl_FragColor=vec4(color,1.);
    #include <colorspace_fragment>
   }`,
@@ -53,16 +64,18 @@ export function skyAndWater(world: T.Scene, radius: number, cloudLayer=false) {
   const water = new T.Mesh(
     new T.PlaneGeometry(6500, 7300),
     new T.ShaderMaterial({
-      uniforms: { clock: { value: 0 } },
+      uniforms: { ...cycle, clock: { value: 0 } },
       vertexShader: `varying vec3 p;
   void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-      fragmentShader: `uniform float clock;varying vec3 p;
+      fragmentShader: `uniform float clock,night,dusk;varying vec3 p;
   void main(){
    float d=distance(cameraPosition,p);
    float v=sin(p.x*1.65+clock*1.3+sin(p.z*.69))*cos(p.z*.61-.65*clock)+.44*sin(p.z*3.27+.65*clock+p.x*.55);
    vec3 c=mix(vec3(.013,.194,.202),vec3(.043,.42,.43),.44+.31*v);
    c+=smoothstep(1.,1.4,v)*vec3(.67,.56,.34);
-   gl_FragColor=vec4(mix(c,vec3(1.,.82,.64),1.-exp(-d*d*.000008)),1.);
+   c=mix(c,vec3(.004,.025,.059)+vec3(.045,.087,.155)*smoothstep(.58,1.7,v),night);
+   vec3 edge=mix(mix(vec3(1.,.82,.64),vec3(.95,.32,.14),dusk),vec3(.015,.033,.081),night);
+   gl_FragColor=vec4(mix(c,edge,1.-exp(-d*d*.000008)),1.);
    #include <colorspace_fragment>
   }`,
     }),
@@ -70,7 +83,11 @@ export function skyAndWater(world: T.Scene, radius: number, cloudLayer=false) {
   water.rotation.x = -Math.PI / 2;
   water.position.set(1700, -0.56, 5200);
   world.add(sky, water);
-  return (eye: T.Vector3, t: number) => {
+  return (eye: T.Vector3, t: number,state?:{night:number;dusk:number;sun:T.Vector3},wet=false) => {
+    if(state){
+      cycle.night.value=state.night;cycle.dusk.value=state.dusk;
+      cycle.solar.value.copy(state.sun);cycle.wetSky.value=wet?1:0
+    }
     sky.position.copy(eye);
     water.material.uniforms.clock!.value = t;
   };
