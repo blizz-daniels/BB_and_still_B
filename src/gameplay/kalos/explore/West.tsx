@@ -60,6 +60,7 @@ export default function West({ back }: { back?: () => void }) {
     controls.passenger = false;
     controls.rearPassenger = false;
     controls.action = false;
+    controls.item = undefined;
     controls.jump = false;
     controls.paused = !controls.paused;
     setMenu(controls.paused);
@@ -91,6 +92,9 @@ export default function West({ back }: { back?: () => void }) {
         if (code === "KeyH" && canvas.current?.dataset.mode === "drive") honk();
         if (code === "KeyO") controls.rearPassenger = true;
         if (code === "KeyP") controls.passenger = true;
+        if (code === "KeyE") controls.item = "pick";
+        if (code === "KeyG") controls.item = "drop";
+        if (code === "KeyT") controls.item = "throw";
         if (code === "KeyF") controls.action = true;
         if (code === "KeyR") controls.reset = true;
         if (code === "Space") controls.jump = true;
@@ -199,6 +203,17 @@ export default function West({ back }: { back?: () => void }) {
               >
                 {display.rearPassenger}
               </button>
+            )}
+            {display.item && (
+              <button onClick={() => (controls.item = "pick")}>
+                {display.item}
+              </button>
+            )}
+            {display.item === "Place" && (
+              <>
+                <button onClick={() => (controls.item = "drop")}>Drop</button>
+                <button onClick={() => (controls.item = "throw")}>Throw</button>
+              </>
             )}
             <button onClick={toggle}>Map & pause</button>
           </header>
@@ -358,6 +373,21 @@ export default function West({ back }: { back?: () => void }) {
                 </select>
               </label>
             )}
+            <label className="westQuality">
+              Physics
+              <select
+                defaultValue={controls.physicsQuality ?? "auto"}
+                onChange={(e) => {
+                  const value = e.currentTarget.value;
+                  controls.physicsQuality =
+                    value === "low" || value === "high" ? value : undefined;
+                }}
+              >
+                <option value="auto">Automatic</option>
+                <option value="low">One nearby fall</option>
+                <option value="high">Three nearby falls</option>
+              </select>
+            </label>
             <label className="westQuality">
               Conditions
               <select
