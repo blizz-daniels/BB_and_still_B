@@ -3,7 +3,7 @@ import { play } from "../src/gameplay/kalos/explore/island";
 import { initializePhysics } from "../src/engine/physics/physics-world";
 
 import { elevation } from "../src/gameplay/kalos/roads";
-window.start = async (mode) => {
+window.start = async (mode, fps) => {
   const width = mode === "takeover" ? 768 : 640;
   await initializePhysics();
   let step;
@@ -45,7 +45,7 @@ window.start = async (mode) => {
     run(12);
   }
   run(6);
-  if (mode === "takeover" || mode === "wanted") {
+  if (mode === "takeover" || mode === "wanted" || mode === "timing") {
     input.reset = true;
     run(50);
     for (const c of f.life
@@ -63,6 +63,26 @@ window.start = async (mode) => {
       tick(false);
       const d = window.refs.displacement;
       if (!d?.pair) continue;
+      if (mode === "timing") {
+        const start = f.clock;
+        // Equal simulated duration, including one capped stall at 0.5 s.
+        for (let i = 0; i < 7 * fps; i++) {
+          if (i === fps / 2) tick(false, 250);
+          tick(false, 1000 / fps);
+        }
+        const result = {
+          vehicle: c.id,
+          ticks: Math.round((f.clock - start) * 60),
+          transferred: f.current === d.v && !f.displacement,
+          released: d.person.view.root.parent !== d.v.frame,
+          cases: f.wanted.cases.length,
+          custody: f.custody.stage,
+        };
+        input.reset = true;
+        run(3);
+        results.push({ ...result, reset: !f.current && !f.vehicles.includes(d.v) });
+        break;
+      }
       if (mode === "wanted") {
         // The only setup is the starting position above. The reported driver,
         // dispatch, road choice and stop all run in the production controller.

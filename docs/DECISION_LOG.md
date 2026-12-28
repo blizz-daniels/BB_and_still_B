@@ -278,3 +278,5 @@ Use compositor transforms while a gesture is in progress and redraw at rest. Anc
 ## Audit 01 · West Island simulation
 
 Use the shared 60 Hz FixedStep with its five-step catch-up limit. Sample melee contact volumes in simulation coordinates, including device length, without reading a rendered skeleton. Compute projectile origin from a grip proxy and aim from yaw, pitch and shoulder offset. Advance boarding and passenger reservations on simulation ticks. Commit displaced drivers after chassis synchronization. The renderer can pose the actors without registering another contact.
+
+For an interrupted takeover, let the existing driver finish leaving safely but prevent the player from acquiring the seat. Latch obstruction, loss of balance or excess speed in simulation. Keep the replay instrumentation in the development script only.

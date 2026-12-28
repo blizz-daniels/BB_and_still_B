@@ -6,8 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const mode = process.argv[2] ?? "paths";
-if (!["paths", "reel", "takeover", "wanted"].includes(mode))
-  throw Error("Choose paths, reel, takeover or wanted");
+if (!["paths", "reel", "takeover", "wanted", "timing"].includes(mode))
+  throw Error("Choose paths, reel, takeover, timing or wanted");
 const dir = process.argv[3] ?? "test-results/west-" + mode;
 fs.mkdirSync(dir, { recursive: true });
 const out = await build({
@@ -26,7 +26,7 @@ const out = await build({
           return s
             .replace(
               "    raf = requestAnimationFrame(frame);",
-              "    raf = requestAnimationFrame(frame);window.refs={rooms,life,foot,physics,root,cam,leave,get displacement(){return displacement},get current(){return current},vehicles,places,setYaw(y){yaw=y}};",
+              "    raf = requestAnimationFrame(frame);window.refs={get clock(){return clock},custody,wanted,rooms,life,foot,physics,root,cam,leave,get displacement(){return displacement},get current(){return current},vehicles,places,setYaw(y){yaw=y}};",
             )
             .replace("    present();", "    if(window.capture)present();");
       },
@@ -67,7 +67,22 @@ try {
   await page.addScriptTag({
     content: out[0].output.find((o) => o.isEntry).code,
   });
-  const data = await page.evaluate((mode) => window.start(mode), mode);
+  const data = [];
+  if (mode === "timing") {
+    for (const fps of [30, 60, 120]) {
+      await page.evaluate(() => localStorage.clear());
+      const [result] = await page.evaluate(rate => window.start("timing", rate), fps);
+      if (!result || !result.transferred || !result.released || !result.reset || result.cases !== 1 || result.ticks !== 425)
+        throw Error("Incomplete seat exchange at " + fps + " fps");
+      data.push({fps, ...result});
+    }
+    console.log(data);
+    for (const row of data) {
+      if (row.vehicle !== data[0].vehicle || row.ticks !== data[0].ticks ||
+          row.cases !== data[0].cases || row.custody !== data[0].custody)
+        throw Error("Simulation outcome changed with frame rate");
+    }
+  } else data.push(...await page.evaluate((mode) => window.start(mode), mode));
   fs.writeFileSync(path.join(dir, "trace.json"), JSON.stringify(data));
   if (
     mode === "paths" &&

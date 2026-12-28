@@ -15,6 +15,7 @@ test('opens the eighth district and drives from Bankers Way to the Lake Club wit
   const atlas = page.frameLocator('iframe[title="Kalos Capital atlas"]');
   await atlas.locator('#services').click();
   const services = page.frameLocator('iframe[title="Emergency services"]');
+  await expect(services.locator('#list')).toBeAttached({ timeout: 45000 });
   await expect(services.locator('#list option')).toHaveCount(29);
   await services.locator('#filter').selectOption('watch');
   await expect(services.locator('h1')).toHaveText('Owu Vigilante HQ');

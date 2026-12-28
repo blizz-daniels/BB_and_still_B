@@ -318,3 +318,20 @@ export function pairedMotion(
     },
   };
 }
+
+// The occupied seat is released once, even when a blocked approach prevents entry.
+export function advanceExchange(
+  state: { time: number; interrupted?: boolean; pair?: unknown },
+  dt: number, fallback: number, speed: number, down: boolean, distance: number,
+  approach: (time: number) => boolean,
+) {
+  const duration = state.pair ? releaseAt : fallback;
+  if (state.time >= duration) return "finished";
+  state.time = Math.min(duration, state.time + (state.pair ? 1 : 1.36) * dt);
+  if (down || speed > 1.2) state.interrupted = true;
+  if (state.time < duration) {
+    if (state.pair && !state.interrupted && !approach(state.time)) state.interrupted = true;
+    return "pending";
+  }
+  return !state.interrupted && distance < 4 && speed < 0.7 ? "enter" : "release";
+}

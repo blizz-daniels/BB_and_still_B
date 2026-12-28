@@ -362,3 +362,12 @@ The additional [lift route](evidence/phase00/lift.jpg) passed in a standalone pr
 Before the fix, all three unrendered jab trials lost both the report and the strike. Afterward, 30/60/120 FPS inputs with a 200 ms stall passed, including blocked hits, repeated poses and separate wallet fixtures. The duplicate-shot test checks that two draws cannot fire or recharge the queued shot. The final npm run check passed 282 tests with eight skips. The player build passed.
 
 The eight focused Playwright cases in island-play, west-lift, west-passenger and west-direction passed on the initial timing changes. The final occupied-driver handoff adjustment came after those builds. A separate rebuilt player smoke test at 820×410 used Play Kalos, J, waited for the [jab](evidence/phase01/jab.jpg) to finish, pressed F and verified drive mode with no page errors. This used an empty parked sedan. Occupied takeover, full custody replay and the full post-change browser suite remain open.
+
+### Audit 01 · occupied seat and custody replay
+
+The occupied approach used to move Charles and check path obstruction in frame(). The fixed step now samples the path against the resolved chassis, latches interruption and commits the transfer once. The render pass consumes the sampled ground.
+
+- npm run check passed 288 tests in 60 files. Eight optional cases skipped.
+- WEST_CHROMIUM=/usr/bin/chromium node scripts/west-discovery.mjs timing /tmp/timing01 mounted the island, positioned Charles near a stopped driver, then triggered the gameplay interaction. At 30, 60 and 120 FPS with a 250 ms hitch, vehicle 132 changed hands once, the driver was released, there was one case and reset removed the vehicle. Each run took 425 ticks. See [trace](evidence/phase01/timing.json).
+- The takeover mode checked 135 samples at 15 FPS, including continuity, one door cycle, driving and reset. The [contact sheet](evidence/phase01/handoff.jpg) samples frames 0, 25, 45, 55, 75 and 100.
+- west-custody.test.ts covers blocked paths, movement, falls, surrender through reception at a staged station, and booking through release with and without bond. The fixture places the cruiser at the station and starts the officer in the vehicle. It does not exercise autonomous route finding or a full police chase.

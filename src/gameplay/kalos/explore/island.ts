@@ -29,6 +29,7 @@ import { travelIntent, strideRate } from "../../kalagun/cast/direction";
 import {
   pairedMotion,
   takeoverPhase,
+  advanceExchange,
   releaseAt,
   sharedDoor,
   entryTime,
@@ -579,6 +580,7 @@ export function play(
         v: ActiveCar;
         pair?: ReturnType<typeof pairedMotion>;
         interrupted?: boolean;
+        ground?: number;
         person: NonNullable<ReturnType<typeof life.take>>;
         clip: ReturnType<typeof carTake>;
         time: number;
@@ -1708,10 +1710,25 @@ export function play(
     if (displacement) {
       const d = displacement;
       const { v, person, clip, exit } = d;
-      const duration = d.pair ? releaseAt : travelSeconds;
-      d.time = Math.min(duration, d.time + (d.pair ? 1 : 1.36) * dt);
-      if (balance.active || v.motor.speed() > 1.2) d.interrupted = true;
-      if (d.time >= duration) {
+      const exchange = advanceExchange(d, dt, travelSeconds, v.motor.speed(),
+        balance.active, range(foot(), v.frame.position), (time) => {
+          const at = v.frame.localToWorld(d.pair!.position(time));
+          const ground = terrain(at.x, at.z, foot().y - characterFootOffset);
+          if (ground !== undefined) {
+            at.y = ground + characterFootOffset + 0.041;
+            if (physics.canPlaceCharacter(at, physics.primary)) {
+              physics.primary.move(at);
+              d.ground = ground;
+              const goal = vehicleYaw(v.motor.body) + 1.51 -
+                0.66 * T.MathUtils.smoothstep(time, 2.23, 3.55);
+              yaw += wrap(goal - yaw) * (1 - Math.exp(-dt * 5));
+              return true;
+            }
+          }
+          say("Path obstructed");
+          return false;
+        });
+      if (exchange === "enter" || exchange === "release") {
         d.pair?.restore();
         clip?.restore();
         const at = v.frame.localToWorld(exit.clone());
@@ -1724,12 +1741,7 @@ export function play(
         person.driver.anger = 3;
         person.driver.line = "That's my car!";
         displacement = undefined;
-        if (
-          !d.interrupted &&
-          !balance.active &&
-          range(foot(), v.frame.position) < 4 &&
-          v.motor.speed() < 0.7
-        ) {
+        if (exchange === "enter") {
           nearest = v;
           trafficCar = undefined;
           interact();
@@ -2062,33 +2074,11 @@ export function play(
     } else if (balance.active) {
       root.userData.motion = balance.state;
     } else if (displacement?.pair && !displacement.interrupted) {
-      const { v, pair, time } = displacement;
-      const at = v.frame.localToWorld(pair.position(time));
-      const feet = foot(),
-        ground = terrain(at.x, at.z, feet.y - characterFootOffset);
-      at.y =
-        (ground ?? feet.y - characterFootOffset) + characterFootOffset + 0.041;
-      if (
-        ground === undefined ||
-        !physics.canPlaceCharacter(at, physics.primary)
-      ) {
-        displacement.interrupted = true;
-        say("Path obstructed");
-      } else {
-        physics.primary.move(at);
-        animation.update(dt, 0, true);
-        animation.layer(dt, undefined);
-        pair.playerPose(time, ground);
-        root.userData.motion = "Hijack";
-        yaw +=
-          wrap(
-            vehicleYaw(v.motor.body) +
-              1.51 -
-              0.66 * T.MathUtils.smoothstep(time, 2.23, 3.55) -
-              yaw,
-          ) *
-          (1 - Math.exp(-dt * 5));
-      }
+      const { pair, time, ground } = displacement;
+      animation.update(dt, 0, true);
+      animation.layer(dt, undefined);
+      if (ground !== undefined) pair.playerPose(time, ground);
+      root.userData.motion = "Hijack";
     } else {
       root.position.copy(foot());
       root.position.y -= characterFootOffset;
