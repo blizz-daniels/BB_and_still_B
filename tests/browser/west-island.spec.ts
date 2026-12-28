@@ -22,6 +22,8 @@ test("West Island ride runs, pauses, restarts and returns to the menu", async ({
   const meters = await car.getAttribute("data-meters");
   const frame = page.frameLocator('iframe[title="West Island map"]');
   await page.getByRole("button",{name:"Street guide",exact:true}).click();
+  await expect(page.getByRole("button", { name: "Opening guide… Back" })).toBeHidden({ timeout: 45000 });
+  await expect(frame.locator("#map")).toBeAttached({ timeout: 45000 });
   await expect(frame.locator("#count")).toHaveText(/^[5-9]\d{2} buildings$/);
   await frame.locator("#old").click();
   await expect(frame.locator("#count")).toHaveText(/^1\d{3} buildings$/);
@@ -52,6 +54,8 @@ test("West Island ride runs, pauses, restarts and returns to the menu", async ({
   await expect(page.locator(".westStatus")).toContainText("Old Town",{timeout:20000});
   await page.getByRole("button",{name:"Pause",exact:true}).click();
   await page.getByRole("button",{name:"Street guide",exact:true}).click();
+  await expect(page.getByRole("button", { name: "Opening guide… Back" })).toBeHidden({ timeout: 45000 });
+  await expect(frame.locator("#map")).toBeAttached({ timeout: 45000 });
   await expect(frame.locator("#old")).toHaveAttribute("aria-pressed","true");
   await expect(frame.locator("#car")).toBeVisible();
   await frame.getByText("Back",{exact:true}).click();

@@ -1,11 +1,11 @@
 # Progress tracker
 
-## Audit implementation · Phase 00 in progress
+## Audit implementation · Phase 00 controls verified
 
 Follow [the implementation prompt](../Kings-of-Kala-Master-Prompt.md) alongside the original roadmap. Started from c62e626. Reproduced the Q/E guide mismatch and fixed the keyboard and touch bindings, pause help, queued input cleanup and paused slider navigation. See TESTING_REPORT.md for the checks.
 
-- 00 partial — finish the full browser run and Grand lift route. Keep unresolved checks visible.
-- 01 pending 00 — reproduce render-dependent combat with a fixed input trace.
+- 00 passed for public controls and routes across runs. Optional seat and physical hardware checks remain open.
+- 01 active — reproduce render-dependent combat with a fixed input trace.
 - 02–05 pending in order — collision, save continuity, locomotion and interactions.
 - 06–09 pending in order — navigation, Grand presentation, traffic and residents.
 - 10–11 pending in order — playable day and target hardware qualification.

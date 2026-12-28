@@ -27,6 +27,7 @@ test('opens the seventh district and drives from Civic Heights to Financial Dist
   await atlas.locator('#back').click();
   await page.getByRole('button', { name: 'Financial District', exact: true }).click();
   const frame = page.frameLocator('iframe[title="Financial District chauffeur drive"]');
+  await expect(frame.locator('#world')).toBeAttached({ timeout: 60000 });
   await expect(frame.locator('#loading')).toBeHidden({ timeout: 60000 });
   await expect(frame.locator('#world')).toBeVisible();
   await expect(frame.locator('#brand')).toContainText('Financial District');

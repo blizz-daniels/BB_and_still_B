@@ -350,3 +350,9 @@ Both production editions built successfully. The first full browser run passed 2
 An isolated CPU probe ran 1,200 measured 60 Hz ticks after 120 warm-up ticks on the Market Quarter terrain. It had eight Rapier bodies, including both protagonists, two personal vehicles and three traffic proxies. The median tick cost was 0.15 ms, the 95th percentile was 1.12 ms and the maximum was 44.94 ms. The probe covered traffic stepping, vehicle control and character physics. The player district chunk was 2.89 MB minified and 1.03 MB gzipped. Hardware frame rate and the 4 GB Windows target remain unverified. [Performance budgets](PERFORMANCE_BUDGETS.md)
 
 Registration, repair, refuel and towing are prototype interactions. The eastbound danfo has two stops. Rental, sales, paid services, additional routes and a full traffic dispatcher remain outside this checkpoint. [Known limits](KNOWN_ISSUES.md)
+
+### Phase 00 route follow-up
+
+The first browser run stopped after 38 passes and two iframe timing failures, with one interrupted and ten outstanding. A follow-up covering 19 cases including all remaining routes passed 17, skipped the optional seat supplement and failed on the West Island guide while its opening fallback was still visible. Requiring the actual guide map to attach resolved that case on a focused rerun. Civic, Finance and Owunara all passed after checking canvas attachment. Across runs 50 distinct original browser cases passed. This was split coverage, not a single clean run.
+
+The additional [lift route](evidence/phase00/lift.jpg) passed in a standalone production preview on 4184. Walk W from 601, D to the lift, S into the cabin, F for Lobby, confirm Floor 6 becomes available and reload. The checked-in test uses 4174 and a shorter position polling interval. No claim of save persistence.
