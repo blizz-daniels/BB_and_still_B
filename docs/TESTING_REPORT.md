@@ -1,5 +1,9 @@
 # Testing report
 
+## Audit 04 · Anchor idle feet to the lift and fit planted shoes to grades
+
+From 923aa7a, npm run check passed 303, eight optional skips. npm run test:e2e -- --workers=2 --retries=1 passed 51, one flaky chapter switch and one optional skip. HUD and pose checks reran on both ports with one worker, both passed. WEST_CHROMIUM=/usr/bin/chromium node scripts/west-discovery.mjs stride /tmp/stride04 captured 60 frames per view at 20 Hz, Grand spawn, W 0–19, S 20–37, idle by frame 40. On a staged translating lift with 35 mm weight shift, frames 31–324 peak support drift fell from 58.9 to 3.2 mm for Charles and 59.1 to 5.3 mm for Reggie. Proxy hover peaked at 6.0 and 9.7 mm respectively. Penetration under 0.01 mm.
+
 ## Audit 03 · Manual saves and second order
 
 npm run check passed 300 with eight optional skips. npm run test:e2e -- --workers=2 --retries=1 passed 51 with one optional skip and one route planner failure. HUD changed before the pose attribute. Added HUD assertions, waited up to 20 seconds for rendered poses and reran kalagun.spec.ts -g isometric with one worker. Passed in 54.6 seconds, then typecheck passed. West checkpoint test closed and reopened Chromium on the player build, checked the pin, time and parked Z, and opened the prologue and chapter. WEST_CHROMIUM=/usr/bin/chromium node scripts/after-supper.mjs against player preview port 4174 used the default seed, staged a saved parcel at dispatch, relaunched, paid each named actor once and verified a second slot unchanged. No full walk claimed.

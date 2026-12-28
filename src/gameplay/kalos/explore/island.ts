@@ -1991,6 +1991,7 @@ export function play(
     }
     if (!balance.active) {
       ik.reset();
+      if (!lift.riding) ik.releasePlatform();
       legs.reset();
     }
     const bus = life.wallet.ride;
@@ -2137,7 +2138,9 @@ export function play(
           ? "Wave"
           : undefined,
       );
-      if (physics.primary.isGrounded && !lift.riding && walkSpeed < 0.19)
+      if (lift.riding)
+        ik.ground(() => grandY + hotel.car.position.y + 0.038, hotel.car);
+      else if (physics.primary.isGrounded && walkSpeed < 0.19)
         ik.ground(terrain);
       life.props.pose(root, dt);
     }

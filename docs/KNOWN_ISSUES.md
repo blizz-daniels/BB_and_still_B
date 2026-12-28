@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Audit 04 · Anchor idle feet to the lift and fit planted shoes to grades
+
+At frame 23, the reversal still appears abrupt. Ankle proxy measurements do not establish the sole mesh clearance on every surface. No multi-angle stair or wall recording yet. Existing fall recovery and gait audio need further testing.
+
 ## Audit 03 · Manual saves and second order
 
 Only grounded manual checkpoints are supported. Active rides, custody, pursuits, falls and lift travel require finishing first. Only the personal car is saved. Residents, traffic takeovers and active missions do not transfer between the island, guided drive and chapter. A blocked space rejects restore. The paired backup handles a corrupt current entry, not an unreadable outer JSON document. Windows hardware not tested.

@@ -198,3 +198,54 @@ it("schedules Kalagun footsteps on the same blended contact clock", () => {
   expect(markers.length).toBeGreaterThan(6);
   expect(markers.every((m, i) => m === (i % 2 ? "right" : "left"))).toBe(true);
 });
+
+import { contacts } from "../../src/gameplay/kalos/explore/contact";
+import { Group } from "three";
+it.each(protagonistIds)("holds %s's idle ankle relative to the rising Grand lift", id => {
+  const {root} = createLead(id, defaultWardrobe[id]);
+  const actor = perform(root,0), ik = contacts(root), cab = new Group();
+  const feet = ["L","R"].map(side => root.getObjectByName("foot"+side)!);
+  const starts: Vector3[] = [];
+  let peak = 0, hover = 0, penetration = 0;
+  for (let i=0;i<325;i++) {
+    ik.reset();
+    root.position.y = cab.position.y = 9*(1-Math.cos(Math.PI*i/324));
+    root.position.z = cab.position.z = 0.01*i;
+    root.position.x = Math.sin(i / 40) * 0.035; // lateral weight shift
+    actor.update(1/60,0,true);
+    ik.ground(()=>cab.position.y,cab);
+    feet.forEach((foot,j)=>{
+      const p = cab.worldToLocal(foot.getWorldPosition(new Vector3()));
+      if (i===30) starts[j]=p;
+      if (i>30) {
+        peak=Math.max(peak,p.distanceTo(starts[j]!));
+        hover=Math.max(hover,p.y-0.087);
+        penetration=Math.max(penetration,0.087-p.y);
+      }
+    });
+  }
+  console.log(id,{peak,hover,penetration});
+  expect(peak).toBeLessThan(0.02);
+  expect(hover).toBeLessThan(0.02);
+  expect(penetration).toBeLessThan(0.01);
+  actor.dispose();
+});
+
+it("tilts the planted shoe over a grade without treating the stair edge as a slope", () => {
+  function rise(height: (z:number)=>number) {
+    const {root} = createLead("charles", defaultWardrobe.charles);
+    const actor = perform(root,0);
+    const foot = root.getObjectByName("footL")!;
+    const velocity = {x:0,z:-1.4,terrain: (_x:number,z:number)=>height(z)};
+    for (let i=0;i<=66;i++) {
+      root.position.z = (66-i)*1.4/60;
+      root.position.y = height(root.position.z);
+      actor.update(1/60,1.4,true,undefined,(i%60)/60,false,velocity);
+    }
+    const y = foot.localToWorld(new Vector3(0,0,-0.15)).y - foot.localToWorld(new Vector3(0,0,0.08)).y;
+    actor.dispose();
+    return y;
+  }
+  expect(rise(z=>-z*0.2)).toBeCloseTo(0.045,2);
+  expect(rise(z=>z < -0.22 ? 0.16 : 0)).toBeCloseTo(0,2);
+});

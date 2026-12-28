@@ -1,5 +1,9 @@
 # Decision log
 
+## Audit 04 · Anchor idle feet to the lift and fit planted shoes to grades
+
+Restore the temporary IK pose before each mixer sample. Track ankles in the lift frame and replant beyond 12 cm. Sample heel and toe height and reject stair edges. Blend pitch using resolved acceleration.
+
 ## Audit 03 · Manual saves and second order
 
 Keep separate slot ownership. West Island uses one atomic localStorage pair at kala.west.checkpoint.v1. Cases stay independent. Chapter One keeps its version 1 IndexedDB archive with an optional extra order, validated against courier, parcel and journal. Old saves need no mutation. Reuse the ₦1,200 fee.

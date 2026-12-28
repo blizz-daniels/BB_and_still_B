@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Audit 04 · Anchor idle feet to the lift and fit planted shoes to grades
+
+Tested lift contact, gait and reversal. See evidence/phase04/stride.mp4. Next is close camera clearance.
+
 ## Audit 03 · Manual saves and second order
 
 From 2141ace. Play Kalos → Map & pause → Save West Island or Save & ride to Mega Park. Restore on foot through the same menu. Start Chapter One from the paused prologue. See KALAGUN_DAY_ONE.md for the optional order.

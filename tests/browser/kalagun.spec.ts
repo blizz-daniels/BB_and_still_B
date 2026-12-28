@@ -18,7 +18,8 @@ for (const edition of [4173, 4174]) {
     await expect(canvas).toHaveAttribute("data-pose", /charles/);
     await expect(canvas).toHaveAttribute("data-stats", /"rigs":\["KoK-22","KoK-22"\]/);
     await page.keyboard.press("q");
-    await expect(canvas).toHaveAttribute("data-pose", /reggie/);
+    await expect(page.getByText(/^Reggie\s+₦/)).toBeVisible();
+    await expect(canvas).toHaveAttribute("data-pose", /reggie/, { timeout: 20000 });
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Kalos Capital map" }).click();
     const capital = page.frameLocator('iframe[title="Kalos Capital atlas"]');

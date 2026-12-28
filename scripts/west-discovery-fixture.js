@@ -244,6 +244,28 @@ window.start = async (mode, fps) => {
     for (let j = 0; j < 21; j++) await frame("Night drive");
     input.keys.clear();
   }
+  if (mode === "stride") {
+    for (const [view,angle] of [["front", Math.PI], ["side",Math.PI/2], ["rear",0]]) {
+      input.reset = true;
+      run(18);
+      window.testAngle = () => {
+        const target = f.root.position.clone().add(new V(0,0.94,0));
+        const yaw = f.root.rotation.y + angle;
+        f.cam.position.copy(target).add(new V(2.6*Math.sin(yaw),0.24,2.6*Math.cos(yaw)));
+        f.cam.lookAt(target);
+      };
+      for (let i=0;i<60;i++) {
+        input.keys.clear();
+        if (i<20) input.keys.add("KeyW");
+        else if (i<38) input.keys.add("KeyS");
+        tick(true, 1000/20);
+        const body = await (await fetch(canvas.toDataURL("image/jpeg",0.9))).blob();
+        await fetch("http://local/"+view+String(i).padStart(3,"0")+".jpg",{method:"POST", body});
+        results.push({view,i,z:f.foot().z,motion:f.root.userData.motion});
+      }
+    }
+    delete window.testAngle;
+  }
   if (mode === "paths") {
     const { physics, rooms, foot } = f;
     const move = (p, dir, n) => {

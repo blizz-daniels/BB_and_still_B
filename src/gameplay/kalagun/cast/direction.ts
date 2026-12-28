@@ -70,6 +70,7 @@ export function directionalPose(root: T.Group) {
     right = 0,
     forward = 0,
     weight = 0,
+    pitch = 0,
     lean = 0,
     crossing = 0,
     tracking = false;
@@ -85,7 +86,7 @@ export function directionalPose(root: T.Group) {
   }
   function reset() {
     restore();
-    weight = right = forward = lean = crossing = 0;
+    weight = right = forward = pitch = lean = crossing = 0;
     tracking = false;
     for (const l of legs) l.planted = false;
     root.userData.direction = "idle";
@@ -158,6 +159,10 @@ export function directionalPose(root: T.Group) {
     sway.position.x *= 1 - 0.64 * weight;
     pelvis.rotateY(yaw * weight);
     chest.rotateY(-yaw * 0.32 * weight);
+    // Lean into acceleration and let the chest settle back while braking.
+    pitch = damp(pitch, T.MathUtils.clamp((v.forward - forward) * 0.18 + run * 0.075, -0.13, 0.16), 12, dt);
+    chest.rotateX(-pitch * weight);
+    head.rotateX(pitch * 0.55 * weight);
     chest.rotateZ(-lean * weight);
     head.rotateY(-yaw * 0.43 * weight);
     head.rotateZ(lean * 0.62 * weight);
@@ -207,6 +212,16 @@ export function directionalPose(root: T.Group) {
         target.y += T.MathUtils.clamp(floor - root.position.y, -0.15, 0.17);
       // Do not snap back to the old anchor during a change of support.
       const contact = p < support && speed > 0.26 && crossing <= 0;
+      let slope = 0;
+      if (contact && velocity.terrain && floor !== undefined) {
+        const toe = new V(0, 0, -1).applyQuaternion(rot);
+        const fore = velocity.terrain(target.x + toe.x*0.15, target.z + toe.z*0.15, target.y);
+        const heel = velocity.terrain(target.x - toe.x*0.08, target.z - toe.z*0.08, target.y);
+        // Reject stair edges. A tread is flat even when its neighbour is higher.
+        if (fore !== undefined && heel !== undefined && Math.abs(fore-heel) < 0.1 &&
+            Math.abs(floor - (fore*0.08+heel*0.15)/0.23) < 0.012)
+          slope = Math.atan2(fore-heel, 0.23) * (1 - fade(p/support,0.8,1));
+      }
       if (contact) {
         if (!l.planted) l.anchor.copy(target);
         const delta = l.anchor.clone().sub(target);
@@ -233,7 +248,7 @@ export function directionalPose(root: T.Group) {
         .multiply(rot);
       shoe.multiply(
         new Q().setFromEuler(
-          new T.Euler(-0.27 * lift, yaw * 0.72 - l.sign * 0.065, 0),
+          new T.Euler(slope - 0.27 * lift, yaw * 0.72 - l.sign * 0.065, 0),
         ),
       );
       foot.quaternion.slerp(shoe, weight * (1 - lift * (1 - along) * 0.86));

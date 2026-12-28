@@ -6,8 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const mode = process.argv[2] ?? "paths";
-if (!["paths", "reel", "takeover", "wanted", "timing"].includes(mode))
-  throw Error("Choose paths, reel, takeover, timing or wanted");
+if (!["stride", "paths", "reel", "takeover", "wanted", "timing"].includes(mode))
+  throw Error("Choose stride, paths, reel, takeover, timing or wanted");
 const dir = process.argv[3] ?? "test-results/west-" + mode;
 fs.mkdirSync(dir, { recursive: true });
 const out = await build({
@@ -28,7 +28,7 @@ const out = await build({
               "    raf = requestAnimationFrame(frame);",
               "    raf = requestAnimationFrame(frame);window.refs={get clock(){return clock},custody,wanted,rooms,life,foot,physics,root,cam,leave,get displacement(){return displacement},get current(){return current},vehicles,places,setYaw(y){yaw=y}};",
             )
-            .replace("    present();", "    if(window.capture)present();");
+            .replace("    present();", "    if(window.capture){window.testAngle?.();present();}");
       },
     },
   ],
