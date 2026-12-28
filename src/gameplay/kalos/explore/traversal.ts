@@ -67,12 +67,16 @@ export class Traversal {
     )
       return false;
     const ground = this.hit(end, down, feet + 0.46);
-    if (!ground || ground.normal.y < 0.8 || ground.timeOfImpact < 0.56)
+    if (!ground || !this.walkable(ground) || ground.normal.y < 0.8 || ground.timeOfImpact < 0.56)
       return false;
     end.y += feet + 0.03 - ground.timeOfImpact;
     if (!this.physics.canPlaceCharacter(end, this.motor)) return false;
     this.cooldown = 0.72;
     return true;
+  }
+  private walkable(hit: R.RayColliderIntersection) {
+    const policy = hit.collider.parent()?.userData as Partial<import("../collision").StreetBox> | undefined;
+    return policy?.version !== 1 || policy.walkable !== false;
   }
   private hit(o: T.Vector3, d: T.Vector3, l: number) {
     return this.physics.world.castRayAndGetNormal(
@@ -100,7 +104,7 @@ export class Traversal {
     const landing = (d: number, ceiling: number) => {
       const v = at(d, ceiling),
         floor = this.hit(v, down, ceiling + 1.1);
-      if (!floor || floor.normal.y < 0.78 || floor.timeOfImpact < 0.05) return;
+      if (!floor || !this.walkable(floor) || floor.normal.y < 0.78 || floor.timeOfImpact < 0.05) return;
       v.y += feet + 0.025 - floor.timeOfImpact;
       if (this.physics.canPlaceCharacter(v, this.motor)) return v;
     };
@@ -134,6 +138,8 @@ export class Traversal {
     )
       return;
     const body = low.collider.parent();
+    const policy = body?.userData as Partial<import("../collision").StreetBox> | undefined;
+    if (policy?.version === 1 && !policy.vaultable && !policy.climbable) return;
     if (body?.isDynamic() && new V().copy(body.linvel()).length() > 0.4) return;
     const d = low.timeOfImpact,
       edge = at(d + 0.065, 2.64),
@@ -148,6 +154,7 @@ export class Traversal {
     edge.y -= cap.timeOfImpact;
     const height = edge.y - from.y + feet;
     if (height < 0.35 || height > 2.38 || this.stamina < height * 0.09) return;
+    if (policy?.version === 1 && !(height > 1.23 ? policy.climbable : policy.vaultable)) return;
     let to: T.Vector3 | undefined;
     for (let depth = 0.66; depth <= 2.75; depth += 0.19) {
       const far = landing(d + depth, height + 0.28);
@@ -294,6 +301,43 @@ export class Traversal {
         smooth(t, ledge ? 0.25 : 0, ledge ? 0.56 : 0.36),
       );
       q.y = T.MathUtils.lerp(q.y, p.to.y, smooth(t, 0.76, 1));
+    }
+    // Recheck the occupied volume each fixed tick. Slides and rolls deliberately
+    // pass under low beams, so use a compact body until the standing landing.
+    const low = (p.kind === "Roll" || p.kind === "Slide") && t < 1;
+    const clear = (at: T.Vector3) => this.physics.canPlaceCharacter(at, this.motor);
+    const blocked = low
+      ? this.physics.world.intersectionWithShape(
+          q.clone().setY(q.y - feet + 0.49), new T.Quaternion(), new R.Capsule(0.17, 0.28),
+          R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, this.motor.body)
+      : !clear(q);
+    const support = this.hit(p.to, down, feet + 0.15);
+    if (blocked || !clear(p.to) || !support || !this.walkable(support) || support.normal.y < 0.78) {
+      const previous = new V().copy(this.motor.body.translation());
+      // If both endpoints are blocked, try short lateral escapes before
+      // waiting in place. Never reactivate inside an occupied capsule.
+      let safe = [previous, p.from].find(clear);
+      if (!safe) {
+        const sideways = new V(-p.dir.z, 0, p.dir.x);
+        for (const sign of [-1, 1]) {
+          const test = previous.clone().addScaledVector(sideways, sign * 0.65);
+          if (clear(test) && !this.hit(previous, sideways.clone().multiplyScalar(sign), 0.65)) {
+            safe = test;
+            break;
+          }
+        }
+      }
+      if (safe) {
+        this.motor.move(safe);
+        this.motor.suspend(false);
+        this.route = undefined;
+        this.hanging = false;
+        this.cooldown = 0.35;
+      } else {
+        p.time = Math.max(0, p.time - dt);
+      }
+      this.hint = "Path blocked";
+      return true;
     }
     this.motor.move(q);
     if (t >= 1) {

@@ -1,3 +1,5 @@
+import { collisionDebug } from "./collision-debug";
+import { physicalBox, shoreBarrier, streetBox, type StreetBox } from "../collision";
 import { bindings } from "./bindings";
 import type { StreetSound, Ground } from "../../../engine/tyron/sound";
 import { FootfallClock, strideGait } from "../../../engine/tyron/FootfallClock";
@@ -144,6 +146,7 @@ export type Display = {
 
 function solids(world: T.Scene, physics: PhysicsWorld) {
   const materials = new Map<number, Surface>();
+  let legacyCount = 0;
   const box = (
     x: number,
     y: number,
@@ -181,6 +184,16 @@ function solids(world: T.Scene, physics: PhysicsWorld) {
       for (let i = 0; i < o.count; i++) {
         o.getMatrixAt(i, m);
         m.premultiply(o.matrixWorld);
+        const spec: StreetBox | false | undefined = o.userData.streetBoxes?.[i];
+        if (spec === false) continue;
+        if (spec) {
+          const { centre, yaw, size } = physicalBox(m, spec);
+          if (centre.x <= 1710 && centre.z >= 2890 && centre.z <= 5070) {
+            const body = box(centre.x, centre.y, centre.z, size.x, size.y, size.z, yaw);
+            body.userData = spec;
+          }
+          continue;
+        }
         m.decompose(p, q, scale);
         if (
           p.x > 1710 ||
@@ -189,7 +202,8 @@ function solids(world: T.Scene, physics: PhysicsWorld) {
           p.y - scale.y / 2 > elevation(p.x, p.z) + 1.1
         )
           continue;
-        // Poles, palms, kiosks, gateposts and standalone walls.
+        legacyCount++;
+        // Legacy placements pending authored shapes.
         if (
           scale.y > 1.1 &&
           scale.y < 24 &&
@@ -208,6 +222,7 @@ function solids(world: T.Scene, physics: PhysicsWorld) {
       }
     }
   });
+  if (import.meta.env?.DEV) console.info("West Island legacy collision candidates", legacyCount);
   const court = box(928, elevation(928, 4088) - 0.04, 4119, 61, 0.14, 35);
   materials.set(court.collider(0).handle, "asphalt");
   // Water remains outside the first walkable district. A low sea wall marks the edge.
@@ -217,12 +232,17 @@ function solids(world: T.Scene, physics: PhysicsWorld) {
   for (let i = 1; i < westShore.length; i++) {
     const [x, z] = westShore[i - 1]!,
       [u, v] = westShore[i]!;
-    const a = Math.atan2(u - x, v - z),
-      l = Math.hypot(x - u, z - v);
-    b.set((x + u) / 2, (z + v) / 2, a, false, 0);
-    b.add(0, 0.22, 0, 0.64, 1.51, l + 0.25, "#a6937b");
-    b.add(0, 1, 0, 0.71, 0.14, l + 0.28, "#f6d5a1");
-    box((x + u) / 2, 2, (z + v) / 2, 0.65, 8, l + 0.23, a);
+    const { grade, length, yaw, height, centreY } = shoreBarrier([x,z], [u,v]);
+    b.set((x + u) / 2, (z + v) / 2, yaw, false, grade);
+    b.add(0, 0.22 - grade / 2, 0, 0.64, 1.51 + grade, length, "#a6937b");
+    b.add(0, 1, 0, 0.71, 0.14, length + 0.03, "#f6d5a1");
+    b.add(0, 1.89, 0, 0.09, 0.1, length, "#354147");
+    b.add(0, 2.65, 0, 0.09, 0.1, length, "#354147");
+    const count = Math.ceil(length / 2.5);
+    for (let j = 0; j < count; j++)
+      b.add(0, 1.87, length * (j / count - 0.5), 0.1, 1.66, 0.1, "#354147");
+    box((x + u) / 2, centreY, (z + v) / 2, 0.65, height, length, yaw).userData =
+      streetBox("masonry", 0.65, height, length);
   }
   for (const [x, z, yaw] of [
     [1640, 4052, 2.28],
@@ -303,6 +323,7 @@ export function play(
   let lastHorn = -2;
   const physics = new PhysicsWorld(spawn());
   const vault = new Traversal(physics);
+  const debug = import.meta.env?.DEV ? collisionDebug(world, physics, vault) : undefined;
   const materials = solids(exterior, physics);
   const rooms = interiors(exterior, physics);
   let venue: Venue | undefined;
@@ -2391,6 +2412,7 @@ export function play(
       lighting.car(current.frame, width, height, length, true);
     }
     lighting.draw(target, cam, current?.frame);
+    debug?.update();
     present();
     if (clock >= nextHud) {
       nextHud = clock + 0.16;
@@ -2664,6 +2686,7 @@ export function play(
     rooms.dispose();
     life.dispose();
     animation.dispose();
+    debug?.dispose();
     physics.dispose();
     street.dispose();
     removeGrain?.();

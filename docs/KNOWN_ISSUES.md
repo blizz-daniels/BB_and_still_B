@@ -1,5 +1,8 @@
 # Known issues and limits
 
+## Audit 02 · coverage
+Development logged 11,647 legacy candidates including decorative instances. This is not a count of physical obstacles. Authored instances cover selected generators only. F8 omits terrain wireframes for legibility. The arrow samples ground under the primary capsule. The entrance sweep does not cover every alley, vehicle collision, jump or possible approach from an elevated structure. If every recovery capsule is occupied, traversal waits for space. Further checks should enclose the actor during a slide and remove the blockers one by one.
+
 ## Audit 00 · verification limits
 
 Software WebGL and emulated touch do not establish Windows 4 GB performance or physical device behavior. Full seat motion needs the optional production supplement. The default build must continue to work without it.

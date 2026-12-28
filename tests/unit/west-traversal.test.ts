@@ -1,3 +1,4 @@
+import { streetBox } from "../../src/gameplay/kalos/collision";
 import { beforeAll, it, expect } from "vitest";
 import {
   initializePhysics,
@@ -37,3 +38,43 @@ it("stays attached until shimmy and pull up, then restores the live capsule", ()
   expect(a.motor.body.translation().y).toBeGreaterThan(2.8);
   a.physics.dispose();
 });
+
+it("rejects a landing occupied after takeoff and restores the capsule", () => {
+  const a = course(0.93, 0.2);
+  const route = a.plan(0, 4)!;
+  a.start(route);
+  for (let i = 0; i < 8; i++) a.tick(1 / 60, 0, 4, false);
+  a.physics.addBox(route.to, { x: 1, y: 1.5, z: 0.8 }, { x: 0, y: 0, z: 0, w: 1 });
+  a.physics.world.step();
+  for (let i = 0; i < 75; i++) a.tick(1 / 60, 0, 4, false);
+  expect(a.active).toBe(false);
+  expect(a.motor.body.isEnabled()).toBe(true);
+  expect(a.physics.canPlaceCharacter(a.motor.body.translation(), a.motor)).toBe(true);
+  expect(a.motor.body.translation().z).toBeGreaterThan(-0.82);
+  a.physics.dispose();
+});
+
+it.each([[0.49, 0.28, 0], [0.93, 0.2, 0], [1.72, 0.2, 0], [0.55, 0.24, 1.12]])(
+  "completes a clear route through %s m geometry", (height, depth, y) => {
+    const a = course(height, depth, y);
+    const route = a.plan(0, 4)!;
+    a.start(route);
+    for (let i = 0; i < 120 && a.active; i++) a.tick(1 / 60, 0, 4, false);
+    expect(a.active).toBe(false);
+    expect(a.motor.body.translation().z).toBeCloseTo(route.to.z, 3);
+    a.physics.dispose();
+  },
+);
+
+it.each([[0.93, "climbable"], [1.72, "vaultable"]] as const)(
+  "respects the authored policy of a thin %s m rail", (height, allowed) => {
+    const a = course(height, 0.09);
+    expect(a.plan(0, 4)).toBeDefined();
+    a.physics.world.forEachRigidBody(body => {
+      if (body.translation().z < -0.8)
+        body.userData = { ...streetBox("metal", 5, height, 0.09), [allowed]: true };
+    });
+    expect(a.plan(0, 4)).toBeUndefined();
+    a.physics.dispose();
+  },
+);

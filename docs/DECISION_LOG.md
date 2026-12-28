@@ -1,5 +1,8 @@
 # Decision log
 
+## Audit 02 · street collision
+Use versioned box dimensions in metres from street.ts and placement yaw from the instance. Retain the original terrain triangles and fallback shape classifier in explore/island.ts during migration. Replace the hidden eight-metre shore blocker with graded masonry and visible rails. The old constant cap would have left about 0.93 m above the highest sampled ground. Recheck the destination and capsule every fixed tick in explore/traversal.ts. Keep compact clearance for slides and rolls. F8 debug geometry is development-only.
+
 ## West Island controls · audit 00
 
 Keep A/D lateral movement and steering, left/right arrows for turning or steering, Q for dodge and E for pickup. Share their definitions between touch buttons, keyboard consumption and help. Maintain independent physical owners for ArrowUp and W. Clear pending interaction and movement on blur or pause while preserving intentional menu travel requests. Let focused menu widgets handle arrows and space.

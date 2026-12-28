@@ -1,3 +1,4 @@
+import { streetBox, type StreetBox } from "./collision";
 import {exterior} from './models/facades';
 import {buildBoat,vessels} from './models/marine';
 import {station} from './rescue';
@@ -12,6 +13,7 @@ import { blocksRoad, lots, stalls, hillStalls, studentArea, type Lot } from './b
 import { networks,elevation } from './roads';
 import { terrain } from './terrain';
 type Piece = {
+  collision?: StreetBox | false;
   matrix: T.Matrix4;
   color: T.Color;
 };
@@ -64,11 +66,11 @@ export function batch(root: T.Group) {
       base.multiply(new T.Matrix4().set(1,0,0,0, dx,1,dz,0, 0,0,1,0, 0,0,0,1));
     }
   };
-  function add(x: number, y: number, z: number, w: number, h: number, d: number, color: string, g: T.BufferGeometry = cube, a = 0, tilt = 0) {
+  function add(x: number, y: number, z: number, w: number, h: number, d: number, color: string, g: T.BufferGeometry = cube, a = 0, tilt = 0, collision?: StreetBox | false) {
     let m = new T.Matrix4().makeRotationFromEuler(new T.Euler(0, a, tilt)).scale(new T.Vector3(w, h, d)).setPosition(x, y, z);
     if (!data.has(g))
       data.set(g, []);
-    data.get(g)!.push({ matrix: m.premultiply(base), color: new T.Color(color) });
+    data.get(g)!.push({ collision, matrix: m.premultiply(base), color: new T.Color(color) });
   }
   function sign(text: string, x: number, y: number, z: number, width: number, height: number, bg = dark) {
     const can = document.createElement('canvas');
@@ -92,6 +94,8 @@ export function batch(root: T.Group) {
     for (const [g, items] of data) {
       const mesh = new T.InstancedMesh(g, mat, items.length);
       items.forEach((item, i) => { mesh.setMatrixAt(i, item.matrix); mesh.setColorAt(i, item.color); });
+      if (items.some(p => p.collision !== undefined))
+        mesh.userData.streetBoxes = items.map(p => p.collision);
       mesh.castShadow = g !== disc;
       mesh.receiveShadow = true;
       root.add(mesh);
@@ -159,7 +163,7 @@ export function building(b: Batch, index: number, label = '', dims?: number[],ap
 }
 export function plant(b: Batch, x: number, z: number, scale: number, palm: boolean) {
   const { add } = b, h = scale * (palm ? 7 : 3.5);
-  add(x, h / 2, z, .34, h, .34, '#765239', pole);
+  add(x, h / 2, z, .34, h, .34, '#765239', pole, 0, 0, streetBox('wood', .34, h, .34));
   if (palm) {
     add(x, h, z, h * .92, h * .84, h * .92, '#417644', palmGeometry);
     add(x, h - .15, z, h * .71, h * .8, h * .71, '#709438', palmGeometry, .76);
@@ -180,10 +184,10 @@ function compound(b:Batch,lot:Lot){
   wing(0,-l*.32,w,l*.36);
   for(const side of [-1,1]){
     wing(side*w*.36,l*.15,w*.28,l*.58);
-    add(side*w*.34,.5,l*.49,w*.32,2.5,.3,paint);
-    add(side*w*.18,.73,l*.49,.34,2.86,.5,trim);
+    add(side*w*.34,.5,l*.49,w*.32,2.5,.3,paint,cube,0,0,streetBox('masonry',w*.32,2.5,.3));
+    add(side*w*.18,.73,l*.49,.34,2.86,.5,trim,cube,0,0,streetBox('masonry',.34,2.86,.5));
   }
-  add(0,.6,l*.49,w*.33,2,.18,'#50706c');
+  add(0,.6,l*.49,w*.33,2,.18,'#50706c',cube,0,0,streetBox('metal',w*.33,2,.18));
 }
 function workshop(b:Batch,lot:Lot){
   const {w,l,h,id,paint,trim}=lot,{add,sign}=b;
@@ -200,7 +204,7 @@ function workshop(b:Batch,lot:Lot){
       for(let u=-1;u<=1;u++)add(x+u*.45,y,d+.21,.055,1.8,.07,ivory);
       add(x,y+1,d+.38,2.2,.12,.86,trim);
     }
-    add(x,1.48,d+2.28,.11,3,.11,trim,pole);
+    add(x,1.48,d+2.28,.11,3,.11,trim,pole,0,0,streetBox('metal',.11,3,.11));
   }
   add(0,h+.18,0,w+.89,.39,l+.84,trim);
   add(0,3,d+1.25,w+.19,.18,2.8,trim);
@@ -486,7 +490,7 @@ export function createStreet(scene: T.Scene,island=false) {
        if(j%5===0)plant(q,off,0,1.28,j%3===0);
        else if(j%8===2){
         if(island){anchor(q,off,sign,6.55);continue;}
-        q.add(off,3.15,0,.13,6.55,.13,'#333f40',pole);
+        q.add(off,3.15,0,.13,6.55,.13,'#333f40',pole,0,0,streetBox('metal',.13,6.55,.13));
         q.add(off-sign*.71,6.24,0,1.55,.12,.17,'#344246');
         q.add(off-sign*1.25,6.15,0,.79,.11,.32,ivory);
        }
@@ -602,7 +606,7 @@ export function createStreet(scene: T.Scene,island=false) {
 const green='#10534e',red='#a64d30',brass='#e5ae47',tile='#fff1ce',shade='#234145';
 function floweringTree(b:Batch,x:number,z:number,k:number,variant:number){
  const {add}=b;
- add(x,2.8*k,z,.42*k,6*k,.4*k,'#705044',pole);
+ add(x,2.8*k,z,.42*k,6*k,.4*k,'#705044',pole,0,0,streetBox('wood',.42*k,6*k,.4*k));
  const colours=variant===0?['#bc4b2d','#d75b2a','#df6c35','#c94820']:variant===1?['#43804c','#629140','#4f743c','#347456']:['#88689b','#9578ac','#806594','#aa8ab1'];
  for(let j=0;j<5;j++){
    const angle=2.4*j;

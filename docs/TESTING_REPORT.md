@@ -1,5 +1,12 @@
 # Testing report
 
+## Audit 02 · West Island collision
+After the initial build, npm run test:e2e -- --workers=2 --retries=1 finished with 50 passed, one flaky apartment reload and one optional seat skip. After the grade and policy changes both builds and the three focused tests passed on the first attempt with npm run test:e2e -- --workers=1 tests/browser/kalagos-buildings.spec.ts tests/browser/west-lift.spec.ts tests/browser/west-passenger.spec.ts -g "tenancy|lift|passenger".
+
+Starting at 137a24e. Default island generation, no seed override. In tests/unit/west-traversal.test.ts a new box at the landing after eight ticks used to leave the player inside the box. The same test now confirms an enabled, unobstructed capsule on the approach side. Clear step, speed vault, fence climb, slide, ledge and thin rail policy cases pass. In tests/unit/west-collision.test.ts the visual scale test and all 187 shoreline segments pass. Sampled height exceeds the 2.38 m climb limit at 41 points per segment. This is a geometric test, not a vehicle impact test.
+
+npm run check passed 297 tests with 8 optional skips. WEST_CHROMIUM=/usr/bin/chromium node scripts/west-discovery.mjs paths /tmp/paths02 staged 600 approaches and returns with the physical controller. Maximum absolute desk distance 0.821 m, minimum outside distance 8.229 m. Chromium software WebGL at 820×410, Play Kalos → Grand, [F8 enabled](evidence/phase02/F8on.jpg) and [disabled](evidence/phase02/F8off.jpg). These captures and the route sweep precede the final shore grade adjustment.
+
 ## Audit 00 · West Island input
 
 Baseline c62e626 passed npm run check with 271 passes and eight skips. After the binding changes npm run check passed 274 tests across 59 files with eight skips. New cases cover aliases and cancellation, control labels and blur/pause cleanup.
