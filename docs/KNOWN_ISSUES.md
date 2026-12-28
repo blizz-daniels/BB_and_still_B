@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Audit 05 · Sweep the camera past traffic and recheck vehicle exits
+
+Close traffic can force a steep overhead angle. Synthetic orbits do not certify every room, vehicle, door hinge or shoulder pose. Full private cabin tracks remain unavailable. More work needed on paired greetings and counter contact.
+
 ## Audit 04 · Anchor idle feet to the lift and fit planted shoes to grades
 
 At frame 23, the reversal still appears abrupt. Ankle proxy measurements do not establish the sole mesh clearance on every surface. No multi-angle stair or wall recording yet. Existing fall recovery and gait audio need further testing.

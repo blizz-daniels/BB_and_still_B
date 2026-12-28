@@ -1,5 +1,9 @@
 # Testing report
 
+## Audit 05 · Sweep the camera past traffic and recheck vehicle exits
+
+From 4400631, npm run check passed 308 with 8 optional skips. npm run test:e2e -- --workers=2 --retries=1 passed 52 with one optional skip, including both seats, driver, lift and save reopen. WEST_CHROMIUM=/usr/bin/chromium node scripts/west-discovery.mjs takeover /tmp/take05b passed 135 samples. Top row shows Phase 01, bottom row the new camera at 75, 90, 100, 105 and 120. The yellow roof no longer hides the vehicle. Two simulated orbits checked all 720 directions in a 3 m room.
+
 ## Audit 04 · Anchor idle feet to the lift and fit planted shoes to grades
 
 From 923aa7a, npm run check passed 303, eight optional skips. npm run test:e2e -- --workers=2 --retries=1 passed 51, one flaky chapter switch and one optional skip. HUD and pose checks reran on both ports with one worker, both passed. WEST_CHROMIUM=/usr/bin/chromium node scripts/west-discovery.mjs stride /tmp/stride04 captured 60 frames per view at 20 Hz, Grand spawn, W 0–19, S 20–37, idle by frame 40. On a staged translating lift with 35 mm weight shift, frames 31–324 peak support drift fell from 58.9 to 3.2 mm for Charles and 59.1 to 5.3 mm for Reggie. Proxy hover peaked at 6.0 and 9.7 mm respectively. Penetration under 0.01 mm.

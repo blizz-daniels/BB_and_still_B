@@ -1,3 +1,4 @@
+import { cameraBoom, doorClear } from "./camera-clearance";
 import { readIsland, writeIsland } from "./checkpoint";
 import { collisionDebug } from "./collision-debug";
 import { physicalBox, shoreBarrier, streetBox, type StreetBox } from "../collision";
@@ -324,6 +325,7 @@ export function play(
   exterior.add(rain);
   let lastHorn = -2;
   const physics = new PhysicsWorld(spawn());
+  const boom = cameraBoom(physics,cam);
   const vault = new Traversal(physics);
   const debug = import.meta.env?.DEV ? collisionDebug(world, physics, vault) : undefined;
   const materials = solids(exterior, physics);
@@ -968,6 +970,7 @@ export function play(
   }
   function leave(place: T.Vector3) {
     lastGround = clock;
+    boom.reset();
     boarding = undefined;
     root.visible = true;
     if (current) {
@@ -1032,6 +1035,8 @@ export function play(
       spot = free;
     }
     const { point: at, probe } = spot;
+    if (!doorClear(physics, frame.position.clone().setY(probe.y), probe))
+      return say("Passenger door blocked");
     if (rider) {
       rider.drop(at);
       return say("Dropping off");
@@ -1061,6 +1066,14 @@ export function play(
       width,
       offset,
       rig.cabin,
+      (at) => {
+        const probe = at.clone();
+        probe.y += characterFootOffset;
+        if (physics.canPlaceCharacter(probe,physics.primary) &&
+            doorClear(physics, frame.position.clone().setY(probe.y),probe)) return true;
+        say("Passenger exit blocked");
+        return false;
+      },
     );
     if (rear) rearPassenger = ride;
     else passenger = ride;
@@ -1103,7 +1116,8 @@ export function play(
         );
         if (edge === undefined || Math.abs(edge - t) > 0.2) continue;
         p.y += characterFootOffset + 0.036 - t;
-        if (physics.canPlaceCharacter(p, physics.primary)) {
+        if (physics.canPlaceCharacter(p, physics.primary) &&
+            doorClear(physics, new T.Vector3().copy(motor.body.translation()).setY(p.y), p)) {
           const outside = p.clone();
           outside.y -= characterFootOffset;
           boarding = {
@@ -1271,8 +1285,7 @@ export function play(
     const path = door.clone().sub(eye);
     if (
       path.length() > 0.12 &&
-      physics.firstFixedHit(eye, path.clone().normalize(), path.length()) !==
-        undefined
+      !doorClear(physics, eye, door)
     )
       return say("Path to the door blocked");
     // Do not slide through the chassis from the passenger side.
@@ -1418,8 +1431,17 @@ export function play(
       } else boarding.time += dt;
       if (prior < travelSeconds && boarding.time >= travelSeconds) input.audio?.board(false);
       if (boarding.exit && boarding.time >= travelSeconds) {
-        yaw = vehicleYaw(current!.motor.body) + boarding.angle;
-        leave(boarding.exit);
+        const seat = current!;
+        const from = new T.Vector3().copy(seat.motor.body.translation()).setY(boarding.exit.y);
+        if (seat.motor.speed() > 0.65 || !physics.canPlaceCharacter(boarding.exit,physics.primary) ||
+            !doorClear(physics,from,boarding.exit)) {
+          seat.motor.rebalance(1);
+          boarding = undefined;
+          say("Exit blocked · try again");
+        } else {
+          yaw = vehicleYaw(seat.motor.body) + boarding.angle;
+          leave(boarding.exit);
+        }
       } else {
         if (prior < travelSeconds && boarding.time >= travelSeconds)
           current?.motor.rebalance(1);
@@ -2329,21 +2351,9 @@ export function play(
       )
         target.add(offset);
     }
-    const hit =
-      custody.locked || current || bus || balance.active || displacement
-        ? physics.firstFixedHit(target, dir, distCam)
-        : physics.world.castRay(
-            new RAPIER.Ray(target, dir),
-            distCam,
-            true,
-            RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
-            undefined,
-            undefined,
-            physics.primary.body,
-          )?.timeOfImpact;
-    cam.position
-      .copy(target)
-      .addScaledVector(dir, Math.max(0.45, (hit ?? distCam + 0.2) - 0.2));
+    const distanceToEye = boom.reach(target, dir, distCam, dt,
+      !!(custody.locked || bus || balance.active || displacement),current?.motor.body);
+    cam.position.copy(target).addScaledVector(dir,distanceToEye);
     if (cabin && (lift.riding || z < grandZ - 2.92)) {
       cam.position.x = T.MathUtils.clamp(
         cam.position.x,

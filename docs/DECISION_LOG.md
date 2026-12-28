@@ -1,5 +1,9 @@
 # Decision log
 
+## Audit 05 · Sweep the camera past traffic and recheck vehicle exits
+
+Sweep a sphere containing the near plane. Retract immediately, damp extension and check a raised view when following traffic gets close. Validate paths through the door and recheck occupancy before releasing each rider. Vary public pose step height and crouch by seat origin.
+
 ## Audit 04 · Anchor idle feet to the lift and fit planted shoes to grades
 
 Restore the temporary IK pose before each mixer sample. Track ankles in the lift frame and replant beyond 12 cm. Sample heel and toe height and reject stair edges. Blend pitch using resolved acceleration.

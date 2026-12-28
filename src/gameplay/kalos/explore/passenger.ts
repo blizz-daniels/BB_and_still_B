@@ -18,6 +18,7 @@ export function rideAlong(
   width: number,
   offset = 0,
   cabin?: Cabin,
+  canExit: (at: T.Vector3) => boolean = () => true,
 ) {
   const { root, anim } = life.reserve(p);
   const legs = footwell(root),
@@ -66,6 +67,11 @@ export function rideAlong(
       take?.restore();
       ik.reset();
       legs.reset();
+      if (exit && time >= travelSeconds && !canExit(exit)) {
+        exit = undefined;
+        time = duration + travelSeconds;
+        door.rotation.y = 0;
+      }
       if (!exit && time < duration) {
         const t = time / duration;
         root.position.lerpVectors(start, side, t);

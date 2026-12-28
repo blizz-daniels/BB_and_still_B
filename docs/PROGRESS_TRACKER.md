@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Audit 05 · Sweep the camera past traffic and recheck vehicle exits
+
+Public driver and passenger routes passed. See evidence/phase05/handoff.jpg. Next is route guidance.
+
 ## Audit 04 · Anchor idle feet to the lift and fit planted shoes to grades
 
 Tested lift contact, gait and reversal. See evidence/phase04/stride.mp4. Next is close camera clearance.

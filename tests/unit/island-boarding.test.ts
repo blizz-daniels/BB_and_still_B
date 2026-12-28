@@ -80,3 +80,15 @@ it("keeps Charles's shoes inside the sedan without accumulating a pose across fr
   }
   animation.dispose();
 });
+
+it("steps higher and ducks less at a raised sill, then settles on the marked seat", () => {
+  const start = new Vector3(1.9,0,0);
+  const low = new Vector3(0.4,-0.4,-0.2), high = new Vector3(0.44,-0.08,-0.25);
+  const sample = (seat:Vector3,t:number) => boardingPose(t,start,seat,2);
+  expect(sample(high,1.1).pos.y).toBeGreaterThan(0);
+  expect(Math.abs(sample(high,1.1).lean)).toBeLessThan(Math.abs(sample(low,1.1).lean));
+  for(const seat of [low, high]) {
+    expect(sample(seat,boardSeconds).pos.distanceTo(seat)).toBeLessThan(1e-6);
+    expect(sample(seat,boardSeconds).door).toBe(0);
+  }
+});

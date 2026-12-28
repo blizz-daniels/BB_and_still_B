@@ -13,6 +13,10 @@ export function boardingPose(
   seat: T.Vector3,
   width: number,
 ) {
+  // Seat origin is relative to the floor. A low sill requires a deeper
+  // duck, while elevated seats need a step up before crossing the opening.
+  const rise = smooth(seat.y, -0.36, -0.09);
+  const step = smooth(elapsed, 0.58, 1.03) * (1 - smooth(elapsed,1.12,1.55));
   const reach = smooth(elapsed, 0, 0.52);
   const crouch = smooth(elapsed, reachEnd + 0.08, reachEnd + seatFade + 0.03);
   const slide = smooth(elapsed, 0.87, 1.58);
@@ -25,11 +29,11 @@ export function boardingPose(
   pos.z -= 0.17 * crouch;
   pos.lerp(seat, slide);
   pos.y =
-    seat.y * crouch + 0.045 * Math.sin(Math.PI * slide) + start.y * (1 - reach);
+    seat.y * crouch + 0.105 * step * rise + 0.045 * Math.sin(Math.PI * slide) + start.y * (1 - reach);
   return {
     pos,
     yaw: 1.43 * (1 - turn),
-    lean: -0.31 * (smooth(elapsed, 0.56, 1.06) - turn),
+    lean: (-0.38 + rise * 0.17) * (smooth(elapsed, 0.56, 1.06) - turn),
     door: smooth(elapsed, 0.35, 0.95) - smooth(elapsed, 1.58, boardSeconds),
     seated: elapsed >= reachEnd,
     blend: smooth(elapsed, 0.96, 1.28),
