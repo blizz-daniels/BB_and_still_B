@@ -13,3 +13,6 @@ test-results/
 
 /public/kalagun/audio/
 /scripts/sound-source/*.ogg
+
+/.kala-cache/
+/src/gameplay/kalagun/cast/kala-glb-v2.local.bin

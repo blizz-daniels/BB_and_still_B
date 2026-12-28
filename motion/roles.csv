@@ -1,0 +1,86 @@
+Role,Library,Source catalog IDs,Seconds,Frame intervals
+Stroll,Body,272,1.033333,62
+Walk,Body,200,0.766667,46
+Run,Body,237,0.666667,40
+Dash,Body,252,0.533333,32
+StreetWalk,Body,296,1.066667,64
+EasyWalk,Body,297,0.933333,56
+QuickWalk,Body,298,0.866667,52
+StreetJog,Body,199,0.766667,46
+StreetRun,Body,230,0.8,48
+StrafeL,Body,235 + 200,0.666667,40
+StrafeR,Body,238 + 200,0.666667,40
+Backstep,Body,166 + 272,1.033333,62
+StepL,Body,168 + 272,1,60
+StepR,Body,169 + 272,1,60
+ReverseJog,Body,200,0.766667,46
+Idle,Body,195,19.4,291
+Breathe,Body,314,13.1,197
+Waiting,Body,281,11.666667,175
+Start,Body,275,0.42,25
+Stop,Body,240,0.67,40
+TurnL,Body,260,0.49,29
+TurnR,Body,261,0.49,29
+Jump,Body,203 + 201,0.65,39
+Land,Body,202,0.36,22
+SoftLand,Body,139,0.43,26
+Brace,Body,186,0.63,38
+Flinch,Body,184,0.43,26
+FlinchLeft,Body,183,0.46,28
+Recoil,Body,179,0.48,29
+Stagger,Body,181,0.68,41
+Down,Body,214,1.1,66
+Rise,Body,161,1.72,103
+FallForward,Body,215,1.25,75
+RecoverForward,Body,162,2.18,131
+Carry,Body,263,3.666667,220
+Formal,Body,295,1.2,72
+Fold,Body,312 + 244,0.033333,2
+Talk,Body,190,7.333333,176
+Nod,Body,124,0.95,57
+Reach,Body,003,1.2,72
+Sit,Body,061,0.066667,4
+BankL,Body,235 + 200,0.52,31
+BankR,Body,238 + 200,0.52,31
+OpenL,Vehicle,049,0.633333,38
+InL,Vehicle,032,1.133333,68
+ShutL,Vehicle,019,0.833333,50
+OutL,Vehicle,036,1.1,66
+CloseL,Vehicle,021,1.033333,62
+OpenR,Vehicle,050,0.5,30
+InR,Vehicle,033,1,60
+ShutR,Vehicle,020,0.4,24
+OutR,Vehicle,037,0.8,48
+CloseR,Vehicle,022,0.733333,44
+Driver,Vehicle,061,0.066667,4
+Passenger,Vehicle,062,0.033333,2
+Latch,Action layer,049,0.633333,38
+PullDriver,Action layer,053,2.266667,136
+Displaced,Action layer,039,3.266667,196
+HandsUp,Action layer,175,8.9,534
+Dodge,Action layer,127,1.9,114
+Tuck,Action layer,075,0.933333,56
+Crouch,Action layer,280,26.066667,1564
+Aim,Action layer,173,7.8,468
+Steer,Action layer,061,0.066667,4
+Rider,Action layer,062,0.033333,2
+Converse,Action layer,190,7.333333,440
+Call,Action layer,221,6.1,366
+PhoneIn,Action layer,219,1.733333,104
+PhoneOut,Action layer,220,1.2,72
+Observe,Action layer,224,10.233333,614
+Startled,Action layer,074,0.8,48
+Greet,Action layer,123,2,120
+Wave,Action layer,196,1.5,90
+Guard,Action layer,148,5.966667,358
+Cross,Action layer,142,1.6,96
+Hook,Action layer,143,1.866667,112
+Heavy,Action layer,144,1.55,93
+Push,Action layer,326,1.666667,100
+Block,Action layer,145,0.466667,28
+Hang,Action layer,067,5.6,336
+Pull,Action layer,071,1.766667,106
+Climb,Action layer,072,0.8,48
+Vault,Action layer,068,0.666667,40
+SteerLeft,Action layer,103,0.866667,52
+SteerRight,Action layer,111,0.833333,50

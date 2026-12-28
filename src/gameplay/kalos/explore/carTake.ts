@@ -1,56 +1,118 @@
-import { kalosRig } from "../../kalagun/cast/kalos-rig";
+import { kalaMotion } from "../../kalagun/cast/kalos-rig";
 import * as T from "three";
 import { boneNames } from "../../kalagun/cast/model";
-import { validateCabin, type MotionPack } from "../../kalagun/cast/motion-pack";
 import { solve } from "./contact";
-import { boardSeconds } from "./boarding";
-import type { Cabin } from "../models/cabin";
+import type { creatorRig } from "../models/creator";
+type Seat = NonNullable<ReturnType<typeof creatorRig>["driverSeat"]>;
 
-const pack = import.meta.glob<MotionPack>(
-  "../../kalagun/cast/cabin.local.json",
-  { eager: true, import: "default" },
-)["../../kalagun/cast/cabin.local.json"] ?? kalosRig.cabin;
-if (pack) validateCabin(pack);
 const V = T.Vector3,
   Q = T.Quaternion,
   s = T.MathUtils.smoothstep,
   lerp = T.MathUtils.lerp;
-export const travelSeconds = pack ? 4.95 : boardSeconds;
-export const hasCabinTakes = !!pack;
 function decode(name: string) {
-  const clip = pack!.clips[name]!;
-  const data = new DataView(
+  const clip = kalaMotion.cabin.clips[name]!;
+  const raw = new DataView(
     Uint8Array.from(atob(clip.keys), (c) => c.charCodeAt(0)).buffer,
   );
-  let offset = 0;
-  const word = () => {
-    const v = data.getInt16(offset, true);
-    offset += 2;
-    return v;
+  let cursor = 0;
+  const next = () => {
+    cursor += 2;
+    return raw.getInt16(cursor - 2, true) / 20000;
   };
-  return Array.from({ length: clip.frames + 1 }, () => ({
-    pos: new V(word(), word(), word()).multiplyScalar(0.001),
-    rot: boneNames.map(() => new Q(word(), word(), word(), word()).normalize()),
+  const frames = Array.from({ length: clip.frames + 1 }, () => ({
+    pos: new V(next(), next(), next()),
+    rot: boneNames.map(() => new Q(next(), next(), next(), next()).normalize()),
   }));
+  return {
+    name,
+    source: kalaMotion.sources[name]![0]!,
+    ticks: clip.frames,
+    frames,
+  };
 }
-const takes = pack
-  ? { enter: decode("Enter"), exit: decode("Exit") }
-  : undefined;
-export function doorTravel(time: number, exit: boolean) {
-  // Source seconds, including the first step up to the handle and the
-  // separate closing pull after the second leg clears the rocker.
-  const t =
-    (T.MathUtils.clamp(time / travelSeconds, 0, 1) * (exit ? 174 : 164)) / 30;
+const sets = ["L", "R"].map((side) => ({
+  open: decode("Open" + side),
+  enter: decode("In" + side),
+  shut: decode("Shut" + side),
+  exit: decode("Out" + side),
+  close: decode("Close" + side),
+}));
+const seats = [decode("Driver"), decode("Passenger")];
+export const travelSeconds =
+  (sets[0]!.open.ticks + sets[0]!.enter.ticks + sets[0]!.shut.ticks) / 60;
+
+// A shared reservation clock drives the car and both passenger seats. Each side
+// has its own source takes. Exit has a short seated lead-in and standing settle.
+export function doorTravel(
+  time: number,
+  exit: boolean,
+  driver = true,
+  openCab = false,
+) {
+  const group = sets[driver ? 0 : 1]!;
+  const t = T.MathUtils.clamp(time / travelSeconds, 0, 1);
+  const { open, enter, shut, exit: out, close } = group;
+  if (openCab) {
+    const clip = exit ? out : enter;
+    const u = T.MathUtils.clamp((t - 0.14) / 0.7, 0, 1);
+    return {
+      t,
+      door: 0,
+      inside: exit ? 1 - s(u, 0.43, 0.95) : s(u, 0.07, 0.8),
+      grip: exit ? 1 - s(u, 0, 0.19) : s(u, 0.83, 1),
+      clip,
+      tick: u * clip.ticks,
+      u,
+      group,
+    };
+  }
+  const entryTicks = open.ticks + enter.ticks + shut.ticks;
+  const exitTicks = out.ticks + close.ticks;
+  const clock = exit
+    ? T.MathUtils.clamp((t - 0.064) / 0.82, 0, 1) * exitTicks
+    : t * entryTicks;
+  const clip = exit
+    ? clock < out.ticks
+      ? out
+      : close
+    : clock < open.ticks
+      ? open
+      : clock < open.ticks + enter.ticks
+        ? enter
+        : shut;
+  const tick = Math.max(
+    0,
+    clock -
+      (exit
+        ? clip === out
+          ? 0
+          : out.ticks
+        : clip === open
+          ? 0
+          : clip === enter
+            ? open.ticks
+            : open.ticks + enter.ticks),
+  );
+  const u = tick / clip.ticks;
   const door = exit
-    ? s(t, 0.72, 1.63) - s(t, 3.58, 4.45)
-    : s(t, 1.04, 1.92) - s(t, 3.55, 4.32);
-  const inside = exit ? 1 - s(t, 1.7, 2.48) : s(t, 2.26, 3.14);
-  const grip = exit ? 1 - s(t, 0.08, 0.56) : s(t, 4.39, 4.89);
-  return { t, door, inside, grip };
+    ? s(clock, 1, out.ticks * 0.36) -
+      s(clock, out.ticks + close.ticks * 0.12, out.ticks + close.ticks * 0.78)
+    : s(clock, open.ticks * 0.17, open.ticks * 0.94) -
+      s(
+        clock,
+        open.ticks + enter.ticks + shut.ticks * 0.14,
+        entryTicks - shut.ticks * 0.13,
+      );
+  const grip = exit
+    ? 1 - s(clock, 0, out.ticks * 0.19)
+    : s(clock, entryTicks - shut.ticks * 0.28, entryTicks);
+  const inside = exit
+    ? 1 - s(clock, 0.43 * out.ticks, 0.95 * out.ticks)
+    : s(clock, open.ticks + 0.07 * enter.ticks, open.ticks + 0.8 * enter.ticks);
+  return { t, door, inside, grip, clip, tick, u, group };
 }
 
 export function carTake(root: T.Group) {
-  if (!takes) return;
   const bones = boneNames.map((n) => root.getObjectByName(n)!);
   const sway = root.getObjectByName("sway")!;
   const base = bones.map(() => new Q()),
@@ -68,9 +130,9 @@ export function carTake(root: T.Group) {
     restore,
     apply(
       frame: T.Group,
-      c: Cabin,
+      c: Seat,
       seat: T.Vector3,
-      door: T.Mesh,
+      door: T.Mesh | undefined,
       time: number,
       exit: boolean,
       outside: T.Vector3,
@@ -81,63 +143,112 @@ export function carTake(root: T.Group) {
       reverse = false,
       paired = false,
     ) {
-      const { t, door: open, inside, grip } = doorTravel(time, exit);
-      const frames = exit ? takes.exit : takes.enter;
-      const f = Math.min(frames.length - 1, t * 30),
-        index = Math.floor(f);
+      const {
+        t,
+        door: open,
+        grip,
+        clip,
+        tick,
+        u,
+        group,
+      } = doorTravel(time, exit, driver, c.n === 9);
+      const { frames } = clip;
+      const index = Math.floor(tick);
       const a = frames[index]!,
         b = frames[Math.min(index + 1, frames.length - 1)]!;
-      const motion = new V().lerpVectors(a.pos, b.pos, f - index);
+      const f = tick;
+      const motion = new V().lerpVectors(a.pos, b.pos, tick - index);
+      const first = frames[0]!.pos,
+        last = frames[frames.length - 1]!.pos;
       const sign = driver ? 1 : -1;
-      const blend = exit ? 1 - s(t, 5.34, 5.8) : s(t, 0, 0.36);
-      const out = exit ? s(t, 4.21, 5.8) : 1 - s(t, 0, 0.94);
-      const edge = door.userData.grip as T.Vector3;
-      const handleZ = -(door.position.z + edge.z);
-      const handleX = Math.abs(door.position.x + edge.x);
-      const crossing = exit ? s(t, 1.67, 2.98) : 1 - s(t, 1.58, 2.64);
-      const x =
-        seat.x +
-        sign *
-          (motion.x * 0.86 +
-            (handleX + 0.466 - Math.abs(seat.x) - 1.17) * crossing);
-      // Delay the step past the latch until the hips and trailing knee
-      // are outside the pillar. Keep the source turn and stride intact.
-      const clear = s(Math.abs(x), handleX + 0.095, handleX + 0.42);
-      const sweep = exit ? s(t, 2.39, 3.35) * (1 - s(t, 3.64, 4.42)) : 0;
-      const lane =
-        lerp(
-          seat.z + motion.z * 0.81,
-          handleZ + 0.26 + motion.z * 0.32,
-          crossing,
-        ) -
-        sweep * 0.536;
-      const z = lerp(Math.min(lane, seat.z + 0.155), lane, clear);
-      const hipY = lerp(
-        outside.y + 0.88 + (motion.y - 1.028) * 0.83,
-        seat.y + (motion.y - 0.878) * 0.58,
-        inside,
+      const blend = exit ? 1 - s(t, 0.885, 1) : s(t, 0, 0.156);
+      const edge = door?.userData.grip as T.Vector3;
+      const handleX = door
+        ? Math.abs(door.position.x + edge.x)
+        : "edge" in c
+          ? c.edge
+          : 0;
+      const handleZ = door ? -(door.position.z + edge.z) : seat.z + 0.16;
+      const entry = clip === group.enter,
+        leaving = clip === group.exit;
+      const transfer = entry || leaving;
+      const incoming = clip === group.open;
+      const seated = clip === group.shut;
+      const distance = last.x - first.x;
+      const crossing = transfer
+        ? T.MathUtils.clamp((motion.x - first.x) / distance, 0, 1)
+        : 0;
+      const exterior = transfer
+        ? entry
+          ? 1 - crossing
+          : crossing
+        : seated
+          ? 0
+          : 1;
+      // Map source root travel to the true door and H-point. The source side
+      // is X-reflected because the vehicle rig faces -Z. Preserve the original
+      // side step and duck rather than interpolating a generic standing pose.
+      const edgeZ = handleZ + 0.16;
+      const walk = exit ? s(t, 0.77, 1) : 1 - s(t, 0, 0.25);
+      const approach = group.open.frames.at(-1)!.pos;
+      const frameX = sign * (handleX + 0.425);
+      const dx = transfer
+        ? 0
+        : incoming
+          ? approach.x - motion.x
+          : seated
+            ? last.x - motion.x
+            : first.x - motion.x;
+      const dz = transfer
+        ? motion.z - lerp(first.z, last.z, crossing)
+        : incoming
+          ? motion.z - approach.z
+          : seated
+            ? motion.z - last.z
+            : motion.z - first.z;
+      const x = lerp(seat.x, frameX, exterior) + dx * 0.78;
+      const z = lerp(seat.z, edgeZ, exterior) + dz * 0.83;
+      const hip = bones[0]!.position.y;
+      const up = transfer
+        ? motion.y - lerp(first.y, last.y, crossing)
+        : incoming
+          ? motion.y - approach.y
+          : seated
+            ? motion.y - last.y
+            : motion.y - first.y;
+      const stand = outside.y + hip;
+      const drop = transfer ? Math.sin(Math.PI * u) : 0;
+      const tuck = drop * Math.max(0, 1.63 - c.spec.liner - c.lift) * 0.58;
+      const y = lerp(seat.y, stand, exterior) + up * 0.78 - tuck;
+      root.position.set(
+        lerp(x, outside.x, walk),
+        lerp(outside.y, y - hip, blend),
+        lerp(z, outside.z, walk),
       );
-      root.position.set(x, hipY - bones[0]!.position.y, z);
-      // Keep the hip below the upper jamb while the head traverses it.
-      const tuck = exit
-        ? s(t, 1.38, 2.02) - s(t, 2.31, 2.7)
-        : s(t, 1.86, 2.28) - s(t, 2.41, 2.95);
-      root.position.y -= tuck * Math.max(0, 1.705 - c.spec.liner - c.lift);
-      // Stand up only once the head clears the upper door frame.
-      if (exit)
-        root.position.y -= 0.111 * s(t, 2.18, 2.58) * (1 - s(t, 2.76, 3.17));
-      root.position.x = lerp(root.position.x, outside.x, out);
-      root.position.z = lerp(root.position.z, outside.z, out);
-      root.position.y = lerp(root.position.y, outside.y, 1 - blend);
+      root.userData.motionSource = String(clip.source);
+      root.userData.motionTake = clip.name;
+      if (!exit && t >= 1) {
+        root.userData.motionTake = driver ? "Driver" : "Passenger";
+        root.userData.motionSource = String(seats[driver ? 0 : 1]!.source);
+      }
       root.scale.setScalar(1);
       root.rotation.set(0, angle * (1 - blend), 0);
       drift.copy(sway.position);
       sway.position.multiplyScalar(1 - blend);
       applied = true;
       bones.forEach((bone, i) => {
-        const j = driver && i >= 6 ? (i < 14 ? i + 8 : i - 8) : i;
+        const j = i >= 6 ? (i < 14 ? i + 8 : i - 8) : i;
         q.slerpQuaternions(a.rot[j]!, b.rot[j]!, f - index);
-        if (driver) q.set(q.x, -q.y, -q.z, q.w);
+        // Close from the seat only on entry. On exit the standing close
+        // starts at the final get-out pose. Ease only the short seams.
+        if (entry && tick < 6)
+          q.slerp(group.open.frames.at(-1)!.rot[j]!, 1 - s(tick, 0, 6));
+        if (leaving && tick < 5)
+          q.slerp(group.shut.frames.at(-1)!.rot[j]!, 1 - s(tick, 0, 5));
+        // Ease into the actual chair take as the door latches. Keep it
+        // underneath steering and the passenger upper body while riding.
+        if (grip > 0) q.slerp(seats[driver ? 0 : 1]!.frames[0]!.rot[j]!, grip);
+        q.set(q.x, -q.y, -q.z, q.w);
         base[i]!.copy(bone.quaternion);
         if (i === 0 && blend < 1) {
           // Approach and take can straddle ±π. Blend the pelvis in the
@@ -155,23 +266,31 @@ export function carTake(root: T.Group) {
         const arm = (i >= 10 && i < 14) || i >= 18;
         bone.quaternion.slerp(
           q,
-          blend *
-            (1 -
-              (!driver && arm ? grip : i === 4 || i === 5 ? grip * 0.27 : 0)),
+          blend * (1 - (arm || (i >= 1 && i <= 5) ? grip : 0)),
         );
       });
+      if (driver) bones[1]!.rotateX(-0.23 * grip);
       const rotation = frame.getWorldQuaternion(new Q());
       const turn = T.MathUtils.clamp(steer * 1.55, -0.68, 0.68);
-      const hand = exit
-        ? s(t, 0.26, 0.71) * (1 - s(t, 1.15, 1.66)) +
-          s(t, 3.28, 3.65) * (1 - s(t, 4.39, 4.67))
-        : s(t, 0.56, 0.94) * (1 - s(t, 1.36, 1.81)) +
-          s(t, 3.24, 3.59) * (1 - s(t, 4.24, 4.53));
-      const inner = exit ? t < 2.4 : t > 2.5;
+      const inner = seated || leaving;
+      const hand = incoming
+        ? s(u, 0, 0.16) * (1 - s(u, 0.63, 0.92))
+        : seated
+          ? s(u, 0.06, 0.29) * (1 - s(u, 0.72, 0.97))
+          : leaving
+            ? s(u, 0, 0.11) * (1 - s(u, 0.22, 0.4))
+            : entry
+              ? 0
+              : s(u, 0.07, 0.24) * (1 - s(u, 0.67, 0.84));
       for (const side of [1, -1]) {
         const i = side > 0 ? 6 : 14;
         const pole = new V(side * 0.6, -1, 0.12).applyQuaternion(rotation);
-        if (hand > 0 && side === sign && (!paired || (!exit && inner))) {
+        if (
+          door &&
+          hand > 0 &&
+          side === sign &&
+          (!paired || (!exit && inner))
+        ) {
           const target: T.Vector3 = (inner ? door.userData.pull : edge).clone();
           // Push against the trailing part of the open panel, sliding to
           // the exterior latch as the door swings back into reach.

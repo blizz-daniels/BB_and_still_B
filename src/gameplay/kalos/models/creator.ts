@@ -260,5 +260,28 @@ export function creatorRig(
       }
     : undefined;
   const rim = cabin && fitInterior(shell, cabin, paint, finish, doors);
-  return { root, body, wheels, doors, shell, rear, cabin, rim };
+  // The keke has an open driver's bench and handlebars. It has no
+  // hinged panel, pull, passenger opening or wheel rim to animate.
+  const driverSeat =
+    cabin ??
+    (n === 9 && passengerDoors
+      ? {
+          n,
+          hip: new T.Vector3(
+            0,
+            m.drive.seat[1]! + 0.036,
+            -m.drive.seat[2]! + 0.085,
+          ),
+          wheel: new T.Vector3(
+            0,
+            m.drive.seat[1]! + 0.301,
+            -m.drive.seat[2]! - 0.31,
+          ),
+          floor: 0.16,
+          lift: 0,
+          spec: { liner: m.height - 0.08, sill: 0.16, floor: 0.16 },
+          edge: m.width / 2,
+        }
+      : undefined);
+  return { root, body, wheels, doors, shell, rear, cabin, driverSeat, rim };
 }

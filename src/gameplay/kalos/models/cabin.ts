@@ -130,7 +130,22 @@ export function fitInterior(
         // different axle spacing and tyre radii of the tall platforms.
         const axle = c.axles.find(
           (a) => -a.origin[2]! > lo && -a.origin[2]! < hi,
-        )!;
+        );
+        // A cab-over minibus has the front axle underneath its seat.
+        // The panel wholly ahead of the tyre has no wheel arch to cut.
+        if (!axle) {
+          const high = y1 + c.rise(y1);
+          box(
+            x,
+            (high + y0) / 2,
+            (lo + hi) / 2,
+            x1 - x0,
+            high - y0,
+            hi - lo,
+            paint,
+          );
+          continue;
+        }
         const z = -axle.origin[2]!,
           r = axle.r + 0.036;
         const path = new T.Shape();

@@ -1,3 +1,4 @@
+import { accent } from "../../kalagun/cast/layers";
 import * as T from "three";
 import { solve } from "./contact";
 
@@ -21,12 +22,12 @@ export function takeoverPhase(t: number) {
     pull: s(t, 1.97, 2.61),
     stagger: span(2.24, 2.74, 2.84, 3.55),
 
-    // Time on the underlying exit performance in source seconds.
+    // Normalized exit time, held for the shared arm contact.
     source:
-      0.42 * s(t, 0.44, 1.06) +
-      1.28 * s(t, 0.99, 1.7) +
-      1.31 * s(t, 1.66, 2.54) +
-      2.79 * s(t, 2.46, releaseAt),
+      0.0724 * s(t, 0.44, 1.06) +
+      0.2207 * s(t, 0.99, 1.7) +
+      0.2259 * s(t, 1.66, 2.54) +
+      0.481 * s(t, 2.46, releaseAt),
   };
 }
 export function sharedDoor(normal: number, progress: number) {
@@ -57,17 +58,21 @@ function joints(root: T.Group) {
   }));
   const all = [spine, chest, head, ...limbs.flatMap((l) => Object.values(l))];
   const saved = all.map(() => new Q());
+  const overlay = new Map<T.Object3D, T.Quaternion>();
   let active = false;
   return {
     spine,
     chest,
     head,
     limbs,
+    overlay,
     save() {
       all.forEach((b, i) => saved[i]!.copy(b.quaternion));
       active = true;
     },
     restore() {
+      for (const [b, q] of overlay) b.quaternion.copy(q);
+      overlay.clear();
       if (active) all.forEach((b, i) => b.quaternion.copy(saved[i]!));
       active = false;
     },
@@ -92,12 +97,6 @@ export function pairedMotion(
     rotation.clone().invert().multiply(charles.quaternion),
     "YXZ",
   ).y;
-  // Minibuses have a moving panel but no exported handle marker.
-  if (!door.userData.grip) {
-    door.geometry.computeBoundingBox();
-    const { min, max } = door.geometry.boundingBox!;
-    door.userData.grip = new V(min.x, mix(min.y, max.y, 0.58), min.z * 0.84);
-  }
   const grip = door.userData.grip as T.Vector3;
   const latch = frame.worldToLocal(door.localToWorld(grip.clone()));
   const origin = frame.worldToLocal(point(door));
@@ -163,25 +162,19 @@ export function pairedMotion(
       other.restore();
     },
     position,
-    driverPose(t: number, seat?: T.Vector3) {
+    driverPose(t: number) {
       const p = takeoverPhase(t);
       other.save();
-      // Without a private take, turn out toward the pavement. Reversing
-      // normal boarding points the driver into Charles and the B pillar.
-      if (seat) {
-        const pivot = s(t, 1.16, 2.26),
-          cross = s(t, 1.72, 2.62);
-        driver.position
-          .copy(seat)
-          .lerp(new V(x + 0.43, landing.y, z - 0.28), cross);
-        driver.position.y -= 0.072 * pivot * (1 - cross);
-        driver.rotation.set(
-          -0.21 * pivot * (1 - cross),
-          -1.4 * pivot,
-          0,
-          "YXZ",
-        );
-      }
+      // The driver recoils against the pull. Preserve the underlying leg
+      // transfer so each foot still clears the specific vehicle's sill.
+      accent(
+        driver,
+        other.overlay,
+        "Displaced",
+        (t - 0.37) / 3.26,
+        s(t, 0.47, 1.3) * (1 - s(t, 2.9, 3.62)) * 0.86,
+        true,
+      );
       // Brace, turn toward the open door, then take a catch step. Avoid
       // bringing the exit take's door-closing gesture back across the body.
       other.head.rotateY(-0.79 * p.notice + 0.28 * p.stagger);
@@ -204,31 +197,6 @@ export function pairedMotion(
           ).applyQuaternion(rotation),
         );
         solve(shoulder, elbow, wrist, target, aim(side), raised);
-        if (seat) {
-          const step = s(t, 1.4 + i * 0.34, 2.17 + i * 0.34);
-          const floor = new V(
-            seat.x + 0.125 * side,
-            seat.y + 0.59,
-            seat.z - 0.48,
-          );
-          floor.lerp(
-            new V(
-              x + 0.46 - side * 0.08,
-              landing.y + 0.102,
-              z - 0.31 + side * 0.1,
-            ),
-            step,
-          );
-          floor.y += 0.275 * Math.sin(Math.PI * step);
-          solve(
-            hip,
-            knee,
-            foot,
-            world(floor),
-            new V(0.41, 0.62, -0.8).applyQuaternion(rotation),
-            1 - s(t, 2.31, 2.55),
-          );
-        }
         const step = s(t, 2.37 + i * 0.25, 2.96 + i * 0.25);
         const at = frame.worldToLocal(point(foot));
         at.x = mix(at.x, landing.x + side * 0.13, step);
@@ -246,6 +214,26 @@ export function pairedMotion(
     },
     playerPose(t: number, ground: number) {
       lead.save();
+      // Approach the latch, then switch to the matching pull as it releases.
+      const latch = 1 - s(t, 1.01, 1.37);
+      accent(
+        charles,
+        lead.overlay,
+        "Latch",
+        t / 1.26,
+        latch * s(t, 0, 0.24),
+        true,
+      );
+      accent(
+        charles,
+        lead.overlay,
+        "PullDriver",
+        (t - 1.05) / 2.27,
+        (1 - latch) * (1 - s(t, 3.02, releaseAt)),
+        true,
+      );
+      charles.userData.motionTake = latch > 0.5 ? "Latch" : "PullDriver";
+      charles.userData.motionSource = latch > 0.5 ? "49" : "53";
       const p = takeoverPhase(t),
         a = position(t);
       const hingeDip = s(t, 0.18, 0.54) * (1 - s(t, 1, 1.31));

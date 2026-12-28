@@ -25,7 +25,7 @@ export const fleet = bases.flatMap((base, group) => Array.from({length:20}, (_,i
     name:lines[group]![line]!+' '+['S','Touring','GT','Elite'][trim],
     length,width,height,span,radius:base.wheelSize/2+.006*trim,
     color:finishes[(i+group*3)%finishes.length]!,
-    seats:[[offset,hip,row],[-offset,hip,row],[-offset,hip,row-.96-line*.025]] as [number,number,number][]
+    seats:[[offset,hip,row],[-offset,hip,row],[-offset,hip,row-1.1-line*.025]] as [number,number,number][]
   };
 }));
 export type CarSpec=typeof fleet[number];

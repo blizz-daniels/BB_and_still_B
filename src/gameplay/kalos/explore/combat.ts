@@ -4,6 +4,7 @@ import * as T from "three";
 import type { streets } from "./streets";
 import type { Resident } from "./publicLife";
 import type { Strike } from "../../physics/impact";
+import { accent } from "../../kalagun/cast/layers";
 import { PoseLayer, reach } from "./pose";
 import { distance, facing } from "./patrol";
 const V = T.Vector3,
@@ -173,10 +174,22 @@ function pose(
     wind = s(t, 0, 0.19) * (1 - s(t, 0.19, 0.4)) + load;
   const side = m === "Jab" || m === "Hook" ? "L" : "R",
     both = m === "Grapple" || m === "Push";
+  // Match extension to the existing hit sweep at 48% of each move.
+  // Keep the guard underneath so a buffered combination has a common return.
+  accent(g, layer.saved, "Guard", 0.36, guard * 0.78);
+  if(evade>0) accent(g,layer.saved,"Dodge",.48,evade);
+  if (guard > 0.7)
+    accent(g, layer.saved, "Block", 0.56, s(guard, 0.7, 1) * 0.86);
+  const strike = m === "Push" || m === "Hook" || m === "Heavy" ? m
+    : m === "Jab" || m === "Cross" || m === "Counter" || m === "Rush" ? "Cross" : undefined;
+  const peak = strike === "Hook" ? 0.46 : strike === "Push" ? 0.33 : 0.39;
+  const phase = t < 0.48 ? t * peak / 0.48 : peak + (t - 0.48) * (1 - peak) / 0.52;
+  const captured = strike && accent(g, layer.saved, strike, phase,
+    s(t, 0, 0.16) * (1 - s(t, 0.69, 1)), side === "L");
   const twist =
     (side === "R" ? 1 : -1) * (m === "Heavy" || m === "Swing" ? 0.82 : 0.48);
   const chest = g.getObjectByName("chest")!;
-  chest.rotateY(twist * (hit - wind));
+  chest.rotateY(twist * (hit - wind) * (captured ? 0.42 : 1));
   chest.rotateX(-0.13 * hit - 0.32 * evade);
   chest.rotateZ(-0.39 * evade);
   for (const k of ["L", "R"]) {

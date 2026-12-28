@@ -21,8 +21,7 @@ it("splits Creator rear panels and glass without changing cached traffic rigs", 
       expect(original.rear).toBeUndefined();
       expect(original.root.getObjectByName("door_rear_right")).toBeUndefined();
       const stock = faces(original.root);
-      if (n === 8) expect(faces(player.root)).toBe(stock);
-      else expect(player.root.getObjectByName("cabin_trim")).toBeDefined();
+      expect(player.root.getObjectByName("cabin_trim")).toBeDefined();
       expect(original.root.getObjectByName("cabin_trim")).toBeUndefined();
       expect(faces(creatorRig(n, "#808080", detail).root)).toBe(stock);
       const rear = player.doors.find((d) => d.door.name === "door_rear_right")!;

@@ -1,20 +1,34 @@
 import { expect, it } from "vitest";
-import { seatDefines } from "../../scripts/seat-motion";
-import { kalosRig } from "../../src/gameplay/kalagun/cast/kalos-rig";
-import { hasCabinTakes, travelSeconds } from "../../src/gameplay/kalos/explore/carTake";
-
-it("keeps the default build available and rejects a damaged supplement", () => {
-  expect(seatDefines().__KALOS_SEATS__).toBe('""');
-  expect(() => seatDefines("broken")).toThrow();
-});
-
-it("activates both directions of travel when the build supplies seat motion", () => {
-  expect(!!kalosRig.cabin).toBe(process.env.KALOS_SEATS_V1 !== undefined);
-  if (kalosRig.cabin) {
-    expect(hasCabinTakes).toBe(true);
-    expect(travelSeconds).toBe(4.95);
-    expect(kalosRig.cabin.clips.Enter!.frames).toBe(164);
-    expect(kalosRig.cabin.clips.Exit!.frames).toBe(174);
-    expect(kalosRig.layers!.clips.Rider!.frames).toBeGreaterThan(0);
+import { kalaMotion } from "../../src/gameplay/kalagun/cast/kalos-rig";
+import {
+  doorTravel,
+  travelSeconds,
+} from "../../src/gameplay/kalos/explore/carTake";
+it("retains only the full-body door path and its authored timings", () => {
+  expect(travelSeconds).toBeCloseTo(2.6);
+  expect(kalaMotion.layers.clips).not.toHaveProperty("Enter");
+  expect(kalaMotion.layers.clips).not.toHaveProperty("Exit");
+  for (const name of [
+    "OpenL",
+    "InL",
+    "ShutL",
+    "OutL",
+    "CloseL",
+    "OpenR",
+    "InR",
+    "ShutR",
+    "OutR",
+    "CloseR",
+  ]) {
+    const clip = kalaMotion.cabin.clips[name]!;
+    expect(clip.frames).toBeCloseTo(60 * clip.length);
   }
+});
+it("preserves root travel and the captured hip, knee and arm rotations at the seat cut", () => {
+  const a = doorTravel(106 / 60 - 0.000001, false).clip.frames.at(-1)!;
+  const b = doorTravel(106 / 60 + 0.000001, false).clip.frames[0]!;
+  expect(a.pos.x).toBeGreaterThan(0.77);
+  for (const i of [0, 6, 7, 11, 12, 14, 15, 19, 20])
+    expect(a.rot[i]!.angleTo(b.rot[i]!)).toBeLessThan(0.02);
+  expect(kalaMotion.sources.ShutL).toEqual([19]);
 });

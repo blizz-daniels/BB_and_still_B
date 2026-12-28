@@ -128,6 +128,13 @@ export function stance(root: Group) {
     sway.position.y -= 0.067 * braking;
     sway.position.x += 0.029 * braking * support;
     pelvis.rotateY(-0.13 * support * braking);
+    // The heading controller already rotates the entire character. Ease the
+    // widest captured hip twists before anchoring the feet in world space.
+    const twist = pelvis.rotation.y;
+    if (Math.abs(twist) > 0.26) {
+      const excess = Math.abs(twist) - 0.26;
+      pelvis.rotation.y = Math.sign(twist) * (0.26 + 0.08 * Math.tanh(excess / 0.08));
+    }
     root.userData.support = support < 0 ? "left" : support > 0 ? "right" : "";
     x = v.x;
     z = v.z;

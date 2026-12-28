@@ -79,6 +79,7 @@ it("plays the same locomotion clips independently and deforms a leg vertex", () 
     expect(Object.keys(sharedLocomotion)).toEqual(["Idle", "Walk", "Run", "Jump"]);
     first.reset();
     second.reset();
+    const idleHip=reggie.rig.joint("hipL").quaternion.clone();
     charles.root.updateMatrixWorld(true);
     const joints = charles.body.geometry.getAttribute("skinIndex");
     let vertex = 0;
@@ -91,7 +92,7 @@ it("plays the same locomotion clips independently and deforms a leg vertex", () 
     expect(walking.distanceTo(standing)).toBeGreaterThan(0.05);
     expect(first.gait).toBe("Walk");
     expect(second.gait).toBe("Idle");
-    expect(Math.abs(reggie.rig.joint("hipL").rotation.x)).toBeLessThan(0.001);
+    expect(reggie.rig.joint("hipL").quaternion.equals(idleHip)).toBe(true);
     first.update(physicsStep, 5.3, true);
     expect(first.gait).toBe("Run");
     first.update(physicsStep, 1, false);

@@ -1,3 +1,4 @@
+import { accent } from "../../kalagun/cast/layers";
 import * as T from "three";
 import R from "@dimforge/rapier3d-compat";
 import { catalogue, model, type Device } from "./equipment";
@@ -406,6 +407,8 @@ export class Arsenal {
     obj.position.copy(offset);
     if (!w) return;
     this.layer.arms(g);
+    if (!d.melee) accent(g,this.layer.saved,this.low?"Crouch":"Aim",
+      (this.time%7.8)/7.8, w * (.4+.6*raise));
     if (this.low) {
       g.position.y -= 0.19;
       obj.position.y -= 0.19;

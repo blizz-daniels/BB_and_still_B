@@ -37,8 +37,7 @@ it("rejects wrong rigs, missing takes, malformed frames and unnormalised rotatio
   expect(() => validatePack(pack)).toThrow(/rotation/);
 });
 it("samples every recovered action on both leads and a citizen without moving the physics root", () => {
-  if (process.env.EXPECT_KOK_PACK)
-    expect(hasPerformance).toBe(process.env.EXPECT_KOK_PACK === "1");
+  expect(hasPerformance).toBe(true);
   const models = [
     createLead("charles", defaultWardrobe.charles),
     createLead("reggie", defaultWardrobe.reggie),
@@ -89,7 +88,7 @@ it("samples every recovered action on both leads and a citizen without moving th
     expect(root.position.toArray()).toEqual([1, 2, 3]);
     expect([...seen]).toEqual(
       expect.arrayContaining(
-        requiredTakes.filter((n) => hasPerformance || n !== "Breathe"),
+        requiredTakes,
       ),
     );
     body.geometry.dispose();

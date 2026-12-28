@@ -1,40 +1,61 @@
 import { expect, it } from "vitest";
 import { SkinnedMesh, Vector3 } from "three";
-import sources from "../../docs/tyron-motion.json";
+import { kalaMotion } from "../../src/gameplay/kalagun/cast/kalos-rig";
 import { disposeMeshScene } from "../../src/engine/rendering/dispose-scene";
 import { createGripSolver } from "../../src/gameplay/characters/grips";
-import { createHumanoidRig, humanoidJoints } from "../../src/gameplay/characters/humanoid-rig";
-import { animateProtagonist, gestures, sharedLocomotion } from "../../src/gameplay/characters/locomotion";
-import { protagonistGestures, protagonistLocomotion } from "../../src/gameplay/characters/protagonist-hands";
+import {
+  createHumanoidRig,
+  humanoidJoints,
+} from "../../src/gameplay/characters/humanoid-rig";
+import {
+  animateProtagonist,
+  gestures,
+  sharedLocomotion,
+} from "../../src/gameplay/characters/locomotion";
+import { adapt } from "../../src/gameplay/kalagun/cast/performance";
+import {
+  handArticulation,
+  protagonistGestures,
+  protagonistLocomotion,
+} from "../../src/gameplay/characters/protagonist-hands";
 import { createCitizen } from "../../src/gameplay/kalagos/citizen-model";
 import { defs, streetIdentity } from "../../src/gameplay/kalagun/people";
 
-it("maps the twelve Tyron tracks by role and keeps Rapier in control of world movement", () => {
+it("maps the twelve GLB motions by role and keeps Rapier in control of world movement", () => {
   const clips = Object.values({ ...sharedLocomotion, ...gestures });
-  expect(Object.keys(sources.bones).sort()).toEqual(humanoidJoints.map(([joint]) => joint).sort());
-  expect(Object.values(sources.sources).flatMap((source) => Object.keys(source.clips))).toHaveLength(12);
+  for (const clip of clips)
+    expect(kalaMotion.sources[clip.name]?.length).toBeGreaterThan(0);
   expect(clips).toHaveLength(12);
   for (const clip of clips) {
     expect(clip.validate()).toBe(true);
     const [root, ...rotations] = clip.tracks;
     expect(root!.name).toBe("pelvis.position");
     for (let i = 0; i < root!.values.length; i += 3) {
-      if (Math.hypot(root!.values[i]!, root!.values[i + 2]!) > 0.13) throw Error(clip.name + " root drift");
+      if (Math.hypot(root!.values[i]!, root!.values[i + 2]!) > 0.13)
+        throw Error(clip.name + " root drift");
     }
-    expect(rotations.map((track) => track.name)).toEqual(humanoidJoints.map(([j]) => j + ".quaternion"));
+    expect(rotations.map((track) => track.name)).toEqual(
+      humanoidJoints.map(([j]) => j + ".quaternion"),
+    );
     let maxError = 0;
     for (const track of rotations)
       for (let i = 0; i < track.values.length; i += 4) {
-        maxError = Math.max(maxError, Math.abs(1 - Math.hypot(...track.values.subarray(i, i + 4))));
+        maxError = Math.max(
+          maxError,
+          Math.abs(1 - Math.hypot(...track.values.subarray(i, i + 4))),
+        );
       }
     expect(maxError).toBeLessThan(0.000001);
   }
-  for (const clip of Object.values({ ...protagonistLocomotion, ...protagonistGestures })) {
+  for (const clip of Object.values({
+    ...protagonistLocomotion,
+    ...protagonistGestures,
+  })) {
     expect(clip.tracks).toHaveLength(48);
   }
 });
 
-it("keeps the same bind pose between the worker, mechanic and guard files", () => {
+it("aligns hand positions across standing gestures on the smaller rig", () => {
   const rig = createHumanoidRig(1);
   const animation = animateProtagonist(rig.root);
   animation.reset();
@@ -96,7 +117,9 @@ it("holds both hands to the order, trolley and wheel and releases the grip betwe
               : kind === "parcel"
                 ? new Vector3(sign * 0.209, 1.109, -0.254)
                 : new Vector3(sign * 0.245, 1.147, 0.213);
-          expect(wrist.distanceTo(expected), kind + " at " + i).toBeLessThan(0.025);
+          expect(wrist.distanceTo(expected), kind + " at " + i).toBeLessThan(
+            0.025,
+          );
         }
         hands.release();
         expect(rig.position("handL").distanceTo(original)).toBeLessThan(1e-6);
@@ -107,7 +130,11 @@ it("holds both hands to the order, trolley and wheel and releases the grip betwe
 });
 
 it("uses one skinned draw per resident and distinct silhouettes for shop, garage and dispatch", () => {
-  const actors = defs.slice(0, 3).map(([name, , color, style]) => createCitizen(streetIdentity(name, color, style), 0));
+  const actors = defs
+    .slice(0, 3)
+    .map(([name, , color, style]) =>
+      createCitizen(streetIdentity(name, color, style), 0),
+    );
   const vertices = new Set<number>();
   for (const a of actors) {
     const mesh = a.root.children[0] as SkinnedMesh;
@@ -115,7 +142,9 @@ it("uses one skinned draw per resident and distinct silhouettes for shop, garage
     expect(mesh.skeleton.bones).toHaveLength(22);
     expect(a.root.userData.rig).toBe("KoK-22");
     expect(mesh.geometry.groups).toHaveLength(0);
-    expect(mesh.geometry.getAttribute("color").count).toBe(mesh.geometry.getAttribute("position").count);
+    expect(mesh.geometry.getAttribute("color").count).toBe(
+      mesh.geometry.getAttribute("position").count,
+    );
     vertices.add(mesh.geometry.getAttribute("position").count);
     a.animate(0.25, 0, true);
     expect(a.root.userData.motion).toBe("Talk");
@@ -125,4 +154,17 @@ it("uses one skinned draw per resident and distinct silhouettes for shop, garage
     disposeMeshScene(a.root);
   }
   expect(vertices.size).toBe(3);
+});
+
+it("exports the GLB body and the 30 studio finger channels together", () => {
+  for (const clip of [
+    ...Object.values(protagonistLocomotion),
+    ...Object.values(protagonistGestures),
+    handArticulation,
+  ]) {
+    const exported = adapt(clip);
+    expect(exported.tracks).toHaveLength(53);
+    expect(exported.tracks[0]!.name).toBe("sway.position");
+    expect(exported.validate()).toBe(true);
+  }
 });

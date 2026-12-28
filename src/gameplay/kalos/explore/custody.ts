@@ -1,3 +1,4 @@
+import { accent } from "../../kalagun/cast/layers";
 import { Traversal } from "./traversal";
 import * as T from "three";
 import {
@@ -17,7 +18,7 @@ import {
 import { PoseLayer, reach } from "./pose";
 export { PoseLayer, reach } from "./pose";
 import { contacts } from "./contact";
-import { boardingPose, boardSeconds, footwell, seatFade } from "./boarding";
+import { seatFade } from "./boarding";
 import { carTake, doorTravel, travelSeconds } from "./carTake";
 import { address, places, type Point } from "./places";
 import { distance, facing, PatrolRoads, pursuitInput } from "./patrol";
@@ -56,9 +57,7 @@ export function seatPose(
   )!;
   const { door, angle } = hinge,
     c = v.rig.cabin!,
-    take = carTake(root),
-    ik = contacts(root),
-    legs = footwell(root);
+    take = carTake(root);
   const hip = rear ? c.back! : driver ? c.hip : c.hip.clone().setX(-c.hip.x);
   const out = new V(
     driver ? 1.93 : -1.93,
@@ -66,9 +65,7 @@ export function seatPose(
     -(door.position.z + door.userData.grip.z) + 0.19,
   );
   function clear() {
-    take?.restore();
-    ik.reset();
-    legs.reset();
+    take.restore();
   }
   return {
     out,
@@ -76,56 +73,30 @@ export function seatPose(
     clear,
     sample(dt: number, progress: number, exit: boolean, angleOut = 0) {
       clear();
-      const time = travelSeconds * progress,
-        t = (exit ? 1 - progress : progress) * boardSeconds;
-      const seated = t > 1;
+      const time = travelSeconds * progress;
+      const path = doorTravel(time, exit, driver);
       if (root.parent !== v.frame) v.frame.add(root);
-      anim.update(dt, 0, true, seated ? "Sit" : "Reach");
+      anim.update(dt, 0, true, path.inside > 0.4 ? "Sit" : undefined);
       anim.layer(
         dt,
-        seated ? (driver ? "Steer" : "Rider") : exit ? "Exit" : "Enter",
-        seated ? undefined : progress,
+        path.grip > 0.05 ? (driver ? "Steer" : "Rider") : undefined,
+        undefined,
         true,
       );
-      if (take) {
-        door.rotation.y =
-          doorTravel(time, exit).door * T.MathUtils.degToRad(angle);
-        take.apply(
-          v.frame,
-          c,
-          hip,
-          door,
-          time,
-          exit,
-          out,
-          angleOut,
-          dt,
-          driver,
-          v.motor.telemetry.wheels[0]?.steer ?? 0,
-        );
-      } else {
-        const sign = driver ? 1 : -1,
-          offset = rear ? v.rig.rear!.offset : 0;
-        const base = hip.clone().add(new V(0, -0.977, 0));
-        const pose = boardingPose(
-          t,
-          new V(Math.abs(out.x), out.y, out.z - offset),
-          new V(Math.abs(base.x), base.y, base.z - offset),
-          1.8,
-        );
-        door.rotation.y = pose.door * T.MathUtils.degToRad(angle);
-        root.position.set(pose.pos.x * sign, pose.pos.y, pose.pos.z + offset);
-        const start = s(t, 0, 0.55);
-        root.position.lerp(out, 1 - start);
-        root.rotation.set(
-          pose.lean,
-          angleOut + wrap(sign * pose.yaw - angleOut) * start,
-          0,
-          "YXZ",
-        );
-        legs.fit(t);
-        ik.vehicle(v.frame, base, door, t, 0, false, dt, driver);
-      }
+      door.rotation.y = path.door * T.MathUtils.degToRad(angle);
+      take.apply(
+        v.frame,
+        c,
+        hip,
+        door,
+        time,
+        exit,
+        out,
+        angleOut,
+        dt,
+        driver,
+        v.motor.telemetry.wheels[0]?.steer ?? 0,
+      );
     },
   };
 }
@@ -828,6 +799,14 @@ export class Custody {
       : this.stage === "Restrain"
         ? 1 - s(this.time, 0, 1)
         : 0;
+    if (raise > 0)
+      accent(
+        g,
+        this.layer.saved,
+        "HandsUp",
+        first ? this.time / 8.9 : 0.35,
+        raise,
+      );
     const cuff =
       this.stage === "Restrain"
         ? s(this.time, 0.28, 1.22)
@@ -849,7 +828,7 @@ export class Custody {
           -0.13 + 0.39 * cuff,
         ),
       );
-      reach(g, side, goal, Math.min(1, cuff + raise));
+      reach(g, side, goal, Math.min(1, cuff + 0.24 * raise));
       this.cuffs[i]!.visible = cuff > 0.82;
     }
     if (this.officer.mode !== "foot") return;

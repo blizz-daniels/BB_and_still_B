@@ -6,11 +6,10 @@ import { creatorRig } from "../../src/gameplay/kalos/models/creator";
 import {
   carTake,
   doorTravel,
-  hasCabinTakes,
   travelSeconds,
 } from "../../src/gameplay/kalos/explore/carTake";
 const V = T.Vector3;
-const platforms = [1, 2, 3, 4, 5, 11, 13];
+const platforms = [1, 2, 3, 4, 5, 8, 11, 12, 13];
 function fixture(n: number) {
   const rig = creatorRig(n, "#884433", true, undefined, true);
   const frame = new T.Group();
@@ -55,7 +54,7 @@ it("holds the door while the legs cross and seals it before driving", () => {
     expect(doorTravel(travelSeconds, exit).grip).toBe(exit ? 0 : 1);
   }
 });
-it.skipIf(!hasCabinTakes).each(platforms)(
+it.each(platforms)(
   "keeps full-size actors seated and restores their pose on platform %i",
   (n) => {
     const { frame, rig, c } = fixture(n);
@@ -79,7 +78,7 @@ it.skipIf(!hasCabinTakes).each(platforms)(
       for (const exit of [false, true]) {
         for (let i = 0; i <= 40; i++) {
           const time = (i * travelSeconds) / 40;
-          const phase = doorTravel(time, exit);
+          const phase = doorTravel(time, exit, driver);
           door.rotation.y = phase.door * T.MathUtils.degToRad(angle);
           take.apply(
             frame,
@@ -131,36 +130,72 @@ it.skipIf(!hasCabinTakes).each(platforms)(
     }
   },
 );
-it.skipIf(!hasCabinTakes)(
-  "takes the short arc when Charles arrives facing back along the car",
-  () => {
-    const { frame, rig, c } = fixture(1);
-    const root = createLead("charles", defaultWardrobe.charles).root;
-    frame.add(root);
-    const pelvis = root.getObjectByName("pelvis")!;
-    const take = carTake(root)!;
-    const door = rig.doors.find((d) => d.door.name === "door_front_left")!.door;
-    const outside = new V(1.74, 0, c.hip.z + 0.59);
-    let previous: T.Quaternion | undefined;
-    let distance = 0;
-    for (let i = 0; i <= 24; i++) {
+it("takes the short arc when Charles arrives facing back along the car", () => {
+  const { frame, rig, c } = fixture(1);
+  const root = createLead("charles", defaultWardrobe.charles).root;
+  frame.add(root);
+  const pelvis = root.getObjectByName("pelvis")!;
+  const take = carTake(root)!;
+  const door = rig.doors.find((d) => d.door.name === "door_front_left")!.door;
+  const outside = new V(1.74, 0, c.hip.z + 0.59);
+  let previous: T.Quaternion | undefined;
+  let distance = 0;
+  for (let i = 0; i <= 24; i++) {
+    take.restore();
+    take.apply(
+      frame,
+      c,
+      c.hip,
+      door,
+      i / 60,
+      false,
+      outside,
+      -2.98,
+      1 / 60,
+      true,
+    );
+    const orientation = pelvis.getWorldQuaternion(new T.Quaternion());
+    if (previous) distance += orientation.angleTo(previous);
+    previous = orientation;
+  }
+  expect(distance).toBeLessThan(Math.PI);
+});
+
+it("uses the full entry and exit motion on a keke without reaching for a missing door", () => {
+  const { rig, frame } = fixture(9);
+  const seat = rig.driverSeat!;
+  expect(seat.n).toBe(9);
+  expect(rig.doors).toHaveLength(0);
+  const root = createLead("reggie", defaultWardrobe.reggie).root;
+  frame.add(root);
+  const take = carTake(root),
+    start = new V(1.46, 0, 0.1);
+  for (const exit of [false, true]) {
+    for (let i = 0; i <= 60; i++) {
       take.restore();
-      take.apply(
+      const angle = take.apply(
         frame,
-        c,
-        c.hip,
-        door,
-        i / 60,
-        false,
-        outside,
-        -2.98,
+        seat,
+        seat.hip,
+        undefined,
+        (travelSeconds * i) / 60,
+        exit,
+        start,
+        0,
         1 / 60,
         true,
       );
-      const orientation = pelvis.getWorldQuaternion(new T.Quaternion());
-      if (previous) distance += orientation.angleTo(previous);
-      previous = orientation;
+      expect(angle).toBe(0);
+      if (i === 30) expect(root.userData.motionSource).toBe(exit ? "36" : "32");
+      expect(Number.isFinite(root.position.length())).toBe(true);
     }
-    expect(distance).toBeLessThan(Math.PI);
-  },
-);
+    if (exit) expect(root.position.distanceTo(start)).toBeLessThan(0.01);
+    else
+      expect(
+        root
+          .getObjectByName("pelvis")!
+          .getWorldPosition(new V())
+          .distanceTo(seat.hip),
+      ).toBeLessThan(0.02);
+  }
+});

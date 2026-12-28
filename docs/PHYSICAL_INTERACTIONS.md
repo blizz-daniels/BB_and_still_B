@@ -1,5 +1,7 @@
 # Impact, balance and street interactions
 
+**Current build** · See [GLB source and setup](KALA_MOTION.md) and [vehicle timing](SEAT_MOTION.md). The earlier development notes below record previous releases.
+
 West Island is the playable reference scene. In the hotel car park, walk and then sprint into a pedestrian. Try the cardboard box on the side of Aunty B’s stand. The chair, bin, crates and stall supports are separate objects. Resetting the session restores the original street.
 
 | Action | Keyboard | Touch |

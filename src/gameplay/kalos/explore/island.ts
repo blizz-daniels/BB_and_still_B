@@ -111,7 +111,7 @@ import {
 } from "./newHaven";
 import { tide } from "../models/marine";
 
-import { footwell, boardingPose, boardSeconds, seatFade } from "./boarding";
+import { seatFade } from "./boarding";
 import {
   polishedFloor,
   warmInterior,
@@ -416,7 +416,6 @@ export function play(
   const lead = createLead("charles", defaultWardrobe.charles),
     root = lead.root,
     animation = perform(root, 0, seatFade),
-    legs = footwell(root),
     driverTake = carTake(root),
     ik = contacts(root);
   root.rotation.y = Math.PI;
@@ -702,7 +701,6 @@ export function play(
     | {
         time: number;
         start: T.Vector3;
-        seat: T.Vector3;
         angle: number;
         exit?: T.Vector3;
         shared?: number;
@@ -1566,18 +1564,14 @@ export function play(
         undefined
     )
       return say("Path blocked");
-    const seat = new T.Vector3(
-      data.seat[0]!,
-      data.seat[1]! - 0.977,
-      -data.seat[2]! + 0.085,
-    );
+    if (!rig.cabin || (rear && !rig.cabin.back))
+      return say("No passenger seat");
     const ride = rideAlong(
       life,
       person,
       frame,
       hinge.door,
       hinge.angle,
-      row?.seat ?? seat,
       width,
       offset,
       rig.cabin,
@@ -1761,8 +1755,7 @@ export function play(
           boarding = {
             time: 0,
             start: current.frame.worldToLocal(outside),
-            seat: root.position.clone(),
-            angle: driverTake ? 0 : 1.43,
+            angle: 0,
             exit: p,
           };
           motor.rebalance(0);
@@ -1925,6 +1918,7 @@ export function play(
       physics.firstFixedHit(eye, delta.normalize(), range - 0.45) !== undefined
     )
       return say("Move to the door");
+    if (!nearest.rig.driverSeat) return say("No driver seat");
     const { motor, frame, data } = nearest;
     const start = frame.worldToLocal(root.position.clone());
     const door = frame.localToWorld(
@@ -1960,15 +1954,9 @@ export function play(
     }
     current = nearest;
     input.stick = undefined;
-    const seat = new T.Vector3(
-      -data.seat[0]!,
-      data.seat[1]! - 0.977,
-      -data.seat[2]! + 0.085,
-    );
     boarding = {
       time: 0,
       start,
-      seat,
       angle: wrap(root.rotation.y - vehicleYaw(motor.body)),
     };
     physics.primary.setSeated(true, motor.body.translation());
@@ -2462,7 +2450,7 @@ export function play(
         });
       if (exchange === "enter" || exchange === "release") {
         d.pair?.restore();
-        clip?.restore();
+        clip.restore();
         const at = v.frame.localToWorld(exit.clone());
         life.release(
           person.driver,
@@ -2517,7 +2505,7 @@ export function play(
     gear.layer.restore();
     fight.layer.restore();
     displacement?.pair?.restore();
-    driverTake?.restore();
+    driverTake.restore();
     if (input.destination && !input.reset && !input.suite) {
       const destination = input.destination;
       input.destination = undefined;
@@ -2547,7 +2535,7 @@ export function play(
       stopTravel();
       for (const v of vehicles)
         for (const d of v.rig.doors) d.door.rotation.y = 0;
-      displacement?.clip?.restore();
+      displacement?.clip.restore();
       displacement = undefined;
       custody.reset();
       for (const u of patrols) retire(u);
@@ -2671,10 +2659,10 @@ export function play(
     if (displacement) {
       const d = displacement,
         { v, person, clip, exit } = d,
-        { root: driver, anim } = person.view;
+        { anim } = person.view;
       const duration = d.pair ? releaseAt : travelSeconds;
       const phase = takeoverPhase(d.time);
-      clip?.restore();
+      clip.restore();
       const hinge = v.rig.doors.find((o) => o.door.name === "door_front_left");
       const t = d.time / duration;
       if (hinge && d.pair)
@@ -2685,14 +2673,13 @@ export function play(
         true,
         t < 0.58 ? "Sit" : t < 0.78 ? "Reach" : undefined,
       );
-      let seatRoot: T.Vector3 | undefined;
-      if (clip && hinge && v.rig.cabin) {
+      if (v.rig.driverSeat) {
         clip.apply(
           v.frame,
-          v.rig.cabin,
-          v.rig.cabin.hip,
-          hinge.door,
-          d.pair ? (travelSeconds * phase.source) / 5.8 : d.time,
+          v.rig.driverSeat,
+          v.rig.driverSeat.hip,
+          hinge?.door,
+          d.pair ? travelSeconds * phase.source : d.time,
           true,
           exit,
           0,
@@ -2702,48 +2689,26 @@ export function play(
           false,
           !!d.pair,
         );
-      } else {
-        const seat = v.data.seat;
-        seatRoot = new T.Vector3(
-          -seat[0]!,
-          seat[1]! - 0.977,
-          -seat[2]! + 0.085,
-        );
-        if (!d.pair) {
-          const pose = boardingPose(
-            boardSeconds * (1 - t),
-            exit,
-            seatRoot,
-            v.data.dimensions.width,
-          );
-          driver.position.copy(pose.pos);
-          driver.rotation.set(pose.lean, pose.yaw, 0);
-        }
       }
-      d.pair?.driverPose(d.time, seatRoot);
+      d.pair?.driverPose(d.time);
     }
     // Recompute the new seat pose in the same frame as the transfer.
     const progress = boarding ? boarding.time / travelSeconds : 1;
-    const poseTime = boardSeconds * (boarding?.exit ? 1 - progress : progress);
+    const poseTime = travelSeconds * (boarding?.exit ? 1 - progress : progress);
     const takeTime = boarding?.time ?? travelSeconds;
-    const cabinPose =
-      driverTake && current?.rig.cabin
-        ? doorTravel(takeTime, !!boarding?.exit)
-        : undefined;
-    const pose =
-      boarding && current
-        ? boardingPose(
-            poseTime,
-            boarding.start,
-            boarding.seat,
-            current.data.dimensions.width,
-          )
-        : undefined;
+    const cabinPose = current?.rig.driverSeat
+      ? doorTravel(
+          takeTime,
+          !!boarding?.exit,
+          true,
+          current.rig.driverSeat.n === 9,
+        )
+      : undefined;
     if (current) {
       const hinge = current.rig.doors.find(
         (d) => d.door.name === "door_front_left",
       );
-      const normal = cabinPose?.door ?? pose?.door ?? 0;
+      const normal = cabinPose?.door ?? 0;
       if (hinge)
         hinge.door.rotation.y =
           T.MathUtils.degToRad(hinge.angle) *
@@ -2754,7 +2719,6 @@ export function play(
     if (!balance.active) {
       ik.reset();
       if (!lift.riding) ik.releasePlatform();
-      legs.reset();
     }
     const bus = life.wallet.ride;
     if (bus) {
@@ -2778,13 +2742,13 @@ export function play(
       const lead = reduced || boarding ? 0 : cornerLead(handling);
       const follow = 9.8 - 4 * Math.min(1, Math.abs(handling.slip) * 2);
       yaw += wrap(a + lead - yaw) * (1 - Math.exp(-dt * follow));
-      const { cabin, rim } = current.rig;
+      const { driverSeat: cabin, rim } = current.rig;
       const steer = current.motor.telemetry.wheels[0]?.steer ?? 0;
       if (rim) rim.rotation.z = -T.MathUtils.clamp(steer * 1.55, -0.68, 0.68);
       const hinge = current.rig.doors.find(
         (d) => d.door.name === "door_front_left",
       );
-      if (driverTake && cabinPose && cabin && hinge) {
+      if (cabinPose && cabin) {
         const exit = !!boarding?.exit;
         animation.update(
           dt,
@@ -2792,12 +2756,16 @@ export function play(
           true,
           cabinPose.inside > 0.4 ? "Sit" : undefined,
         );
-        animation.layer(dt, cabinPose.grip > 0.5 ? "Steer" : undefined);
+        animation.layer(
+          dt,
+          cabinPose.grip > 0.5 ? "Steer" : undefined,
+          steer / 0.5,
+        );
         driverTake.apply(
           current.frame,
           cabin,
           cabin.hip,
-          hinge.door,
+          hinge?.door,
           takeTime,
           exit,
           boarding?.start ?? new T.Vector3(),
@@ -2810,51 +2778,6 @@ export function play(
         );
         root.userData.motion =
           takeTime >= travelSeconds ? "Sit" : exit ? "Exit" : "Enter";
-      } else {
-        if (pose && boarding) {
-          root.position.copy(pose.pos);
-          root.rotation.set(
-            pose.lean,
-            pose.yaw +
-              wrap(boarding.angle - 1.43) *
-                (1 - T.MathUtils.smoothstep(poseTime, 0, 0.48)),
-            0,
-            "YXZ",
-          );
-          root.scale.setScalar(1 - 0.04 * pose.blend);
-          animation.update(
-            dt,
-            poseTime < 0.32 ? 1.4 : 0,
-            true,
-            pose.seated ? "Sit" : poseTime > 0.32 ? "Reach" : undefined,
-          );
-        } else animation.update(dt, 0, true, "Sit");
-
-        const seated = poseTime >= boardSeconds;
-        animation.layer(
-          dt,
-          seated ? "Steer" : boarding?.exit ? "Exit" : "Enter",
-          seated
-            ? undefined
-            : boarding?.exit
-              ? 1 - poseTime / boardSeconds
-              : poseTime / boardSeconds,
-        );
-        legs.fit(poseTime);
-        const data = current.data;
-        ik.vehicle(
-          current.frame,
-          new T.Vector3(
-            -data.seat[0]!,
-            data.seat[1]! - 0.977,
-            -data.seat[2]! + 0.085,
-          ),
-          hinge?.door,
-          poseTime,
-          current.motor.telemetry.wheels[0]?.steer ?? 0,
-          keys.has("KeyS"),
-          dt,
-        );
       }
       stopTravel();
     } else if (balance.active) {
@@ -2940,7 +2863,7 @@ export function play(
       input.volume ?? 0.72,
       inside,
       cycle.night > 0.22,
-      current && !boarding?.exit && poseTime >= boardSeconds
+      current && !boarding?.exit && poseTime >= travelSeconds
         ? current.motor.telemetry
         : undefined,
       bus?.speed,
@@ -3023,7 +2946,7 @@ export function play(
         : cabinPose && boarding
           ? T.MathUtils.smoothstep(poseTime, 0, 0.38) *
             (1 - T.MathUtils.smoothstep(poseTime, 1.71, 2.21))
-          : (pose?.camera ?? 0);
+          : 0;
     if (displacement?.pair && !displacement.interrupted) {
       const { v, time } = displacement;
       target.lerp(
@@ -3035,13 +2958,13 @@ export function play(
       shared !== undefined
         ? 0
         : boarding
-          ? 1 - T.MathUtils.smoothstep(poseTime, 0, cabinPose ? 0.38 : 0.72)
+          ? 1 - T.MathUtils.smoothstep(poseTime, 0, 0.46)
           : 0;
-    if (current && pose) {
+    if (current && boarding) {
       const driver = current.frame.localToWorld(new T.Vector3(1.1, 0.92, 0));
       target.lerp(driver, orbit);
 
-      const initial = current.frame.localToWorld(boarding!.start.clone());
+      const initial = current.frame.localToWorld(boarding.start.clone());
       initial.y += 1.29;
       target.lerp(initial, approach);
     }
@@ -3281,7 +3204,7 @@ export function play(
           ? "seated"
           : travelDirection(relative.right, relative.forward);
       canvas.dataset.facing = wrap(root.rotation.y - yaw).toFixed(3);
-      canvas.dataset.cabin = driverTake ? "fbx" : "standard";
+      canvas.dataset.cabin = "glb";
       canvas.dataset.passenger = passenger?.state ?? "none";
       canvas.dataset.personalZ = vehicles[0]!.motor.body.translation().z.toFixed(2);
       canvas.dataset.grounded = String(physics.primary.isGrounded);
@@ -3322,6 +3245,10 @@ export function play(
       );
       canvas.dataset.motion = root.userData.motion;
       canvas.dataset.take = root.userData.match || root.userData.motion;
+      canvas.dataset.animationSet = root.userData.animationSet;
+      canvas.dataset.motionTake = root.userData.motionTake;
+      canvas.dataset.motionSource = root.userData.motionSource ?? "";
+      canvas.dataset.motionLayer = root.userData.motionLayer ?? "";
       canvas.dataset.speed = String(km);
       canvas.dataset.steering = String(current?.motor.telemetry.raw ?? 0);
       canvas.dataset.braking = (current?.motor.telemetry.pressure ?? 0).toFixed(

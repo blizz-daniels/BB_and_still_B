@@ -47,8 +47,6 @@ export function validatePack(input: unknown): asserts input is MotionPack {
   validate(input, requiredTakes);
 }
 export const actions = [
-  "Enter",
-  "Exit",
   "Steer",
   "Rider",
   "Converse",
@@ -63,7 +61,7 @@ export type ActionName = (typeof actions)[number];
 export function validateActions(input: unknown): asserts input is MotionPack {
   validate(input, actions);
 }
-function validate(input: unknown, names: readonly string[]) {
+export function validate(input: unknown, names: readonly string[]) {
   const p = input as MotionPack;
   if (
     p?.version !== 1 ||
@@ -113,33 +111,5 @@ function validate(input: unknown, names: readonly string[]) {
           );
       }
     }
-  }
-}
-
-export function validateCabin(input: unknown): asserts input is MotionPack {
-  validate(input, ["Enter", "Exit"]);
-  for (const [key, frames] of [
-    ["Enter", 164],
-    ["Exit", 174],
-  ] as const) {
-    const clip = (input as MotionPack).clips[key]!;
-    if (clip.frames !== frames || Math.abs(clip.length - frames / 30) > 0.0001)
-      throw Error("Cabin timing mismatch for " + key);
-    // Distinguish the full seat-relative tracks from the earlier,
-    // rotation-only action pack even if their labels match.
-    const bytes = Uint8Array.from(atob(clip.keys), (ch) => ch.charCodeAt(0));
-    const view = new DataView(bytes.buffer);
-    const seated =
-      (key === "Enter" ? frames : 0) * (6 + sourceJoints.length * 8);
-    const standing =
-      (key === "Exit" ? frames : 0) * (6 + sourceJoints.length * 8);
-    const at = (i: number) => view.getInt16(i, true);
-    if (
-      Math.abs(at(seated)) > 25 ||
-      Math.abs(at(seated + 2) - 877) > 25 ||
-      Math.abs(at(seated + 4)) > 25 ||
-      Math.abs(at(standing) - 1950) > 100
-    )
-      throw Error("Cabin origin mismatch for " + key);
   }
 }

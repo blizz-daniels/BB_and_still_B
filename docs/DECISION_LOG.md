@@ -1,5 +1,9 @@
 # Decision log
 
+## GLB integration · 28 December 2026
+
+Pin the private Character Creator asset revision and validate all 330 files before deriving the game table. Keep gameplay offline. Cache the compiled table in private Vercel Blob storage under the asset commit for hosted builds. Preserve the updated movement controller, platform grounding, camera and fixed-step collision checks. One source of skeletal animation covers both rigs and the studio exports. Use per-vehicle markers and physics for contact. See [vehicle motion](SEAT_MOTION.md).
+
 ## Kalos rooftop menu · 28 December 2026
 
 Keep the main menu interactive while the optional rooftop renderer loads. Stage two separate instances of the lead characters, batch the capital facades and shade the skyline by depth. Use the first rendered frame while loading and on devices without WebGL 2. Pause the camera and scene when a dialog opens, the tab becomes hidden or reduced motion is enabled. Keep keyboard focus and touch navigation in HTML.

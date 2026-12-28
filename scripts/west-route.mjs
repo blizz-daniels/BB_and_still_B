@@ -58,7 +58,7 @@ window.captureRoute = async (draw, trafficOnly, cabin = false) => {
   // Hotel sedan close-up. Use the live controls and inspect contacts in
   // vehicle space. This shot deliberately does not drive away.
   if (cabin) {
-    if (canvas.dataset.cabin !== "fbx" || canvas.dataset.graphics !== "high")
+    if (canvas.dataset.cabin !== "glb" || canvas.dataset.graphics !== "high")
       throw Error(
         "Cabin close-up requires the private motion pack and High graphics",
       );

@@ -8,20 +8,20 @@ import {
   actions,
   validateActions,
 } from "../../src/gameplay/kalagun/cast/motion-pack";
-import { contacts, solve } from "../../src/gameplay/kalos/explore/contact";
-import { platform, creatorRig } from "../../src/gameplay/kalos/models/creator";
+import { solve } from "../../src/gameplay/kalos/explore/contact";
+import { creatorRig } from "../../src/gameplay/kalos/models/creator";
 import {
-  boardingPose,
-  boardSeconds,
-} from "../../src/gameplay/kalos/explore/boarding";
+  carTake,
+  doorTravel,
+  travelSeconds,
+} from "../../src/gameplay/kalos/explore/carTake";
 import {
   population,
   advancePeople,
 } from "../../src/gameplay/kalos/explore/publicLife";
 const V = T.Vector3;
 it("restores the base pose after interruptions on each lead, including a backwards step", () => {
-  if (process.env.EXPECT_KOK_PACK)
-    expect(hasActions).toBe(process.env.EXPECT_KOK_PACK === "1");
+  expect(hasActions).toBe(true);
   const source = pack;
   if (source) {
     expect(() =>
@@ -34,7 +34,7 @@ it("restores the base pose after interruptions on each lead, including a backwar
       }),
     ).toThrow();
     expect(new Set(Object.values(source.clips).map((c) => c.keys)).size).toBe(
-      actions.length,
+      actions.length + 22,
     );
   }
   for (const id of ["charles", "reggie"] as const) {
@@ -53,8 +53,7 @@ it("restores the base pose after interruptions on each lead, including a backwar
           reverse,
         );
         actor.layer(0.05, reverse ? undefined : name, i / 16);
-        if (reverse)
-          expect(root.userData.motion).toBe("Backstep");
+        if (reverse) expect(root.userData.motion).toBe("Backstep");
         root.updateMatrixWorld(true);
         for (const b of body.skeleton.bones) {
           if (
@@ -87,32 +86,39 @@ it("hits reachable hand targets and clamps extension without stretching the rig"
 });
 it("applies and releases hand contact through door travel on seven vehicle platforms", () => {
   const { root, body } = createLead("charles", defaultWardrobe.charles);
-  const ik = contacts(root);
+  const take = carTake(root);
   for (const n of [1, 2, 3, 4, 5, 11, 13]) {
     const frame = new T.Group(),
-      model = creatorRig(n, "#162727"),
-      d = platform(n).drive;
+      model = creatorRig(n, "#162727", true, undefined, true),
+      c = model.cabin!;
     const door = model.doors.find((x) => x.door.name === "door_front_left")!;
     frame.add(root, model.root);
     model.root.rotation.y = Math.PI;
     frame.rotation.set(0.04, 2.1, -0.07);
-    const seat = new V(-d.seat[0]!, d.seat[1]! - 0.977, -d.seat[2]! + 0.085);
-    for (let i = 0; i <= 60; i++) {
-      const t = boardSeconds * (1 - Math.abs(i / 30 - 1));
-      const pose = boardingPose(
-        t,
-        new V(1.9, 0, 0.12),
-        seat,
-        d.dimensions.width,
-      );
-      root.position.copy(pose.pos);
-      root.rotation.y = pose.yaw;
-      door.door.rotation.y = ((door.angle * Math.PI) / 180) * pose.door;
-      ik.vehicle(frame, seat, door.door, t, 0.3, true, 0.02);
-      for (const b of body.skeleton.bones)
-        if (!Number.isFinite(b.quaternion.length())) throw Error(b.name);
-      ik.reset();
-    }
+    const outside = new V(1.9, 0, 0.12);
+    for (const exit of [false, true])
+      for (let i = 0; i <= 60; i++) {
+        const time = (travelSeconds * i) / 60;
+        const path = doorTravel(time, exit);
+        door.door.rotation.y = path.door * T.MathUtils.degToRad(door.angle);
+        take.apply(
+          frame,
+          c,
+          c.hip,
+          door.door,
+          time,
+          exit,
+          outside,
+          0,
+          1 / 60,
+          true,
+          0.3,
+          true,
+        );
+        for (const b of body.skeleton.bones)
+          if (!Number.isFinite(b.quaternion.length())) throw Error(b.name);
+        take.restore();
+      }
     expect(door.door.rotation.y).toBe(0);
     expect(root.getObjectByName("shoulderR")!.quaternion.w).toBe(1);
   }

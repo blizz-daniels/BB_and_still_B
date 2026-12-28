@@ -20,6 +20,8 @@ Start a day and press **M** to open the isometric map. Select a spot and choose 
 
 ## Run locally
 
+The player uses the [pinned Character Creator GLBs](docs/KALA_MOTION.md). The first build needs Git read access or the extracted Motion-Kit folder. The Vercel build reads the matching compiled data from private storage. The compiled player runs offline.
+
 Use Node.js 22.12+ in the 22.x line, Node.js 24.x, or Node.js 26+ with npm. On Windows PowerShell, use `npm.cmd` to work with the standard script execution policy.
 
 ```powershell

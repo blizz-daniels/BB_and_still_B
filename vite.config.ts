@@ -1,4 +1,3 @@
-import { seatDefines } from "./scripts/seat-motion.ts";
 import { existsSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
@@ -10,7 +9,6 @@ export default defineConfig(({ mode }) => ({
   plugins: [react()],
   define: {
     __KALAGUN_CONTACTS__: JSON.stringify(existsSync("public/kalagun/contacts/takes.json")),
-    ...seatDefines(mode === "player" ? process.env.KALOS_SEATS_V1 : undefined),
   },
   base: "./",
   cacheDir: ".vite-cache",

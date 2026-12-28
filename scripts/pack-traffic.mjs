@@ -53,7 +53,7 @@ for (const i of [1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13]) {
     sill: Infinity,
     liner: 0,
   };
-  if ([1, 2, 3, 4, 5, 11, 13].includes(i)) cabins[i] = fit;
+  if ([1, 2, 3, 4, 5, 8, 11, 12, 13].includes(i)) cabins[i] = fit;
   const pieces = [...spec.wheels, ...hinges];
   const pt = new T.Vector3();
   scene.traverse((o) => {

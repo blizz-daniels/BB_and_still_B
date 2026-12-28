@@ -84,13 +84,4 @@ export const protagonistGestures = {
 
 export const handArticulation = new AnimationClip("Hand articulation", 3.2, [
   ...fingerTracks([0, 0.65, 1.5, 2.1, 2.75, 3.2], [0.05, 0.05, 1.21, 1.21, 0.05, 0.05]),
-  ...handSides.flatMap((side) => {
-    const facing = side === "L" ? 1 : -1;
-    return [
-      new QuaternionKeyframeTrack(`shoulder${side}.quaternion`, [0, 3.2],
-        Array(2).fill(new Quaternion().setFromEuler(new Euler(-0.10, 0, -0.50 * facing)).toArray()).flat()),
-      new QuaternionKeyframeTrack(`elbow${side}.quaternion`, [0, 3.2],
-        Array(2).fill(new Quaternion().setFromEuler(new Euler(0.92, 0, 0)).toArray()).flat()),
-    ];
-  }),
 ]);

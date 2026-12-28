@@ -1,5 +1,7 @@
 # West Island character animation · 26 December 2026
 
+**Current build** · See [GLB source and setup](KALA_MOTION.md) and [vehicle timing](SEAT_MOTION.md). The earlier development notes below record previous releases.
+
 ## Integrated player · 26 December 2026
 
 [Play Kalos](KALOS_PLAY.md) starts at the Grand. The player includes 35 body states and 11 West Island actions on the shared 22-joint rig. A private developer override can replace the bundled actions.
@@ -18,25 +20,7 @@ The first red car has a waiting passenger at the hotel. While stationary, use **
 
 ## Source inventory and installation
 
-The [original 16-action inventory](CAST_AND_MOTION.md) remains in use. We downloaded the eleven Mixamo actions below again for the integrated release using X Bot, binary FBX, 30 fps, no keyframe reduction and no skin. The first greeting export repeated the look-around take. We replaced it and verified distinct decoded motion tracks before baking. Source names below are local filenames for the bake script.
-
-| Mixamo catalogue title | Local FBX stem | Seconds used | In play |
-| --- | --- | --- | --- |
-| Entering Car | Entering-Car | 2.05–5.35 | Door and torso entry |
-| Exiting Car | Exiting-Car | 0.05–2.90 | Door and torso exit |
-| Driving | Steer | 0–5 | Driver upper body |
-| Sitting Talking | Rider | 2–10 | Passenger upper body |
-| Talking, general conversation | Converse | 0–10.26 | Speakers and shoppers |
-| Talking On A Cell Phone | Call | 4–12 | Waiting passenger |
-| Waving | Wave | 0–0.533 | Charles and hailing residents |
-| Terrified | Startled | 0.1–1.8 | Near misses |
-| Nervously Look Around | Observe | 0–6.26 | Waiting at crossings and watching disturbances |
-| Standing Greeting | Greet | 0.6–3.55 | Response to Charles |
-| Walking Backwards, male | Backstep | 0–1.5 | Full-body reverse gait |
-
-To rebuild from the listed FBXs use Node 24 and `node scripts/bake-west-actions.mjs /path/to/private/fbx`. The script refuses a conflicting output. Follow the [build steps](KALOS_PLAY.md#rebuilding-after-an-asset-change) to update the bundled controller.
-
-The source actions.local.json has 201,014 bytes and SHA-256 cbae7eaefcfcb2b97b45a36c11fd67cb598010f8fdaa2351fe9943788ad05ba2. Keep the private bakes, raw FBXs and local build output outside Git. The compiled table contains ten upper-body actions and the full-body reverse gait in addition to the base set.
+Use the [GLB import](KALA_MOTION.md). All timing and release records below refer to the 26 December build.
 
 ## Controller and simulation
 

@@ -1,17 +1,16 @@
-# Seat motion in the player
+# Vehicle motion
 
-The public rig supplies locomotion and action layers. The production player also uses the full entry and exit clips and the passenger upper-body pose. Both passenger rows share the same system. The game reads these tracks from its gameplay bundle, so boarding works offline once that bundle has loaded.
+In West Island, one 2.60-second handoff clock controls the hinge, hips, legs, torso, head and arms. The GLBs supply the motion. The car supplies its actual seat, floor, liner, handle, pull and wheel coordinates. The driver side reflects the source into the vehicle frame and swaps left and right bone chains.
 
-## Updating the production tracks
+| Phase | Driver | Front and rear passenger |
+| --- | --- | --- |
+| Open outside | 049 CAR_open_LHS | 050 CAR_open_RHS |
+| Step across the sill | 032 CAR_getin_LHS | 033 CAR_getin_RHS |
+| Pull shut from the seat | 019 CAR_closedoor_LHS | 020 CAR_closedoor_RHS |
+| Ride | 061 CAR_sit | 062 CAR_sitp |
+| Push out and stand | 036 CAR_getout_LHS | 037 CAR_getout_RHS |
+| Close while standing | 021 CAR_close_LHS | 022 CAR_close_RHS |
 
-1. Keep the private cast directory outside this checkout. It needs the validated cabin.local.json and actions.local.json packs.
-2. Run `node --experimental-strip-types scripts/compile-seats.mjs /path/to/private/cast`. It writes seats.local in that directory and refuses to overwrite an existing file.
-3. Store the contents of seats.local as the sensitive production build variable `KALOS_SEATS_V1` and rebuild the player. Keep the input out of Git, build logs and public asset directories.
+Driver entry switches at source ticks 38 and 106 and settles at 156. The two sides have different source durations. Each is timed to the same reservation window. Exit adds a short hold before moving and a brief standing settle. The open keke skips the door motions. Crew transport uses the same seat sampler. A driver exchange uses 049, 053 and 039 with contact constraints and keeps one door open until the exchange finishes.
 
-The player build verifies the input checksum and converts the selected channels to the rig's runtime format. Anyone running the game can inspect the compiled poses. Treat only the original authoring files and build input as private.
-
-## Checks
-
-With the variable set, run `npm run check` and `npm run test:e2e -- seat-motion.spec.ts --workers=1`. The touch test starts from Play Kalos, boards the sedan, picks up and drops off both passengers, and returns the driver to foot control. Without the variable, a clean checkout retains the original procedural boarding fallback. An invalid supplement fails the build.
-
-The production-mode unit run passed 279 tests. The compiled motion matched all active channels across 165 entry samples, 175 exit samples and 121 passenger samples.
+The cabin tests exercise nine door-equipped platforms and the keke. They check seat placement, clearance, reach, rotation restoration and continuity. The touch browser route tests the driver and both passenger positions. Open [the motion guide](KALA_MOTION.md) for the setup and source pin.

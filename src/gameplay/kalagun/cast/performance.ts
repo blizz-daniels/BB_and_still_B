@@ -1,5 +1,5 @@
 import { indexMotion, motionSearch, inertialPose } from "./motion-search";
-import { kalosRig } from "./kalos-rig";
+import { kalaMotion, cycles } from "./kalos-rig";
 import {
   directionalPose,
   gaitWeights,
@@ -7,57 +7,37 @@ import {
   strideRate,
   type Travel,
 } from "./direction";
-import { layers, pack } from "./layers";
+import { layers } from "./layers";
 import { strideGait } from "../../../engine/tyron/FootfallClock";
-import { reactionPoses } from "./reactions";
+
 import * as T from "three";
-import {
-  sharedLocomotion,
-  gestures,
-  gaitFor,
-  type Gesture,
-  type Gait,
-} from "../../characters/locomotion";
+import { gaitFor, type Gesture, type Gait } from "../../characters/locomotion";
 import { boneNames } from "./model";
 
-import { validatePack, type MotionPack } from "./motion-pack";
-const override = import.meta.glob<MotionPack>("./performance.local.json", {
-  eager: true,
-  import: "default",
-})["./performance.local.json"];
-export const hasPerformance = !!kalosRig.body;
+export const hasPerformance = true;
 const library = new Map<string, T.AnimationClip>();
-// Tyron gestures retain the existing mission clock. Remove the rest height from the
-// translation track so different leg lengths can use the same motion.
 export function adapt(clip: T.AnimationClip) {
-  const result = clip.clone();
-  for (const t of result.tracks) {
-    const v = t.values;
-    if (t.name === "pelvis.position") {
-      t.name = "sway.position";
-      for (let i = 1; i < v.length; i += 3) v[i] = v[i]! - 0.91;
-    }
-    if (/^shoulder[RL]\.quaternion$/.test(t.name)) {
-      const q = new T.Quaternion(),
-        offset = new T.Quaternion().setFromAxisAngle(
-          new T.Vector3(0, 0, 1),
-          t.name.includes("R.") ? -0.36 : 0.36,
-        );
-      for (let i = 0; i < v.length; i += 4)
-        q.fromArray(v, i).multiply(offset).toArray(v, i);
-    }
+  // The studio calibration pass tests the 30 extra finger joints. Keep
+  // its curl tracks on top of a GLB pose instead of loading a second rig.
+  const calibration = clip.name === "Hand articulation";
+  const source = library.get(calibration ? "Talk" : clip.name);
+  if (!source) throw Error("Unknown GLB motion " + clip.name);
+  const result = source.clone();
+  if (calibration) {
+    result.name = clip.name;
+    for (const track of result.tracks)
+      track.scale(clip.duration / result.duration);
+    result.duration = clip.duration;
   }
+  for (const track of clip.tracks)
+    if (/[123][LR]\.quaternion$/.test(track.name))
+      result.tracks.push(track.clone());
   return result;
 }
-for (const [name, c] of Object.entries({ ...sharedLocomotion, ...gestures }))
-  library.set(name, adapt(c));
-if (override) validatePack(override);
 {
-  for (const [name, { length, frames, keys }] of Object.entries({
-    ...kalosRig.body.clips,
-    ...override?.clips,
-    ...(pack ? { CarefulBackstep: kalosRig.body.clips.Backstep!, Backstep: pack.clips.Backstep! } : {}),
-  })) {
+  for (const [name, { length, frames, keys }] of Object.entries(
+    kalaMotion.body.clips,
+  )) {
     const data = new DataView(
       Uint8Array.from(atob(keys), (c) => c.charCodeAt(0)).buffer,
     );
@@ -98,15 +78,22 @@ if (override) validatePack(override);
     );
   }
 }
-// Give reverse playback its own action so crossing zero never seeks a live clip.
-if (!pack) library.set("ReverseWalk", library.get("Stroll")!.clone());
-reactionPoses(library);
-let bank: ReturnType<typeof indexMotion> | undefined;
+const banks = new Map<string, ReturnType<typeof indexMotion>>();
 export type Reaction =
-  | "AdjustL" | "AdjustR" | "PivotL" | "PivotR" | "ReverseTurn"
-  | "Start" | "SlowStop" | "Recoil" | "Stagger" | "FlinchLeft"
-  | "FallForward" | "RecoverForward"
+  | "AdjustL"
+  | "AdjustR"
+  | "PivotL"
+  | "PivotR"
+  | "ReverseTurn"
+  | "Start"
+  | "SlowStop"
+  | "Recoil"
+  | "Stagger"
+  | "FlinchLeft"
+  | "FallForward"
+  | "RecoverForward"
   | "Stop"
+  | "SoftLand"
   | "Land"
   | "Flinch"
   | "Brace"
@@ -133,8 +120,24 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     cooldown = 0,
     air = 0;
   const idle = start > 1 && library.has("Breathe") ? "Breathe" : "Idle";
-  const groundedReaction = () => transient === "Down" || transient === "Rise" ||
-    transient === "FallForward" || transient === "RecoverForward";
+  const reggie = root.userData.assetId === "CHR-REGGIE-001";
+  const resident = start > 0 && !root.userData.assetId;
+  const variant = Math.round(start * 100) % 3;
+  const standing = resident && variant === 2 ? "Waiting" : idle;
+  const walk = reggie
+    ? "QuickWalk"
+    : resident
+      ? ["StreetWalk", "EasyWalk", "QuickWalk"][variant]!
+      : "Stroll";
+  const jog = resident && variant === 1 ? "StreetJog" : "Walk";
+  const run = reggie || resident ? "StreetRun" : "Run";
+  root.userData.animationSet = "kala-glb-v2";
+  let launch = 0;
+  const groundedReaction = () =>
+    transient === "Down" ||
+    transient === "Rise" ||
+    transient === "FallForward" ||
+    transient === "RecoverForward";
   function react(name: Reaction) {
     if (!library.has(name)) return;
     if (groundedReaction()) return;
@@ -158,6 +161,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     speed: number,
     reverse: number,
     cut = false,
+    lateral = 0,
   ) {
     const previous = root.userData.motion;
     const seat = name === "Sit" || previous === "Sit";
@@ -169,21 +173,34 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     if (matched) {
       const move = T.MathUtils.smoothstep(speed, 0.1, 0.72);
       goal.set(matched.name, move);
-      goal.set(idle, 1 - move);
-    } else if (gait && /^(Step[LR]|Strafe[LR]|ReverseJog|CarefulBackstep|Dash)$/.test(name)) {
-      goal.set(name, 1);
+      goal.set(standing, 1 - move);
     } else if (gait) {
+      // Weight the measured local velocity, including inertia after key-up.
+      // Use the same footfall phase for diagonals and for every speed tier.
+      const { smoothstep: ramp } = T.MathUtils;
       const w = gaitWeights(speed);
-      const moving = T.MathUtils.smoothstep(speed, 0.05, 0.73);
-      goal.set(idle, 1 - moving);
-      goal.set("Stroll", moving * w.walk * (1 - reverse));
-      goal.set(pack ? "Backstep" : "ReverseWalk", moving * w.walk * reverse);
-      goal.set("Walk", moving * w.jog);
-      goal.set("Run", moving * w.run);
-    } else goal.set(name, 1);
+      const moving = ramp(speed, 0.05, 0.73);
+      const side = Math.min(1, lateral * lateral);
+      const straight = moving * (1 - side);
+      const forward = straight * (1 - reverse);
+      const fast = ramp(speed, 1.45, 2.65);
+      const dash = name === "Dash" ? 1 : ramp(speed, 4.35, 5.22);
+      const push = forward * 0.78 * ramp(launch, 0, 0.28);
+      const stride = forward - push;
+      goal.set(standing, 1 - moving);
+      goal.set("Start", push);
+      goal.set(walk, stride * w.walk);
+      goal.set(jog, stride * w.jog);
+      goal.set(run, stride * w.run * (1 - dash));
+      goal.set("Dash", stride * w.run * dash);
+      goal.set("Backstep", straight * reverse * (1 - fast));
+      goal.set("ReverseJog", straight * reverse * fast);
+      goal.set(lateral < 0 ? "StepL" : "StepR", moving * side * (1 - fast));
+      goal.set(lateral < 0 ? "StrafeL" : "StrafeR", moving * side * fast);
+    } else goal.set(name === idle ? standing : name, 1);
     const fade = seat
       ? seatFade * 0.92
-      : name === "Land" || name === "Jump"
+      : name === "Land" || name === "SoftLand" || name === "Jump"
         ? 0.085
         : name === "Stop"
           ? 0.14
@@ -196,15 +213,20 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     for (const [key, target] of goal) {
       if (target <= 0 || playing.has(key)) continue;
       const a = mixer.clipAction(library.get(key)!);
-      const once = key === "Jump" || key === transient || key === "Reach";
+      const once =
+        key === "Jump" ||
+        key === "Start" ||
+        key === transient ||
+        key === "Reach";
       a.reset()
         .setLoop(once ? T.LoopOnce : T.LoopRepeat, once ? 1 : Infinity)
         .setEffectiveWeight(0)
         .play();
       a.clampWhenFinished = once;
-      if (key === idle) a.time = start % a.getClip().duration;
+      if (key === standing) a.time = start % a.getClip().duration;
       playing.set(key, a);
     }
+    let dominant = -1;
     for (const [key, a] of playing) {
       const target = goal.get(key) ?? 0;
       const amount = T.MathUtils.lerp(a.weight, target, alpha);
@@ -213,40 +235,28 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         playing.delete(key);
         continue;
       }
+      if (amount > dominant) {
+        dominant = amount;
+        const take = key.startsWith("Travel") ? key.slice(6) : key;
+        root.userData.motionTake = take;
+        root.userData.motionSource = kalaMotion.sources[take]?.join("+");
+      }
       a.setEffectiveWeight(amount);
       if (key.startsWith("Travel")) {
         a.setEffectiveTimeScale(0);
         if (matched?.name === key) a.time = matched.time * a.getClip().duration;
-      } else if (
-        ["Stroll", "Walk", "Run", "Backstep", "ReverseWalk", "Carry"].includes(
-          key,
-        )
-      ) {
-        const cycles = key === "Walk" ? 3 : 1;
-        const offset =
-          key === "Backstep"
-            ? 0.16
-            : key === "Run"
-                ? 0.325
-                : key === "Walk"
-                  ? 0.148
-                  : key === "Stroll"
-                    ? 0.173
-                    : 0;
-        // In reverse the trailing foot becomes the first foot to land.
-        const time = key === "ReverseWalk" ? 0.5 - phase : phase;
+      } else if (cycles.has(key) || key === "Carry" || key === "Formal") {
         a.setEffectiveTimeScale(0);
-        a.time =
-          (T.MathUtils.euclideanModulo(time + offset, cycles) *
-            a.getClip().duration) /
-          cycles;
+        a.time = (phase % 1) * a.getClip().duration;
       } else a.setEffectiveTimeScale(1);
     }
-    root.userData.motion = name;
+    root.userData.motion = name === "SoftLand" ? "Land" : name;
     mixer.update(dt);
   }
   return {
-    get recovering() { return groundedReaction(); },
+    get recovering() {
+      return groundedReaction();
+    },
     get gait() {
       return current;
     },
@@ -270,7 +280,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       phase = start % 1;
       root.userData.stridePhase = phase;
       transient = undefined;
-      priorSpeed = air = remaining = cooldown = 0;
+      priorSpeed = air = remaining = cooldown = launch = 0;
       blend(0, idle, false, 0, 0, true);
     },
     update(
@@ -290,7 +300,8 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       inertia?.restore();
       cooldown = Math.max(0, cooldown - dt);
       if (transient && (remaining -= dt) <= 0) {
-        const down = transient === "Down", forward = transient === "FallForward";
+        const down = transient === "Down",
+          forward = transient === "FallForward";
         transient = undefined;
         if (down) react("Rise");
         if (forward) react("RecoverForward");
@@ -299,15 +310,17 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         air += dt;
         if (!groundedReaction()) transient = undefined;
       } else if (air > 0) {
-        if (air > 0.26 && !gesture) react(air > 1.25 ? "FallForward" : "Land");
+        if (air > 0.26 && !gesture)
+          react(air > 1.25 ? "FallForward" : air < 0.54 ? "SoftLand" : "Land");
         air = 0;
       }
-      if (gesture === "Sit" || (transient === "Start" && speed < 0.2) ||
-        (transient === "SlowStop" && speed > 0.3)) transient = undefined;
       if (
         gesture === "Sit" ||
-        (gesture && !groundedReaction())
+        (transient === "Start" && speed < 0.2) ||
+        (transient === "SlowStop" && speed > 0.3)
       )
+        transient = undefined;
+      if (gesture === "Sit" || (gesture && !groundedReaction()))
         transient = undefined;
       if (
         speed > 0.26 &&
@@ -315,10 +328,12 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
           (remaining < 0.35 || speed > priorSpeed + 0.035)) ||
           transient?.startsWith("Turn") ||
           (velocity && transient?.startsWith("Bank")) ||
-          (transient === "Land" && remaining < 0.36) ||
+          ((transient === "Land" || transient === "SoftLand") &&
+            remaining < 0.22) ||
           (transient === "Brace" && speed > 2 && remaining < 0.32))
       )
         transient = undefined;
+      const accelerating = priorSpeed < 0.19 && speed >= 0.19;
       priorSpeed = speed;
       current = gaitFor(speed, ground);
       // The legacy Walk slot holds the jog. Stroll is the full walking stride.
@@ -337,42 +352,53 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         (!gesture || gesture === "Stroll") &&
         !transient &&
         speed >= 0.19;
-      const localZ = velocity
-        ? localVelocity(velocity, root.rotation.y).forward
-        : 0;
+      const local = velocity && localVelocity(velocity, root.rotation.y);
+      const localZ = local?.forward ?? 0;
+      const side = local ? local.right / Math.max(0.19, speed) : lateral;
       const reverse = velocity?.control ? 0 : backward
         ? 1
         : T.MathUtils.smoothstep(-localZ / Math.max(0.12, speed), 0.12, 0.98);
+      launch =
+        !gait || reverse > 0.25 || Math.abs(side) > 0.6
+          ? 0
+          : accelerating && speed < 1.7
+            ? 0.36
+            : Math.max(0, launch - dt);
       if (gait || name === "Carry") {
         if (contact !== undefined && contact >= 0) {
           if (contact + 0.5 < phase % 1) phase += 1;
           phase = (Math.floor(phase) + contact) % 3;
         } else phase = (phase + dt * strideRate(speed)) % 3;
       }
-      // Retain isolated legacy clip previews. Player controls supply a world vector.
-      const take = gait && lateral
-        ? (speed < 2 ? "Step" : "Strafe") + (lateral < 0 ? "L" : "R")
-        : gait && backward && speed >= 2 ? "ReverseJog"
-        : gait && backward && speed < 0.66 ? "CarefulBackstep"
-        : sprint && name === "Run" ? "Dash"
-        : reverse > 0.5 && name === "Stroll" && pack ? "Backstep" : name;
+      // Legacy scenes supply a signed axis. Free roam supplies world velocity
+      // and uses the continuous eight-way pose correction below.
+      const take =
+        gait && lateral
+          ? (speed < 2 ? "Step" : "Strafe") + (lateral < 0 ? "L" : "R")
+          : gait && backward && speed >= 2
+            ? "ReverseJog"
+            : gait && backward && speed < 0.66
+              ? "CarefulBackstep"
+              : sprint && name === "Run"
+                ? "Dash"
+                : reverse > 0.5 && name === "Stroll"
+                  ? "Backstep"
+                  : name;
       const active = velocity?.control && ground && !transient && !gesture;
       matched = undefined;
       if (active && gait) {
-        bank ??= indexMotion(library);
+        let bank = banks.get(walk);
+        if (!bank) {
+          bank = indexMotion(library, walk, jog, run);
+          banks.set(walk, bank);
+        }
         search ??= motionSearch(root, bank);
-        matched = search.select(dt, velocity!, phase);
+        matched = search.select(dt, velocity, phase);
       } else search?.reset();
-      blend(
-        dt,
-        take,
-        gait,
-        speed,
-        reverse,
-      );
+      blend(dt, take, gait, speed, reverse, false, side);
       if (active) {
         inertia ??= inertialPose(root);
-        inertia.apply(dt, matched?.name ?? idle);
+        inertia.apply(dt, matched?.name ?? standing);
       } else inertia?.reset();
       if (
         velocity &&

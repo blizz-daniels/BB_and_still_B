@@ -29,7 +29,7 @@ export function direction(right: number, forward: number) {
     "forward-left",
   ][wrap(Math.round((Math.atan2(right, forward) * 4) / Math.PI), 8)]!;
 }
-// The baked jog contains three cycles. All clips address the same left
+// The GLB loops all address the same left
 // touchdown at phase zero, including during an interrupted speed change.
 export function gaitWeights(speed: number) {
   const jog = fade(speed, 1.42, 2.52),
@@ -169,7 +169,9 @@ export function directionalPose(root: T.Group) {
     const along = Math.min(1, side + back);
     // Flex the hips so a side step can reach the ground without lengthening
     // a bone. Oppose the shoulder/hip twist and keep the gaze near the camera axis.
-    const yaw = -lateral * (0.27 + 0.23 * jog + 0.44 * run) * (1 - back);
+
+    const yaw = -lateral * (0.27 + 0.23 * jog + 0.44 * run) * (1 - back)
+      * 0.65;
     lean = damp(
       lean,
       T.MathUtils.clamp((v.right - right) * 0.09 + right * 0.025, -0.18, 0.18),

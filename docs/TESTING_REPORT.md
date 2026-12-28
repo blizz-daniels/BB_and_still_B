@@ -1,5 +1,13 @@
 # Testing report
 
+## GLB source replacement · 28 December 2026
+
+The private Character Creator revision is `777e8dfbd5b106e8a8579cfae5fae6a6edbccb96`. The full Git tree matches the local source, including all 330 GLB names and file contents. GitHub returned the expected blob IDs for the driver entry and seated close on readback. The game imported the originals directly from a local GLB folder and through a local Git fixture with the identical tree and a test commit. Both produced the same 561,873-byte table. A damaged GLB stopped import without changing the installed data. The authenticated remote Git command needs a developer checkout with private read access.
+
+TypeScript, 289 unit tests and both Vite builds passed on Node 24. The browser export test passed after restoring the 30 studio finger channels on the new body. The touch route seated both riders, dropped both and returned the driver to foot. The offline build identified 049 → 032 → 019 → 061 → 036 → 021 and switched to Reggie with the network disabled. The 880-step Charles route passed a second capture after the final vehicle changes. It used a fixed inspection camera and 20 Hz inputs. Game physics and the animation sampler both ran during capture.
+
+The full build warns about large JavaScript chunks. Performance on a physical phone or a 4 GB Windows PC has not been measured. These checks use software WebGL on the test host.
+
 ## Audit 06 · Trace road routes to island pins and adapt controls
 
 From 3629c87 npm run check passed 311 with 8 optional skips. npm run test:e2e -- --workers=2 --retries=1 passed 51, one flaky chapter write failure case, one optional skip. Added separate HUD assertion and same rendered pose wait used for other switches, then passed that case alone and typecheck. Default Grand on 820×410 SwiftShader yielded 68 m to bus stop, 121 m to nearest retail and 190 m to hospital. The 124 m straight line to the hospital is labelled direct.

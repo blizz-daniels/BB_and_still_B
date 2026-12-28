@@ -1,5 +1,9 @@
 # Progress tracker
 
+## GLB integration · 28 December 2026
+
+Merged the GLB changes with the rooftop menu and free-roam work through 87397a6. The private GLB source now drives gameplay, residents and character exports. It includes full-body boarding on both sides and separate seated and exterior closes. The player uses 85 roles from 79 of the 330 extracted files. See [source mapping and offline checks](KALA_MOTION.md).
+
 ## Kalos rooftop menu · 28 December 2026
 
 The player and development menus now share the live sunset view. All 351 unit tests and six menu browser checks passed. Play Kalos opened West Island on foot and returned to the menu. Verified desktop, tablet and phone framing in Chromium, keyboard and motion settings, and the no-WebGL poster. Confirmed all three compiled vehicle motion tracks remain in the player build.

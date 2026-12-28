@@ -161,10 +161,10 @@ test("inspects the playable characters and round-trips the articulated GLB", asy
   await page.getByTestId("asset-import").setInputFiles(path);
   await expect(page.getByRole("heading", { name: "reggie-character" })).toBeVisible();
   await expect(skeleton).toBeVisible();
-  await animation.selectOption({ label: "Walk (0.78 s)" });
-  await animation.selectOption({ label: "Talk (2.93 s)" });
-  await animation.selectOption({ label: "Sit (1.67 s)" });
-  await animation.selectOption({ label: "Carry (0.78 s)" });
+  await animation.selectOption({ label: "Walk (0.77 s)" });
+  await animation.selectOption({ label: "Talk (7.33 s)" });
+  await animation.selectOption({ label: "Sit (0.07 s)" });
+  await animation.selectOption({ label: "Carry (3.67 s)" });
 });
 
 test("opens the new registered residents at both ends of the ID range", async ({ page }) => {

@@ -32,21 +32,11 @@ Board at Grand and request Marina. A fare costs ₦100. If all four landing posi
 
 The player loads its movement and sound data from the game bundle. The development checkout needs no login or download at runtime.
 
-- The 22-joint controller combines 16 KoK actions from the original Character Creator bake with 19 further states retargeted from the owner's 35-file Mixamo collection. These cover reverse and lateral motion, quick running, pivots, starts and stops, left and right reactions and recovery. The controller owns travel. The skin uses relative rotations and a separate pelvis track.
-- The remaining eleven [Mixamo actions](WEST_ISLAND_ANIMATION.md#source-inventory-and-installation) cover vehicle entry, exit, driving, seated conversation, standing conversation, phone calls, waves, near misses, looking around, greetings and a second reverse gait. The decoded game table contains 46 distinct states.
+- The [GLB library](KALA_MOTION.md) supplies every body and action clip. Review the [vehicle sequence](SEAT_MOTION.md) for the seat transition.
+
 - The game mixes 20 alternating foot contacts across ten surfaces with five cues for doors, cloth and splashes. These use 22 source recordings from the owner's sound archive. The other 425 files are outside this release. The motor uses simulated RPM, wheel slip, gear changes and impact telemetry. Sound unlocks on the first key or tap.
-- No raw source archives are included. Adobe's [Mixamo FAQ](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html) covers use in games. Keep the original sound creator's terms with release records.
+- Keep source GLBs in the private catalog. The packaged player contains the fitted game poses and starts offline.
 
 ## Rebuilding after an asset change
 
-Use Node 24, Python 3 with NumPy, and ffmpeg. Start with a clean checkout and run npm ci. The commands below are for developers with the private sources. Back up local overrides before changing them.
-
-```sh
-node scripts/install-west-motion.mjs /path/to/performance.local.json
-node scripts/bake-west-actions.mjs /path/to/west-island-fbx
-node scripts/compile-kalos.mjs /path/to/KoK_Mixamo_35
-npm run check
-python3 scripts/import-sound-zip.py /path/to/sounds.zip --compile-game
-```
-
-Use the [source names and time windows](WEST_ISLAND_ANIMATION.md) when preparing the eleven actions. The baker checks joint order, timing and duplicate takes. The contact importer creates an ignored local audit folder. Move public/kalagun/contacts and the two private JSON overrides outside the checkout before building the distributable player. Run `npm run check` and `npm run test:e2e` from this clean state.
+Use the pinned import in [Kings of Kala motion](KALA_MOTION.md). For audio work see [the sound bank](KALAGUN_AUDIO.md).

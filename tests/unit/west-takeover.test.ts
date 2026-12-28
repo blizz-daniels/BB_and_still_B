@@ -15,16 +15,12 @@ import {
   doorTravel,
   travelSeconds,
 } from "../../src/gameplay/kalos/explore/carTake";
-import {
-  boardingPose,
-  boardSeconds,
-} from "../../src/gameplay/kalos/explore/boarding";
 const V = T.Vector3;
 
 it.each([12, 30, 60])(
   "holds one opening through the driver exchange at %i fps",
   (fps) => {
-    for (const captured of [true, false]) {
+    {
       const angles: number[] = [];
       for (let i = 0; i / fps <= releaseAt; i++) {
         const phase = takeoverPhase(i / fps);
@@ -32,12 +28,10 @@ it.each([12, 30, 60])(
         if (phase.catchArm > 0.5) expect(phase.open).toBe(1);
         if (phase.open > 0 && phase.open < 0.3) expect(phase.latch).toBe(1);
       }
-      const length = captured ? 4.95 : boardSeconds;
+      const length = travelSeconds;
       for (let i = 0; i / fps <= length; i++) {
         const time = entryTime(i / fps, length);
-        const angle = captured
-          ? doorTravel(time, false).door
-          : boardingPose(time, new V(), new V(), 1.8).door;
+        const angle = doorTravel(time, false).door;
         angles.push(sharedDoor(angle, time / length));
       }
       // Exactly one rise and one fall, with no dip or reopen in between.
@@ -83,18 +77,17 @@ it.each([1, 2, 3, 4, 5, 8, 11, 13])(
     const hand = lead.getObjectByName("handR")!;
     const gaps: number[] = [],
       contacts: number[] = [];
-    const seat = platform(model).drive.seat;
     for (let i = 0; i <= 75; i++) {
       const t = Math.min(i * 0.05, releaseAt),
         phase = takeoverPhase(t);
       hinge.door.rotation.y = phase.open * T.MathUtils.degToRad(hinge.angle);
-      if (take && rig.cabin)
+      if (rig.cabin)
         take.apply(
           car,
           rig.cabin,
           rig.cabin.hip,
           hinge.door,
-          (travelSeconds * phase.source) / 5.8,
+          travelSeconds * phase.source,
           true,
           out,
           0,
@@ -104,12 +97,7 @@ it.each([1, 2, 3, 4, 5, 8, 11, 13])(
           false,
           true,
         );
-      pair.driverPose(
-        t,
-        take && rig.cabin
-          ? undefined
-          : new V(-seat[0]!, seat[1]! - 0.977, -seat[2]! + 0.085),
-      );
+      pair.driverPose(t);
       pair.playerPose(t, 1);
       if (phase.latch === 1)
         gaps.push(

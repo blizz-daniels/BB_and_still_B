@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## GLB integration · 28 December 2026
+
+Fresh local builds need the private catalog or the extracted Motion-Kit. The web player delivers fitted poses for 85 roles. The remaining catalog entries have no gameplay triggers. Vehicle contacts, rig proportions and timing corrections can change how the motion looks. Confirm distribution rights before any wider release.
+
 ## Kalos rooftop menu · 28 December 2026
 
 The rooftop is a staged view of the capital at 17:32, independent of saved game time. With WebGL 2 unavailable, the menu displays the rendered still. The still allows menu navigation but cannot supply WebGL to gameplay. Device checks used browser emulation. Performance on physical Android devices remains unmeasured.
@@ -40,7 +44,7 @@ Software WebGL and emulated touch do not establish Windows 4 GB performance or p
 
 ## Play Kalos integration · 28 December 2026
 
-The public player uses the existing bundled rig and fitted-car fallback. The optional full-length entry and exit takes are available in the private build only. The pursuit, place directory, parkour and equipment systems run in West Island free roam. Other capital routes remain guided. Mobile hardware performance still needs device testing.
+The pursuit, place directory, parkour and equipment systems run in West Island free roam. Other capital routes remain guided. Mobile hardware performance still needs device testing.
 
 ## West Island equipment and touch actions · 28 December 2026
 

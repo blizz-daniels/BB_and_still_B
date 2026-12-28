@@ -9,12 +9,6 @@ import type { Travel } from "./direction";
 
 // All travel samples use forward time. The steering controller owns
 // direction, while pose search matches speed, stride phase and joint pose.
-const cycles: [string, number, number][] = [
-  ["Stroll", 1.4, 0.173],
-  ["Walk", 2.35, 0.148],
-  ["Run", 4.35, 0.325],
-  ["Dash", 5.3, 0.24],
-];
 const joints = [
   "hipL",
   "kneeL",
@@ -28,23 +22,29 @@ const joints = [
 const bins = 24;
 const wrap = MathUtils.euclideanModulo;
 
-export function indexMotion(library: Map<string, AnimationClip>) {
-  return cycles.map(([id, pace, origin]) => {
-    const clip = library.get(id)!.clone();
+export function indexMotion(
+  library: Map<string, AnimationClip>,
+  walk: string, jog: string, run: string,
+) {
+  // The GLB compiler already aligns every loop to left touchdown.
+  const cycles: [string, number][] = [
+    [walk, 1.4], [jog, 2.35], [run, 4.35], ["Dash", 5.3],
+  ];
+  return cycles.map(([id, pace]) => {
     const name = "Travel" + id;
+    const clip = library.get(name) ?? library.get(id)!.clone();
     clip.name = name;
     library.set(name, clip);
     const track = (joint: string) =>
       clip.tracks.find((t) => t.name === joint + ".quaternion")!;
-    const count = id === "Walk" ? 3 : 1;
     const sample = joints.map((j) => track(j).InterpolantFactoryMethodLinear());
-    const frames = Array.from({ length: bins * count }, (_, i) => {
-      const time = (wrap(i / bins + origin, count) * clip.duration) / count;
+    const frames = Array.from({ length: bins }, (_, i) => {
+      const time = i * clip.duration / bins;
       return sample.map((s) =>
         new Quaternion().fromArray(s.evaluate(time)).normalize(),
       );
     });
-    return { id, name, pace, origin, count, frames };
+    return { id, name, pace, frames };
   });
 }
 type Entry = ReturnType<typeof indexMotion>[number];
@@ -78,25 +78,23 @@ export function motionSearch(root: Group, bank: Entry[]) {
             0.16 * (pace - speed) ** 2 +
             (entry === current ? 0 : 0.16);
           if (trajectory > cost) continue;
-          // Search neighbouring frames and all three jog cycles. Never swap
+          // Search neighbouring frames on the selected GLB loop. Never swap
           // support legs to achieve a better shoulder or knee match.
-          for (let cycle = 0; cycle < entry.count; cycle++) {
-            for (let step = -1; step <= 1; step++) {
-              const index = wrap(
-                Math.round(phase * bins) + step + cycle * bins,
-                entry.frames.length,
-              );
-              const pose = entry.frames[index]!;
-              let score = trajectory + 0.045 * step * step + (cycle ? 0.12 : 0);
-              for (let j = 0; j < bones.length; j++) {
-                const dot = bones[j]!.quaternion.dot(pose[j]!);
-                score += (1 - dot * dot) * (j < 4 ? 0.3 : 0.18);
-              }
-              if (score < cost) {
-                cost = score;
-                winner = entry;
-                offset = cycle + step / bins;
-              }
+          for (let step = -1; step <= 1; step++) {
+            const index = wrap(
+              Math.round(phase * bins) + step,
+              entry.frames.length,
+            );
+            const pose = entry.frames[index]!;
+            let score = trajectory + 0.045 * step * step;
+            for (let j = 0; j < bones.length; j++) {
+              const dot = bones[j]!.quaternion.dot(pose[j]!);
+              score += (1 - dot * dot) * (j < 4 ? 0.3 : 0.18);
+            }
+            if (score < cost) {
+              cost = score;
+              winner = entry;
+              offset = step / bins;
             }
           }
         }
@@ -108,8 +106,7 @@ export function motionSearch(root: Group, bank: Entry[]) {
       root.userData.match = current.id;
       return {
         name: current.name,
-        time:
-          wrap(phase + current.origin + shift, current.count) / current.count,
+        time: wrap(phase + shift, 1),
       };
     },
   };

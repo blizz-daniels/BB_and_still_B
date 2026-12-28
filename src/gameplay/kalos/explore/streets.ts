@@ -642,10 +642,11 @@ export function streets(
           p.role === "chat" &&
           Math.floor((time + (p.a.x + p.b.x) * 0.19) / 2.6) % 2 === p.id % 2;
         const cycle = (time + p.id * 3.73) % (18 + (p.id % 7));
+        const callLength = weather === "evening" ? 8 : weather === "rain" ? 2 : 6.5;
         const phone =
           (p.role === "wait" ||
             (!!p.storefront && p.role === "walk" && !!p.pause)) &&
-          cycle < (weather === "evening" ? 8 : weather === "rain" ? 2 : 6.5) &&
+          cycle < callLength &&
           !p.talk &&
           !p.alarm &&
           !p.attention;
@@ -732,7 +733,7 @@ export function streets(
           false,
           travel,
         );
-        anim.layer(a.elapsed, work && !p.alarm ? undefined : layer);
+        anim.layer(a.elapsed, work && !p.alarm ? undefined : layer, phone ? cycle / callLength : undefined);
         a.elapsed = 0;
       }
     }

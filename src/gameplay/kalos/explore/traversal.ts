@@ -1,3 +1,4 @@
+import { accent } from "../../kalagun/cast/layers";
 import * as T from "three";
 import R from "@dimforge/rapier3d-compat";
 import {
@@ -33,6 +34,7 @@ export class Traversal {
   layer = new PoseLayer();
   stamina = 1;
   hanging = false;
+  private hangTime = 0;
   cooldown = 0;
   scan = 0;
   hint = "";
@@ -235,6 +237,7 @@ export class Traversal {
     }
     p.time += dt;
     if (this.hanging) {
+      this.hangTime += dt;
       this.stamina -= dt * 0.055;
       if (drop || this.stamina < 0.03) {
         p.kind = "Drop";
@@ -279,6 +282,7 @@ export class Traversal {
     if (p.kind === "Ledge grab" && t >= 0.25) {
       t = 0.25;
       p.time = p.duration * t;
+      this.hangTime = 0;
       this.hanging = true;
     }
     const q = p.from.clone();
@@ -355,6 +359,17 @@ export class Traversal {
       roll = p.kind === "Roll",
       slide = p.kind === "Slide";
     this.layer.arms(g);
+    if(roll) accent(g,this.layer.saved,"Tuck",t,w);
+    else if(slide) accent(g,this.layer.saved,"Crouch",t,w*.74);
+    else if (this.hanging || p.kind === "Ledge grab" || p.kind === "Pull up") {
+      const pull = p.kind === "Pull up" ? smooth(t, 0.25, 0.48) : 0;
+      accent(g, this.layer.saved, "Hang", (this.hangTime / 5.6) % 1, w * (1 - pull));
+      if (pull) accent(g, this.layer.saved, "Pull", (t - 0.25) / 0.75, w * pull);
+    } else if (p.kind === "Fence climb") {
+      accent(g, this.layer.saved, "Climb", t, w * 0.82);
+    } else if (p.kind === "Speed vault" || p.kind === "Step over") {
+      accent(g, this.layer.saved, "Vault", t, w * (p.kind === "Step over" ? 0.32 : 0.86));
+    }
     this.layer.save(g, ["hipL", "hipR", "kneeL", "kneeR"]);
     const tilt = roll
       ? -2 * Math.PI * smooth(t, 0.06, 0.94)
@@ -393,7 +408,7 @@ export class Traversal {
         slide || roll
           ? g.localToWorld(new V(i ? 0.32 : -0.32, 1.35, -0.4))
           : hand,
-        w * (slide || roll ? 1 : 1 - smooth(t, 0.48, 0.8)),
+        w * (slide || roll ? .24 : 1 - smooth(t, 0.48, 0.8)),
       );
     }
   }

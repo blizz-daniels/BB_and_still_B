@@ -236,7 +236,7 @@ function CreditsPanel({ close }: { close: () => void }) {
         </div>
         <div>
           <dt>Movement</dt>
-          <dd>KoK Character Creator, Adobe Mixamo and Quaternius</dd>
+          <dd>KoK Character Creator · Motion Matching V1 GLB</dd>
         </div>
         <div>
           <dt>Kala State lion</dt>

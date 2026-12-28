@@ -1,50 +1,84 @@
-import { kalosRig } from "./kalos-rig";
+import { kalaMotion, accents } from "./kalos-rig";
 import * as T from "three";
-import {
-  actions,
-  validateActions,
-  type ActionName,
-  type MotionPack,
-} from "./motion-pack";
+import { actions, validateActions, type ActionName } from "./motion-pack";
 import { boneNames } from "./model";
 
-export const pack = import.meta.glob<MotionPack>("./actions.local.json", {
-  eager: true,
-  import: "default",
-})["./actions.local.json"] ?? kalosRig.layers;
-export const hasActions = !!pack;
-if (pack) validateActions(pack);
+// Compatibility API for existing gameplay tools, backed exclusively by GLB takes.
+export const pack: import("./motion-pack").MotionPack = {
+  ...kalaMotion.layers,
+  clips: {
+    ...kalaMotion.layers.clips,
+    Backstep: kalaMotion.body.clips.Backstep!,
+  },
+};
+export const hasActions = true;
+validateActions(pack);
 // Base locomotion owns pelvis, feet and travel. Decode only the overlay joints once.
 const upper = [1, 2, 3, 4, 5, 10, 11, 12, 13, 18, 19, 20, 21];
+type Accent = (typeof accents)[number];
 const library = new Map<
-  ActionName,
+  ActionName | Accent,
   { length: number; frames: number; rot: T.Quaternion[][] }
 >();
-if (pack)
-  for (const name of actions) {
-    if (name === "Backstep") continue;
-    const { length, frames, keys } = pack.clips[name]!;
-    const data = new DataView(
-      Uint8Array.from(atob(keys), (c) => c.charCodeAt(0)).buffer,
-    );
-    const rot = upper.map((i) =>
-      Array.from({ length: frames + 1 }, (_, f) => {
-        const p = f * 182 + 6 + i * 8;
-        return new T.Quaternion(
-          ...[0, 2, 4, 6].map((j) => data.getInt16(p + j, true) / 20000),
-        ).normalize();
-      }),
-    );
-    library.set(name, { length, frames, rot });
-  }
+for (const name of [...actions, ...accents]) {
+  if (name === "Backstep") continue;
+  const take = kalaMotion.layers.clips[name];
+  if (!take) throw Error("Missing GLB action " + name);
+  const { length, frames, keys } = take;
+  const data = new DataView(
+    Uint8Array.from(atob(keys), (c) => c.charCodeAt(0)).buffer,
+  );
+  const rot = upper.map((i) =>
+    Array.from({ length: frames + 1 }, (_, f) => {
+      const p = f * 182 + 6 + i * 8;
+      return new T.Quaternion(
+        ...[0, 2, 4, 6].map((j) => data.getInt16(p + j, true) / 20000),
+      ).normalize();
+    }),
+  );
+  library.set(name, { length, frames, rot });
+}
+const bones = upper.map((i) => boneNames[i]!);
+function sample(row: T.Quaternion[], phase: number, q: T.Quaternion) {
+  const f = T.MathUtils.clamp(phase, 0, 1) * (row.length - 1);
+  const i = Math.floor(f);
+  return q.slerpQuaternions(
+    row[i]!,
+    row[Math.min(i + 1, row.length - 1)]!,
+    f - i,
+  );
+}
+// Sample before the game's hand contacts. Each caller owns restoration of
+// the affected bones. Never seek the shared clip or touch a physics transform.
+export function accent(
+  root: T.Group,
+  saved: Map<T.Object3D, T.Quaternion>,
+  name: Accent,
+  phase: number,
+  weight: number,
+  mirror = false,
+) {
+  const clip = library.get(name);
+  if (weight <= 0) return false;
+  if (!clip) throw Error("Missing GLB action " + name);
+  const q = new T.Quaternion();
+  bones.forEach((bone, i) => {
+    const b = root.getObjectByName(bone)!;
+    if (!saved.has(b)) saved.set(b, b.quaternion.clone());
+    const channel = mirror && i >= 5 ? (i < 9 ? i + 4 : i - 4) : i;
+    sample(clip.rot[channel]!, phase, q);
+    if (mirror) q.set(q.x, -q.y, -q.z, q.w);
+    b.quaternion.slerp(q, weight);
+  });
+  return true;
+}
+
 export function layers(root: T.Group, seed: number) {
   const joints = upper.map((i) => root.getObjectByName(boneNames[i]!)!);
   const original = joints.map(() => new T.Quaternion());
   const last = joints.map(() => new T.Quaternion());
-  const q = new T.Quaternion(), offset = new T.Quaternion(), euler = new T.Euler();
-  function turn(x: number, y: number, z: number) {
-    q.multiply(offset.setFromEuler(euler.set(x, y, z)));
-  }
+  const q = new T.Quaternion(),
+    offset = new T.Quaternion();
   let applied = false,
     previous: ActionName | undefined,
     age = 0,
@@ -66,7 +100,37 @@ export function layers(root: T.Group, seed: number) {
         previous = name;
       }
       age += dt;
-      const clip = name && library.get(name);
+      // Phase is the full phone visit or signed steering deflection.
+      let take: ActionName | Accent | undefined = name;
+      let turnClip: ReturnType<typeof library.get>;
+      let deflection = 0;
+      if (name === "Steer" && phase !== undefined) {
+        turnClip = library.get(phase < 0 ? "SteerLeft" : "SteerRight");
+        deflection = T.MathUtils.clamp(Math.abs(phase), 0, 1);
+        phase = undefined;
+      }
+      if (name === "Call" && phase !== undefined) {
+        if (phase < 0.2) {
+          take = "PhoneIn";
+          phase *= 5;
+        } else if (phase > 0.8) {
+          take = "PhoneOut";
+          phase = (phase - 0.8) * 5;
+        } else phase = undefined;
+      }
+      if (
+        phase === undefined &&
+        take &&
+        ["Wave", "Greet", "Startled"].includes(take)
+      )
+        phase = age / library.get(take)!.length;
+      const clip = take && library.get(take);
+      root.userData.motionLayer =
+        deflection > 0.05
+          ? turnClip === library.get("SteerLeft")
+            ? "SteerLeft"
+            : "SteerRight"
+          : take;
       weight = T.MathUtils.damp(weight, name ? 1 : 0, 14, dt);
       if (!name && weight < 0.002) return;
       const f = clip
@@ -94,46 +158,12 @@ export function layers(root: T.Group, seed: number) {
               row[Math.min(n + 1, clip.frames)]!,
               f - n,
             );
+            if (turnClip)
+              q.slerp(
+                sample(turnClip.rot[channel]!, deflection, offset),
+                T.MathUtils.smoothstep(deflection, 0, 0.5),
+              );
             if (mirror) q.set(q.x, -q.y, -q.z, q.w);
-            // Keep the reach mainly on the handle side. The full translated
-            // motion would throw the other arm through the window.
-            if (name === "Enter" || name === "Exit") {
-              if (i < 5) q.slerp(base, 0.75);
-              else if (channel >= 9) q.slerp(base, 0.88);
-            }
-          } else {
-            q.copy(base);
-            // Additive acting over the locomotion, seated or reach pose.
-            // Vehicle IK takes the wrists after this layer is applied.
-            const time = age + seed;
-            const side = mirror ? -1 : 1;
-            const right = b.name === "shoulderR", elbow = b.name === "elbowR";
-            if (name === "Wave" || name === "Call") {
-              if (right) q.setFromEuler(euler.set(name === "Wave" ? 1.15 : 0.55, 0, name === "Wave" ? 0.56 : -0.27));
-              if (elbow) q.setFromEuler(euler.set(1.9, 0, name === "Wave" ? 0.34 * Math.sin(age * 12) : -0.62));
-            }
-            if (b.name === "head") {
-              const glance = name === "Observe" ? 0.45 : name === "Steer" ? 0.065 : 0.12;
-              const nod = name === "Greet" ? Math.sin(Math.min(1, age / 0.6) * Math.PI) : 0;
-              turn(0.045 * Math.cos(5 * age) + 0.24 * nod,
-                glance * Math.sin(2 * age + seed), name === "Call" ? -0.12 : 0);
-            }
-            if (name === "Enter" || name === "Exit") {
-              const t = name === "Exit" ? 1 - (phase ?? 1) : (phase ?? 0);
-              const reach = Math.sin(Math.PI * t);
-              if (b.name === "chest") turn(-0.12 * reach, 0.31 * side * reach, 0.10 * side * reach);
-              if (b.name === "neck") turn(-0.18 * reach, -0.14 * side * reach, 0);
-            } else if (name === "Steer" || name === "Rider") {
-              if (b.name === "spine") turn((name === "Steer" ? -0.07 : 0.05) + 0.016 * Math.sin(time * 2.4), 0, 0);
-              if (name === "Rider" && b.name === "chest") turn(0, 0.12 * side * Math.sin(time), 0);
-            } else if (name === "Converse" || name === "Greet") {
-              if (b.name === "chest") turn(0, 0.07 * Math.sin(time * 3.1), 0);
-              if (elbow) turn(0.17 + 0.14 * Math.sin(time * 4.3), 0, -0.06);
-            } else if (name === "Startled") {
-              const recoil = Math.sin(Math.PI * Math.min(1, age / 0.65));
-              if (b.name === "chest") turn(0.21 * recoil, 0, -0.05 * recoil);
-              if (b.name === "elbowL" || elbow) turn(0.52 * recoil, 0, 0);
-            }
           }
           const saved = last[i]!;
           if (weight < 0.01 || (age === dt && weight < 0.65)) saved.copy(base);
