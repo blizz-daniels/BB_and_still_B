@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Audit 03 · Manual saves and second order
+
+From 2141ace. Play Kalos → Map & pause → Save West Island or Save & ride to Mega Park. Restore on foot through the same menu. Start Chapter One from the paused prologue. See KALAGUN_DAY_ONE.md for the optional order.
+
 ## Audit implementation · Phase 00 controls verified
 
 Follow [the implementation prompt](../Kings-of-Kala-Master-Prompt.md) alongside the original roadmap. Started from c62e626. Reproduced the Q/E guide mismatch and fixed the keyboard and touch bindings, pause help, queued input cleanup and paused slider navigation. See TESTING_REPORT.md for the checks.
@@ -7,7 +11,7 @@ Follow [the implementation prompt](../Kings-of-Kala-Master-Prompt.md) alongside 
 - 00 passed for public controls and routes across runs. Optional seat and physical hardware checks remain open.
 - 01 verified across runs — 288 unit passes, 8 optional skips. Browser suite 48 passed, 3 failed and 1 optional skip. All 3 passed in a rebuilt single-worker rerun. See TESTING_REPORT.md.
 - 02 tested across runs. 297 unit passes and 600 staged approaches. Selected street assets migrated. See KNOWN_ISSUES.md for remaining coverage.
-- 03–05 pending in order — save continuity, locomotion and interactions.
+- 03 manual saves and second order verified across runs. 04–05 pending.
 - 06–09 pending in order — navigation, Grand presentation, traffic and residents.
 - 10–11 pending in order — playable day and target hardware qualification.
 

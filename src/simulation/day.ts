@@ -83,6 +83,7 @@ export function newDay(wardrobe: Wardrobe = defaultWardrobe) {
     running: false,
     delivery: "available" as "available" | "accepted" | "carrying" | "done",
     courier: null as Actor | null,
+    extra: undefined as undefined | { courier: Actor; delivery: "accepted" | "carrying" | "done" },
     entries: [] as Entry[],
     greetings: {} as Record<string, number> | undefined,
     memories: [] as { actor: Actor; source: Contact; fact: string; minute: number }[],
@@ -98,6 +99,10 @@ export function newDay(wardrobe: Wardrobe = defaultWardrobe) {
   };
 }
 export type Day = ReturnType<typeof newDay>;
+// Completed v1 saves predate the optional second order.
+export function currentOrder(d: Day) {
+  return d.finished ? d.extra ?? { delivery: "available" as const, courier: null } : d;
+}
 export const powered = (d: Day) => d.lamp && (d.grid || d.running);
 export const ready = (d: Day) =>
   !d.finished &&
@@ -170,28 +175,37 @@ export function transact(d: Day, action: Action): string {
       p.items.push(bag);
       return bag + " packed. Keep the receipt.";
     }
-    case "offer":
-      if (d.delivery !== "available") return "One order, one courier. " + names[d.courier!] + " has the ticket.";
-      record("ticket", "Mommy Twins", "Accepted Bisi’s order");
-      d.courier = id;
-      d.delivery = "accepted";
+    case "offer": {
+      const order = currentOrder(d);
+      if (order.delivery !== "available") return "Ticket already claimed.";
+      if (!record(d.finished ? "extra-ticket" : "ticket", "Mommy Twins", "Accepted Bisi’s order"))
+        return "Ticket already claimed.";
+      if (d.finished) d.extra = { courier: id, delivery: "accepted" };
+      else { d.courier = id; d.delivery = "accepted"; }
       return "Pick up the sealed order here. Bisi runs motor park dispatch.";
+    }
     case "decline":
       return "No wahala. Come back if you change your mind.";
-    case "pickup":
-      if (d.delivery !== "accepted" || d.courier !== id) return "The named courier must collect the order.";
-      record("order", "Mommy Twins", "Collected sealed order");
+    case "pickup": {
+      const order = currentOrder(d);
+      if (order.delivery !== "accepted" || order.courier !== id) return "The named courier must collect the order.";
+      if (!record(d.finished ? "extra-order" : "order", "Mommy Twins", "Collected sealed order"))
+        return "Already collected.";
       p.items.push("Sealed order");
-      d.delivery = "carrying";
+      order.delivery = "carrying";
       return "Only Bisi at dispatch can sign for this. Follow the gold route.";
-    case "deliver":
-      if (d.delivery === "done") return "Bisi already signed. Payment is in the journal.";
-      if (d.courier !== id || !p.items.includes("Sealed order") || d.delivery !== "carrying")
+    }
+    case "deliver": {
+      const order = currentOrder(d);
+      if (order.delivery === "done") return "Bisi already signed. Payment is in the journal.";
+      if (order.courier !== id || !p.items.includes("Sealed order") || order.delivery !== "carrying")
         return "Bring the sealed order from Mommy Twins in person.";
-      if (!record("payout", "Bisi", "Signed delivery", prices.delivery)) return "Already signed.";
+      if (!record(d.finished ? "extra-payout" : "payout", "Bisi", "Signed delivery", prices.delivery))
+        return "Already signed.";
       p.items.splice(p.items.indexOf("Sealed order"), 1);
-      d.delivery = "done";
+      order.delivery = "done";
       return "Bisi • Correct! The drivers can eat now. +" + naira(prices.delivery);
+    }
     case "repairBill":
     case "credit":
       if (id !== "reggie" || d.generator !== "workshop") return "The repair ticket is in Reggie’s name.";
@@ -272,7 +286,7 @@ export function transact(d: Day, action: Action): string {
       record("supper", "Household", "Compared notes over supper", 0, true);
       for (const actor of [p, friend])
         actor.knows.push(...["food", "install", "payout", "supper"].filter((k) => !actor.knows.includes(k)));
-      return "Day one complete • Explore New Haven or save your game.";
+      return "Day one complete • Optional second order at Mommy Twins, 07:00–20:00.";
     case "grid":
       d.grid = !d.grid;
       return d.grid ? "District power restored." : "Grid outage. Only backup circuits have power.";

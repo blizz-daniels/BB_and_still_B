@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Audit 03 · Manual saves and second order
+
+Only grounded manual checkpoints are supported. Active rides, custody, pursuits, falls and lift travel require finishing first. Only the personal car is saved. Residents, traffic takeovers and active missions do not transfer between the island, guided drive and chapter. A blocked space rejects restore. The paired backup handles a corrupt current entry, not an unreadable outer JSON document. Windows hardware not tested.
+
 ## Audit 02 · coverage
 Development logged 11,647 legacy candidates including decorative instances. This is not a count of physical obstacles. Authored instances cover selected generators only. F8 omits terrain wireframes for legibility. The arrow samples ground under the primary capsule. The entrance sweep does not cover every alley, vehicle collision, jump or possible approach from an elevated structure. If every recovery capsule is occupied, traversal waits for space. Further checks should enclose the actor during a slide and remove the blockers one by one.
 

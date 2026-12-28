@@ -1,3 +1,4 @@
+import { currentOrder } from "../../simulation/day";
 import { CapitalMap } from '../kalos/atlas/CapitalMap';
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
@@ -227,16 +228,16 @@ function PanelView({ game, view }: { game: Game; view: View }) {
               </>
             )}
             {d.food && <p>Shopping paid • {d.food}</p>}
-            {d.delivery === "available" ? (
+            {currentOrder(d).delivery === "available" ? (
               <>
-                {act("offer", "Accept delivery · earn", prices.delivery)}
+                {act("offer", d.finished ? "Second delivery · earn" : "Accept delivery · earn", prices.delivery)}
                 {act("decline", "Decline for now")}
               </>
-            ) : d.delivery === "accepted" && d.courier === id ? (
+            ) : currentOrder(d).delivery === "accepted" && currentOrder(d).courier === id ? (
               act("pickup", "Pick up sealed order")
             ) : (
               <p>
-                {names[d.courier!]} · {d.delivery === "done" ? "Paid in full" : "Bisi at dispatch must sign."}
+                {names[currentOrder(d).courier!]} · {currentOrder(d).delivery === "done" ? "Paid in full" : "Bisi at dispatch must sign."}
               </p>
             )}
           </>
@@ -265,14 +266,14 @@ function PanelView({ game, view }: { game: Game; view: View }) {
               <p>Reggie has the repair ticket.</p>
             )}
             {!!d.debt && act("settle", "Clear repair debt", d.debt)}
-            {d.delivery === "carrying" && <p>Wrong address for lunch. Bisi works at the motor park.</p>}
+            {currentOrder(d).delivery === "carrying" && <p>Wrong address for lunch. Bisi works at the motor park.</p>}
           </>
         ) : null}
         {panel === "dispatch" && (
           <>
             <h2>Bisi · Dispatch</h2>
             <p>
-              {d.delivery === "done"
+              {currentOrder(d).delivery === "done"
                 ? "Everybody has eaten. Your payment is in the journal."
                 : "Lunch for the drivers? Let me check the seal."}
             </p>
@@ -352,7 +353,7 @@ function PanelView({ game, view }: { game: Game; view: View }) {
               <br />
               K17 · {d.generator} · Owed {naira(d.debt)}
               <br />
-              Order · {d.delivery} {d.courier && " / " + names[d.courier]}
+              Order · {currentOrder(d).delivery} {currentOrder(d).courier && " / " + names[currentOrder(d).courier!]}
             </p>
             <p>
               Compact · {conditionScore(d.car.condition)}% condition · {Math.floor(d.car.fuel)}% fuel
@@ -427,7 +428,7 @@ function Hud({ view, game }: { view: View; game: Game }) {
             </strong>
           </button>
           <div className="k-objective">
-            <small>{view.destination ? "WAYPOINT" : d.finished ? "DAY ONE COMPLETE" : "ENJOYMENT DON FINISH"}</small>
+            <small>{view.destination ? "WAYPOINT" : d.finished ? d.extra ? "SECOND ORDER · " + d.extra.delivery : "OPTIONAL JOB · MOMMY TWINS" : "ENJOYMENT DON FINISH"}</small>
             <strong>
               {r.hint}　
               {Math.round(
@@ -438,7 +439,7 @@ function Hud({ view, game }: { view: View; game: Game }) {
             {!d.finished && (
               <span>
                 {d.food ? "✓" : "○"} Food　{d.generator === "connected" ? "✓" : "○"} Power　
-                {d.delivery === "done" ? "✓" : "○"} Job
+                {currentOrder(d).delivery === "done" ? "✓" : "○"} Job
               </span>
             )}
           </div>

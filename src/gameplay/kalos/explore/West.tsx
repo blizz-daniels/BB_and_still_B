@@ -53,6 +53,21 @@ export default function West({ back }: { back?: () => void }) {
   const [display, setDisplay] = useState<Display>(),
     [error, setError] = useState(""),
     [menu, setMenu] = useState(false);
+  const [saveStatus, setSaveStatus] = useState("");
+  function checkpoint(restore: boolean, route?: string) {
+    try {
+      if (!controls.checkpoint) throw Error("Wait for the island to load");
+      setSaveStatus(controls.checkpoint(restore));
+      if (route) location.hash = route;
+      if (restore) {
+        setPin(controls.pin ?? "");
+        const place = directory.find(p => p.code === controls.pin);
+        if (place) setCategory(place.category);
+      }
+    } catch (err) {
+      setSaveStatus(err instanceof Error ? err.message : "Storage unavailable");
+    }
+  }
   const [pin, setPin] = useState(""),
     [category, setCategory] = useState("Emergency");
   const position = {
@@ -115,6 +130,7 @@ export default function West({ back }: { back?: () => void }) {
   }
   function toggle() {
     releaseInput(controls);
+    setSaveStatus("");
     controls.paused = !controls.paused;
     controls.audio?.pause(controls.paused);
     setMenu(controls.paused);
@@ -618,8 +634,7 @@ export default function West({ back }: { back?: () => void }) {
             </p>
             <p>
               White squares mark bus stops. Board for ₦100 and tap Stop on the
-              way. Red dots mark fruit stands. The ₦1,000 island wallet resets
-              when you reset or leave West Island.
+              way. Red dots mark fruit stands. Save on foot before leaving to keep your wallet.
             </p>
             <label className="westQuality">
               Volume
@@ -710,6 +725,13 @@ export default function West({ back }: { back?: () => void }) {
               Activity changes as you travel. Reset at hotel to apply it
               immediately.
             </p>
+            <h3>West Island checkpoint</h3>
+            <p>Save position, personal car, time, weather, wallet, purchases and map on this device.
+              Hotel reset clears the session. Your checkpoint, case history and Chapter One saves stay separate.</p>
+            <button onClick={() => checkpoint(false)}>Save West Island</button>
+            <button onClick={() => checkpoint(true)}>Restore West Island</button>
+            <button onClick={() => checkpoint(false, "#mega-park")}>Save &amp; ride to Mega Park</button>
+            <p role="status">{saveStatus}</p>
             <button className="getIn" onClick={toggle}>
               Resume
             </button>

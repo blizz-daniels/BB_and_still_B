@@ -1,3 +1,4 @@
+import { currentOrder, prices } from "./day";
 import { IndexedDbDocumentStore } from "../engine/persistence/indexed-db-document-store";
 import { readWardrobe } from "../gameplay/characters/wardrobe-store";
 import { protagonistIds } from "../gameplay/characters/wardrobe-schema";
@@ -29,6 +30,16 @@ export function validDay(value: unknown): value is Day {
       !Array.isArray(d.memories)
     )
       return false;
+    const order = currentOrder(d);
+    if (d.extra !== undefined && (!d.finished || d.delivery !== "done" ||
+        !protagonistIds.includes(d.extra.courier) || !["accepted","carrying","done"].includes(d.extra.delivery)))
+      return false;
+    const stages = ["accepted","carrying","done"].indexOf(d.extra?.delivery ?? "");
+    for (const [i, key] of ["extra-ticket","extra-order","extra-payout"].entries()) {
+      const row = d.entries.find(e => e.id === key);
+      if (!!row !== (i <= stages) || (row && (row.actor !== d.extra?.courier ||
+          row.amount !== (i === 2 ? prices.delivery : 0)))) return false;
+    }
     readWardrobe({ version: 1, wardrobe: d.wardrobe });
     if (
       ![
@@ -101,7 +112,7 @@ export function validDay(value: unknown): value is Day {
       )
         return false;
       if (
-        p.items.includes("Sealed order") !== (d.delivery === "carrying" && d.courier === id) ||
+        p.items.filter(item => item === "Sealed order").length !== Number(order.delivery === "carrying" && order.courier === id) ||
         p.items.includes("K17") !== (id === "reggie" && d.generator === "trolley")
       )
         return false;

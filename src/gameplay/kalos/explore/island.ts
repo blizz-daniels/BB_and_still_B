@@ -1,3 +1,4 @@
+import { readIsland, writeIsland } from "./checkpoint";
 import { collisionDebug } from "./collision-debug";
 import { physicalBox, shoreBarrier, streetBox, type StreetBox } from "../collision";
 import { bindings } from "./bindings";
@@ -95,6 +96,7 @@ const spawn = () =>
   );
 const wrap = (n: number) => Math.atan2(Math.sin(n), Math.cos(n));
 export type Controls = {
+  checkpoint?: (restore: boolean) => string;
   keys: Set<string> & { sampled?(): void };
   stick?: { right: number; forward: number };
   look: number;
@@ -2457,6 +2459,8 @@ export function play(
         current || bus ? "seated" : (root.userData.direction ?? "idle");
       canvas.dataset.cabin = driverTake ? "fbx" : "standard";
       canvas.dataset.passenger = passenger?.state ?? "none";
+      canvas.dataset.personalZ = vehicles[0]!.motor.body.translation().z.toFixed(2);
+      canvas.dataset.grounded = String(physics.primary.isGrounded);
       canvas.dataset.cash = String(wallet.balance);
       canvas.dataset.items = String(wallet.basket.length);
       canvas.dataset.vehicle = current?.id ?? displacement?.v.id ?? "";
@@ -2675,8 +2679,64 @@ export function play(
       });
     }
   }
+  input.checkpoint = (restore) => {
+    if (!input.paused || current || life.wallet.ride || handover() || lift.riding ||
+        vault.active || balance.active || wanted.level || custody.locked || life.props.held ||
+        !physics.primary.isGrounded || input.suite || input.reset)
+      throw Error("Stand on safe ground outside a vehicle, lift or pursuit first.");
+    const store = caseStorage();
+    if (!restore) {
+      const { x,y,z } = foot();
+      const personal = vehicles[0]!;
+      const body = personal.motor.body;
+      if (personal.motor.speed() > 0.5) throw Error("Wait for your car to stop.");
+      const at = body.translation();
+      writeIsland(store, { version: 1, actor: "charles", x,y,z,yaw, minute,
+        car: {id:"WI-P0", x:at.x,y:at.y,z:at.z,yaw:vehicleYaw(body),condition:personal.condition},
+        rain: input.weather === "rain", seen: [...seen], pin: input.pin ?? "",
+        wallet: life.wallet.snapshot() });
+      return "West Island saved · " + skyState(minute).label;
+    }
+    const {data, recovered} = readIsland(store);
+    const point = new T.Vector3(data.x,data.y,data.z);
+    const floor = physics.firstFixedHit(point, down, characterFootOffset + 0.18);
+    if (floor === undefined || Math.abs(floor-characterFootOffset) > 0.18)
+      throw Error("Saved ground unavailable. Current session unchanged.");
+    point.y += characterFootOffset + 0.02 - floor;
+    if (!physics.canPlaceCharacter(point, physics.primary))
+      throw Error("Saved spot blocked. Move the obstruction and try again.");
+    const ids = new Set(places.map(p => p.code));
+    if (data.seen.some(id => !ids.has(id)) || (data.pin && !ids.has(data.pin)))
+      throw Error("Saved location missing. Current session unchanged.");
+    if (data.car) {
+      const car = data.car;
+      const personal = vehicles[0]!;
+      const spot = new T.Vector3(car.x,car.y,car.z);
+      const support = physics.firstFixedHit(spot, down, chassisHeight + 0.6);
+      const relative = point.clone().sub(spot).applyAxisAngle(up, -car.yaw);
+      const {width,length} = personal.data.dimensions;
+      if (personal.id !== car.id || support === undefined ||
+          (Math.abs(relative.y) < 2.4 && Math.abs(relative.x) < width/2+0.3 &&
+            Math.abs(relative.z) < length/2+0.3) ||
+          !personal.motor.parkAt(spot, car.yaw))
+        throw Error("Saved parking space unavailable. Current session unchanged.");
+      personal.condition = car.condition;
+    }
+    seen.clear();
+    for (const id of data.seen) seen.add(id);
+    input.pin = data.pin;
+    input.weather = data.rain ? "rain" : "day";
+    minute = data.minute;
+    input.setMinute = undefined;
+    life.wallet.restore(data.wallet);
+    yaw = data.yaw;
+    leave(point);
+    animation.reset();
+    return (recovered ? "Recovered previous save" : "West Island restored") + " · " + skyState(minute).label;
+  };
   raf = requestAnimationFrame(frame);
   return () => {
+    input.checkpoint = undefined;
     cancelAnimationFrame(raf);
     custody.reset();
     for (const u of patrols) u.crew.dispose();

@@ -1,3 +1,4 @@
+import { currentOrder } from "../../simulation/day";
 // Actor-specific stage and target selection adapted from Tyron MissingShipment (14a5022).
 import { atFlat, distance, home, inYard, inside, local, shop, sites, works, type XZ } from "../../world/kalagun";
 import { ready, trading, type Day } from "../../simulation/day";
@@ -69,15 +70,15 @@ export function route(d: Day, override?: Destination) {
   }
   const next: Destination =
     (typeof override === "string" ? override : undefined) ??
-    (d.courier === id && d.delivery === "carrying"
+    (currentOrder(d).courier === id && currentOrder(d).delivery === "carrying"
       ? "Dispatch"
-      : d.courier === id && d.delivery === "accepted"
+      : currentOrder(d).courier === id && currentOrder(d).delivery === "accepted"
         ? "Groceries"
         : id === "reggie" && ["workshop", "paid"].includes(d.generator)
           ? "Workshop"
           : id === "reggie" && d.generator === "trolley"
             ? "Home"
-            : id === "charles" && (!d.food || d.delivery === "available")
+            : id === "charles" && (!d.food || currentOrder(d).delivery === "available")
               ? "Groceries"
               : "Home");
   const path: XZ[] = [];

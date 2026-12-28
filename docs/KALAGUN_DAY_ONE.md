@@ -137,3 +137,7 @@ This browser chapter begins after the prologue. The opening block covers 122 × 
 This run cannot certify the §72 goal of 1280 × 720 at roughly 30 FPS on a 4 GB Windows system. The observed software-renderer times exceed 33.3 ms. GPU residency and whole browser or game-process memory, including the 1–1.5 GB planning budget, are unmeasured. A physical Windows machine with a compatible GPU is needed for that test. Profile the gate, Road 8 crossing and first cabin draw, then repeat the trip and ten entries with process and graphics memory counters. The owners’ source repositories remain unchanged. No owner decision blocks continued local work.
 
 **Smallest next playable improvement.** Offer one additional optional on-foot delivery after supper. Let either friend take it, close the tab with the parcel, return to the same courier and verify one new receipt without changing the first delivery or replaying supper.
+
+## Optional second order after supper
+
+Finish supper with both friends. During trading hours (07:00 to 20:00), walk into Mommy Twins with either friend, press T, choose Second delivery and pick up the parcel. The gold route leads the named courier to dispatch. Save and exit, choose Continue Game, then hand it to Bisi with T. Check the journal for one additional ₦1,200 payment. The first order and supper remain complete.

@@ -1,5 +1,9 @@
 # Testing report
 
+## Audit 03 · Manual saves and second order
+
+npm run check passed 300 with eight optional skips. npm run test:e2e -- --workers=2 --retries=1 passed 51 with one optional skip and one route planner failure. HUD changed before the pose attribute. Added HUD assertions, waited up to 20 seconds for rendered poses and reran kalagun.spec.ts -g isometric with one worker. Passed in 54.6 seconds, then typecheck passed. West checkpoint test closed and reopened Chromium on the player build, checked the pin, time and parked Z, and opened the prologue and chapter. WEST_CHROMIUM=/usr/bin/chromium node scripts/after-supper.mjs against player preview port 4174 used the default seed, staged a saved parcel at dispatch, relaunched, paid each named actor once and verified a second slot unchanged. No full walk claimed.
+
 ## Audit 02 · West Island collision
 After the initial build, npm run test:e2e -- --workers=2 --retries=1 finished with 50 passed, one flaky apartment reload and one optional seat skip. After the grade and policy changes both builds and the three focused tests passed on the first attempt with npm run test:e2e -- --workers=1 tests/browser/kalagos-buildings.spec.ts tests/browser/west-lift.spec.ts tests/browser/west-passenger.spec.ts -g "tenancy|lift|passenger".
 

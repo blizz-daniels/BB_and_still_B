@@ -280,3 +280,40 @@ it("rejects a lost package and corrupted intermediate ledger balances", () => {
   d.entries[0]!.balance++;
   expect(validDay(d)).toBe(false);
 });
+
+it.each(["charles","reggie"] as const)("reloads the second parcel and pays only %s once", async courier => {
+  const d = newDay();
+  transact(d, "rice");
+  job(d, "charles");
+  d.active = "reggie";
+  for (const a of ["repairBill", "collect", "place", "finish"] as const) transact(d, a);
+  expect(d.finished).toBe(true);
+  expect(validDay(JSON.parse(JSON.stringify(d)))).toBe(true);
+  d.active = courier;
+  transact(d, "offer");
+  transact(d, "pickup");
+  let raw: unknown;
+  const store = {
+    read: async () => structuredClone(raw),
+    update: async <T>(_: string, fn: (v: unknown) => T) => {
+      const next = fn(raw);
+      raw = structuredClone(next);
+      return next;
+    },
+  };
+  await new Checkpoints("after", 0, store).save(d);
+  const saved = (await listSlots(store))[0]!.current;
+  expect(saved.extra?.delivery).toBe("carrying");
+  const other = courier === "charles" ? "reggie" : "charles";
+  saved.active = other;
+  transact(saved, "deliver");
+  expect(saved.people[other].cash).toBe(d.people[other].cash);
+  saved.active = courier;
+  transact(saved, "deliver");
+  transact(saved, "deliver");
+  expect(saved.people[courier].cash).toBe(d.people[courier].cash + prices.delivery);
+  expect(saved.people[courier].items).not.toContain("Sealed order");
+  expect(validDay(saved)).toBe(true);
+  saved.extra!.courier = other;
+  expect(validDay(saved)).toBe(false);
+});

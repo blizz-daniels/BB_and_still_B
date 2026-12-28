@@ -1,0 +1,57 @@
+import { impactZones, vehicleComponents, type Condition } from "../../vehicles/vehicle-condition";
+import { markets, policeBond } from "./economy";
+
+export type IslandSave = {
+  version: 1;
+  car?: {id: "WI-P0"; x: number; y: number; z: number; yaw: number; condition: Condition};
+  actor: "charles";
+  x: number; y: number; z: number; yaw: number;
+  minute: number; rain: boolean;
+  seen: string[]; pin: string;
+  wallet: { balance: number; bond: number; basket: string[]; visited: number[] };
+};
+type StoragePort = Pick<Storage, "getItem" | "setItem">;
+export const islandKey = "kala.west.checkpoint.v1";
+
+function valid(s: IslandSave) {
+  const w = s.wallet;
+  const c = s.car;
+  const fraction = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1;
+  if (c !== undefined && (c.id !== "WI-P0" ||
+      ![c.x,c.y,c.z,c.yaw].every(Number.isFinite) ||
+      c.x < 150 || c.x > 1720 || c.y < -1 || c.y > 80 || c.z < 2800 || c.z > 5100 ||
+      !impactZones.every(k => fraction(c.condition.panels[k])) ||
+      !vehicleComponents.every(k => fraction(c.condition.parts[k])))) return false;
+  return s.version === 1 && s.actor === "charles" &&
+    [s.x,s.y,s.z,s.yaw,s.minute].every(Number.isFinite) &&
+    s.x > 150 && s.x < 1720 && s.z > 2800 && s.z < 5100 && s.y > -1 && s.y < 80 &&
+    s.minute >= 0 && s.minute < 1440 && typeof s.rain === "boolean" &&
+    Array.isArray(s.seen) && s.seen.every(id => typeof id === "string") &&
+    typeof s.pin === "string" && Number.isSafeInteger(w.balance) && w.balance >= 0 &&
+    [0, policeBond].includes(w.bond) && w.balance + w.bond <= 1000 &&
+    Array.isArray(w.basket) && w.basket.every(item => typeof item === "string") &&
+    Array.isArray(w.visited) && w.visited.every(id => Number.isInteger(id) && !!markets[id]);
+}
+
+export function readIsland(store?: StoragePort) {
+  if (!store) throw Error("Browser storage unavailable");
+  const raw = store.getItem(islandKey);
+  if (raw === null) throw Error("No West Island save yet");
+  let pair;
+  try { pair = JSON.parse(raw); } catch { throw Error("Unreadable island save"); }
+  for (const key of ["current","previous"] as const) {
+    const data = pair?.[key] as IslandSave;
+    try {
+      if (valid(data)) return { data, recovered: key === "previous" };
+    } catch { /* A partial record must not hide the previous checkpoint. */ }
+  }
+  throw Error("No valid island checkpoint");
+}
+
+export function writeIsland(store: StoragePort | undefined, current: IslandSave) {
+  if (!store) throw Error("Browser storage unavailable");
+  if (!valid(current)) throw Error("Cannot save here");
+  const previous = store.getItem(islandKey) === null ? undefined : readIsland(store).data;
+  // A single Web Storage write commits both versions or leaves both untouched.
+  store.setItem(islandKey, JSON.stringify({current, previous}));
+}

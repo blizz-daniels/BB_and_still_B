@@ -1,3 +1,4 @@
+import { currentOrder } from "../../simulation/day";
 import { canDrive } from "../vehicles/vehicle-condition";
 import { kalagunRoad } from "../vehicles/roads";
 import { inGarage } from "./journey";
@@ -200,14 +201,14 @@ export function play(
   }
   function change(action: Action) {
     const cash = d.entries.length,
-      delivery = d.delivery,
+      delivery = currentOrder(d).delivery,
       light = d.lamp,
       chair = d.chair;
     const result = transact(d, action);
     if (d.entries.length !== cash) sound.interact("cash");
     else if (light !== d.lamp) sound.interact("switch");
     else if (chair !== d.chair) sound.interact("land");
-    else if (delivery !== d.delivery) sound.interact("cloth");
+    else if (delivery !== currentOrder(d).delivery) sound.interact("cloth");
     build.update(0);
     notice = result;
     age = 6;
@@ -347,7 +348,7 @@ export function play(
             tell(
               e.code === "KeyF"
                 ? "Find the shuttle sign or the compact."
-                : d.delivery === "carrying"
+                : currentOrder(d).delivery === "carrying"
                   ? "Bisi signs orders at motor park dispatch."
                   : "Move closer to interact.",
             );
@@ -480,7 +481,7 @@ export function play(
     if (cars.riding(id)) return {};
     const phase = id === d.active ? clock.phase : undefined;
     if (id === "reggie" && d.generator === "trolley") return { grip: "cart", phase };
-    if (d.delivery === "carrying" && d.courier === id) return { gesture: "Carry", grip: "parcel", phase };
+    if (currentOrder(d).delivery === "carrying" && currentOrder(d).courier === id) return { gesture: "Carry", grip: "parcel", phase };
     if (conversation && id === d.active) return { gesture: "Nod" };
     if (reach[id] > 0) return { gesture: "Reach" };
     return { phase };
@@ -626,7 +627,7 @@ export function play(
     } else if (typeof destination === "string" && route(d, destination).metres < 2.1) destination = undefined;
     const waypoint = route(d, destination).path[0]!;
     diamond.position.set(waypoint.x, elevation(waypoint.x, waypoint.z) + 1.95, waypoint.z);
-    diamond.visible = !rider && (!d.finished || !!destination) && distance(waypoint, p) > 2.1;
+    diamond.visible = !rider && (!d.finished || currentOrder(d).courier === d.active && currentOrder(d).delivery !== "done" || !!destination) && distance(waypoint, p) > 2.1;
     diamond.scale.setScalar(Math.min(2, distance(waypoint, p) / 12 + 0.38));
     diamond.rotation.y = d.minute;
     sound.update(

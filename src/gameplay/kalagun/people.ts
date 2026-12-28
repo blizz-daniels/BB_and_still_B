@@ -1,3 +1,4 @@
+import { currentOrder } from "../../simulation/day";
 import { yieldContact } from "../physics/impact";
 import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
@@ -188,10 +189,10 @@ export function residents(scene: T.Scene, physics: PhysicsWorld, d: Day) {
       roster.get(key)?.motion.character.animate(dt, 0, true);
     },
     carry(roots: T.Group[]) {
-      parcel.visible = d.delivery === "carrying" && d.bus.passenger !== d.courier && d.car.driver !== d.courier;
-      if (d.courier && parcel.visible) {
-        const actor = roots[d.courier === "charles" ? 0 : 1]!;
-        const onCart = d.courier === "reggie" && d.generator === "trolley";
+      parcel.visible = currentOrder(d).delivery === "carrying" && d.bus.passenger !== currentOrder(d).courier && d.car.driver !== currentOrder(d).courier;
+      if (currentOrder(d).courier && parcel.visible) {
+        const actor = roots[currentOrder(d).courier === "charles" ? 0 : 1]!;
+        const onCart = currentOrder(d).courier === "reggie" && d.generator === "trolley";
         if (onCart) parcel.position.set(0, 0.92, 0.77);
         else parcel.position.set(0, 1.135, -0.358);
         actor.localToWorld(parcel.position);

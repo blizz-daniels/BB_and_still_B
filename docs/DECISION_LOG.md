@@ -1,5 +1,9 @@
 # Decision log
 
+## Audit 03 · Manual saves and second order
+
+Keep separate slot ownership. West Island uses one atomic localStorage pair at kala.west.checkpoint.v1. Cases stay independent. Chapter One keeps its version 1 IndexedDB archive with an optional extra order, validated against courier, parcel and journal. Old saves need no mutation. Reuse the ₦1,200 fee.
+
 ## Audit 02 · street collision
 Use versioned box dimensions in metres from street.ts and placement yaw from the instance. Retain the original terrain triangles and fallback shape classifier in explore/island.ts during migration. Replace the hidden eight-metre shore blocker with graded masonry and visible rails. The old constant cap would have left about 0.93 m above the highest sampled ground. Recheck the destination and capsule every fixed tick in explore/traversal.ts. Keep compact clearance for slides and rolls. F8 debug geometry is development-only.
 

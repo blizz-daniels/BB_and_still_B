@@ -114,6 +114,16 @@ export function trading() {
     return true;
   }
   return {
+    snapshot() {
+      return { balance, bond, basket: [...basket], visited: [...visited] };
+    },
+    restore(data: import("./checkpoint").IslandSave["wallet"]) {
+      balance = data.balance;
+      bond = data.bond;
+      basket.splice(0, basket.length, ...data.basket);
+      visited.clear();
+      for (const id of data.visited) visited.add(id);
+    },
     get bond() {
       return bond;
     },

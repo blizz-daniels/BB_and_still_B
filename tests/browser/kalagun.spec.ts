@@ -104,12 +104,14 @@ test("isometric route planner keeps the two friends' pins separate", async ({ pa
   await expect(stops).toHaveCount(1);
   await exit();
   await page.keyboard.press("q");
-  await expect(canvas).toHaveAttribute("data-pose", /reggie/);
+  await expect(page.getByText(/^Reggie\s+₦/)).toBeVisible();
+  await expect(canvas).toHaveAttribute("data-pose", /reggie/, { timeout: 20000 });
   await open();
   await expect(stops).toHaveCount(0);
   await exit();
   await page.keyboard.press("q");
-  await expect(canvas).toHaveAttribute("data-pose", /charles/);
+  await expect(page.getByText(/^Charles\s+₦/)).toBeVisible();
+  await expect(canvas).toHaveAttribute("data-pose", /charles/, { timeout: 20000 });
   await open();
   await expect(stops).toContainText("Sodiq");
   await atlas.locator("#clear").click();
