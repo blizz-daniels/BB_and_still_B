@@ -1,3 +1,4 @@
+import { kalosRig } from "../../kalagun/cast/kalos-rig";
 import * as T from "three";
 import { boneNames } from "../../kalagun/cast/model";
 import { validateCabin, type MotionPack } from "../../kalagun/cast/motion-pack";
@@ -8,7 +9,7 @@ import type { Cabin } from "../models/cabin";
 const pack = import.meta.glob<MotionPack>(
   "../../kalagun/cast/cabin.local.json",
   { eager: true, import: "default" },
-)["../../kalagun/cast/cabin.local.json"];
+)["../../kalagun/cast/cabin.local.json"] ?? kalosRig.cabin;
 if (pack) validateCabin(pack);
 const V = T.Vector3,
   Q = T.Quaternion,

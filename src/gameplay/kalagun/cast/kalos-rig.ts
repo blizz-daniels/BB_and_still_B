@@ -1,11 +1,11 @@
 import { unzlibSync } from "three/addons/libs/fflate.module.js";
 import rig from "./kalos-rig.bin?url&inline";
-import { sourceJoints, validatePack, validateActions, type MotionPack } from "./motion-pack";
+import { sourceJoints, validateCabin, validatePack, validateActions, type MotionPack } from "./motion-pack";
 
 // This table is compiled into the lazy gameplay chunk, never requested from
 // a private checkout or separate animation server. Decode once per module.
 type RecordV1 = [string, number, number, number[], boolean];
-function unpack(uri: string) {
+function unpack(uri: string, scale: 1 | 2) {
   const binary = atob(uri.slice(uri.indexOf(",") + 1));
   const raw = unzlibSync(Uint8Array.from(binary, c => c.charCodeAt(0)));
   const end = raw.indexOf(10);
@@ -29,7 +29,7 @@ function unpack(uri: string) {
       for (let i = 0; i <= frames; i++) {
         value += input.getInt16(pos, true);
         pos += 2;
-        out.setInt16(i * 182 + c * 2, 2 * value, true);
+        out.setInt16(i * 182 + c * 2, scale * value, true);
       }
     }
     let keys = "";
@@ -38,11 +38,26 @@ function unpack(uri: string) {
     (layer ? layers : body).clips[name] = { frames, length, keys: btoa(keys) };
   }
   if (pos !== raw.length) throw Error("Unexpected KoK rig length");
+  return {body, layers};
+}
+
+declare const __KALOS_SEATS__: string;
+
+function loadRig() {
+  const { body, layers } = unpack(rig, 2);
   validatePack(body);
+  let cabin: MotionPack | undefined;
+  if (typeof __KALOS_SEATS__ !== "undefined" && __KALOS_SEATS__) {
+    // Optional full-precision tracks use the same channel layout as the base rig.
+    const extra = unpack(__KALOS_SEATS__, 1);
+    validateCabin(extra.body);
+    cabin = extra.body;
+    layers.clips.Rider = extra.layers.clips.Rider!;
+  }
   if (Object.keys(layers.clips).length) {
     validateActions(layers);
-    return {body, layers};
+    return {body, layers, cabin};
   }
-  return {body};
+  return {body, cabin};
 }
-export const kalosRig = unpack(rig);
+export const kalosRig = loadRig();
