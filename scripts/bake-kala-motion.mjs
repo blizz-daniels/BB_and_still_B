@@ -15,7 +15,9 @@ if (target.map((j) => j.name).join() !== sourceJoints.join())
 const dir = process.argv[2] || ".kala-cache/GLB";
 const manifestBytes = readFileSync(join(dir, "..", "index.json"));
 const pin = JSON.parse(readFileSync("motion/source.json", "utf8"));
-if (createHash("sha256").update(manifestBytes).digest("hex") !== pin.indexSha256)
+if (
+  createHash("sha256").update(manifestBytes).digest("hex") !== pin.indexSha256
+)
   throw Error("Unexpected GLB inventory");
 const manifest = JSON.parse(manifestBytes);
 const clips = sourceClips(dir, manifest);
@@ -403,6 +405,56 @@ for (const [name, id] of Object.entries({
     loop: ["Call", "Rider", "Converse", "Observe", "Hang", "Guard"].includes(
       name,
     ),
+  });
+// Full-body takes for short actions that temporarily own the feet too.
+for (const [name, id] of Object.entries({
+  LowReady: 280,
+  LowBack: 164,
+  LowAdvance: 165,
+  Sneak: 222,
+  GunBack: 166,
+  GunForward: 167,
+  GunLeft: 168,
+  GunRight: 169,
+  ArmedIdle: 189,
+  ArmedWalk: 262,
+  ArmedRun: 229,
+  PistolRun: 228,
+  ArmedDash: 328,
+  BoxIdle: 148,
+  BoxBack: 151,
+  BoxForward: 152,
+  BoxLeft: 153,
+  BoxRight: 154,
+  AirDrop: 136,
+  AirDrift: 138,
+}))
+  bake(name, id, {
+    loop: true,
+    fps: [280, 189, 148].includes(id) ? 20 : 40,
+    air: name.startsWith("Air"),
+  });
+for (const [name, id] of Object.entries({
+  Straight: 142,
+  HookStrike: 143,
+  Finisher: 144,
+  Check: 145,
+  Shove: 326,
+  StrikeLow: 172,
+  StrikeStock: 171,
+  RollLeft: 75,
+  RollRight: 76,
+  TakeEdge: 68,
+  Ascend: 71,
+  ClearEdge: [72, 73],
+  ImpactLand: 135,
+  KnockLeft: 209,
+  KnockRight: 210,
+  ShotFall: 212,
+}))
+  bake(name, id, {
+    fall: [209, 210, 212, 75, 76].includes(id),
+    air: [68, 71].includes(id) || Array.isArray(id),
   });
 const unpacked = Buffer.concat([
   Buffer.from(

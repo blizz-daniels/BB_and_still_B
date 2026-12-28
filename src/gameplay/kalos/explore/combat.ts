@@ -1,3 +1,4 @@
+import { localVelocity, type Travel } from "../../kalagun/cast/direction";
 import { catalogue } from "./equipment";
 import { bindings } from "./bindings";
 import * as T from "three";
@@ -13,7 +14,7 @@ type Life = ReturnType<typeof streets>;
 export const attacks = {
   Jab: [0.43, 1.04],
   Cross: [0.48, 1.32],
-  Hook: [0.56, 2.18],
+  Hook: [0.56, 2.55],
   Heavy: [0.74, 3.7],
   Kick: [0.79, 3.38],
   Push: [0.55, 2.65],
@@ -144,10 +145,22 @@ function contact(m: Move, t: number) {
   if (tool >= 0) {
     const stroke = s(t, 0.09, 0.5) * (1 - s(t, 0.52, 1));
     const tip = catalogue[tool]!.muzzle.clone();
-    return tip.applyEuler(new T.Euler(m === "Pulse" ? 0 : 0.94 * (1 - stroke),
-      -0.89 + 1.78 * s(t, 0.17, 0.67), 0, "YXZ"))
-      .add(new V(0.31 - 0.22 * stroke, 1.05 + 0.24 * stroke,
-        -0.28 - (m === "Pulse" ? 0.43 : 0.25) * stroke));
+    return tip
+      .applyEuler(
+        new T.Euler(
+          m === "Pulse" ? 0 : 0.94 * (1 - stroke),
+          -0.89 + 1.78 * s(t, 0.17, 0.67),
+          0,
+          "YXZ",
+        ),
+      )
+      .add(
+        new V(
+          0.31 - 0.22 * stroke,
+          1.05 + 0.24 * stroke,
+          -0.28 - (m === "Pulse" ? 0.43 : 0.25) * stroke,
+        ),
+      );
   }
   if (m === "Kick") {
     const angle = 1.69 * s(t, 0, 0.31) * (1 - s(t, 0.57, 0.94));
@@ -168,28 +181,66 @@ function pose(
   guard: number,
   evade = 0,
   load = 0,
+  pace?: Travel,
+  idlePhase = 0,
 ) {
-  layer.arms(g);
   const hit = extension(t),
     wind = s(t, 0, 0.19) * (1 - s(t, 0.19, 0.4)) + load;
   const side = m === "Jab" || m === "Hook" ? "L" : "R",
     both = m === "Grapple" || m === "Push";
-  // Match extension to the existing hit sweep at 48% of each move.
-  // Keep the guard underneath so a buffered combination has a common return.
-  accent(g, layer.saved, "Guard", 0.36, guard * 0.78);
-  if(evade>0) accent(g,layer.saved,"Dodge",.48,evade);
-  if (guard > 0.7)
-    accent(g, layer.saved, "Block", 0.56, s(guard, 0.7, 1) * 0.86);
-  const strike = m === "Push" || m === "Hook" || m === "Heavy" ? m
-    : m === "Jab" || m === "Cross" || m === "Counter" || m === "Rush" ? "Cross" : undefined;
-  const peak = strike === "Hook" ? 0.46 : strike === "Push" ? 0.33 : 0.39;
-  const phase = t < 0.48 ? t * peak / 0.48 : peak + (t - 0.48) * (1 - peak) / 0.52;
-  const captured = strike && accent(g, layer.saved, strike, phase,
-    s(t, 0, 0.16) * (1 - s(t, 0.69, 1)), side === "L");
+  const local = pace && localVelocity(pace, g.rotation.y);
+  const moving = local && Math.hypot(local.right, local.forward) > 0.32;
+  const stance = !moving
+    ? "BoxIdle"
+    : Math.abs(local.right) > Math.abs(local.forward)
+      ? local.right < 0
+        ? "BoxLeft"
+        : "BoxRight"
+      : local.forward < 0
+        ? "BoxBack"
+        : "BoxForward";
+  const stride = g.userData.stridePhase ?? 0;
+  layer.body.sample(
+    g,
+    stance,
+    moving ? stride % 1 : idlePhase,
+    guard * (1 - evade),
+  );
+  if (guard > 0.7) layer.body.sample(g, "Check", 0.56, s(guard, 0.7, 1) * 0.86);
+  const strike = both
+    ? "Shove"
+    : m === "Hook"
+      ? "HookStrike"
+      : m === "Heavy"
+        ? "Finisher"
+        : m && m !== "Kick"
+          ? "Straight"
+          : undefined;
+  const peak =
+    strike === "HookStrike"
+      ? 0.18
+      : strike === "Finisher"
+        ? 0.5
+        : both
+          ? 0.32
+          : 0.39;
+  // Map the GLB hand's measured maximum extension to the swept contact frame.
+  const phase =
+    t < 0.48 ? (t * peak) / 0.48 : peak + ((t - 0.48) * (1 - peak)) / 0.52;
+  if (strike)
+    layer.body.sample(
+      g,
+      strike,
+      phase,
+      s(t, 0, 0.16) * (1 - s(t, 0.69, 1)),
+      m === "Jab",
+    );
+  layer.arms(g);
+  if (evade > 0) accent(g, layer.saved, "Dodge", 0.48, evade);
   const twist =
     (side === "R" ? 1 : -1) * (m === "Heavy" || m === "Swing" ? 0.82 : 0.48);
   const chest = g.getObjectByName("chest")!;
-  chest.rotateY(twist * (hit - wind) * (captured ? 0.42 : 1));
+  chest.rotateY(twist * (hit - wind) * (strike ? 0.18 : 1));
   chest.rotateX(-0.13 * hit - 0.32 * evade);
   chest.rotateZ(-0.39 * evade);
   for (const k of ["L", "R"]) {
@@ -202,7 +253,12 @@ function pose(
     );
     if (m === "Hook" && drive) p.x += drive * (t - 0.33) * 1.6;
     if (m === "Grapple") p.z += s(t, 0.46, 0.72) * 0.23;
-    reach(g, k, g.localToWorld(p), Math.max(guard, drive, wind * 0.79));
+    reach(
+      g,
+      k,
+      g.localToWorld(p),
+      Math.max(guard * 0.37, drive * 0.84, wind * 0.32),
+    );
   }
   if (m === "Kick") {
     layer.save(g, ["hipR", "kneeR"]);
@@ -222,6 +278,9 @@ function pose(
 export class Fight {
   combo = new Combination();
   layer = new PoseLayer();
+  rival = new PoseLayer();
+  private idlePhase = 0;
+  private pace = { x: 0, z: 0 };
   opponent?: Resident;
   committed = false;
   guard = 0;
@@ -242,6 +301,7 @@ export class Fight {
   ) {}
   reset() {
     this.layer.restore();
+    this.rival.restore();
     this.opponent = undefined;
     this.combo = new Combination();
     this.guard = this.attention = this.duration = 0;
@@ -275,6 +335,7 @@ export class Fight {
     tool?: Move,
   ) {
     const c = this.combo;
+    this.idlePhase = (this.idlePhase + dt / 5.966667) % 1;
     this.duration -= dt;
     this.attention -= dt;
     const start = c.tick(dt, keys, speed, tool);
@@ -291,11 +352,7 @@ export class Fight {
           continue;
         const d = distance(a, p),
           turn = Math.abs(angle(facing(p, a) - yaw));
-        if (
-          d + turn * 0.35 > score ||
-          turn > 1.15
-        )
-          continue;
+        if (d + turn * 0.35 > score || turn > 1.15) continue;
         score = d + turn * 0.35;
         if (this.opponent !== a) {
           this.opponent = a;
@@ -322,6 +379,8 @@ export class Fight {
       goal.x = Math.cos(yaw) * k;
       goal.z = -Math.sin(yaw) * k;
     }
+    this.pace.x = goal.x;
+    this.pace.z = goal.z;
     const a = this.opponent;
     if (!a) return;
     const d = distance(a, p),
@@ -384,6 +443,8 @@ export class Fight {
       this.guard,
       c.evade > 0 ? Math.sin((Math.PI * c.evade) / 0.42) : 0,
       c.charge,
+      this.pace,
+      this.idlePhase,
     );
     attach?.();
     const enemy = a && this.life.actorFor(a);
@@ -392,10 +453,11 @@ export class Fight {
       this.round % 4 === 1 && this.enemy > 0.23 && c.move !== "Counter";
     const evade = this.round % 4 === 2 && this.enemy > 0.53;
     const t = T.MathUtils.clamp((0.34 - this.enemy) / 0.76, 0, 1);
-    const hurt = this.life.crowd.states.get(a.id)?.lock;
+    const state = this.life.crowd.states.get(a.id);
+    const hurt = state?.lock || state?.fall?.active;
     const fist = hurt
       ? undefined
-      : pose(enemy, this.layer, "Cross", t, blocked ? 1 : 0.64, evade ? 1 : 0);
+      : pose(enemy, this.rival, "Cross", t, blocked ? 1 : 0.64, evade ? 1 : 0);
     if (fist && t > 0.16 && t < 0.85) {
       const touch = g.localToWorld(new V(-0.1, 1.37, c.guard ? -0.28 : 0));
       reach(enemy, "R", touch, s(t, 0.16, 0.4) * (1 - s(t, 0.57, 0.85)));
@@ -409,16 +471,20 @@ export class Fight {
     const v = target.clone().sub(p);
     v.y = 0;
     v.normalize();
-    const blocked = this.round % 4 === 1 && this.enemy > 0.23 && c.move !== "Counter";
+    const blocked =
+      this.round % 4 === 1 && this.enemy > 0.23 && c.move !== "Counter";
     const evade = this.round % 4 === 2 && this.enemy > 0.53;
     const t = T.MathUtils.clamp((0.34 - this.enemy) / 0.76, 0, 1);
     const tip = c.move === "Swing" || c.move === "Pulse" || c.move === "Baton";
-    const point = c.move ? contact(c.move, c.t).applyAxisAngle(vertical, yaw).add(p) : undefined;
+    const point = c.move
+      ? contact(c.move, c.t).applyAxisAngle(vertical, yaw).add(p)
+      : undefined;
     const start = this.last ?? point;
     this.last = point;
-    const fist = !hurt && t > 0.32 && t < 0.75 && !this.returned
-      ? contact("Cross", t).applyAxisAngle(vertical, a.yaw).add(target)
-      : undefined;
+    const fist =
+      !hurt && t > 0.32 && t < 0.75 && !this.returned
+        ? contact("Cross", t).applyAxisAngle(vertical, a.yaw).add(target)
+        : undefined;
     if (!fist && (!c.active || this.committed || evade)) return;
     const open = this.clear(p, target);
     if (
@@ -426,12 +492,18 @@ export class Fight {
       !this.committed &&
       open &&
       !evade &&
-      start && point && connects(start, point, target, tip ? 0.46 : 0.42)
+      start &&
+      point &&
+      connects(start, point, target, tip ? 0.46 : 0.42)
     ) {
       this.committed = true;
       this.report(a);
       const strength =
-        blocked && c.move !== "Grapple" ? c.strength * 0.21 : c.strength;
+        blocked && c.move !== "Grapple"
+          ? c.strength * 0.21
+          : c.move === "Hook" && c.chain >= 3
+            ? Math.max(3.66, c.strength)
+            : c.strength;
       this.life.crowd.strike(a.id, { x: v.x, z: v.z, strength });
       this.note(
         blocked && c.move !== "Grapple"

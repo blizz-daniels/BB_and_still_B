@@ -3,37 +3,9 @@ import {
   initializePhysics,
   PhysicsWorld,
 } from "../../src/engine/physics/physics-world";
-import { bonesOf, puppet } from "../../src/gameplay/physics/articulation";
 import { createLead } from "../../src/gameplay/kalagun/cast/model";
 import { defaultWardrobe } from "../../src/gameplay/characters/wardrobe-schema";
 import { Vector3, Quaternion } from "three";
-it("keeps the skinned chains intact and releases each physical joint", async () => {
-  await initializePhysics();
-  const w = new PhysicsWorld(new Vector3(10, 2, 0));
-  w.addBox(new Vector3(0, -0.1, 0), new Vector3(60, 0.2, 60), new Quaternion());
-  for (const id of ["charles", "reggie"] as const) {
-    const { root } = createLead(id, defaultWardrobe[id]);
-    const rig = bonesOf(root);
-    const p = puppet(w.world, root, rig, new Vector3(), {
-      x: 0,
-      z: -1,
-      strength: 5,
-    });
-    for (let i = 0; i < 220; i++) {
-      const speed = p.step(i < 28 ? 1 : 0);
-      w.world.step();
-      const pose = p.sample();
-      expect(pose.every((q) => Math.abs(q.lengthSq() - 1) < 0.0001)).toBe(true);
-      expect(rig.check()).toBe(true);
-      expect(Number.isFinite(speed)).toBe(true);
-    }
-    expect(p.center().y).toBeLessThan(0.49);
-    expect(p.center().y).toBeGreaterThan(0.06);
-    p.dispose();
-    expect(w.world.impulseJoints.len()).toBe(0);
-  }
-  w.dispose();
-});
 import { Balance } from "../../src/gameplay/physics/balance";
 it("settles and recovers from directional strikes, including interruption", async () => {
   await initializePhysics();
@@ -48,6 +20,7 @@ it("settles and recovers from directional strikes, including interruption", asyn
     const { root } = createLead("charles", defaultWardrobe.charles);
     const b = new Balance(w, root);
     b.hit({ x, z, strength: x ? 7 : 4.2 });
+    const count = w.world.bodies.len();
     let again = x !== 1;
     for (let i = 0; i < 660 && b.active; i++) {
       b.step(1 / 60);
@@ -56,6 +29,8 @@ it("settles and recovers from directional strikes, including interruption", asyn
         again = true;
         b.hit({ x: -1, z: 0, strength: 5 });
       }
+      expect(w.world.bodies.len()).toBe(count);
+      expect(w.world.impulseJoints.len()).toBe(0);
       expect(b.rig.check()).toBe(true);
     }
     expect(again).toBe(true);

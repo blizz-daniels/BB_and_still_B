@@ -1,3 +1,10 @@
+import {
+  bayX,
+  forecourt,
+  hotelBay,
+} from "../../src/gameplay/kalos/explore/forecourt";
+import { elevation } from "../../src/gameplay/kalos/roads";
+import { Group, Quaternion, Vector3 } from "three";
 import { streetBox } from "../../src/gameplay/kalos/collision";
 import { beforeAll, it, expect } from "vitest";
 import {
@@ -19,7 +26,7 @@ it.each([
   [0.49, 0.28, "Step over"],
   [0.93, 0.2, "Speed vault"],
   [1.72, 0.2, "Fence climb"],
-  [2, 4, "Ledge grab"],
+  [2, 4, "Mantle"],
   [4, 0.2, undefined],
   [0.55, 0.24, "Slide"],
 ] as const)("probes %s m geometry", (height, depth, action) => {
@@ -27,12 +34,10 @@ it.each([
   expect(a.plan(0, 4)?.kind).toBe(action);
   a.physics.dispose();
 });
-it("stays attached until shimmy and pull up, then restores the live capsule", () => {
+it.each([0, 3])("mantles after one jump, approaching at %s m/s", (speed) => {
   const a = course(2, 5);
-  for (let i = 0; i < 80; i++) a.tick(1 / 60, 0, 3, i === 0, 1);
-  expect(a.hanging).toBe(true);
-  expect(a.motor.body.translation().x).toBeGreaterThan(0.4);
-  for (let i = 0; i < 110; i++) a.tick(1 / 60, 0, 0, i === 0);
+  for (let i = 0; i < 140; i++) a.tick(1 / 60, 0, speed, i === 0);
+  expect(a.motor.body.translation().x).toBeCloseTo(0);
   expect(a.active).toBe(false);
   expect(a.motor.body.isEnabled()).toBe(true);
   expect(a.motor.body.translation().y).toBeGreaterThan(2.8);
@@ -44,37 +49,103 @@ it("rejects a landing occupied after takeoff and restores the capsule", () => {
   const route = a.plan(0, 4)!;
   a.start(route);
   for (let i = 0; i < 8; i++) a.tick(1 / 60, 0, 4, false);
-  a.physics.addBox(route.to, { x: 1, y: 1.5, z: 0.8 }, { x: 0, y: 0, z: 0, w: 1 });
+  a.physics.addBox(
+    route.to,
+    { x: 1, y: 1.5, z: 0.8 },
+    { x: 0, y: 0, z: 0, w: 1 },
+  );
   a.physics.world.step();
   for (let i = 0; i < 75; i++) a.tick(1 / 60, 0, 4, false);
   expect(a.active).toBe(false);
   expect(a.motor.body.isEnabled()).toBe(true);
-  expect(a.physics.canPlaceCharacter(a.motor.body.translation(), a.motor)).toBe(true);
+  expect(a.physics.canPlaceCharacter(a.motor.body.translation(), a.motor)).toBe(
+    true,
+  );
   expect(a.motor.body.translation().z).toBeGreaterThan(-0.82);
   a.physics.dispose();
 });
 
-it.each([[0.49, 0.28, 0], [0.93, 0.2, 0], [1.72, 0.2, 0], [0.55, 0.24, 1.12]])(
-  "completes a clear route through %s m geometry", (height, depth, y) => {
-    const a = course(height, depth, y);
-    const route = a.plan(0, 4)!;
-    a.start(route);
-    for (let i = 0; i < 120 && a.active; i++) a.tick(1 / 60, 0, 4, false);
-    expect(a.active).toBe(false);
-    expect(a.motor.body.translation().z).toBeCloseTo(route.to.z, 3);
-    a.physics.dispose();
-  },
-);
+it.each([
+  [0.49, 0.28, 0],
+  [0.93, 0.2, 0],
+  [1.72, 0.2, 0],
+  [0.55, 0.24, 1.12],
+])("completes a clear route through %s m geometry", (height, depth, y) => {
+  const a = course(height, depth, y);
+  const route = a.plan(0, 4)!;
+  a.start(route);
+  for (let i = 0; i < 120 && a.active; i++) a.tick(1 / 60, 0, 4, false);
+  expect(a.active).toBe(false);
+  expect(a.motor.body.translation().z).toBeCloseTo(route.to.z, 3);
+  a.physics.dispose();
+});
 
-it.each([[0.93, "climbable"], [1.72, "vaultable"]] as const)(
-  "respects the authored policy of a thin %s m rail", (height, allowed) => {
+it.each([
+  [0.93, "climbable"],
+  [1.72, "vaultable"],
+] as const)(
+  "respects the authored policy of a thin %s m rail",
+  (height, allowed) => {
     const a = course(height, 0.09);
     expect(a.plan(0, 4)).toBeDefined();
-    a.physics.world.forEachRigidBody(body => {
+    a.physics.world.forEachRigidBody((body) => {
       if (body.translation().z < -0.8)
-        body.userData = { ...streetBox("metal", 5, height, 0.09), [allowed]: true };
+        body.userData = {
+          ...streetBox("metal", 5, height, 0.09),
+          [allowed]: true,
+        };
     });
     expect(a.plan(0, 4)).toBeUndefined();
     a.physics.dispose();
   },
 );
+
+it.each(["Step over", "Speed vault", "Mantle"])(
+  "clears the actual hotel bay %s from rest",
+  (kind) => {
+    const box =
+      forecourt[["Step over", "Speed vault", "Mantle"].indexOf(kind)]!;
+    const y = elevation(928, 4088) + 0.03;
+    const w = new PhysicsWorld(
+      new Vector3(bayX, y + 0.87, box.z + box.depth / 2 + 0.79),
+    );
+    hotelBay(new Group(), w);
+    w.addBox(
+      new Vector3(bayX, y - 0.1, 4111),
+      new Vector3(16, 0.2, 28),
+      new Quaternion(),
+    );
+    for (let n = 0; n < 24; n++) w.step(1 / 60, { x: 0, z: 0, jump: false });
+    const a = new Traversal(w);
+    expect(a.tick(1 / 60, 0, 0, true)).toBe(true);
+    expect(a.label).toBe(kind);
+    const end = a.route!.to.clone();
+    for (let n = 0; n < 140 && a.active; n++) a.tick(1 / 60, 0, 0, false);
+    expect(
+      new Vector3().copy(a.motor.body.translation()).distanceTo(end),
+    ).toBeLessThan(0.01);
+    expect(a.motor.body.isEnabled()).toBe(true);
+    w.dispose();
+  },
+);
+
+it("crouches without moving the feet, staying low until there is headroom", () => {
+  const a = course(4, 0.5);
+  const w = a.physics,
+    body = w.primary;
+  expect(body.crouch(true)).toBe(true);
+  const frame = () => w.step(1 / 60, { x: 0, z: 0, jump: false });
+  for (let n = 0; n < 40; n++) frame();
+  expect(body.body.translation().y).toBeCloseTo(0.85, 1);
+  const beam = w.addBox(
+    new Vector3(0, 1.45, 0),
+    new Vector3(2, 0.1, 2),
+    new Quaternion(),
+  );
+  frame();
+  expect(body.crouch(false)).toBe(true);
+  w.world.removeRigidBody(beam);
+  frame();
+  expect(body.crouch(false)).toBe(false);
+  w.dispose();
+});

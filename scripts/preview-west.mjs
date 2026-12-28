@@ -35,7 +35,15 @@ const css = output.find((o) => o.fileName.endsWith(".css")).source;
 const license = (
   await Promise.all(
     ["three", "react", "react-dom", "@dimforge/rapier3d-compat"].map((pkg) =>
-      readFile("node_modules/" + pkg + "/LICENSE", "utf8"),
+      readFile("node_modules/" + pkg + "/LICENSE", "utf8").catch((error) => {
+        // Rapier 0.19.3 declares Apache-2.0 without including its license text.
+        if (pkg !== "@dimforge/rapier3d-compat" || error.code !== "ENOENT")
+          throw error;
+        return readFile(
+          "node_modules/@types/three/node_modules/@dimforge/rapier3d-compat/LICENSE",
+          "utf8",
+        );
+      }),
     ),
   )
 ).join("\n");

@@ -1,5 +1,11 @@
 # Progress tracker
 
+## West Island combat and traversal · 28 December 2026
+
+Extended the integrated game at c3472a3 with 36 full-body roles. The build uses 102 distinct source GLBs across 121 roles. Added weapon and guard footwork, two-hand grip constraints, eye-level combat, height-based one-button traversal and clip-based impact recovery. Replaced the arrest and transport sequence with BUSTED, a blackout, a capped fine and a street release.
+
+Checked the offline player on a touch-sized browser. Switched view, aimed, advanced low, fired, stowed and guarded. Used one jump per obstacle from a standstill in the hotel forecourt. A controlled arrest moved Charles to the station forecourt, reduced ₦1,000 to ₦685 and returned control. Applied a knockdown there and verified recovery. The checkpoint, movement, combat and vehicle handoff browser cases passed. See [the playtest guide](KALA_MOTION.md#west-island-playtest).
+
 ## GLB integration · 28 December 2026
 
 Merged the GLB changes with the rooftop menu and free-roam work through 87397a6. The private GLB source now drives gameplay, residents and character exports. It includes full-body boarding on both sides and separate seated and exterior closes. The player uses 85 roles from 79 of the 330 extracted files. See [source mapping and offline checks](KALA_MOTION.md).

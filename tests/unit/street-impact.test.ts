@@ -38,5 +38,5 @@ it("sweeps a spinning vehicle and ignores parallel near misses", () => {
     sweep(car, { x: 2, z: 0.1 }, { x: 28, z: 0 }, 0.3, 1 / 60)?.strength,
   ).toBe(0);
   expect(severity(landing(5.2))).toBe("adjust");
-  expect(severity(landing(13))).toBe("passive");
+  expect(severity(landing(13))).toBe("hardFall");
 });

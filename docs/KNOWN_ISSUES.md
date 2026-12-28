@@ -1,8 +1,12 @@
 # Known issues and limits
 
+## West Island combat and traversal · 28 December 2026
+
+The initial combat pass is single-player. The first-person view reuses the character’s skinned arms, with external views during vehicle use, traversal and knockdowns. Reloading is an energy recharge pose. Kicks and quick vaults use adapted motion and contacts. Traversal requires a suitable collider and safe landing. Decorative geometry and the shoreline boundary are excluded. The station waits for an open exit before charging the fine. The previous arrest staging and ragdoll notes below are historical. Low-memory Windows hardware and physical phones still need playtesting.
+
 ## GLB integration · 28 December 2026
 
-Fresh local builds need the private catalog or the extracted Motion-Kit. The web player delivers fitted poses for 85 roles. The remaining catalog entries have no gameplay triggers. Vehicle contacts, rig proportions and timing corrections can change how the motion looks. Confirm distribution rights before any wider release.
+Fresh local builds need the private catalog or the extracted Motion-Kit. The web player delivers fitted poses for 121 roles. The remaining catalog entries have no gameplay triggers. Vehicle contacts, rig proportions and timing corrections can change how the motion looks. Confirm distribution rights before any wider release.
 
 ## Kalos rooftop menu · 28 December 2026
 

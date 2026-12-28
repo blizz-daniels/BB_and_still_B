@@ -63,11 +63,8 @@ export function crowdPhysics(physics: PhysicsWorld, cast: Map<number, Actor>) {
       cars: Chassis[],
       lead?: Walker,
       items: Planar[] = [],
-      budget = 1,
     ) {
       contacts.advance(dt);
-      let count = 0;
-      for (const s of states.values()) if (s.fall?.active) count++;
       const local = people.filter(
         (p) =>
           p.enabled &&
@@ -91,12 +88,10 @@ export function crowdPhysics(physics: PhysicsWorld, cast: Map<number, Actor>) {
           const a = actor;
           if (
             h.strength >= 3.55 &&
-            a &&
-            (count < budget || state!.fall?.active)
+            a
           ) {
             const balance = (state!.fall ??= new Balance(physics, a.root));
             if (!balance.active) {
-              count++;
               a.root.position.set(
                 p.x,
                 Math.abs(a.root.position.y - elevation(p.x, p.z)) < 0.5

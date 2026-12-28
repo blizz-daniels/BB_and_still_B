@@ -1,3 +1,5 @@
+import { hotelBay } from "./forecourt";
+import { sight, armView } from "./perspective";
 import { navigation, destinations, type Guide } from "./accessRoute";
 import { cameraBoom, doorClear } from "./camera-clearance";
 import { readIsland, writeIsland } from "./checkpoint";
@@ -158,13 +160,12 @@ export type Controls = {
   volume?: number;
   horn?: boolean;
   surrender?: boolean;
-  bond?: boolean;
+  firstPerson?: boolean;
   tone?: (hz: number) => void;
   jump: boolean;
   reset: boolean;
   suite?: boolean;
   highGraphics?: boolean;
-  physicsQuality?: "low" | "high";
   density?: Density;
   paused: boolean;
 };
@@ -367,6 +368,7 @@ export function play(
   const vault = new Traversal(physics);
   const debug = import.meta.env?.DEV ? collisionDebug(world, physics, vault) : undefined;
   const materials = solids(exterior, physics);
+  hotelBay(exterior,physics);
   expressStop(exterior, westStop, elevation(928, 4088), false);
   const rooms = interiors(exterior, physics);
   const locals = venueLife(world);
@@ -419,6 +421,7 @@ export function play(
     driverTake = carTake(root),
     ik = contacts(root);
   root.rotation.y = Math.PI;
+  const showArms = armView(lead.body);
   const meeting = encounters(world, root);
   world.add(root);
   root.traverse((o) => {
@@ -1160,14 +1163,11 @@ export function play(
     if (intact && current?.wrecked) say("EMP strike · Vehicle destroyed");
     watch(dt, at, speed);
     const was = custody.locked;
-    if (input.bond) {
-      input.bond = false;
-      custody.postBond(life.wallet.postBond);
-    }
     const walking =
       !current &&
       !life.wallet.ride &&
       !handover() &&
+      !vault.active &&
       !balance.active &&
       !lift.riding &&
       meeting.state === "none" &&
@@ -1178,17 +1178,8 @@ export function play(
       input.stick = undefined;
       keys.clear();
       input.jump = false;
-      for (const u of patrols) {
-        u.active = u.v === custody.car;
-        u.lamps.forEach(
-          (l, i) =>
-            (l.visible =
-              u.active &&
-              custody.stage === "Transport" &&
-              Math.floor(clock * 5) % 2 === i),
-        );
-        if (u.active) orders.set(u.v, custody.steer);
-      }
+      if(!was)nextHud=0;
+      for (const u of patrols) standDown(u);
       return;
     }
     if (was) {
@@ -1409,7 +1400,8 @@ export function play(
       !!input.surrender,
     );
     input.surrender = false;
-    if (msg) {
+    if (wanted.custody) custody.bust();
+    else if (msg) {
       say(msg);
       if (!wanted.level)
         for (const u of patrols) {
@@ -1461,13 +1453,35 @@ export function play(
     until = clock + 2;
     nextHud = 0;
   };
-  const custody = new Custody(
-    physics,
-    world,
-    { root, anim: animation },
-    wanted,
-    say,
-  );
+  const custody = new Custody(physics, { root, anim: animation }, wanted, (place, heading) => {
+    const fine=life.wallet.payArrestFine();
+    releaseBlock();
+    for(const u of patrols) retire(u);
+    patrols.length=0;
+    orders.clear();
+    dispatch=plan=nextBlock=0;
+    reserves.clear();
+    rearPassenger?.reset();
+    passenger?.reset();
+    passenger=rearPassenger=undefined;
+    meeting.clear();
+    greeting=undefined;
+    locals.close();
+    vault.reset();
+    fight.reset();
+    gear.choose(-1);
+    balance.reset();
+    animation.reset();
+    physics.primary.suspend(false);
+    yaw=heading;
+    input.look=0;
+    input.pitch=0.045;
+    recoil.setScalar(0);
+    cameraTurn=cameraDip=0;
+    reply=entry=air=0;
+    leave(place);
+    say("Marine Police · ₦"+fine+" fine · ₦"+life.wallet.balance+" left");
+  });
   const foot = () => new T.Vector3().copy(physics.probe.translation());
   const feet = new FootfallClock();
   let air = 0,
@@ -1786,8 +1800,7 @@ export function play(
       reach = true;
       yaw = venue.r;
       if (venue.kind === "police") {
-        if (wanted.volunteer())
-          return say("Marine patrol · Statement in progress");
+        if (wanted.volunteer()) return custody.bust();
         const refund = life.wallet.collectBond();
         if (refund) return say("Bond returned · ₦" + refund);
         const recent = wanted.cases[0];
@@ -2131,7 +2144,7 @@ export function play(
         strafe + (input.stick?.right ?? 0),
         forward + (input.stick?.forward ?? 0),
         yaw,
-        keys.has("KeyC"),
+        keys.has("KeyC") || keys.has("AltLeft"),
         keys.has("ShiftLeft") || keys.has("ShiftRight"),
       );
       // Walk the last half-step into reach. A movement command cancels the approach.
@@ -2160,23 +2173,31 @@ export function play(
           goal.z = (speed * dz) / distance;
         }
       }
+      const duck=physics.primary.crouch(!life.props.held && !gear.item?.melee &&
+        !vault.active && !motion.jump && meeting.state==="none" && keys.has("KeyC"));
+      if(duck)motion.jump=false;
       const climbing =
         !life.props.held &&
         meeting.state === "none" &&
         vault.tick(
           dt,
-          root.rotation.y,
+          input.firstPerson || gear.aim>.5 ? yaw :
+            Math.hypot(goal.x,goal.z)>.1 ? Math.atan2(-goal.x,-goal.z) : root.rotation.y,
           walkSpeed,
           motion.jump,
-          strafe + (input.stick?.right ?? 0),
-          forward < 0 || keys.has("KeyX"),
         );
       if (climbing) motion.jump = false;
       gear.tick(
         dt,
         keys,
         !climbing && !life.props.held && !greeting && meeting.state === "none",
+        duck,
       );
+      if(duck){
+        const k=Math.min(1,1.44/Math.max(.001,Math.hypot(goal.x,goal.z)));
+        goal.x*=k;
+        goal.z*=k;
+      }
       if (gear.item) {
         const scale = gear.item.speed * (1 - 0.39 * gear.aim);
         goal.x *= scale;
@@ -2196,13 +2217,13 @@ export function play(
         else if (
           gear.item &&
           !gear.tool &&
-          (keys.has(bindings.dodge) || fight.combo.evade > 0)
+          (keys.has(bindings.dodge) || keys.has("KeyI") || fight.combo.move==="Push" || fight.combo.evade > 0)
         ) {
           fight.opponent = undefined;
           fight.tick(
             dt,
-            new Set([...keys].filter((k) => k === bindings.dodge || k === bindings.left)),
-            start,
+            new Set([...keys].filter((k) => k === bindings.dodge || k === bindings.left || k==="KeyI")),
+            new T.Vector3(start.x,start.y-characterFootOffset,start.z),
             yaw,
             walkSpeed,
             goal,
@@ -2211,10 +2232,8 @@ export function play(
       } else if (fight.attention > 0) fight.reset();
       const grounded = physics.primary.isGrounded || clock - lastGround < 0.09;
       const command = { ...goal, jump: motion.jump };
-      // Only a deliberate combat action owns target facing. Merely holding
-      // an item or having a nearby opponent does not lock the player to camera.
-      const targeting =
-        gear.item && !gear.tool && (keys.has("KeyZ") || keys.has("KeyJ"));
+      const targeting = input.firstPerson || (gear.item && !gear.tool &&
+        (gear.aim>.06 || keys.has("KeyZ") || keys.has("KeyJ") || gear.kick>.12));
       const fighting =
         fight.combo.evade > 0 ||
         fight.combo.move ||
@@ -2240,21 +2259,23 @@ export function play(
         motion = momentum.advance(dt, command, grounded);
       }
     } else {
+      physics.primary.crouch(false);
       gear.tick(dt, keys, false);
       stopTravel();
       if (fight.attention > 0 || fight.guard > 0.001) fight.reset();
     }
+    gear.moving=T.MathUtils.damp(gear.moving,T.MathUtils.smoothstep(walkSpeed,.06,.68),14,dt);
     gear.update(dt);
     if (gear.shot || gear.tool) {
       gear.fire(new T.Vector3(start.x, start.y - characterFootOffset, start.z),
-        yaw, input.pitch, walkSpeed);
+        yaw, input.pitch, walkSpeed,!!input.firstPerson);
     }
     for (const v of vehicles) {
       v.motor.prepare(
         dt,
         gear.emp.has(v) || v.wrecked
           ? parked
-          : v === current && !handover() && !wanted.custody
+          : v === current && !handover() && !wanted.custody && !custody.locked
             ? {
                 forward,
                 strafe: Math.max(
@@ -2317,7 +2338,6 @@ export function play(
       vault.active || custody.locked || current || bus || lift.riding
         ? undefined
         : { p: start, v: motion, hit: impactActor, down: balance.active },
-      (input.physicsQuality ?? (compact ? "low" : "high")) === "high" ? 3 : 1,
     );
     if (balance.active) {
       balance.step(dt);
@@ -2363,25 +2383,25 @@ export function play(
         }
       }
     }
-    if (custody.locked) motion = { ...custody.order, jump: false };
+    if (custody.locked) motion = {x:0,z:0,jump:false};
     if (market && haven)
       haven.step(dt, [current?.frame.position ?? start, ...localCars()]);
     physics.step(dt, motion);
     if (motion.jump && !bus) lastGround = -1;
     if (physics.primary.isGrounded) lastGround = clock;
-    if (!current && !bus && !lift.riding && !balance.active) {
+    if (!current && !bus && !lift.riding && !balance.active && !custody.locked) {
       const p = foot();
       travel.x = (p.x - start.x) / dt;
       travel.z = (p.z - start.z) / dt;
       walkSpeed = Math.hypot(travel.x, travel.z);
       momentum.resolved(travel.x, travel.z, physics.primary.isGrounded);
       if (
-        physics.primary.landingSpeed > 4.3 &&
+        physics.primary.landingSpeed > 6.35 &&
         physics.primary.landingSpeed < 8.2 &&
         walkSpeed > 3.5 &&
         !custody.locked &&
         !life.props.held &&
-        vault.tick(dt, root.rotation.y, walkSpeed, false, 0, false, false, true)
+        vault.tick(dt, root.rotation.y, walkSpeed, false, false, true)
       ) {
         say("Landing roll");
       } else if (physics.primary.landingSpeed > 5.45) {
@@ -2500,12 +2520,13 @@ export function play(
 
     life.props.clearPose();
     meeting.restore();
-    custody.restore();
     vault.layer.restore();
     gear.layer.restore();
     fight.layer.restore();
+    fight.rival.restore();
     displacement?.pair?.restore();
     driverTake.restore();
+    if(custody.locked) {input.destination=undefined; input.reset=input.suite=false;}
     if (input.destination && !input.reset && !input.suite) {
       const destination = input.destination;
       input.destination = undefined;
@@ -2549,7 +2570,6 @@ export function play(
       reserves.clear();
       scan = fast = interventions = 0;
       patrols.length = 0;
-      input.bond = false;
       input.surrender = false;
       locals.reset();
       life.reset(density());
@@ -2802,7 +2822,7 @@ export function play(
       if (!free && !vault.active) {
         const targetYaw = custody.locked
           ? custody.heading
-          : speaker
+          : input.firstPerson ? yaw : speaker
             ? facing(root.position, speaker)
             : fight.opponent &&
                 fight.attention > 0 &&
@@ -2810,8 +2830,8 @@ export function play(
                   1.48
               ? facing(root.position, fight.opponent)
               : yaw;
-        root.rotation.y +=
-          wrap(targetYaw - root.rotation.y) * (1 - Math.exp(-dt * 14));
+        root.rotation.y += wrap(targetYaw-root.rotation.y) *
+          (input.firstPerson && !custody.locked ? 1 : 1-Math.exp(-dt*(gear.aim>.1 ? 22:14)));
       }
       control.aim = gear.aim;
       animation.update(
@@ -2843,14 +2863,7 @@ export function play(
     }
     custody.draw(dt, patrols, terrain);
     vault.draw(root);
-    if (custody.riding && custody.car)
-      yaw +=
-        wrap(vehicleYaw(custody.car.motor.body) - yaw) *
-        (1 - Math.exp(-dt * 3));
     const target = (
-      (custody.stage === "Transport"
-        ? custody.car?.frame.position
-        : undefined) ??
       current?.frame.position ??
       (balance.active ? balance.feet : root.position)
     ).clone();
@@ -2913,6 +2926,9 @@ export function play(
       lastShadow.copy(target);
       nextShadow = clock + (grading ? 0.08 : 0.16);
     }
+    const standing = !custody.locked && !balance.active && !bus && !current &&
+      !displacement && !lift.riding && !vault.active;
+    const first=!!input.firstPerson && standing && !locals.dialogue && meeting.state==="none";
     target.y += current ? 1.24 : 1.29 - cameraDip;
 
     const high = target.y > grandY + guestY;
@@ -2979,7 +2995,7 @@ export function play(
     );
     const newFov = T.MathUtils.damp(
       cam.fov,
-      57 + pace * 8 - gear.aim * 9,
+      first ? 74-gear.aim*18 : 57 + pace * 8 - gear.aim * 9,
       5,
       dt,
     );
@@ -2990,8 +3006,6 @@ export function play(
     const distCam =
       !current && !custody.locked && gear.aim > 0.01
         ? 4.15 - gear.aim * 2.04
-        : custody.stage === "Transport"
-          ? 8.2
           : custody.locked && !venue
             ? 5
             : bus
@@ -3013,11 +3027,7 @@ export function play(
       dt,
     );
     const cameraYaw =
-      (custody.stage === "Apprehend" ||
-      custody.stage === "Restrain" ||
-      custody.stage === "Surrender"
-        ? custody.angle + 1.15
-        : yaw) +
+      yaw +
       (shared !== undefined ? 0.85 : 1.27) * orbit +
       cameraTurn;
     const dir = new T.Vector3(
@@ -3036,20 +3046,13 @@ export function play(
               : 0.12),
       Math.cos(cameraYaw),
     ).normalize();
-    if (!current && !custody.locked && gear.aim > 0.01) {
-      const offset = new T.Vector3(0.59, 0.24, 0)
-        .applyAxisAngle(new T.Vector3(0, 1, 0), yaw)
-        .multiplyScalar(gear.aim);
-      if (
-        physics.firstFixedHit(
-          target,
-          offset.clone().normalize(),
-          offset.length(),
-        ) === undefined
-      )
-        target.add(offset);
+    if(standing && !locals.dialogue && !first){
+      const line=sight(root.position,yaw,input.pitch,first,gear.aim,gear.drop,
+        (a,b,d)=>physics.firstFixedHit(a,b,d)!==undefined);
+      target.copy(line.eye);
+      dir.copy(line.look).negate();
     }
-    const distanceToEye = boom.reach(target, dir, distCam, dt,
+    const distanceToEye = first ? 0 : boom.reach(target, dir, distCam, dt,
       !!(custody.locked || bus || balance.active || displacement),current?.motor.body);
     cam.position.copy(target).addScaledVector(dir,distanceToEye);
     if (cabin && (lift.riding || z < grandZ - 2.92)) {
@@ -3080,24 +3083,28 @@ export function play(
       const h = terrain(cam.position.x, cam.position.z, target.y - 0.65);
       if (h !== undefined) cam.position.y = Math.max(cam.position.y, h + 0.32);
     }
+    showArms(first);
+    if(first){
+      root.visible=true;
+      const {eye,look}=sight(root.position,yaw,input.pitch,true,gear.aim,gear.drop,
+        (a,b,d)=>physics.firstFixedHit(a,b,d)!==undefined);
+      cam.position.copy(eye);
+      target.copy(eye).add(look);
+    }
     cam.lookAt(target);
-    const standing =
-      !custody.locked &&
-      !balance.active &&
-      !bus &&
-      !current &&
-      !displacement &&
-      !lift.riding;
-    const drawGear = () => gear.draw(dt, root, cam, standing, walkSpeed);
+    canvas.dataset.view=first?"first":"third";
+    canvas.dataset.energy=String(gear.energy);
+    canvas.dataset.crouch=String(gear.low);
+    canvas.dataset.traversal=vault.label??"";
+    const drawGear = () => gear.draw(dt, root, cam, standing, walkSpeed,travel,first,physics.primary.isGrounded);
     if (
       standing &&
-      !vault.active &&
-      (gear.tool || fight.combo.evade > 0) &&
+      (gear.tool || fight.combo.evade > 0 || fight.combo.move==="Push") &&
       fight.guard > 0.002
     )
       fight.draw(root, drawGear);
     else {
-      if (standing && !vault.active && !gear.item) fight.draw(root);
+      if (standing && !gear.item) fight.draw(root);
       drawGear();
     }
     const aspect =
@@ -3144,7 +3151,7 @@ export function play(
     lighting.draw(target, cam, current?.frame);
     debug?.update();
     present();
-    const carrier = custody.riding ? custody.car : current;
+    const carrier = current;
     input.radar = {
       x,
       z,
@@ -3281,13 +3288,13 @@ export function play(
       canvas.dataset.visited = String(seen.size);
       hud({
         traverse:
-          !current && !custody.locked ? (vault.label ?? vault.hint) : undefined,
+          !current && !custody.locked ? vault.label : undefined,
         device:
           standing && gear.item
             ? gear.item.name + " · " + gear.status + " · " + gear.energy + "%"
             : undefined,
         ranged: !!gear.item && !gear.item.melee,
-        aim: standing ? gear.aim : 0,
+        aim: standing && gear.item && !gear.tool ? Math.max(first ? 0.85 : 0.58, gear.aim) : 0,
         spread: Math.round(7 + walkSpeed + gear.kick * 9),
         combat: fight.label,
         field: custody.locked
@@ -3413,20 +3420,7 @@ export function play(
                                       : "Find car"),
         speed: current || bus ? km + " km/h" : "On foot",
         hint:
-          custody.stage === "Detention"
-            ? "Release in " +
-              Math.ceil(12 - custody.time) +
-              "s · Wait free or post refundable bail"
-            : custody.locked && until <= clock
-              ? "Case #" +
-                wanted.cases[0]?.id +
-                " · " +
-                (custody.stage === "Transport"
-                  ? "In transit"
-                  : custody.stage === "Release"
-                    ? "Pending review"
-                    : "In custody")
-              : until > clock
+          until > clock
                 ? alert
                 : nearExpress()
                   ? market
@@ -3576,6 +3570,7 @@ export function play(
     daylight.dispose();
     pulse.dispose();
     gear.dispose();
+    showArms(false);
     disposeMeshScene(world);
 
     renderer.dispose();

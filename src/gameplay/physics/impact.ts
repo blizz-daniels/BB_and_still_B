@@ -5,6 +5,7 @@ export type Strike = {
   z: number;
   strength: number;
   height?: number;
+  shot?: boolean;
 };
 export type Chassis = Planar & {
   onIncident?: (
@@ -35,7 +36,7 @@ export const severity = (v: number) =>
           ? "stumble"
           : v < 6
             ? "fall"
-            : "passive";
+            : "hardFall";
 export const landing = (v: number, normalY = 1) =>
   Math.max(0, v - 5.45) * (1 + Math.min(0.38, Math.max(0, 1 - normalY) * 1.25));
 // Contact speeds are relative normal speeds in m/s. Only compressing pairs transfer impulse.

@@ -17,6 +17,6 @@ export function releaseInput(c: Controls) {
   c.keys.clear();
   c.stick = undefined;
   c.action = c.jump = c.passenger = c.rearPassenger = false;
-  c.surrender = c.bond = c.horn = false;
+  c.surrender = c.horn = false;
   c.item = undefined;
 }

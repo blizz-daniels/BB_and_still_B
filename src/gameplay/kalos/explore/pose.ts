@@ -1,3 +1,4 @@
+import { FullPose } from "../../kalagun/cast/full-pose";
 import * as T from "three";
 import { solve } from "./contact";
 const V = T.Vector3;
@@ -16,6 +17,7 @@ export function reach(g: T.Group, side: string, target: T.Vector3, w: number) {
 }
 // Save local rotations only. Remove the contact layer before the next mixer sample.
 export class PoseLayer {
+  body = new FullPose();
   saved = new Map<T.Object3D, T.Quaternion>();
   save(g: T.Group, names: string[]) {
     for (const n of names) {
@@ -29,5 +31,6 @@ export class PoseLayer {
   restore() {
     for (const [b, q] of this.saved) b.quaternion.copy(q);
     this.saved.clear();
+    this.body.restore();
   }
 }

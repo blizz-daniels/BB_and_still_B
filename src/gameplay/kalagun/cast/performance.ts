@@ -78,6 +78,11 @@ export function adapt(clip: T.AnimationClip) {
     );
   }
 }
+export function bodyTake(name: string) {
+  const clip = library.get(name);
+  if (!clip) throw Error("Unknown body take " + name);
+  return clip;
+}
 const banks = new Map<string, ReturnType<typeof indexMotion>>();
 export type Reaction =
   | "AdjustL"
@@ -97,6 +102,7 @@ export type Reaction =
   | "Land"
   | "Flinch"
   | "Brace"
+  | "ImpactLand"
   | "Down"
   | "Rise"
   | "TurnL"
@@ -107,7 +113,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
   const mixer = new T.AnimationMixer(root);
   let search: ReturnType<typeof motionSearch> | undefined;
   let inertia: ReturnType<typeof inertialPose> | undefined;
-  let matched: {name:string; time:number} | undefined;
+  let matched: { name: string; time: number } | undefined;
   let overlay: ReturnType<typeof layers> | undefined;
   let current: Gait = "Idle",
     phase = start % 1,
@@ -118,7 +124,8 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
   let transient: Reaction | undefined,
     remaining = 0,
     cooldown = 0,
-    air = 0;
+    air = 0,
+    apex = root.position.y;
   const idle = start > 1 && library.has("Breathe") ? "Breathe" : "Idle";
   const reggie = root.userData.assetId === "CHR-REGGIE-001";
   const resident = start > 0 && !root.userData.assetId;
@@ -303,15 +310,22 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         const down = transient === "Down",
           forward = transient === "FallForward";
         transient = undefined;
-        if (down) react("Rise");
-        if (forward) react("RecoverForward");
+        if (down) react("RecoverForward");
+        if (forward) react("Rise");
       }
       if (!ground) {
+        apex = air ? Math.max(apex, root.position.y) : root.position.y;
         air += dt;
         if (!groundedReaction()) transient = undefined;
       } else if (air > 0) {
         if (air > 0.26 && !gesture)
-          react(air > 1.25 ? "FallForward" : air < 0.54 ? "SoftLand" : "Land");
+          react(
+            apex - root.position.y > 1.65
+              ? "ImpactLand"
+              : air < 0.54
+                ? "SoftLand"
+                : "Land",
+          );
         air = 0;
       }
       if (
@@ -338,11 +352,15 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       current = gaitFor(speed, ground);
       // The legacy Walk slot holds the jog. Stroll is the full walking stride.
       const locomotion =
-        current === "Idle"
-          ? idle
-          : current === "Walk" && strideGait(speed) === "walk"
-            ? "Stroll"
-            : current;
+        !ground && air > 0.33 && apex - root.position.y > 0.98
+          ? apex - root.position.y > 2.25
+            ? "AirDrop"
+            : "AirDrift"
+          : current === "Idle"
+            ? idle
+            : current === "Walk" && strideGait(speed) === "walk"
+              ? "Stroll"
+              : current;
       const name =
         transient && groundedReaction()
           ? transient
@@ -355,9 +373,11 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       const local = velocity && localVelocity(velocity, root.rotation.y);
       const localZ = local?.forward ?? 0;
       const side = local ? local.right / Math.max(0.19, speed) : lateral;
-      const reverse = velocity?.control ? 0 : backward
-        ? 1
-        : T.MathUtils.smoothstep(-localZ / Math.max(0.12, speed), 0.12, 0.98);
+      const reverse = velocity?.control
+        ? 0
+        : backward
+          ? 1
+          : T.MathUtils.smoothstep(-localZ / Math.max(0.12, speed), 0.12, 0.98);
       launch =
         !gait || reverse > 0.25 || Math.abs(side) > 0.6
           ? 0
@@ -403,7 +423,8 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       if (
         velocity &&
         ground &&
-        (active || gait ||
+        (active ||
+          gait ||
           name === "Carry" ||
           ((name === "Stop" || name === idle) && correction))
       ) {

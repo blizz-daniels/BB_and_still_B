@@ -264,7 +264,10 @@ export function model(d: Device) {
       box(0.128, 0.024, l * 0.67, 0, 0.126, -l * 0.23, glow);
       if (k === "photon") {
         box(0.075, 0.21, 0.12, 0, -0.011, -0.135, coat);
-        tube(0.044, 0.04, 0.21, -0.058, black, 0.214);
+        // Open reflex ring. A solid tube occluded the reticle from eye level.
+        box(.052,.045,.062,0,.172,-.11,black);
+        piece(new T.TorusGeometry(.052,.007,6,18),black,0,.234,-.11);
+        for(const x of [-.051,.051])box(.009,.012,.014,x,.234,-.095,glow);
       }
     } else {
       const r = k === "mist" ? 0.156 : k === "emp" ? 0.135 : 0.111;

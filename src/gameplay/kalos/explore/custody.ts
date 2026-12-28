@@ -1,4 +1,3 @@
-import { accent } from "../../kalagun/cast/layers";
 import { Traversal } from "./traversal";
 import * as T from "three";
 import {
@@ -13,21 +12,17 @@ import { type creatorRig } from "../models/creator";
 import {
   type createVehiclePhysics,
   vehicleYaw,
-  parked,
 } from "../../vehicles/vehicle-physics";
-import { PoseLayer, reach } from "./pose";
 export { PoseLayer, reach } from "./pose";
 import { contacts } from "./contact";
 import { seatFade } from "./boarding";
 import { carTake, doorTravel, travelSeconds } from "./carTake";
 import { address, places, type Point } from "./places";
-import { distance, facing, PatrolRoads, pursuitInput } from "./patrol";
+import { distance, facing } from "./patrol";
 import type { Wanted } from "./wanted";
 
-const V = T.Vector3,
-  s = T.MathUtils.smoothstep;
+const V = T.Vector3;
 const station = places.find((p) => p.kind === "police")!;
-const bay = address(station, 0, station.l / 2 + 15.5);
 type Cruiser = {
   frame: T.Group;
   motor: ReturnType<typeof createVehiclePhysics>;
@@ -37,7 +32,6 @@ type Cruiser = {
 type Actor = { root: T.Group; anim: ReturnType<typeof perform> };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const position = (p: Point, y: number) => new V(p.x, y, p.z);
-const bone = (g: T.Group, name: string) => g.getObjectByName(name)!;
 export function seatPose(
   actor: Actor,
   v: Cruiser,
@@ -249,7 +243,7 @@ export class Officer {
     this.yaw += wrap((look ?? heading) - this.yaw) * (1 - Math.exp(-dt * 12));
     if (
       (this.vault.active || (max > 4 && d > 0.42 && this.stamina > 0.2)) &&
-      this.vault.tick(dt, heading, this.speed, false, 0, false, true)
+      this.vault.tick(dt, heading, this.speed, false, true)
     )
       return;
     this.motor.prepareStep(dt, {
@@ -312,19 +306,18 @@ export class Crew {
   }
 }
 type Unit = { crew: Crew; active: boolean; v: Cruiser; seen: boolean };
-export type CustodyStage =
-  | "Free"
-  | "Surrender"
-  | "Apprehend"
-  | "Restrain"
-  | "Escort"
-  | "Board"
-  | "Transport"
-  | "Arrival"
-  | "Reception"
-  | "Booking"
-  | "Detention"
-  | "Release";
+export type CustodyStage = "Free" | "Busted" | "Blackout" | "Release";
+
+export function stationExit(physics: PhysicsWorld) {
+  // The streamed entrance apron extends 5.2 m from the door. Stay beyond
+  // it even when the station interior has not yet streamed in.
+  for (const depth of [6.25, 7.35, 8.45])
+    for (const offset of [0, -1.2, 1.2, -2.5, 2.5, -4, 4]) {
+      const p = address(station, offset, station.l / 2 + depth);
+      const spot = ground(physics, position(p, station.floor));
+      if (spot && physics.canPlaceCharacter(spot, physics.primary)) return spot;
+    }
+}
 const local = (v: Cruiser, x: number, z: number) =>
   v.frame.localToWorld(new V(x, 0, z));
 const front = (p: Point, a: number, d: number, side = 0) => ({
@@ -376,114 +369,53 @@ export function around(
 }
 export class Custody {
   stage: CustodyStage = "Free";
-  officer?: Officer;
-  rear?: ReturnType<typeof seatPose>;
   time = 0;
-  stalled = 0;
-  wait = 0;
-  leg = 0;
-  angle = 0;
-  target?: Point;
-  heading = 0;
-  layer = new PoseLayer();
-  path?: PatrolRoads;
-  steer = parked;
-  aim?: Point;
-  routeTime = 0;
-  order = { x: 0, z: 0 };
   sight = Infinity;
   onFoot = false;
   near = false;
   yielding = false;
-  private exit?: T.Vector3;
-  bonded = false;
-  postBond(pay: () => boolean) {
-    if (this.stage !== "Detention" || this.bonded) return;
-    if (!pay()) {
-      this.say("Bond unavailable · Wait for release");
-      return;
-    }
-    this.bonded = true;
-    this.set("Release");
-  }
-  private facingOut = 0;
-  private cuffs: T.Mesh[];
+  heading = 0;
+  private moved = false;
   constructor(
     readonly physics: PhysicsWorld,
-    readonly scene: T.Scene,
     readonly player: Actor,
     readonly law: Wanted,
-    readonly say: (m: string) => void,
-  ) {
-    this.cuffs = ["R", "L"].map((side) => {
-      const cuff = new T.Mesh(
-        new T.TorusGeometry(0.055, 0.012, 6, 16),
-        new T.MeshStandardMaterial({ color: 0xbdc9d3, metalness: 0.42 }),
-      );
-      cuff.rotation.x = Math.PI / 2;
-      cuff.visible = false;
-      bone(player.root, "hand" + side).add(cuff);
-      return cuff;
-    });
-  }
+    private release: (place: T.Vector3, yaw: number) => void,
+  ) {}
   get locked() {
     return this.stage !== "Free";
   }
-  get riding() {
-    return (
-      this.stage === "Transport" ||
-      this.stage === "Board" ||
-      this.stage === "Arrival"
-    );
-  }
-  get car() {
-    return this.officer?.v;
-  }
-  private set(stage: CustodyStage) {
-    this.stage = stage;
-    this.time = this.stalled = this.wait = 0;
-    this.leg = 0;
-    this.target = undefined;
-    this.order = { x: 0, z: 0 };
-    this.steer = parked;
-    if (stage !== "Free")
-      this.say(
-        {
-          Surrender: "Hands up · Stay still",
-          Apprehend: "Caught · Hold still",
-          Restrain: "Securing restraints",
-          Escort: "Escort to patrol car",
-          Board: "Rear seat · Mind your head",
-          Transport: "Lagoon Marine Police",
-          Arrival: "Arriving at Marine Police",
-          Reception: "Escort to reception",
-          Booking: "Booking · Statement taken",
-          Detention: "Temporary hold · Release in 12 seconds",
-          Release: "Released pending review",
-        }[stage],
-      );
-  }
-  restore() {
-    this.layer.restore();
-    this.rear?.clear();
-  }
   reset() {
-    this.restore();
-    this.cuffs.forEach((o) => (o.visible = false));
-    if (this.rear) this.rear.door.rotation.y = 0;
-    this.bonded = false;
-    this.officer = this.rear = this.aim = this.path = this.exit = undefined;
-    this.yielding = this.onFoot = this.near = false;
-    this.set("Free");
+    this.stage = "Free";
+    this.time = 0;
+    this.moved = this.near = this.yielding = this.onFoot = false;
+    this.sight = Infinity;
   }
-  finish(booked: boolean) {
-    this.law.reset(
-      booked ? (this.bonded ? "Bail posted" : "Booked") : "Under review",
-    );
-    this.reset();
-    this.say(
-      booked ? "Released · Case recorded" : "Field release · Case under review",
-    );
+  bust() {
+    if (this.locked || !this.law.level) return;
+    this.heading = this.player.root.rotation.y;
+    this.stage = "Busted";
+    this.near = this.yielding = false;
+    this.time = 0;
+  }
+  private transition(dt: number) {
+    this.time += dt;
+    if (this.time >= 1.15) this.stage = "Blackout";
+    // Only transfer after the screen has gone fully black. If a vehicle
+    // occupies the forecourt, wait for a clear point before charging once.
+    if (this.time >= 1.55 && !this.moved) {
+      const place = stationExit(this.physics);
+      if (!place) {
+        this.time = 1.55;
+        return;
+      }
+      this.moved = true;
+      this.heading = station.r + Math.PI;
+      this.law.reset("Booked");
+      this.release(place, this.heading);
+    }
+    if (this.time >= 1.96) this.stage = "Release";
+    if (this.time >= 2.55) this.reset();
   }
   tick(
     dt: number,
@@ -493,6 +425,11 @@ export class Custody {
     yieldNow: boolean,
     clear: (a: Point, b: Point) => boolean,
   ) {
+    if (this.law.custody) this.bust();
+    if (this.locked) {
+      this.transition(dt);
+      return;
+    }
     const p = this.physics.probe.translation(),
       law = this.law;
     this.sight = Infinity;
@@ -520,7 +457,6 @@ export class Custody {
         }
       }
       for (const a of u.crew.officers) {
-        if (a === this.officer) continue;
         if (a.mode !== "foot") {
           if (a.mode === "out") this.onFoot = true;
           a.step(dt);
@@ -557,12 +493,8 @@ export class Custody {
           this.physics.primary.isGrounded &&
           v.motor.speed() < 0.65
         ) {
-          this.officer = a;
-          this.rear = seatPose(this.player, v, "rear");
-          this.angle = facing(q, p);
-          this.heading = this.angle;
-          this.set(this.yielding ? "Surrender" : "Apprehend");
-          break;
+          this.bust();
+          return;
         }
         const goal = seen
           ? front(
@@ -589,185 +521,6 @@ export class Custody {
       }
     }
     if (!this.near && !this.locked) this.yielding = false;
-    if (!this.officer || !this.rear) return;
-    const a = this.officer,
-      v = a.v,
-      car = v.motor.body.translation(),
-      yaw = vehicleYaw(v.motor.body);
-    if (this.stage === "Transport" && this.time > 135 && !this.exit) {
-      const possible = [-3, 3, -4, 4, -6, 6, -8, 8]
-        .map((x) => ground(this.physics, local(v, x, 0)))
-        .find(
-          (p) => p && this.physics.canPlaceCharacter(p, this.physics.primary),
-        );
-      if (possible) {
-        this.exit = possible;
-        this.set("Arrival");
-      }
-    }
-    this.time += dt;
-    this.order = { x: 0, z: 0 };
-    this.steer = parked;
-    const q = a.pos;
-    const follow = (dest: Point, speed = 1.65) => {
-      const target = navigate(p, dest),
-        angle = facing(p, target),
-        d = distance(p, target);
-      const k = Math.min(speed, d * 4) * (distance(p, q) > 2.6 ? 0.24 : 1);
-      this.heading = angle;
-      this.target = target;
-      this.order = { x: -Math.sin(angle) * k, z: -Math.cos(angle) * k };
-      const nearDoor = distance(p, station.door) < 4;
-      const by = front(p, angle, nearDoor ? -0.62 : 0.14, nearDoor ? 0 : 0.68);
-      a.step(dt, navigate(q, by), 2.6, angle);
-    };
-    switch (this.stage) {
-      case "Apprehend":
-      case "Surrender":
-      case "Restrain": {
-        this.heading = this.angle;
-        a.step(dt, front(p, this.angle, -0.72, 0.12), 1.6, this.angle);
-        if (this.stage === "Restrain") {
-          if (this.time > 2.15) this.set("Escort");
-        } else if (this.time > (this.yielding ? 1.65 : 1.12))
-          this.set("Restrain");
-        break;
-      }
-      case "Escort": {
-        const goal = local(v, this.rear.out.x, this.rear.out.z);
-        if (distance(p, goal) > 0.21) follow(goal);
-        else {
-          this.heading = yaw - 1.5;
-          const support = local(v, -2.04, this.rear.out.z + 1.08);
-          a.step(dt, navigate(q, support), 2.25, facing(q, p));
-          this.wait += dt;
-          if (distance(q, support) < 0.36 || this.wait > 2.1) {
-            this.rear.out.copy(v.frame.worldToLocal(position(p, p.y - feet)));
-            this.facingOut = wrap(this.player.root.rotation.y - yaw);
-            this.physics.primary.setSeated(true, car);
-            this.set("Board");
-          }
-        }
-        if (this.time > 28) this.finish(false);
-        break;
-      }
-      case "Board": {
-        this.physics.primary.setSeated(true, car);
-        const home = local(v, a.seat.out.x, a.seat.out.z);
-        if (this.time < 3.4) a.step(dt, undefined, 0, facing(q, p));
-        else if (a.mode === "foot") {
-          a.step(dt, navigate(q, home), 2.8);
-          if (distance(q, home) < 0.3) a.board();
-        } else a.step(dt);
-        if (a.mode === "ride") {
-          this.set("Transport");
-          this.path = new PatrolRoads();
-          this.path.route(bay);
-          this.routeTime = 0;
-        } else if (this.time > 22 && a.mode === "foot") {
-          this.set("Arrival");
-          this.wait = 1;
-        }
-        break;
-      }
-      case "Transport": {
-        this.physics.primary.setSeated(true, car);
-        const d = distance(car, bay),
-          speed = v.motor.speed();
-        this.routeTime -= dt;
-        if (this.routeTime <= 0) {
-          this.routeTime = 0.22;
-          this.aim = this.path!.aim(car, bay, speed, d < 23 && clear(car, bay));
-        }
-        const error = wrap(facing(car, this.aim!) - yaw);
-        this.stalled = speed < 0.48 && d > 9 ? this.stalled + dt : 0;
-        if (this.stalled > 2) {
-          this.wait = 1.75;
-          this.stalled = 0;
-        }
-        this.wait = Math.max(0, this.wait - dt);
-        if (d > 7 && this.time < 125) {
-          this.steer = pursuitInput(
-            car,
-            yaw,
-            speed,
-            this.aim!,
-            d + 3,
-            speed,
-            this.wait > 0,
-          );
-          if (Math.abs(error) > 2.2 && speed < 1 && this.wait <= 0)
-            this.wait = 1.9;
-        } else if (speed < 0.42) {
-          const exit = landing(
-            this.physics,
-            v,
-            this.rear,
-            this.physics.primary,
-          );
-          if (exit) {
-            this.exit = exit;
-            a.exit();
-            this.set("Arrival");
-          } else if (this.time > 125) {
-            this.exit = ground(this.physics, local(v, 2, 1.2));
-            if (this.exit) this.set("Arrival");
-          }
-        }
-        break;
-      }
-      case "Arrival": {
-        a.step(dt);
-        this.exit ??= ground(this.physics, local(v, -1.93, 1.3));
-        if (!this.exit) {
-          if (this.time > 6) this.exit = position(car, car.y + 1.5);
-          break;
-        }
-        this.rear.out.copy(
-          v.frame.worldToLocal(position(this.exit, this.exit.y - feet)),
-        );
-        if (a.mode === "ride") a.exit();
-        if (this.time > 3.8) {
-          this.rear.clear();
-          this.rear.door.rotation.y = 0;
-          this.physics.primary.setSeated(false, this.exit);
-          if (distance(this.exit, station.door) > 45 || a.mode === "ride")
-            this.finish(false);
-          else this.set("Reception");
-        }
-        break;
-      }
-      case "Reception": {
-        const goals = [
-          address(station, 0, station.l / 2 + 6),
-          address(station, 0, station.l / 2 + 0.5),
-          address(station, 0, -1.68),
-        ];
-        const goal = goals[this.leg]!;
-        follow(goal, 1.95);
-        if (distance(p, goal) < 0.43 && ++this.leg === goals.length)
-          this.set("Booking");
-        if (this.time > 38) this.finish(false);
-        break;
-      }
-      case "Detention": {
-        // Short, supervised wait in reception. No fee is necessary to regain control.
-        this.heading = station.r;
-        a.step(dt, front(p, this.heading, -0.25, 0.83), 1.6, this.heading);
-        if (this.time >= 12) this.set("Release");
-        break;
-      }
-      case "Booking":
-      case "Release": {
-        this.heading = station.r;
-        a.step(dt, front(p, this.heading, -0.25, 0.83), 1.6, this.heading);
-        if (this.stage === "Booking" && this.time > 3)
-          this.set(this.law.level >= 4 ? "Detention" : "Release");
-        else if (this.stage === "Release" && this.time > 1.65)
-          this.finish(true);
-        break;
-      }
-    }
   }
   draw(
     dt: number,
@@ -777,80 +530,5 @@ export class Custody {
     for (const u of units)
       for (const a of u.crew.officers)
         if (a.mode !== "ride" || u.v.frame.visible) a.draw(dt, terrain);
-    if (!this.officer || !this.rear) return;
-    const g = this.player.root,
-      o = this.officer.actor.root;
-    if (this.riding) {
-      const exit = this.stage === "Arrival";
-      this.rear.sample(
-        dt,
-        this.stage === "Transport" ? 1 : Math.min(1, this.time / 3.6),
-        exit,
-        exit ? 0 : this.facingOut,
-      );
-      this.scene.attach(g);
-    } else
-      g.rotation.y +=
-        wrap(this.heading - g.rotation.y) * (1 - Math.exp(-8 * dt));
-    this.layer.arms(g);
-    const first = this.stage === "Surrender" || this.stage === "Apprehend";
-    const raise = first
-      ? s(this.time, 0, 0.62)
-      : this.stage === "Restrain"
-        ? 1 - s(this.time, 0, 1)
-        : 0;
-    if (raise > 0)
-      accent(
-        g,
-        this.layer.saved,
-        "HandsUp",
-        first ? this.time / 8.9 : 0.35,
-        raise,
-      );
-    const cuff =
-      this.stage === "Restrain"
-        ? s(this.time, 0.28, 1.22)
-        : first
-          ? 0
-          : this.stage === "Release"
-            ? 1 - s(this.time, 0.16, 1.46)
-            : 1;
-    if (this.stage === "Apprehend")
-      bone(g, "chest").rotateX(
-        -0.32 * Math.sin(Math.PI * Math.min(1, this.time / 1.12)),
-      );
-    for (const [i, side] of ["R", "L"].entries()) {
-      const k = i ? -1 : 1;
-      const goal = g.localToWorld(
-        new V(
-          k * (0.43 - 0.34 * cuff),
-          1.64 - 0.67 * cuff,
-          -0.13 + 0.39 * cuff,
-        ),
-      );
-      reach(g, side, goal, Math.min(1, cuff + 0.24 * raise));
-      this.cuffs[i]!.visible = cuff > 0.82;
-    }
-    if (this.officer.mode !== "foot") return;
-    this.layer.arms(o);
-    const escort = this.stage === "Escort" || this.stage === "Reception";
-    if (escort || first || this.stage === "Restrain") {
-      for (const side of ["L", "R"]) {
-        const which = escort ? "R" : side;
-        const target = bone(
-          g,
-          (escort ? "elbow" : "hand") + which,
-        ).getWorldPosition(new V());
-        if (escort && side === "R") continue;
-        reach(o, side, target, s(this.time, 0, 0.3));
-      }
-    } else if (this.stage === "Board" && this.time < 3.4) {
-      reach(
-        o,
-        "R",
-        this.rear.door.localToWorld(this.rear.door.userData.grip.clone()),
-        s(this.time, 0, 0.85) * (1 - s(this.time, 2.9, 3.4)),
-      );
-    }
   }
 }

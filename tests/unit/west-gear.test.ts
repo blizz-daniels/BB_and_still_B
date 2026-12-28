@@ -91,8 +91,8 @@ it.each([1, 3])(
       a = uniformed(i);
     const cam = new T.PerspectiveCamera();
     cam.position.set(0.55, 1.56, 3);
-    const bones = ["handL", "handR", "elbowL", "elbowR"].map((n) =>
-      a.root.getObjectByName(n)!,
+    const bones = ["handL", "handR", "elbowL", "elbowR"].map(
+      (n) => a.root.getObjectByName(n)!,
     );
     const original = bones.map((b) => b.position.clone());
     for (let slot = 0; slot < 10; slot++) {
@@ -191,3 +191,84 @@ it("holds the grip in Charles's right hand without replacing the planted legs du
     p.dispose();
   }
 });
+
+it("keeps both weapon sockets attached during aim, crouch, strafing and recoil", () => {
+  const { g, p } = setup();
+  const lead = createLead("charles", defaultWardrobe.charles, true);
+  const { root } = lead;
+  const actor = perform(root, 0);
+  const cam = new T.PerspectiveCamera(60, 2, 0.09, 250);
+  const hand = (side: string) =>
+    root.getObjectByName("hand" + side)!.getWorldPosition(new T.Vector3());
+  const keys = new Set(["KeyZ"]);
+  let largest = 0;
+  try {
+    for (let i = 3; i < catalogue.length; i++) {
+      g.choose(i);
+      for (let n = 0; n < 70; n++) {
+        const dt = 1 / 60;
+        const first = n >= 45;
+        const travel = { x: n < 44 ? 1.32 : 0, z: 0 };
+        if (n === 33) keys.add("KeyC");
+        if (n === 0) keys.delete("KeyC");
+        g.layer.restore();
+        g.tick(dt, keys, true);
+        if (n === 60) g.kick = 1;
+        g.moving = travel.x ? 1 : 0;
+        actor.update(dt, travel.x, true, undefined, undefined, false, travel);
+        cam.position.set(first ? 0 : 0.59, 1.53 - g.drop, first ? 0.025 : 2.1);
+        cam.rotation.x = -0.19;
+        g.draw(dt, root, cam, true, travel.x, travel, first);
+        if (g.ready < 0.999 || g.selected !== i) continue;
+        const item = g.models.get(i)!.g;
+        expect(item.position.distanceTo(hand("R"))).toBeLessThan(0.001);
+        const socket = g.item!.support;
+        if (socket)
+          largest = Math.max(
+            largest,
+            item.localToWorld(socket.clone()).distanceTo(hand("L")),
+          );
+      }
+    }
+    expect(largest).toBeLessThan(0.022);
+  } finally {
+    g.layer.restore();
+    actor.dispose();
+    g.dispose();
+    p.dispose();
+    lead.body.geometry.dispose();
+    lead.body.skeleton.dispose();
+    lead.body.material.dispose();
+  }
+});
+
+it.each([false, true])(
+  "converges on the reticle and respects muzzle cover in first person = %s",
+  (first) => {
+    const { g, p } = setup();
+    const origin = new T.Vector3();
+    const fire = () => {
+      g.shot = true;
+      g.fire(origin, 0, -0.12, 0, first);
+    };
+    g.selected = g.pending = 4;
+    g.ready = g.aim = 1;
+    g.secured = false;
+    fire();
+    const bolt = g.bolts[0]!;
+    const t = (-bolt.d.range + (first ? 0.025 : 0) - bolt.pos.z) / bolt.dir.z;
+    const aim = bolt.pos.clone().addScaledVector(bolt.dir, t);
+    expect(aim.x).toBeCloseTo(first ? 0 : 0.59, 3);
+    expect(aim.y).toBeCloseTo(first ? 1.535 : 1.53, 3);
+    p.addBox(
+      new T.Vector3(0, 1, -0.43),
+      new T.Vector3(2, 2, 0.1),
+      new T.Quaternion(),
+    );
+    p.world.step();
+    fire();
+    expect(g.bolts).toHaveLength(1);
+    g.dispose();
+    p.dispose();
+  },
+);

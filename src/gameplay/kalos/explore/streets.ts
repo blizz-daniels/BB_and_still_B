@@ -302,7 +302,6 @@ export function streets(
     density: Density,
     weather: "day" | "rain" | "evening" = "day",
     walker?: Walker,
-    budget = 1,
   ) {
     time += dt;
     const vehicles = fleet
@@ -337,7 +336,7 @@ export function streets(
       nearbyCars,
       walker?.down ? undefined : walker,
     );
-    crowd.step(dt, people, focus, nearbyCars, walker, items, budget);
+    crowd.step(dt, people, focus, nearbyCars, walker, items);
     first = false;
     // One commuter takes the kerb seat on a leg. At the next stop
     // they walk back to the shelter before joining the new queue.

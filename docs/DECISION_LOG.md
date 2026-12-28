@@ -1,5 +1,9 @@
 # Decision log
 
+## West Island combat and traversal · 28 December 2026
+
+Use the existing private 330-clip snapshot and key the compiled table by both asset commit and table digest. Keep the previous table available for rollback. Authored takes own the body during combat, traversal and knockdowns. Rapier continues to handle support, clearance and vehicle contact. The two views share one aim line and firing remains on simulation ticks. Catching the player now resolves as a short timed transition and a fine capped at available cash. Keep the old bond field readable for existing saves.
+
 ## GLB integration · 28 December 2026
 
 Pin the private Character Creator asset revision and validate all 330 files before deriving the game table. Keep gameplay offline. Cache the compiled table in private Vercel Blob storage under the asset commit for hosted builds. Preserve the updated movement controller, platform grounding, camera and fixed-step collision checks. One source of skeletal animation covers both rigs and the studio exports. Use per-vehicle markers and physics for contact. See [vehicle motion](SEAT_MOTION.md).

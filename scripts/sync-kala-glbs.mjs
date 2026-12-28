@@ -39,7 +39,7 @@ if (ensure && ready()) process.exit(0);
 // Only the verified, compiled table is needed. No GitHub token or client fetch.
 if (ensure && process.env.VERCEL && process.env.BLOB_READ_WRITE_TOKEN) {
   const { get } = await import("@vercel/blob");
-  const path = `motion/${source.commit}/kala-glb-v2.bin`;
+  const path = `motion/${source.commit}/${source.tableSha256}.bin`;
   const file = await get(path, { access: "private" });
   if (file?.statusCode !== 200) throw Error("Missing private motion table for " + source.commit);
   const table = Buffer.from(await new Response(file.stream).arrayBuffer());

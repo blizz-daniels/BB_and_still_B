@@ -1,4 +1,3 @@
-import { accent } from "../../kalagun/cast/layers";
 import * as T from "three";
 import R from "@dimforge/rapier3d-compat";
 import {
@@ -14,11 +13,9 @@ type Kind =
   | "Step over"
   | "Speed vault"
   | "Fence climb"
-  | "Ledge grab"
+  | "Mantle"
   | "Slide"
-  | "Roll"
-  | "Pull up"
-  | "Drop";
+  | "Roll";
 type Route = {
   kind: Kind;
   from: T.Vector3;
@@ -33,8 +30,6 @@ export class Traversal {
   route?: Route;
   layer = new PoseLayer();
   stamina = 1;
-  hanging = false;
-  private hangTime = 0;
   cooldown = 0;
   scan = 0;
   hint = "";
@@ -46,13 +41,12 @@ export class Traversal {
     return !!this.route;
   }
   get label() {
-    return this.hanging ? "Hang" : this.route?.kind;
+    return this.route?.kind;
   }
   reset() {
     this.layer.restore();
     if (this.route) this.motor.suspend(false);
     this.route = undefined;
-    this.hanging = false;
     this.cooldown = 0;
     this.stamina = 1;
   }
@@ -69,7 +63,12 @@ export class Traversal {
     )
       return false;
     const ground = this.hit(end, down, feet + 0.46);
-    if (!ground || !this.walkable(ground) || ground.normal.y < 0.8 || ground.timeOfImpact < 0.56)
+    if (
+      !ground ||
+      !this.walkable(ground) ||
+      ground.normal.y < 0.8 ||
+      ground.timeOfImpact < 0.56
+    )
       return false;
     end.y += feet + 0.03 - ground.timeOfImpact;
     if (!this.physics.canPlaceCharacter(end, this.motor)) return false;
@@ -77,7 +76,9 @@ export class Traversal {
     return true;
   }
   private walkable(hit: R.RayColliderIntersection) {
-    const policy = hit.collider.parent()?.userData as Partial<import("../collision").StreetBox> | undefined;
+    const policy = hit.collider.parent()?.userData as
+      | Partial<import("../collision").StreetBox>
+      | undefined;
     return policy?.version !== 1 || policy.walkable !== false;
   }
   private hit(o: T.Vector3, d: T.Vector3, l: number) {
@@ -99,14 +100,24 @@ export class Traversal {
           .clone()
           .addScaledVector(dir, d)
           .setY(from.y - feet + h);
-    const feel = (h: number) => this.hit(at(0, h), dir, 1.32);
-    const low = feel(0.39),
-      high = feel(1.48);
+    const reach = T.MathUtils.clamp(1.04 + speed * 0.105, 1.04, 1.58);
+    const feel = (h: number) => this.hit(at(0, h), dir, reach);
+    // Open rails, bumper-height lips, solid walls and overhead beams.
+    const low = [feel(0.34), feel(0.64), feel(0.91), feel(1.06)]
+        .filter((h) => h !== null)
+        .sort((a, b) => a.timeOfImpact - b.timeOfImpact)[0],
+      high = feel(1.48) ?? feel(1.87);
     if (!low && !high && !roll) return;
     const landing = (d: number, ceiling: number) => {
       const v = at(d, ceiling),
         floor = this.hit(v, down, ceiling + 1.1);
-      if (!floor || !this.walkable(floor) || floor.normal.y < 0.78 || floor.timeOfImpact < 0.05) return;
+      if (
+        !floor ||
+        !this.walkable(floor) ||
+        floor.normal.y < 0.78 ||
+        floor.timeOfImpact < 0.05
+      )
+        return;
       v.y += feet + 0.025 - floor.timeOfImpact;
       if (this.physics.canPlaceCharacter(v, this.motor)) return v;
     };
@@ -140,11 +151,13 @@ export class Traversal {
     )
       return;
     const body = low.collider.parent();
-    const policy = body?.userData as Partial<import("../collision").StreetBox> | undefined;
+    const policy = body?.userData as
+      | Partial<import("../collision").StreetBox>
+      | undefined;
     if (policy?.version === 1 && !policy.vaultable && !policy.climbable) return;
     if (body?.isDynamic() && new V().copy(body.linvel()).length() > 0.4) return;
     const d = low.timeOfImpact,
-      edge = at(d + 0.065, 2.64),
+      edge = at(d + 0.018, 2.64),
       cap = this.hit(edge, down, 2.36);
     if (
       cap?.collider.handle !== low.collider.handle ||
@@ -156,7 +169,11 @@ export class Traversal {
     edge.y -= cap.timeOfImpact;
     const height = edge.y - from.y + feet;
     if (height < 0.35 || height > 2.38 || this.stamina < height * 0.09) return;
-    if (policy?.version === 1 && !(height > 1.23 ? policy.climbable : policy.vaultable)) return;
+    if (
+      policy?.version === 1 &&
+      !(height > 1.23 ? policy.climbable : policy.vaultable)
+    )
+      return;
     let to: T.Vector3 | undefined;
     for (let depth = 0.66; depth <= 2.75; depth += 0.19) {
       const far = landing(d + depth, height + 0.28);
@@ -176,8 +193,8 @@ export class Traversal {
       if (!this.physics.canPlaceCharacter(p, this.motor)) return;
     }
     const kind =
-      onTop && height > 1.38
-        ? "Ledge grab"
+      onTop && height > 1.23
+        ? "Mantle"
         : height > 1.23
           ? "Fence climb"
           : height < 0.68
@@ -208,8 +225,6 @@ export class Traversal {
     yaw: number,
     speed: number,
     jump: boolean,
-    side = 0,
-    drop = false,
     auto = false,
     roll = false,
   ) {
@@ -222,7 +237,7 @@ export class Traversal {
         this.hint = "";
         return false;
       }
-      if (!jump && !roll && this.scan > 0) return false;
+      if (!jump && !roll && (!auto || this.scan > 0)) return false;
       this.scan = auto ? 0.14 : 0.19;
       const next = this.plan(yaw, speed, roll);
       this.hint = next?.kind ?? "";
@@ -236,65 +251,16 @@ export class Traversal {
       this.start(p);
     }
     p.time += dt;
-    if (this.hanging) {
-      this.hangTime += dt;
-      this.stamina -= dt * 0.055;
-      if (drop || this.stamina < 0.03) {
-        p.kind = "Drop";
-        p.to = p.from.clone();
-        p.from.copy(this.motor.body.translation());
-        p.duration = 0.38;
-        p.time = 0;
-        this.hanging = false;
-      } else if (jump || auto) {
-        p.kind = "Pull up";
-        this.hanging = false;
-      } else {
-        if (Math.abs(side) > 0.1) {
-          const delta = new V(-p.dir.z, 0, p.dir.x).multiplyScalar(
-            dt * side * 1.12,
-          );
-          const check = p.edge.clone().add(delta);
-          check.y += 0.25;
-          const next = this.hit(check, down, 0.35);
-          if (
-            next &&
-            Math.abs(next.timeOfImpact - 0.25) < 0.04 &&
-            [p.from, p.to, new V().copy(this.motor.body.translation())].every(
-              (v) =>
-                this.physics.canPlaceCharacter(
-                  v.clone().add(delta),
-                  this.motor,
-                ),
-            )
-          ) {
-            for (const v of [p.from, p.edge, p.to]) v.add(delta);
-            this.motor.move(
-              new V().copy(this.motor.body.translation()).add(delta),
-            );
-          }
-        }
-        p.time = p.duration * 0.25;
-        return true;
-      }
-    }
-    let t = Math.min(1, p.time / p.duration);
-    if (p.kind === "Ledge grab" && t >= 0.25) {
-      t = 0.25;
-      p.time = p.duration * t;
-      this.hangTime = 0;
-      this.hanging = true;
-    }
+    const t = Math.min(1, p.time / p.duration);
     const q = p.from.clone();
-    if (["Slide", "Roll", "Drop"].includes(p.kind))
-      q.lerp(p.to, smooth(t, 0, 1));
+    if (["Slide", "Roll"].includes(p.kind)) q.lerp(p.to, smooth(t, 0, 1));
     else {
-      const ledge = p.kind === "Ledge grab" || p.kind === "Pull up";
+      const ledge = p.kind === "Mantle";
       const base = p.edge.clone().addScaledVector(p.dir, -0.5);
-      const hangY = p.edge.y + feet - 1.85;
+      const hangY = Math.max(p.from.y, p.edge.y + feet - 1.78);
       q.lerp(base, smooth(t, 0, ledge ? 0.25 : 0.17)).lerp(
         p.to,
-        smooth(t, ledge ? 0.45 : 0.22, 0.86),
+        smooth(t, ledge ? 0.51 : 0.26, 0.86),
       );
       q.y = ledge
         ? T.MathUtils.lerp(p.from.y, hangY, smooth(t, 0, 0.25))
@@ -309,14 +275,27 @@ export class Traversal {
     // Recheck the occupied volume each fixed tick. Slides and rolls deliberately
     // pass under low beams, so use a compact body until the standing landing.
     const low = (p.kind === "Roll" || p.kind === "Slide") && t < 1;
-    const clear = (at: T.Vector3) => this.physics.canPlaceCharacter(at, this.motor);
+    const clear = (at: T.Vector3) =>
+      this.physics.canPlaceCharacter(at, this.motor);
     const blocked = low
       ? this.physics.world.intersectionWithShape(
-          q.clone().setY(q.y - feet + 0.49), new T.Quaternion(), new R.Capsule(0.17, 0.28),
-          R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, undefined, this.motor.body)
+          q.clone().setY(q.y - feet + 0.49),
+          new T.Quaternion(),
+          new R.Capsule(0.17, 0.28),
+          R.QueryFilterFlags.EXCLUDE_SENSORS,
+          undefined,
+          undefined,
+          this.motor.body,
+        )
       : !clear(q);
     const support = this.hit(p.to, down, feet + 0.15);
-    if (blocked || !clear(p.to) || !support || !this.walkable(support) || support.normal.y < 0.78) {
+    if (
+      blocked ||
+      !clear(p.to) ||
+      !support ||
+      !this.walkable(support) ||
+      support.normal.y < 0.78
+    ) {
       const previous = new V().copy(this.motor.body.translation());
       // If both endpoints are blocked, try short lateral escapes before
       // waiting in place. Never reactivate inside an occupied capsule.
@@ -325,7 +304,10 @@ export class Traversal {
         const sideways = new V(-p.dir.z, 0, p.dir.x);
         for (const sign of [-1, 1]) {
           const test = previous.clone().addScaledVector(sideways, sign * 0.65);
-          if (clear(test) && !this.hit(previous, sideways.clone().multiplyScalar(sign), 0.65)) {
+          if (
+            clear(test) &&
+            !this.hit(previous, sideways.clone().multiplyScalar(sign), 0.65)
+          ) {
             safe = test;
             break;
           }
@@ -335,7 +317,6 @@ export class Traversal {
         this.motor.move(safe);
         this.motor.suspend(false);
         this.route = undefined;
-        this.hanging = false;
         this.cooldown = 0.35;
       } else {
         p.time = Math.max(0, p.time - dt);
@@ -358,58 +339,38 @@ export class Traversal {
       w = smooth(t, 0, 0.22) * (1 - smooth(t, 0.79, 1)),
       roll = p.kind === "Roll",
       slide = p.kind === "Slide";
-    this.layer.arms(g);
-    if(roll) accent(g,this.layer.saved,"Tuck",t,w);
-    else if(slide) accent(g,this.layer.saved,"Crouch",t,w*.74);
-    else if (this.hanging || p.kind === "Ledge grab" || p.kind === "Pull up") {
-      const pull = p.kind === "Pull up" ? smooth(t, 0.25, 0.48) : 0;
-      accent(g, this.layer.saved, "Hang", (this.hangTime / 5.6) % 1, w * (1 - pull));
-      if (pull) accent(g, this.layer.saved, "Pull", (t - 0.25) / 0.75, w * pull);
-    } else if (p.kind === "Fence climb") {
-      accent(g, this.layer.saved, "Climb", t, w * 0.82);
-    } else if (p.kind === "Speed vault" || p.kind === "Step over") {
-      accent(g, this.layer.saved, "Vault", t, w * (p.kind === "Step over" ? 0.32 : 0.86));
+    const pose = this.layer.body;
+    g.rotation.set(0, Math.atan2(-p.dir.x, -p.dir.z), 0, "YXZ");
+    if (roll || slide) {
+      if (roll) pose.sample(g, p.dir.x >= 0 ? "RollRight" : "RollLeft", t, w);
+      else pose.sample(g, "LowReady", 0.35 + 0.3 * t, w);
+      return;
     }
-    this.layer.save(g, ["hipL", "hipR", "kneeL", "kneeR"]);
-    const tilt = roll
-      ? -2 * Math.PI * smooth(t, 0.06, 0.94)
-      : slide
-        ? 1.12 * w
-        : this.hanging
-          ? -0.06
-          : -0.68 * w;
-    const pivot = new V(0, 0.91, 0);
-    g.rotation.set(tilt, Math.atan2(-p.dir.x, -p.dir.z), 0, "YXZ");
-    g.position.add(pivot.clone().sub(pivot.applyQuaternion(g.quaternion)));
-    g.position.y -= w * (roll ? 0.33 : slide ? 0.58 : this.hanging ? 0 : 0.41);
-    for (const [i, side] of ["L", "R"].entries()) {
-      const hip = g.getObjectByName("hip" + side)!,
-        knee = g.getObjectByName("knee" + side)!;
-      hip.quaternion.slerp(
-        new T.Quaternion().setFromAxisAngle(
-          new V(1, 0, 0),
-          slide ? 2.54 : roll ? 1.95 : i ? 1.81 : 1.42,
-        ),
-        w,
-      );
-      knee.quaternion.slerp(
-        new T.Quaternion().setFromAxisAngle(
-          new V(1, 0, 0),
-          slide ? -0.4 : -1.97,
-        ),
-        w,
-      );
-      const hand = p.edge
-        .clone()
-        .addScaledVector(new V(-p.dir.z, 0, p.dir.x), i ? 0.25 : -0.25);
-      reach(
+    const tall = p.kind === "Mantle" || p.kind === "Fence climb";
+    const small = p.kind === "Step over";
+    const rise = tall ? 0.24 : 0.16;
+    if (t < rise + 0.09) pose.sample(g, "TakeEdge", t / rise, w);
+    if (t > rise)
+      pose.sample(
         g,
-        side,
-        slide || roll
-          ? g.localToWorld(new V(i ? 0.32 : -0.32, 1.35, -0.4))
-          : hand,
-        w * (slide || roll ? .24 : 1 - smooth(t, 0.48, 0.8)),
+        tall ? "Ascend" : "ClearEdge",
+        (t - rise) / (1 - rise),
+        w * smooth(t, rise, rise + 0.09),
       );
+    // Root travel belongs to the measured capsule route. Only hands go
+    // to the actual edge and release before the feet swing past the lip.
+    const contact = small
+      ? 0
+      : smooth(t, 0.1, 0.23) *
+        (1 - smooth(t, tall ? 0.46 : 0.31, tall ? 0.62 : 0.5));
+    if (contact > 0) {
+      this.layer.arms(g);
+      for (const [i, side] of ["L", "R"].entries()) {
+        const hand = p.edge
+          .clone()
+          .addScaledVector(new V(-p.dir.z, 0, p.dir.x), i ? 0.24 : -0.24);
+        reach(g, side, hand, contact);
+      }
     }
   }
 }

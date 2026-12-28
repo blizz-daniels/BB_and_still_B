@@ -518,3 +518,43 @@
     bottom: min(27vh, 180px);
   }
 }
+
+.westBust {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: #000;
+  pointer-events: all;
+}
+.westBust.Busted {
+  background: linear-gradient(to bottom,#10080a66,#160608d9 52%,#10080a77);
+  backdrop-filter: grayscale(.9);
+}
+.westBust strong {
+  font: 1000 clamp(3rem,11vw,9rem)/1 system-ui,sans-serif;
+  color: #ff5345;
+  letter-spacing: .045em;
+  text-shadow: 0 .04em .08em #100;
+}
+.westBust.Release {animation: westReturn .5s ease-out both;}
+@keyframes westReturn {to {opacity:0}}
+
+.westPlay:has(.westBust) > :not(canvas, .westBust) {visibility: hidden;}
+.westPlay:has(canvas[data-view="first"]) aside {
+  left: max(12px,env(safe-area-inset-left));
+  bottom: 10px;
+  transform: none;
+  font-size: 11px;
+  max-width: 38vw;
+}
+@media (pointer:coarse), (max-height:500px) {
+  .westPlay:has(canvas[data-view="first"]) aside {
+    top: 66px;
+    bottom: auto;
+    max-width: 32vw;
+    font-size: 10px;
+    padding: 5px;
+  }
+}

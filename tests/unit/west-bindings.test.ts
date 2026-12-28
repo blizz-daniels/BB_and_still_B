@@ -28,11 +28,11 @@ it("drops queued gameplay actions on pause or blur without losing a menu destina
   keys.press(1, bindings.left);
   const c: Controls = { keys, stick: { right: 1, forward: 0 }, look: 0, pitch: 0,
     paused: false, reset: false, suite: true, jump: true, item: "pick",
-    action: true, bond: true, horn: true, surrender: true, passenger: true, rearPassenger: true };
+    action: true, firstPerson: true, horn: true, surrender: true, passenger: true, rearPassenger: true };
   releaseInput(c);
   keys.sampled();
   expect(keys.size).toBe(0);
   expect(c).toMatchObject({ stick: undefined, item: undefined, suite: true,
-    jump: false, action: false, bond: false, horn: false, surrender: false,
+    jump: false, action: false, firstPerson: true, horn: false, surrender: false,
     passenger: false, rearPassenger: false });
 });

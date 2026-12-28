@@ -127,6 +127,11 @@ export function trading() {
     get bond() {
       return bond;
     },
+    payArrestFine() {
+      const fine=Math.min(balance,315);
+      balance-=fine;
+      return fine;
+    },
     postBond() {
       if (bond || balance < policeBond) return false;
       bond = policeBond;

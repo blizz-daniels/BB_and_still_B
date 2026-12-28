@@ -30,7 +30,10 @@ function cruiser() {
   const motor = {
     telemetry: { wheels: [] },
     speed: () => 0,
-    body: { rotation: () => new T.Quaternion(), translation: () => frame.position },
+    body: {
+      rotation: () => new T.Quaternion(),
+      translation: () => frame.position,
+    },
   } as unknown as ReturnType<typeof createVehiclePhysics>;
   return { frame, rig, motor, taken: false };
 }
@@ -128,97 +131,129 @@ it("reserves only a funded bond and refunds it exactly once", () => {
   expect(w.postBond()).toBe(false);
 });
 
-
 function replay(fps: number, run: (tick: number, dt: number) => void) {
   const clock = new FixedStep();
   let tick = 0;
   for (let frame = 0; tick < 1050; frame++) {
-    clock.advance(frame === 12 ? 0.25 : 1 / fps, dt => {
+    clock.advance(frame === 12 ? 0.25 : 1 / fps, (dt) => {
       if (tick < 1050) run(++tick, dt);
     });
   }
 }
 
-it.each([30, 60, 120])("releases the occupied seat once at %i fps, including an interrupted approach", fps => {
-  for (const stop of ["clear", "blocked", "moving", "fall"]) {
-    const exchange = { time: 0, pair: true };
-    const events: string[] = [];
-    replay(fps, (tick, dt) => {
-      const result = advanceExchange(exchange, dt, 2.1,
-        stop === "moving" && tick === 65 ? 2 : 0,
-        stop === "fall" && tick === 65, 1, () => stop !== "blocked" || tick !== 65);
-      if (result === "enter" || result === "release") events.push(result + tick);
+it.each([30, 60, 120])(
+  "releases the occupied seat once at %i fps, including an interrupted approach",
+  (fps) => {
+    for (const stop of ["clear", "blocked", "moving", "fall"]) {
+      const exchange = { time: 0, pair: true };
+      const events: string[] = [];
+      replay(fps, (tick, dt) => {
+        const result = advanceExchange(
+          exchange,
+          dt,
+          2.1,
+          stop === "moving" && tick === 65 ? 2 : 0,
+          stop === "fall" && tick === 65,
+          1,
+          () => stop !== "blocked" || tick !== 65,
+        );
+        if (result === "enter" || result === "release")
+          events.push(result + tick);
+      });
+      expect(events).toEqual([stop === "clear" ? "enter221" : "release221"]);
+    }
+  },
+);
+
+it.each([30, 60, 120])(
+  "shows BUSTED, blacks out and books once at %i fps",
+  (fps) => {
+    const station = places.find((p) => p.kind === "police")!;
+    const start = address(station, 0, station.l / 2 + 6.25);
+    const w = new PhysicsWorld(new T.Vector3(1, 1, 0));
+    w.addBox(
+      { ...start, y: station.floor - 0.1 },
+      new T.Vector3(20, 0.2, 20),
+      new T.Quaternion(),
+    );
+    w.world.step();
+    const law = new Wanted(),
+      wallet = trading();
+    law.level = 3;
+    wallet.order("test", 185);
+    const stages: string[] = [];
+    let releases = 0;
+    const custody = new Custody(w, uniformed(1), law, (spot, yaw) => {
+      expect(custody.stage).toBe("Blackout");
+      expect(
+        spot.distanceTo(new T.Vector3(start.x, station.floor + 0.85, start.z)),
+      ).toBeLessThan(1);
+      expect(yaw).toBeCloseTo(station.r + Math.PI);
+      expect(wallet.payArrestFine()).toBe(315);
+      releases++;
     });
-    expect(events).toEqual([stop === "clear" ? "enter221" : "release221"]);
-  }
+    custody.bust();
+    replay(fps, (_, dt) => {
+      if (custody.locked) custody.bust();
+      if (stages.at(-1) !== custody.stage) stages.push(custody.stage);
+      custody.tick(dt, [], [], true, false, () => true);
+    });
+    expect(stages).toEqual(["Busted", "Blackout", "Release", "Free"]);
+    expect(releases).toBe(1);
+    expect(law.level).toBe(0);
+    expect(wallet.balance).toBe(500);
+    w.dispose();
+  },
+);
+it("collects only available cash", () => {
+  const w = trading();
+  w.order("test", 940);
+  expect(w.payArrestFine()).toBe(60);
+  expect(w.balance).toBe(0);
+  expect(w.payArrestFine()).toBe(0);
 });
 
-function booking(fps: number, bond: boolean) {
-  const physics = new PhysicsWorld({ x: 1, y: 1, z: 0 });
-  const scene = new T.Scene(), v = cruiser(), player = uniformed(1);
-  const crew = new Crew(physics, scene, v, 1);
-  const law = new Wanted(), wallet = trading();
-  law.level = 4;
-  const events: string[] = [];
-  const custody = new Custody(physics, scene, player, law, () => {});
-  custody.officer = crew.officers[0]!;
-  custody.rear = seatPose(player, v, "rear");
-  custody.stage = "Booking";
-  replay(fps, (tick, dt) => {
-    const before = custody.stage;
-    if (bond && (tick === 211 || tick === 212)) custody.postBond(wallet.postBond);
-    custody.tick(dt, [], [v], true, false, () => true);
-    if (before !== custody.stage) events.push(custody.stage + tick);
-  });
-  expect(custody.locked).toBe(false);
-  expect(wallet.balance).toBe(bond ? 1000 - policeBond : 1000);
-  crew.dispose();
-  player.anim.dispose();
-  physics.dispose();
-  return events;
-}
-it.each([true, false])("keeps booking, detention and release ticks stable with bond=%s", bond => {
-  const reference = booking(60, bond);
-  expect(reference.map(x => x.replace(/\d+$/, ""))).toEqual(["Detention", "Release", "Free"]);
-  for (const fps of [30, 120]) expect(booking(fps, bond)).toEqual(reference);
-});
-
-
-// Stage the cruiser at the station with a clear apron and the officer in
-// the front seat. Start the escort at the rear door to isolate seat transitions.
-function transfer(fps: number) {
-  const station = places.find(p => p.kind === "police")!;
-  const bay = address(station, 0, station.l / 2 + 15.5);
-  const physics = new PhysicsWorld({ ...bay, y: 1 });
-  const scene = new T.Scene(), v = cruiser(), player = uniformed(1);
-  v.frame.position.set(bay.x, 0, bay.z);
+it("allows a foot chase and cuts straight to Busted at clear grounded contact", () => {
+  const w = new PhysicsWorld(new T.Vector3(0, 0.87, 0));
+  w.addBox(
+    new T.Vector3(0, -0.1, 0),
+    new T.Vector3(40, 0.2, 40),
+    new T.Quaternion(),
+  );
+  const v = cruiser(),
+    scene = new T.Scene();
+  v.frame.position.z = 8;
   scene.add(v.frame);
-  physics.addBox({ ...bay, y: -0.1 }, { x: 120, y: 0.2, z: 120 }, new T.Quaternion());
-  const crew = new Crew(physics, scene, v, 1);
   const law = new Wanted();
-  const c = new Custody(physics, scene, player, law, () => {});
-  c.officer = crew.officers[0]!;
-  c.rear = seatPose(player, v, "rear");
-  c.stage = "Surrender";
-  c.yielding = true;
-  physics.primary.move(v.frame.localToWorld(c.rear.out.clone().setY(1)));
-  physics.world.step();
-  const events: string[] = [];
-  replay(fps, (tick, dt) => {
-    const before = c.stage;
-    c.tick(dt, [], [v], true, false, () => true);
-    if (before !== c.stage) events.push([c.stage, tick, physics.primary.isSeated].join("/"));
+  law.level = 2;
+  const crew = new Crew(w, scene, v, 1);
+  const a = crew.officers[0]!;
+  a.mode = "foot";
+  a.motor.setSeated(false, new T.Vector3(2.7, 0.86, 0));
+  const player = uniformed(2);
+  const c = new Custody(w, player, law, () => {
+    throw Error("Premature transfer");
   });
+  const step = (seen: boolean) =>
+    c.tick(
+      1 / 60,
+      [{ v, crew, active: true, seen }],
+      [v],
+      true,
+      false,
+      () => seen,
+    );
+  for (let n = 0; n < 15; n++) w.step(1 / 60, { x: 0, z: 0, jump: false });
+  step(true);
+  expect(c.onFoot).toBe(true);
+  expect(c.stage).toBe("Free");
+  a.motor.move(new T.Vector3(0.96, 0.86, 0));
+  step(false);
+  expect(c.stage).toBe("Free");
+  step(true);
+  expect(c.stage).toBe("Busted");
+  expect(w.primary.isSeated).toBe(false);
   crew.dispose();
   player.anim.dispose();
-  physics.dispose();
-  return events;
-}
-it("preserves patrol seat ownership through surrender, transport and arrival", () => {
-  const states = transfer(60);
-  expect(states.map(x => x.replace(/\/\d+\//, "/"))).toEqual([
-    "Restrain/false", "Escort/false", "Board/true", "Transport/true",
-    "Arrival/true", "Reception/false",
-  ]);
-  for (const fps of [30, 120]) expect(transfer(fps)).toEqual(states);
+  w.dispose();
 });

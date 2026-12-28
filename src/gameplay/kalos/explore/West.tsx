@@ -12,7 +12,6 @@ import {
   type Destination,
 } from "./navigation";
 import { StreetMap } from "./StreetMap";
-import { policeBond } from "./economy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { initializePhysics } from "../../../engine/physics/physics-world";
 import { play, type Controls, type Display } from "./island";
@@ -180,6 +179,7 @@ export default function West({
     controls.horn = true;
   }
   function toggle() {
+    if(document.pointerLockElement===canvas.current)document.exitPointerLock?.();
     releaseInput(controls);
     setSaveStatus("");
     controls.choice = undefined;
@@ -233,7 +233,7 @@ export default function West({
         if (code === "KeyG") controls.item = "drop";
         if (code === "KeyT") controls.item = "throw";
         if (code === interact.current || (code === "Enter" && !(e.target instanceof HTMLButtonElement))) controls.action = true;
-        if (code === "KeyB") controls.bond = true;
+        if (code === "KeyB") controls.firstPerson = !controls.firstPerson;
         if (code === "KeyY") controls.surrender = true;
         if (code === "KeyR") controls.reset = true;
         if (code === bindings.jumpBrake) controls.jump = true;
@@ -244,6 +244,13 @@ export default function West({
       releaseInput(controls);
       if (document.hidden && !controls.paused) toggle();
     };
+    const unlockMouse=()=>{
+      if(document.pointerLockElement!==canvas.current) {
+        keys.release("mouse-fire",true);
+        keys.release("mouse-aim",true);
+      }
+    };
+    document.addEventListener("pointerlockchange",unlockMouse);
     const sample = controller(keys);
     let frame = 0;
     function pollPad() {
@@ -286,6 +293,7 @@ export default function West({
       audio.current = undefined;
       siren.current = undefined;
       window.removeEventListener("pointerdown", unlock);
+      document.removeEventListener("pointerlockchange",unlockMouse);
       window.removeEventListener("keydown", unlock);
       controls.audio?.dispose();
       controls.audio = undefined;
@@ -328,26 +336,30 @@ export default function West({
           display?.market ? "Kalagun free roam" : "West Island free roam"
         }
         ref={canvas}
+        onDoubleClick={(e) => {
+          if (onFoot && !controls.paused && matchMedia("(pointer:fine)").matches)
+            e.currentTarget.requestPointerLock?.()?.catch(() => {});
+        }}
+        onMouseDown={(e) => {
+          if (!onFoot || controls.paused) return;
+          if (e.button === 2) keys.press("mouse-aim", ranged ? "KeyZ" : "KeyL");
+          if (e.button === 0 && (document.pointerLockElement === canvas.current || (e.buttons & 2)))
+            keys.press("mouse-fire", "KeyJ");
+        }}
+        onMouseUp={e=>keys.release(e.button===2?"mouse-aim":"mouse-fire")}
         onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
+          if(document.pointerLockElement!==canvas.current)e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = [e.clientX, e.clientY];
         }}
         onPointerMove={(e) => {
-          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-          controls.look -=
-            (e.clientX - drag.current[0]!) *
-            0.008 *
-            sensitivity *
-            (display?.aim && display.aim > 0.5 ? 0.62 : 1);
-          controls.pitch = Math.max(
-            -0.12,
-            Math.min(
-              0.72,
-              controls.pitch +
-                (e.clientY - drag.current[1]!) * 0.004 * sensitivity,
-            ),
-          );
-          drag.current = [e.clientX, e.clientY];
+          const locked=document.pointerLockElement===canvas.current;
+          if (controls.paused||(!locked&&!e.currentTarget.hasPointerCapture(e.pointerId))) return;
+          const dx=locked ? e.movementX : e.clientX-drag.current[0]!;
+          const dy=locked ? e.movementY : e.clientY-drag.current[1]!;
+          const gain = sensitivity * (locked ? 0.0028 : 0.006) * ((display?.aim ?? 0) > 0.9 ? 0.62 : 1);
+          controls.look-=dx*gain;
+          controls.pitch=Math.max(-1.36,Math.min(1.65,controls.pitch+dy*gain));
+          drag.current=[e.clientX,e.clientY];
         }}
       />
       <div className="marketLoading" role="status">
@@ -364,6 +376,10 @@ export default function West({
       )}
       {display && (
         <>
+          {display.field && ["Busted","Blackout","Release"].includes(display.field) &&
+            <div className={"westBust "+display.field} role="status">
+              {display.field==="Busted" && <strong>BUSTED</strong>}
+            </div>}
           <WantedHUD
             law={display.law}
             field={display.field}
@@ -412,11 +428,10 @@ export default function West({
                 <button onClick={() => (controls.item = "throw")}>Throw</button>
               </>
             )}
-            {display.field === "Detention" && (
-              <button onClick={() => (controls.bond = true)}>
-                Bail · ₦{policeBond}
-              </button>
-            )}
+            {onFoot && <button aria-label="Switch camera" aria-pressed={!!controls.firstPerson}
+              onClick={()=>{controls.firstPerson=!controls.firstPerson;}}>
+              {controls.firstPerson ? "3rd person" : "1st person"}
+            </button>}
           </header>
           {!menu && (
             <button
@@ -509,9 +524,9 @@ export default function West({
                       {ranged
                         ? hold("KeyN", "Charge", "Recharge")
                         : hold("KeyI", "Push", "Push")}
-                      {ranged
-                        ? hold("KeyC", "Low", "Crouch while aiming")
-                        : hold("KeyU", "Kick", "Kick")}
+                      {!ranged && hold("KeyU","Kick","Kick")}
+                      {!equipped || ranged ? hold("KeyC","Low","Crouch") : null}
+                      {ranged && hold("KeyI","Bash","Close strike")}
                       {ranged
                         ? hold("KeyZ", "Aim", "Aim")
                         : hold("KeyL", "Block", "Block")}
@@ -567,21 +582,13 @@ export default function West({
                   )}
                   {hold(
                     bindings.jumpBrake,
-                    driving
-                      ? "Brake"
-                      : display.traverse === "Hang"
-                        ? "Pull up"
-                        : display.traverse || "Jump",
+                    driving ? "Brake" : "Jump",
                     "Jump or brake",
                   )}
                   {hold(
                     "KeyS",
-                    display.traverse === "Hang" ? "Drop" : "↓",
-                    driving
-                      ? "Reverse"
-                      : display.traverse === "Hang"
-                        ? "Drop"
-                        : "Walk toward camera",
+                    "↓",
+                    driving ? "Reverse" : "Walk toward camera",
                   )}
                 </div>
               )}
@@ -714,7 +721,12 @@ export default function West({
               <p>
                 WASD · Move　 {actionKey.replace(/^Key/,"")} · Car, lift or greeting
                 <br />
-                C · Walk　 Shift · Run / slide　 Space · Jump / brake
+                Alt · Walk　 C · Crouch　 Shift · Run / slide　 Space · Jump, vault or climb / brake
+                <br />B · Switch camera on foot　 1–0 · Equip　 V · Cycle　 X · Stow
+                <br />Z · Aim　 J · Fire or punch　 N · Recharge　 I · Push or bash
+                <br />K · Heavy　 L · Guard　 U · Kick　 H · Grapple
+                <br />Double-click to capture the mouse. Right button aims or guards.
+                Left button fires or strikes. Esc releases the mouse.
                 <br />{lateralHelp} · Turn and move　 S · Walk toward camera
                 <br />{actionHelp[0]} · Dodge　 {actionHelp[1]} · Pick up
                 <br />H · Horn　 P · Front seat　 O · Rear seat. Stop to pick up
@@ -758,21 +770,6 @@ export default function West({
                 </select>
               </label>
             )}
-            <label className="westQuality">
-              Physics
-              <select
-                defaultValue={controls.physicsQuality ?? "auto"}
-                onChange={(e) => {
-                  const value = e.currentTarget.value;
-                  controls.physicsQuality =
-                    value === "low" || value === "high" ? value : undefined;
-                }}
-              >
-                <option value="auto">Automatic</option>
-                <option value="low">One nearby fall</option>
-                <option value="high">Three nearby falls</option>
-              </select>
-            </label>
             <label className="westQuality">
               Time of day
               <select

@@ -84,3 +84,39 @@ Climb,Action layer,072,0.8,48
 Vault,Action layer,068,0.666667,40
 SteerLeft,Action layer,103,0.866667,52
 SteerRight,Action layer,111,0.833333,50
+LowReady,Body,280,26.066667,521
+LowBack,Body,164,1,40
+LowAdvance,Body,165,2.666667,107
+Sneak,Body,222,1.733333,69
+GunBack,Body,166,1.033333,41
+GunForward,Body,167,1,40
+GunLeft,Body,168,1,40
+GunRight,Body,169,1,40
+ArmedIdle,Body,189,9.266667,185
+ArmedWalk,Body,262,1.066667,43
+ArmedRun,Body,229,0.6,24
+PistolRun,Body,228,0.766667,31
+ArmedDash,Body,328,0.5,20
+BoxIdle,Body,148,5.966667,119
+BoxBack,Body,151,3.233333,129
+BoxForward,Body,152,3.233333,129
+BoxLeft,Body,153,2.3,92
+BoxRight,Body,154,2.9,116
+AirDrop,Body,136,3.9,156
+AirDrift,Body,138,0.8,32
+Straight,Body,142,1.6,96
+HookStrike,Body,143,1.866667,112
+Finisher,Body,144,1.55,93
+Check,Body,145,0.466667,28
+Shove,Body,326,1.666667,100
+StrikeLow,Body,172,0.933333,56
+StrikeStock,Body,171,0.933333,56
+RollLeft,Body,075,0.933333,56
+RollRight,Body,076,0.933333,56
+TakeEdge,Body,068,0.666667,40
+Ascend,Body,071,1.766667,106
+ClearEdge,Body,072 + 073,1,60
+ImpactLand,Body,135,1,60
+KnockLeft,Body,209,0.9,54
+KnockRight,Body,210,0.9,54
+ShotFall,Body,212,1.666667,100

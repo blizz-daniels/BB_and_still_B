@@ -44,9 +44,49 @@ export class CharacterMotor {
   private seated = false;
   private suspended = false;
   landingSpeed = 0;
-  // Hand ownership of the capsule to an articulated actor without changing seat state.
+  private low = false;
+  // Keep the motor origin and foot contacts stable. Only the top of the
+  // capsule moves. Sweep the added head space before allowing a stand.
+  crouch(wanted: boolean) {
+    if (this.low === wanted) return this.low;
+    const half = 0.206;
+    if (!wanted && !this.suspended && !this.seated) {
+      const p = this.body.translation();
+      if (
+        this.world.intersectionWithShape(
+          { x: p.x, y: p.y + probeHalfSegment - half, z: p.z },
+          identity,
+          new RAPIER.Capsule(half, probeRadius),
+          RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+          undefined,
+          this.collider,
+          this.body,
+        )
+      )
+        return true;
+    }
+    this.collider.setShape(
+      new RAPIER.Capsule(probeHalfSegment - (wanted ? half : 0), probeRadius),
+    );
+    this.collider.setTranslationWrtParent({
+      x: 0,
+      y: wanted ? -half : 0,
+      z: 0,
+    });
+    // The controller queries the collider before the next world update.
+    const at = this.body.translation();
+    this.collider.setTranslation({
+      x: at.x,
+      y: at.y - (wanted ? half : 0),
+      z: at.z,
+    });
+    this.low = wanted;
+    return wanted;
+  }
+  // Transfer movement to a timed traversal or knockdown without changing seats.
   suspend(value: boolean) {
     this.suspended = value;
+    if (value) this.crouch(false);
     this.body.setEnabled(!this.seated && !value);
     this.verticalSpeed = this.landingSpeed = 0;
     this.grounded = false;
@@ -136,7 +176,11 @@ export class CharacterMotor {
     }
     if (gap > distance) return;
     // Never lower through the lip of a stair, overhang, or another actor.
-    const lower = { x: p.x, y: p.y - gap, z: p.z };
+    const lower = {
+      x: p.x,
+      y: p.y - gap + (this.low ? this.collider.translationWrtParent()!.y : 0),
+      z: p.z,
+    };
     if (
       !this.world.intersectionWithShape(
         lower,
@@ -227,6 +271,7 @@ export class CharacterMotor {
       return;
     }
     this.seated = seated;
+    if (seated) this.crouch(false);
     this.move(position);
     this.body.setEnabled(!seated && !this.suspended);
   }
