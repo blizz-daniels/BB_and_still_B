@@ -6,7 +6,6 @@ import { defaultSettings } from "../app/settings";
 import type { createSettingsService, MenuSettings } from "../app/settings";
 import kalagosMenu from "../assets/kalagos-menu.webp";
 import kalaLion from "../assets/kala-state-lion.svg";
-import { listSlots } from "../simulation/checkpoints";
 import { recordStartupTiming } from "../engine/core/performance";
 
 type SettingsService = ReturnType<typeof createSettingsService>;
@@ -14,15 +13,6 @@ type PanelName = "settings" | "credits";
 
 function Arrow() {
   return <svg className="menu-arrow" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" strokeWidth="1.75"/></svg>;
-}
-
-function Unavailable({ name, reason }: { name: string; reason: string }) {
-  return (
-    <div className="menu-row unavailable" aria-disabled="true">
-      <span>{name}</span>
-      <small>{reason}</small>
-    </div>
-  );
 }
 
 function Modal({ title, close, children, saving = false }: {
@@ -147,8 +137,6 @@ function CreditsPanel({ close }: { close: () => void }) {
 
 export function MainMenu({ settingsService }: { settingsService: SettingsService }) {
   const settings = useStore(settingsService.store, (state) => state.settings);
-  const [slots,setSlots]=useState<Awaited<ReturnType<typeof listSlots>>>([]);
-  useEffect(()=>{ void listSlots().then(setSlots).catch(()=>{}); },[]);
   const [panel, setPanel] = useState<PanelName>();
   useEffect(() => {
     if (performance.getEntriesByName("bb:app-ready").length === 0) recordStartupTiming();
@@ -172,14 +160,12 @@ export function MainMenu({ settingsService }: { settingsService: SettingsService
               <span aria-hidden="true">KINGS <b>OF</b></span>
               <span aria-hidden="true">KALA</span>
             </h1>
-            <p>Kalos Capital · West Island</p>
+            <p>Kalos Capital · West Island &amp; Kalagun</p>
           </div>
 
           <nav className="menu-navigation" aria-label="Main menu">
             <a className="menu-row play-link" href="#play">Play Kalos <small>Free roam</small></a>
-            <a className="menu-row preview-link" href="#new">New Game <small>Chapter One</small></a>
-            {slots.length ? <a href={"#day/"+slots[0]!.id} className="menu-row preview-link">Continue Game <Arrow /></a>
-              : <Unavailable name="Continue Game" reason="No saved day" />}
+            <a className="menu-row preview-link" href="#kalagun">Kalagun <small>Road 8 market</small></a>
             <a className="menu-row preview-link" href="#drive">Free Drive <small>Kalagun</small></a>
             <a className="menu-row preview-link" href="#west-island">Capital drives <small>Guided routes</small></a>
             <a className="menu-row preview-link" href="#kalagos">Explore Kalagos <small>Market preview</small></a>
@@ -202,7 +188,7 @@ export function MainMenu({ settingsService }: { settingsService: SettingsService
         </div>
 
         <footer className="build-info">
-          {import.meta.env.MODE === "player" ? "Kings of Kala · Kalos Capital" : "Development build · Chapter One"}
+          {import.meta.env.MODE === "player" ? "Kings of Kala · Kalos Capital" : "Development build · Kalos Capital"}
         </footer>
       </section>
       <figure className="menu-scene">

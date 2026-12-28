@@ -130,7 +130,8 @@ test("touch map pins a service entrance and keeps the clock independent of rain"
   const pin = page.getByRole("combobox", { name: "Pin" });
   await expect(pin.locator("option")).toHaveCount(4);
   await pin.selectOption({ index: 1 });
-  await expect(page.getByLabel("Road route")).toBeAttached();
+  await expect(page.getByLabel("Local isometric map")).toHaveAttribute("data-route", /^(?:[2-9]|[1-9]\d+)$/);
+  await expect(page.getByRole("button", { name: "Show route" })).toBeVisible();
   await page
     .getByRole("combobox", { name: "Time of day" })
     .selectOption("1340");
@@ -209,9 +210,9 @@ test("Play Kalos launches the player straight into the island with audible foots
   await page.keyboard.up("a");
   await page.keyboard.press("Escape");
   const map = page.getByRole("dialog", { name: "Island map" });
-  await expect(map).toContainText("A / D · Sidestep or steer");
+  await expect(map).toContainText("A / D · Turn and move");
   await expect(map).toContainText("Q · Dodge");
-  await expect(map).toContainText("E · Pick up object");
+  await expect(map).toContainText("E · Pick up");
   const volume = map.getByRole("slider", { name: "Volume" });
   await volume.fill("35", { timeout: 25000 });
   await volume.press("ArrowRight");

@@ -18,6 +18,10 @@ type Piece = {
   color: T.Color;
 };
 export const cube = new T.BoxGeometry(), stone = new T.IcosahedronGeometry(0.5, 0), crown = new T.DodecahedronGeometry(.5, 0), pole = new T.CylinderGeometry(.4, .52, 1, 7), disc = new T.CylinderGeometry(.5, .5, 1, 13);
+// Kalagun uses low-poly, overlapping crowns and wind-weighted branch tips.
+const canopy = new T.IcosahedronGeometry(.5, 0);
+const foliage = new T.MeshLambertMaterial({side:T.DoubleSide});
+foliage.name = "Kalos canopy";
 const palmGeometry = new T.BufferGeometry();
 const leaves: number[] = [];
 for (let j = 0; j < 12; j++) {
@@ -92,7 +96,7 @@ export function batch(root: T.Group) {
   }
   function finish() {
     for (const [g, items] of data) {
-      const mesh = new T.InstancedMesh(g, mat, items.length);
+      const mesh = new T.InstancedMesh(g, g===palmGeometry||g===canopy ? foliage : mat, items.length);
       items.forEach((item, i) => { mesh.setMatrixAt(i, item.matrix); mesh.setColorAt(i, item.color); });
       if (items.some(p => p.collision !== undefined))
         mesh.userData.streetBoxes = items.map(p => p.collision);
@@ -169,8 +173,13 @@ export function plant(b: Batch, x: number, z: number, scale: number, palm: boole
     add(x, h - .15, z, h * .71, h * .8, h * .71, '#709438', palmGeometry, .76);
   }
   else
-    for (let i = 0; i < 4; i++)
-      add(x + Math.sin(i * 2) * 1.45, h + i * .52, z + Math.cos(i * 2) * 1.4, 4.7, 4.3, 4.2, ['#386740', '#588441', '#6c923d', '#8caa54'][i]!, crown, i);
+    for (let i = 0; i < 7; i++) {
+      const a = 2.4*i + scale, dx = Math.sin(a), dz = Math.cos(a);
+      const y = h + .65 + .56*Math.sin(i*4.4);
+      const color = ['#376638','#829b34','#4b7f33','#225c3d','#719536','#95a746'][i%6]!;
+      add(x+dx*1.44,y,z+dz*1.44,3.9,2.74,3.8,color,canopy,a,.22);
+      add(x+dx*1.96,y+.69,z+dz*1.96,2.16,1.6,2.1,color,canopy,a,-.35);
+    }
 }
 // Three connected wings around a private court, with a low gated wall.
 function compound(b:Batch,lot:Lot){
@@ -600,8 +609,8 @@ export function createStreet(scene: T.Scene,island=false) {
       // Stream both sides before the turn. Keep one WebGL context throughout.
       if(Math.hypot(x-3544,z-3136)<265)neighbourhood(upper?marks[9]!:0,!upper);
       for(const [i,g] of live)if(!wanted.has(i)){remove(g);live.delete(i)}
-    }, dispose() { live.forEach(remove); remove(base); for (let g of [cube, stone, crown, pole, disc, palmGeometry])
-      g.dispose(); grain.dispose(); mat.dispose(); } };
+    }, dispose() { live.forEach(remove); remove(base); for (let g of [cube, stone, crown, pole, disc, palmGeometry, canopy])
+      g.dispose(); grain.dispose(); mat.dispose(); foliage.dispose(); } };
 }
 const green='#10534e',red='#a64d30',brass='#e5ae47',tile='#fff1ce',shade='#234145';
 function floweringTree(b:Batch,x:number,z:number,k:number,variant:number){

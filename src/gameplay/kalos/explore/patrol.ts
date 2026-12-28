@@ -88,6 +88,20 @@ export class PatrolRoads {
       ? { x: best.x, z: best.z, yaw: facing(best, best.next) }
       : undefined;
   }
+  // Sweep different road branches near the last sighting. No live player
+  // position is consulted when a patrol loses sight.
+  search(last: Point, slot: number) {
+    const start = this.nearest(last);
+    let node = start,
+      previous: Node | undefined;
+    for (let i = 0; i < 12; i++) {
+      const options = node.edges.filter((n) => n !== previous);
+      if (!options.length) break;
+      previous = node;
+      node = options[slot % options.length]!;
+    }
+    return { x: node.x, z: node.z };
+  }
   aim(from: Point, to: Point, speed: number, visible: boolean) {
     if (visible && distance(from, to) < 32) return to;
     let node = this.nearest(from);
@@ -105,11 +119,20 @@ export function pursuitInput(
   range: number,
   closing: number,
   reverse: boolean,
+  pace?: number,
 ) {
   const delta = facing(p, aim) - yaw;
   const error = Math.atan2(Math.sin(delta), Math.cos(delta));
   const strafe = Math.max(-1, Math.min(1, -error * 1.6));
   if (reverse) return { forward: -1, strafe: -strafe, brake: speed > 3 };
+  if (pace !== undefined) {
+    const target = Math.min(pace, 36 / (1 + Math.abs(error) * 1.95));
+    return {
+      forward: speed < target ? 1 : 0,
+      strafe,
+      brake: speed > target + 0.85 || target < 0.5,
+    };
+  }
   const target = Math.min(
     24 / (1 + Math.abs(error) * 3),
     Math.sqrt(Math.max(0, range - 7) * 11),

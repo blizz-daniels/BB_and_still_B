@@ -1,80 +1,413 @@
-import { graph, distance } from "./patrol";
-import { address, directory, type Point } from "./places";
+import {
+  districtBounds,
+  roads,
+  places as haven,
+  plots,
+  sites,
+} from "../../../world/kalagun";
+import { networks, westShore, type XY } from "../roads";
+import { segments, marks } from "../trip";
+import { directory, range, type Point } from "./places";
+import { grandX, grandZ } from "./grand";
+import { markets } from "./economy";
 import { stops } from "./flow";
-import { westShore } from "../roads";
+import { havenDirectory, westStop } from "./newHaven";
 
-export const destinations = [
-  ...directory,
-  ...stops.map(s => ({code:"stop-"+s.id, category:"Bus stops", name:s.name+" stop", door:{x:s.x,z:s.z}})),
+export type Destination = {
+  code: string;
+  name: string;
+  category: string;
+  door: Point;
+};
+export type Site = Point & {
+  w: number;
+  d: number;
+  h: number;
+  r: number;
+  address: Destination;
+};
+function landmark(
+  code: string,
+  name: string,
+  door: Point,
+  category = "Landmarks",
+): Destination {
+  return { code, name, door, category };
+}
+export const hotel: Site = {
+  x: grandX,
+  z: grandZ,
+  w: 42,
+  d: 26,
+  h: 21,
+  r: 0,
+  address: landmark("grand", "Kalos Grand", { x: grandX, z: grandZ + 13 }),
+};
+export const westBlocks: Site[] = [
+  hotel,
+  ...directory.map((p) => ({
+    x: p.x,
+    z: p.z,
+    w: p.w,
+    d: p.l,
+    h: p.h,
+    r: p.r,
+    address: p,
+  })),
 ];
-export type Guide = { points: Point[]; metres: number; driving: boolean };
-export function onIsland(p: Point) {
+export const marketBlocks: Site[] = [
+  ...plots.map((p) => ({
+    x: p.x,
+    z: p.z,
+    w: p.w,
+    d: p.d,
+    h: p.n * 3.2,
+    r: 0,
+    address: landmark(
+      p.id,
+      p.name,
+      { x: p.x, z: p.z + (p.side * p.d) / 2 },
+      "Buildings",
+    ),
+  })),
+  {
+    ...haven.home,
+    w: 12,
+    d: 8.5,
+    h: 7,
+    r: haven.home.yaw,
+    address: landmark("home", "Charles’s home", sites.door),
+  },
+  {
+    ...haven.shop,
+    w: 10.75,
+    d: 8,
+    h: 4,
+    r: haven.shop.yaw,
+    address: havenDirectory[4]!,
+  },
+  {
+    ...haven.works,
+    w: 16,
+    d: 11,
+    h: 5,
+    r: haven.works.yaw,
+    address: havenDirectory[3]!,
+  },
+];
+export const westPoints = [
+  hotel.address,
+  landmark("west-express", "Kalagun express", westStop),
+  ...stops.map((s) =>
+    landmark("bus-" + s.id, s.name + " stop", s, "Bus stops"),
+  ),
+  ...markets.map((m) =>
+    landmark("stand-" + m.id, m.name + " · " + m.product, m.customer, "Stalls"),
+  ),
+];
+export const addresses: Destination[][] = [
+  [...directory, ...westPoints],
+  [...havenDirectory, ...marketBlocks.slice(0, -2).map((b) => b.address)],
+];
+export const districts = [
+  westShore,
+  (() => {
+    const { west: a, east: b, north: c, south: d } = districtBounds;
+    return [
+      [a, c],
+      [b, c],
+      [b, d],
+      [a, d],
+      [a, c],
+    ] as XY[];
+  })(),
+];
+export function playable(p: Point, market: boolean) {
+  const loop = districts[+market]!;
   let inside = false;
-  for (let i=1;i<westShore.length;i++) {
-    const [x,z] = westShore[i-1]!, [u,v] = westShore[i]!;
-    if ((z>p.z)!==(v>p.z) && p.x < x+(u-x)*(p.z-z)/(v-z)) inside = !inside;
+  for (let i = 1; i < loop.length; i++) {
+    const [x, z] = loop[i - 1]!,
+      [u, v] = loop[i]!;
+    if (z > p.z !== v > p.z && p.x < x + ((u - x) * (p.z - z)) / (v - z))
+      inside = !inside;
   }
   return inside;
 }
+export const westRoads = networks
+  .filter((r) => r.district === "west")
+  .map((r) => ({ points: r.v, width: r.w }));
+westRoads.push({
+  width: 14,
+  points: segments
+    .filter((s) => s.start <= marks[2]!)
+    .map(({ a }) => [a.x, a.z]),
+});
 
-type Clear = (a:Point,b:Point,driving:boolean)=>boolean;
-export function navigation(clear: Clear) {
-  const nodes = graph().filter(onIsland);
-  const open = new Set(nodes);
-  for (const n of nodes) n.edges = n.edges.filter(e => open.has(e));
-  let last: {start:Point; id:string; drive:boolean; guide?:Guide} | undefined;
-  const nearby = (p:Point) => nodes.filter(n=>Math.abs(n.x-p.x)<85 && distance(n,p)<85)
-    .sort((a,b)=>distance(a,p)-distance(b,p));
-  function plan(start:Point, id:string, drive:boolean): Guide | undefined {
-    const destination = destinations.find(d=>d.code===id);
-    const end = destination?.door;
-    if (!end || !onIsland(start) || !onIsland(end)) return;
-    const finish = (points:Point[]) => ({
-      points:points.map(({x,z})=>({x,z})),
-      metres:Math.round(points.reduce((s,p,i)=>s+(i?distance(p,points[i-1]!):0),0)),
-      driving:drive,
-    });
-    if (!drive && distance(start,end)<35 && clear(start,end,false)) return finish([start,end]);
-    const building = directory.find(p=>p.code===id);
-    const porch = building
-      ? address(building,0,building.l/2+5.65) : end;
-    const target = nearby(porch).find(n=>clear(n,porch,false));
-    if (porch !== end && !clear(porch,end,false)) return;
-    const first = nearby(start).find(n=>clear(start,n,drive));
-    if (!first || !target) return;
-    // Retry after removing obstructed links, testing only the selected route.
-    const blocked = new Set<string>();
-    const edge = (a:Point,b:Point)=>[a.x,a.z,b.x,b.z].join("/");
-    for(let attempt=0;attempt<5;attempt++) {
-      for(const n of nodes) { n.cost=Infinity; n.next=undefined; }
-      target.cost=0;
-      const queue=[target];
-      for(let i=0;i<queue.length;i++) {
-        const a=queue[i]!;
-        for(const n of a.edges) {
-          const cost = a.cost+distance(a,n);
-          if (cost>=n.cost || (blocked.size && blocked.has(edge(n,a)))) continue;
-          n.cost=cost; n.next=a; queue.push(n);
+type Node = Point & { id: number; links: Map<Node, number> };
+type Edge = { a: Node; b: Node; road: number; length: number };
+type Snap = { edge: Edge; point: Point; distance: number };
+const mix = (a: Point, b: Point, t: number) => ({
+  x: a.x + t * (b.x - a.x),
+  z: a.z + t * (b.z - a.z),
+});
+function closest(p: Point, e: Edge) {
+  const { a, b, length } = e;
+  const t =
+    ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / (length * length);
+  return mix(a, b, Math.min(1, Math.max(0, t)));
+}
+
+// Sample the exact street centre lines. Adjacent streets can exchange
+// traffic only where their paved surfaces meet inside the playable district.
+function graph(market: boolean) {
+  const nodes: Node[] = [],
+    edges: Edge[] = [];
+  const bins = new Map<number, Node[]>();
+  const streets = market ? roads : westRoads;
+  const tile = (i: number, j: number) => i * 10000 + j;
+  function connect(a: Node, b: Node, road: number) {
+    const length = range(a, b);
+    a.links.set(b, length);
+    b.links.set(a, length);
+    if (road >= 0 && length > 0.001) edges.push({ a, b, road, length });
+  }
+  const street: number[] = [];
+  for (const [road, r] of streets.entries()) {
+    let last: Node | undefined;
+    for (let i = 0; i < r.points.length; i++) {
+      const [u, v] = r.points[i]!,
+        [x, z] = r.points[Math.max(0, i - 1)]!;
+      const a = { x: x!, z: z! },
+        b = { x: u!, z: v! };
+      const count = Math.max(1, Math.ceil(range(a, b) / 3));
+      for (let s = 1; s <= count; s++) {
+        const p = mix(a, b, s / count);
+        if (!playable(p, market)) {
+          last = undefined;
+          continue;
         }
-      }
-      if (!Number.isFinite(first.cost)) return;
-      const route: Point[] = [start,first];
-      for(let a=first;a.next;a=a.next) {
-        if (!clear(a,a.next,drive)) {
-          blocked.add(edge(a,a.next));
-          break;
-        }
-        route.push(a.next);
-      }
-      if (route.at(-1)===target) {
-        if (!drive) { if (porch !== end) route.push(porch); route.push(end); }
-        return finish(route);
+        const n: Node = { ...p, id: nodes.length, links: new Map() };
+        nodes.push(n);
+        street.push(road);
+        if (last) connect(last, n, road);
+        const ix = Math.floor(p.x / 8),
+          iz = Math.floor(p.z / 8);
+        for (let i = ix - 1; i <= ix + 1; i++)
+          for (let j = iz - 1; j <= iz + 1; j++) {
+            for (const other of bins.get(tile(i, j)) ?? []) {
+              const prev = street[other.id]!;
+              if (road === prev && n.id - other.id < 5) continue;
+              const d = range(other, n);
+              if (
+                d <
+                (road === prev
+                  ? 0.1
+                  : Math.min(5, (streets[prev]!.width + r.width) * 0.42))
+              )
+                connect(other, n, -1);
+            }
+          }
+        const id = tile(ix, iz),
+          row = bins.get(id) ?? [];
+        row.push(n);
+        bins.set(id, row);
+        last = n;
       }
     }
   }
-  return (start:Point,id:string,drive:boolean) => {
-    if (last && last.id===id && last.drive===drive && distance(start,last.start)<5) return last.guide;
-    last={start:{...start},id,drive,guide:plan(start,id,drive)};
-    return last.guide;
+  return { nodes, edges };
+}
+const cache = new Map<boolean, ReturnType<typeof graph>>();
+
+// Reverse shortest paths so updating a moving player only requires snapping
+// to the local street and following the already computed next edges.
+function solve(nodes: Node[], target: Snap) {
+  const costs = new Float64Array(nodes.length).fill(Infinity);
+  const next: (Node | undefined)[] = new Array(nodes.length);
+  const heap: { node: Node; cost: number }[] = [];
+  function relax(node: Node, cost: number, parent?: Node) {
+    if (cost >= costs[node.id]!) return;
+    costs[node.id] = cost;
+    next[node.id] = parent;
+    let i = heap.length;
+    while (i > 0) {
+      const j = (i - 1) >> 1;
+      if (heap[j]!.cost <= cost) break;
+      heap[i] = heap[j]!;
+      i = j;
+    }
+    heap[i] = { node, cost };
+  }
+  for (const v of [target.edge.a, target.edge.b])
+    relax(v, range(target.point, v));
+  while (heap.length) {
+    const { node, cost } = heap[0]!,
+      tail = heap.pop()!;
+    if (heap.length) {
+      let i = 0;
+      while (i * 2 + 1 < heap.length) {
+        let j = i * 2 + 1;
+        if (j + 1 < heap.length && heap[j + 1]!.cost < heap[j]!.cost) j++;
+        if (heap[j]!.cost >= tail.cost) break;
+        heap[i] = heap[j]!;
+        i = j;
+      }
+      heap[i] = tail;
+    }
+    if (cost === costs[node.id])
+      for (const [v, d] of node.links) relax(v, cost + d, node);
+  }
+  return { costs, next };
+}
+
+function crosses(a: Point, b: Point, block: Site) {
+  const c = Math.cos(block.r),
+    s = Math.sin(block.r);
+  const x = (a.x - block.x) * c - (a.z - block.z) * s,
+    z = (a.x - block.x) * s + (a.z - block.z) * c;
+  const dx = (b.x - a.x) * c - (b.z - a.z) * s,
+    dz = (b.x - a.x) * s + (b.z - a.z) * c;
+  const w = block.w / 2 - 0.08,
+    d = block.d / 2 - 0.08;
+  if (
+    (Math.abs(x) < w && Math.abs(z) < d) ||
+    (Math.abs(x + dx) < w && Math.abs(z + dz) < d)
+  )
+    return false;
+  let lo = 0,
+    hi = 1;
+  for (const [q, v, r] of [
+    [x, dx, w],
+    [z, dz, d],
+  ] as const) {
+    if (Math.abs(v) < 1e-8) {
+      if (Math.abs(q) >= r) return false;
+      continue;
+    }
+    const t = (-r - q) / v,
+      u = (r - q) / v;
+    lo = Math.max(lo, Math.min(t, u));
+    hi = Math.min(hi, Math.max(t, u));
+  }
+  return lo < hi;
+}
+function clear(a: Point, b: Point, sites: Site[]) {
+  return !sites.some(
+    (p) =>
+      Math.abs(p.x - a.x) < Math.abs(b.x - a.x) + p.w + p.d &&
+      Math.abs(p.z - a.z) < Math.abs(b.z - a.z) + p.w + p.d &&
+      crosses(a, b, p),
+  );
+}
+function snap(p: Point, edges: Edge[], sites: Site[], preferred?: number) {
+  // Search the nearest streets first. In most frames only one line of sight
+  // check is needed. A small bias keeps the active road stable at junctions.
+  const candidates: Snap[] = [];
+  const score = (s: Snap) => s.distance - (s.edge.road === preferred ? 1.8 : 0);
+  for (const radius of [12, 45, 160, Infinity]) {
+    candidates.length = 0;
+    for (const edge of edges) {
+      if (
+        Math.abs(edge.a.x - p.x) > radius + 3 ||
+        Math.abs(edge.a.z - p.z) > radius + 3
+      )
+        continue;
+      const point = closest(p, edge),
+        distance = range(p, point);
+      if (distance <= radius) candidates.push({ edge, point, distance });
+    }
+    candidates.sort((a, b) => score(a) - score(b));
+    const result = candidates.find((c) => clear(p, c.point, sites));
+    if (result) return result;
+  }
+}
+export type Trip = {
+  points: Point[];
+  meters: number;
+  instruction: string;
+  arrived: boolean;
+};
+export function meters(n: number) {
+  return n >= 1000 ? (n / 1000).toFixed(2) + " km" : Math.round(n) + " m";
+}
+function describe(points: Point[], start: number, end: number): Trip {
+  const d = [0];
+  for (let i = 1; i < points.length; i++)
+    d.push(d[i - 1]! + range(points[i - 1]!, points[i]!));
+  const total = d.at(-1)!;
+  const arrived = total <= 2.6;
+  let instruction = arrived ? "Arrived" : "Ahead";
+  if (!arrived && start < end) {
+    instruction = start > 0 && d[start]! > 10 ? "Join road" : "Continue";
+    for (let i = start + 1; i < end; i++) {
+      let j = i - 1,
+        k = i + 1;
+      while (j > start && d[i]! - d[j]! < 9) j--;
+      while (k < end && d[k]! - d[i]! < 9) k++;
+      const a = points[j]!,
+        b = points[i]!,
+        c = points[k]!;
+      const angle = Math.atan2(
+        (b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x),
+        (b.x - a.x) * (c.x - b.x) + (b.z - a.z) * (c.z - b.z),
+      );
+      if (Math.abs(angle) < 0.75 || d[i]! < 2) continue;
+      instruction =
+        (Math.abs(angle) > 2.6 ? "U-turn" : angle > 0 ? "Right" : "Left") +
+        " in " +
+        meters(d[i]!);
+      break;
+    }
+  }
+  return { points, meters: total, instruction, arrived };
+}
+export function navigatorFor(market: boolean, door: Point) {
+  const sites = market ? marketBlocks : westBlocks;
+  const g = cache.get(market) ?? graph(market);
+  cache.set(market, g);
+  const target = snap(door, g.edges, sites);
+  const tree = target && solve(g.nodes, target);
+  let road: number | undefined;
+  return (origin: Point): Trip | undefined => {
+    const direct = range(origin, door);
+    if (direct <= 2.6) return describe([origin, door], 0, 0);
+    const inside = sites.find((b) => {
+      const dx = origin.x - b.x,
+        dz = origin.z - b.z,
+        c = Math.cos(b.r),
+        s = Math.sin(b.r);
+      return (
+        Math.abs(dx * c - dz * s) < b.w / 2 - 0.15 &&
+        Math.abs(dx * s + dz * c) < b.d / 2 - 0.15
+      );
+    });
+    const exit = inside?.address.door ?? origin;
+    if (range(exit, door) < (market ? 15 : 22) && clear(exit, door, sites))
+      return describe(inside ? [origin, exit, door] : [origin, door], 0, 0);
+    if (!tree || !target) return;
+    const start = snap(exit, g.edges, sites, road);
+    if (!start) return;
+    road = start.edge.road;
+    if (
+      direct <= start.distance + target.distance + 2 &&
+      clear(origin, door, sites) &&
+      !inside
+    )
+      return describe([origin, door], 0, 0);
+    const points = inside ? [origin, exit, start.point] : [origin, start.point];
+    if (start.edge !== target.edge) {
+      const cost = (v: Node) => tree.costs[v.id]! + range(start.point, v);
+      let n: Node | undefined =
+        cost(start.edge.a) < cost(start.edge.b) ? start.edge.a : start.edge.b;
+      if (!isFinite(cost(n))) return;
+      while (n) {
+        points.push(n);
+        n = tree.next[n.id];
+      }
+    }
+    points.push(target.point, door);
+    const result = describe(points, inside ? 2 : 1, points.length - 2);
+    if (inside) result.instruction = "Exit building";
+    return result;
   };
 }

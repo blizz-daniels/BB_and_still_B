@@ -2,54 +2,9 @@ import * as T from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { grandY, grandZ, grandX } from "./grand";
 
-// A single linear-light scene buffer. Sample the depth already drawn by the
-// main camera for small contact shadows instead of a second geometry pass.
-const finish = `
-uniform sampler2D image, depths;
-uniform vec2 pixel;
-uniform float nearClip,farClip;
-varying vec2 uv0;
-float distanceAt(vec2 uv){
- return nearClip*farClip/(farClip-texture2D(depths,uv).r*(farClip-nearClip));
-}
-float ridge(float v){return v/(1.+abs(v))*clamp(1.-abs(v)*.105,0.,1.);}
-float crease(vec2 off,float z,float scale){
- return max(0.,ridge((z-distanceAt(uv0+off))*scale)+ridge((z-distanceAt(uv0-off))*scale)-.06);
-}
-float luma(vec3 v){return dot(v,vec3(.24,.63,.13));}
-void main(){
- vec3 c=texture2D(image,uv0).rgb;
- vec2 dx=vec2(pixel.x,0.),dy=vec2(0.,pixel.y);
- vec3 a=texture2D(image,uv0+dx).rgb,b=texture2D(image,uv0-dx).rgb,
-      e=texture2D(image,uv0+dy).rgb,f=texture2D(image,uv0-dy).rgb;
- // Filter along the edge rather than blurring lettering and fine inlays.
- float hor=abs(luma(a-b)),ver=abs(luma(e-f));
- if(max(hor,ver)>.065) {
-   vec2 tangent=normalize(vec2(-luma(e-f),luma(a-b)))*pixel*.67;
-   c=mix(c,.5*(texture2D(image,uv0+tangent).rgb+texture2D(image,uv0-tangent).rgb),.62);
- }
- float z=distanceAt(uv0);
- if(z<115.){
-   float s=.86/(pixel.y*z),k=clamp(12./z, .38,1.4);
-   float oc=crease(2.*dx,z,s*.5)+crease(2.*dy,z,s*.5);
-   oc+=crease((dx+dy)*4.*k,z,s/(5.65*k))+crease((dx-dy)*4.*k,z,s/(5.65*k));
-   oc+=crease(dx*10.*k,z,s/(10.*k))+crease(dy*10.*k,z,s/(10.*k));
-   c*=1.-min(.54,oc*.115)*(1.-smoothstep(60.,115.,z));
- }
- vec3 glow=texture2D(image,uv0+dx*5.).rgb+texture2D(image,uv0-dx*5.).rgb
-           +texture2D(image,uv0+dy*5.).rgb+texture2D(image,uv0-dy*5.).rgb;
- c+=max(vec3(0.),.25*glow-1.)*.058;
- c=max(vec3(0.),1.08*c-.012);
- c=(c*(1.8*c+.38))/(c*(1.68*c+.96)+.28);
- c=mix(vec3(luma(c)),c,1.16);
- vec2 q=uv0-.5;
- gl_FragColor=vec4(clamp(c*(1.-.44*dot(q,q)),0.,1.),1.);
- #include <colorspace_fragment>
-}`;
-
 // The reflector is restricted to the terrazzo between the entrance and lift.
 // Render the reflection at half scale and retain the floor pattern underneath.
-function polishedFloor() {
+export function polishedFloor() {
   const floor = new Reflector(new T.PlaneGeometry(41.6, 14.73), {
     textureWidth: 640,
     textureHeight: 360,
@@ -69,67 +24,6 @@ function polishedFloor() {
   return floor;
 }
 
-export function islandLighting(
-  renderer: T.WebGLRenderer,
-  scene: T.Scene,
-  cam: T.PerspectiveCamera,
-) {
-  const hdr = renderer.extensions.has("EXT_color_buffer_float");
-  const buffer = new T.WebGLRenderTarget(1, 1, {
-    type: hdr ? T.HalfFloatType : T.UnsignedByteType,
-    depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
-  });
-  const pixel = new T.Vector2();
-  const post = new T.ShaderMaterial({
-    uniforms: {
-      image: { value: buffer.texture },
-      depths: { value: buffer.depthTexture },
-      pixel: { value: pixel },
-      nearClip: { value: cam.near },
-      farClip: { value: cam.far },
-    },
-    vertexShader:
-      "varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}",
-    fragmentShader: finish,
-    depthTest: false,
-    depthWrite: false,
-  });
-  const screen = new T.Mesh(new T.PlaneGeometry(2, 2), post);
-  screen.frustumCulled = false;
-  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const floor = hdr ? polishedFloor() : undefined;
-  if (floor) scene.add(floor);
-  return {
-    render() {
-      const { width, height } = renderer.domElement;
-      buffer.setSize(width, height);
-      pixel.set(1 / width, 1 / height);
-      const p = cam.position;
-      if (floor)
-        floor.visible =
-          Math.abs(p.x - grandX) < 21 &&
-          p.y < grandY + 6.6 &&
-          p.z > grandZ - 6.1 &&
-          p.z < grandZ + 16;
-      renderer.setRenderTarget(buffer);
-      renderer.render(scene, cam);
-      renderer.setRenderTarget(null);
-      renderer.render(screen, camera);
-    },
-    dispose() {
-      if (floor) {
-        floor.removeFromParent();
-        floor.dispose();
-        floor.geometry.dispose();
-      }
-      buffer.dispose();
-      screen.geometry.dispose();
-      post.dispose();
-    },
-  };
-}
-
-// Only patch the island's copies of the batched materials, preserving guided rides.
 export function warmInterior(root: T.Group) {
   const cache = new Map<T.Material, T.Material>();
   root.traverse((o) => {
@@ -142,8 +36,9 @@ export function warmInterior(root: T.Group) {
     if (!mat) {
       const base = o.material;
       mat = base.clone();
+      const baseShader = base.onBeforeCompile.bind(base);
       mat.onBeforeCompile = (s, r) => {
-        base.onBeforeCompile(s, r);
+        baseShader(s, r);
         s.fragmentShader = s.fragmentShader.replace(
           "#include <opaque_fragment>",
           `

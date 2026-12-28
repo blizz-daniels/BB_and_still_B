@@ -22,11 +22,22 @@ export function air(scene: T.Scene, sky: DayNight, tier: number, csm: CSM | null
       csm.setupMaterial(mat);
       mat.addEventListener("dispose", () => csm.shaders.delete(mat));
     }
+    const canopy = mat.name === "Kalos canopy";
     const street = mat.name === "Kalagun street materials";
     const original = mat.onBeforeCompile;
+    const originalKey = mat.customProgramCacheKey;
+    // Some street materials are module singletons, shared across play sessions.
+    // Detach this session's uniforms when the renderer releases them.
+    function restore() {
+      mat.onBeforeCompile = original;
+      mat.customProgramCacheKey = originalKey;
+      mat.removeEventListener("dispose",restore);
+      seen.delete(mat);
+    }
+    mat.addEventListener("dispose",restore);
     const key = mat.customProgramCacheKey();
     mat.customProgramCacheKey = () =>
-      key + "-kala-" + (street || mat.name === "Masonry" || mat.name === "Laterite" ? mat.name : "base") + tier;
+      key + "-kala-" + (canopy || street || mat.name === "Masonry" || mat.name === "Laterite" ? mat.name : "base") + tier;
     mat.onBeforeCompile = function (shader, r) {
       original.call(this, shader, r);
       Object.assign(shader.uniforms, {
@@ -51,13 +62,21 @@ export function air(scene: T.Scene, sky: DayNight, tier: number, csm: CSM | null
         float sway=kWind.x*2.45+dot(position.xz,vec2(.7,.36))+position.y;
         transformed.xz+=kWind.yz*kWind.w*response.x*(.49+.68*sin(sway)+.27*cos(2.4*sway));
         transformed.y+=sin(sway*2.25)*response.x*.16*kWind.w;`
-           : ""
+           : canopy ? `
+        #ifdef USE_INSTANCING
+          float sway=kWind.x*2.45+dot(instanceMatrix[3].xz,vec2(.71,.34))+position.y;
+          transformed.xz+=kWind.yz*kWind.w*length(position.xz)*.045*(.49+.68*sin(sway)+.27*cos(2.4*sway));
+        #endif` : ""
        }`,
           )
           .replace(
             "#include <project_vertex>",
             `#include <project_vertex>
-     kWorld=(modelMatrix*vec4(transformed,1.)).xyz;`,
+     #ifdef USE_INSTANCING
+     kWorld=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+     #else
+     kWorld=(modelMatrix*vec4(transformed,1.)).xyz;
+     #endif`,
           );
       shader.fragmentShader =
         prefix +
@@ -107,8 +126,8 @@ export function air(scene: T.Scene, sky: DayNight, tier: number, csm: CSM | null
   scene.addEventListener("childadded", visit);
   const fog = scene.fog as T.FogExp2;
   return {
-    refresh() {
-      scene.traverse(add);
+    refresh(root:T.Object3D = scene) {
+      root.traverse(add);
     },
     dispose() {
       scene.removeEventListener("childadded", visit);
@@ -125,6 +144,7 @@ export function air(scene: T.Scene, sky: DayNight, tier: number, csm: CSM | null
       bus: T.Vector3,
       busSpeed: number,
       reduced: boolean,
+      visibility = Math.max(32,camera.far-88),
     ) {
       const eye = camera.position,
         minute = sky.time * 1440,
@@ -133,7 +153,7 @@ export function air(scene: T.Scene, sky: DayNight, tier: number, csm: CSM | null
       const harmattan =
         (0.48 + 0.36 * Math.sin(minute * 0.017 + eye.x * 0.021) + 0.15 * Math.sin(eye.z * 0.12 + minute * 0.038)) * day;
       const gold = 1 - T.MathUtils.smoothstep(Math.abs(sky.sunDirection.y), 0.025, 0.32);
-      fog.density = (0.68 + 0.24 * morning + 0.19 * harmattan + 0.11 * (1 - day)) / (camera.far - 88);
+      fog.density = (0.68 + 0.24 * morning + 0.19 * harmattan + 0.11 * (1 - day)) / visibility;
       fog.color.lerp(blue, 0.19 * day).lerp(warm, (0.32 * harmattan + 0.5 * gold) * day);
       for (const m of signs) m.color.setScalar(0.28 + 0.68 * day + (grid ? sky.lanterns * 0.95 : 0));
       haze.value.set(morning, day, grid ? sky.lanterns : 0, minute * 2);

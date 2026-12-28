@@ -1,4 +1,3 @@
-import { counterZ } from "./places";
 import * as T from "three";
 import type { PhysicsWorld } from "../../../engine/physics/physics-world";
 import { batch, cube } from "../street";
@@ -13,9 +12,6 @@ import {
   type Point,
 } from "./places";
 import { furnish } from "./furnishing";
-import { createSkin, neighbourRecipe } from "../../kalagun/cast/model";
-import { neighbours } from "../../kalagun/neighbours";
-import { perform } from "../../kalagun/cast/performance";
 
 const up = new T.Vector3(0, 1, 0),
   rot = (r: number) => new T.Quaternion().setFromAxisAngle(up, r);
@@ -273,10 +269,6 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
     };
   }
   const loaded = new Map<Venue, ReturnType<typeof open>>();
-  const host = createSkin(neighbourRecipe(neighbours[3]!), "Reception").root,
-    anim = perform(host, 0.31);
-  scene.add(host);
-  host.visible = false;
   const lights = [-1, 1].map(() => new T.PointLight(0xffdeb0, 0, 14, 1.45));
   scene.add(...lights);
   let anchor: Point = { x: Infinity, z: Infinity };
@@ -301,13 +293,6 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
         if (range(p.door, q) < 9) near = p;
       }
       const active = inside ?? near;
-      host.visible = !!active;
-      if (active) {
-        const pos = address(active, 0.17, counterZ(active) - 1.07);
-        host.position.set(pos.x, active.floor + 0.03, pos.z);
-        host.rotation.y = active.r;
-        anim.update(dt, 0, true);
-      }
       for (const [i, l] of lights.entries()) {
         l.intensity = active ? 14 : 0;
         if (!active) continue;
@@ -322,7 +307,6 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
       return { inside, near };
     },
     dispose() {
-      anim.dispose();
       for (const v of loaded.values()) v.close();
       loaded.clear();
       glass.dispose();

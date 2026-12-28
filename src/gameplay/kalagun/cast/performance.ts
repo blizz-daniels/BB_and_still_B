@@ -1,3 +1,4 @@
+import { indexMotion, motionSearch, inertialPose } from "./motion-search";
 import { kalosRig } from "./kalos-rig";
 import {
   directionalPose,
@@ -100,6 +101,7 @@ if (override) validatePack(override);
 // Give reverse playback its own action so crossing zero never seeks a live clip.
 if (!pack) library.set("ReverseWalk", library.get("Stroll")!.clone());
 reactionPoses(library);
+let bank: ReturnType<typeof indexMotion> | undefined;
 export type Reaction =
   | "AdjustL" | "AdjustR" | "PivotL" | "PivotR" | "ReverseTurn"
   | "Start" | "SlowStop" | "Recoil" | "Stagger" | "FlinchLeft"
@@ -116,6 +118,9 @@ export type Reaction =
   | "BankR";
 export function perform(root: T.Group, start: number, seatFade = 0) {
   const mixer = new T.AnimationMixer(root);
+  let search: ReturnType<typeof motionSearch> | undefined;
+  let inertia: ReturnType<typeof inertialPose> | undefined;
+  let matched: {name:string; time:number} | undefined;
   let overlay: ReturnType<typeof layers> | undefined;
   let current: Gait = "Idle",
     phase = start % 1,
@@ -161,7 +166,11 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       playing.clear();
     }
     goal.clear();
-    if (gait && /^(Step[LR]|Strafe[LR]|ReverseJog|CarefulBackstep|Dash)$/.test(name)) {
+    if (matched) {
+      const move = T.MathUtils.smoothstep(speed, 0.1, 0.72);
+      goal.set(matched.name, move);
+      goal.set(idle, 1 - move);
+    } else if (gait && /^(Step[LR]|Strafe[LR]|ReverseJog|CarefulBackstep|Dash)$/.test(name)) {
       goal.set(name, 1);
     } else if (gait) {
       const w = gaitWeights(speed);
@@ -205,7 +214,10 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         continue;
       }
       a.setEffectiveWeight(amount);
-      if (
+      if (key.startsWith("Travel")) {
+        a.setEffectiveTimeScale(0);
+        if (matched?.name === key) a.time = matched.time * a.getClip().duration;
+      } else if (
         ["Stroll", "Walk", "Run", "Backstep", "ReverseWalk", "Carry"].includes(
           key,
         )
@@ -252,6 +264,9 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       overlay?.reset();
       current = "Idle";
       correction?.reset();
+      inertia?.reset();
+      search?.reset();
+      matched = undefined;
       phase = start % 1;
       root.userData.stridePhase = phase;
       transient = undefined;
@@ -272,6 +287,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       const lateral = typeof travel === "number" ? travel : 0;
       overlay?.restore();
       correction?.restore();
+      inertia?.restore();
       cooldown = Math.max(0, cooldown - dt);
       if (transient && (remaining -= dt) <= 0) {
         const down = transient === "Down", forward = transient === "FallForward";
@@ -324,7 +340,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       const localZ = velocity
         ? localVelocity(velocity, root.rotation.y).forward
         : 0;
-      const reverse = backward
+      const reverse = velocity?.control ? 0 : backward
         ? 1
         : T.MathUtils.smoothstep(-localZ / Math.max(0.12, speed), 0.12, 0.98);
       if (gait || name === "Carry") {
@@ -333,14 +349,20 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
           phase = (Math.floor(phase) + contact) % 3;
         } else phase = (phase + dt * strideRate(speed)) % 3;
       }
-      // Legacy scenes supply a signed axis. Free roam supplies world velocity
-      // and uses the continuous eight-way pose correction below.
+      // Retain isolated legacy clip previews. Player controls supply a world vector.
       const take = gait && lateral
         ? (speed < 2 ? "Step" : "Strafe") + (lateral < 0 ? "L" : "R")
         : gait && backward && speed >= 2 ? "ReverseJog"
         : gait && backward && speed < 0.66 ? "CarefulBackstep"
         : sprint && name === "Run" ? "Dash"
         : reverse > 0.5 && name === "Stroll" && pack ? "Backstep" : name;
+      const active = velocity?.control && ground && !transient && !gesture;
+      matched = undefined;
+      if (active && gait) {
+        bank ??= indexMotion(library);
+        search ??= motionSearch(root, bank);
+        matched = search.select(dt, velocity!, phase);
+      } else search?.reset();
       blend(
         dt,
         take,
@@ -348,10 +370,14 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         speed,
         reverse,
       );
+      if (active) {
+        inertia ??= inertialPose(root);
+        inertia.apply(dt, matched?.name ?? idle);
+      } else inertia?.reset();
       if (
         velocity &&
         ground &&
-        (gait ||
+        (active || gait ||
           name === "Carry" ||
           ((name === "Stop" || name === idle) && correction))
       ) {

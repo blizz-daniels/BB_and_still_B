@@ -1,5 +1,50 @@
 # Decision log
 
+## Free-roam integration · 28 December 2026
+
+Keep the existing production fixes for saves, controller input, camera clearance and fixed-step simulation. Use the district GPS for routes in both areas. Convert earlier West Island bus stop identifiers on restore. Limit manual checkpoints to West Island while keeping district travel in the same session. Story bookmarks lead to free roam and leave earlier chapter saves alone.
+
+## West Island tank and pursuit pacing · 28 December 2026
+
+Separate case severity from response. Every fresh pursuit starts at one shield. Count visible flight toward one step at a time. Apply higher severity to the pace of future steps. Reserve the longest interval for the final step and show progress in the HUD.
+
+The six-shield roadblock needs a 14 m road to fit the wider hull and adjacent SWAT cab. A single tank tracks a moving suspect vehicle with a visible charge. The released pulse follows a fixed line and checks the physics world along each step. A solid obstruction absorbs the shot. A direct hit leaves a persistent, immobile wreck with a usable exit. Keep the personal EMP equipment and its temporary disabling effect separate.
+
+## West Island roadblocks · 28 December 2026
+
+Keep the six-team ceiling. Give responding crews the same doors, seats, suspension and arrest behaviour as existing service vehicles. Use the fitted Highland Cruiser and Laterite Crew Cab chassis for the jeep and SWAT variants. A tank is a separate, uncrewed obstacle with a heavy dynamic chassis.
+
+Use the vehicle’s last observed heading to walk a single road spline. A roadblock needs a clear stretch 74–160 metres ahead. An occupied site, tight bend, side street or missing sighting can prevent deployment. Leave room for an escape along the shoulder. A passed line releases the mobile units, and distant empty reserves can be retired without moving a vehicle the player can see.
+
+## West Island pursuit · 28 December 2026
+
+For the West Island trial, the request to use GTA VI grading extends the original five-shield design in §43 to six. Keep Kala’s harbour shields. The car counts, escalation thresholds and response timers are tuned for the island. [GamesRadar’s account of wanted levels](https://www.gamesradar.com/games/grand-theft-auto/gta-6-wanted-levels-heat/) and [TechRadar’s interview about pursuit behaviour](https://www.techradar.com/gaming/gta-6-dev-says-rockstar-designed-the-wanted-system-so-players-feel-the-seriousness-of-your-actions-complete-with-competent-pursuit-behaviours-at-times-we-use-unfit-cop-types-that-are-easy-to-get-away-from-who-might-give-up-when-chasing-you) informed the design.
+
+Keep the parked cars physical. Load seated crews on approach and deploy the nearest eligible cars first. The ambulance gets its own navigation tree for the original incident so police sightings cannot change its destination.
+
+## West Island population trial · 28 December 2026
+
+Keep Kalagun and the rest of the capital at their existing densities. Separate the scheduled routes from local traffic to keep route and stop identifiers stable. Update distant local vehicles and pedestrians at longer intervals. Keep close collisions at the physics rate and skip new detailed models beyond the camera view and close interaction radius.
+
+Use the existing skinned residents and seat animation. Anchor each seated pelvis to the local chair height. Load one room at a time and release its meshes on exit. The counter and seating plans share the existing floor dimensions. Conversations use local choices, the session wallet and the active GPS.
+
+## District GPS · 28 December 2026
+
+Both maps use the same centre lines, district boundaries and destination coordinates. Choose building doors for rooftop selections. Reject taps beyond the sea wall and market perimeter. Keep the 205 m opening view independent of previous pans and zooms. Invert the isometric projection for touch and mouse input. A six-pixel drag threshold and cancellation after pinch protect the existing selection.
+
+Build a road graph lazily for each district. The graph samples at intervals up to three metres and links nearby paved crossings. A reverse Dijkstra tree is computed once for the active destination. Movement updates reuse the tree and prefer the current road at an ambiguous junction. The solid line follows road geometry. Dashed approaches check building footprints. Guidance uses approximate street distance and turn angles. It does not model temporary traffic, locked doors, separate lanes or indoor floors.
+
+## Local maps and walking support · 28 December 2026
+
+Both districts use one map renderer. The active district supplies street widths, footprints, stops and addresses. The minimap follows world heading independently of camera orbit. The paused view holds a fixed azimuth to keep the street layout stable while selecting a pin. Height is compressed for legibility. Guidance indicates a bearing and distance.
+
+At a mesh seam the capsule can rest on its lower side even when the character controller reports no floor. Recover fixed contacts below the foot, then check for walkable support around the capsule base if necessary. Limit step-down correction to previously supported movement and check final clearance. Preserve gravity on jumps and across real drops. This is shared controller behaviour and leaves the authored rig and fall clips intact.
+
+## Kalos and Kalagun free roam · 28 December 2026
+
+Kalagun is part of Kalos Capital. Both arrival points run the same controller, physics world, clock, weather and wallet. Load the original Kalagun neighbourhood on demand. The express stops and map connect distant coordinate systems without implying the guided expressway is open for manual driving.
+
+The owner suspended Kalagun missions. Omit chapter UI, triggers and checkpoint writes from free roam. Keep authored story content and existing saves intact for a future campaign. Old chapter links go to Road 8. Keep the local seat supplement outside the checkout.
 ## Audit 06 · Trace road routes to island pins and adapt controls
 
 Reuse the open road graph and test proposed links against fixed geometry. Stop driving guidance at road access and show bearings when validation fails. Recompute after 5 m. Add stop pins, fare, heading inset, adjustable joystick size, layout override, interaction key selection and standard pad inputs.

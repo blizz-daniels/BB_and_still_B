@@ -64,9 +64,20 @@ it("de-duplicates repeated contact, dispatches after a delay and caps response",
   expect(w.ready).toBe(true);
   w.report("collision", plate, at, 600, driver, "10");
   w.report("serious", plate, at, 600, driver, "11");
-  expect(w.level).toBe(5);
+  expect(w.level).toBe(1);
   expect(w.reports).toBe(3);
-  expect([0, 1, 2, 3, 4, 5].map(teamSize)).toEqual([0, 1, 1, 2, 2, 3]);
+  w.report("assault", plate, at, 600, driver, "12");
+  expect(w.level).toBe(1);
+  run(w, 8.9, 15);
+  expect(w.level).toBe(1);
+  expect(w.progress).toBeGreaterThan(0.98);
+  run(w, 0.2, 15);
+  expect(w.level).toBe(2);
+  run(w, 80, 15);
+  expect(w.level).toBe(6);
+  w.report("damage", plate, at, 600, driver, "13");
+  expect(w.level).toBe(6);
+  expect([0, 1, 2, 3, 4, 5, 6].map(teamSize)).toEqual([0, 1, 2, 3, 4, 5, 6]);
 });
 it("tracks the reported vehicle separately from an uncertain identification", () => {
   const w = new Wanted();
@@ -79,27 +90,51 @@ it("tracks the reported vehicle separately from an uncertain identification", ()
   expect(w.matches("other", 18)).toBe(false);
   expect(w.phase).toBe("Searching");
 });
-it("escalates a visible sustained refusal and never escalates a handoff", () => {
+it("advances one shield at a time and never escalates a handoff", () => {
   const w = start();
   run(w, 15, 10, 12, true);
-  expect(w.level).toBe(3);
-  run(w, 12.1, 30);
-  expect(w.level).toBe(4);
-  run(w, 13, 30);
-  expect(w.level).toBe(5);
+  expect(w.level).toBe(1);
+  for (const [i, seconds] of [9, 11.25, 18, 21, 30].entries()) {
+    run(w, seconds - 0.1, 30);
+    expect(w.level).toBe(i + 1);
+    run(w, 0.1, 30);
+    expect(w.level).toBe(i + 2);
+    expect(w.progress).toBe(0);
+  }
   expect(w.cases[0]?.offence).toBe("flee");
+  run(w, 55, 30);
+  expect(w.level).toBe(6);
+});
+it("cancels escalation on a stop or a lost sighting, even after stacked reports", () => {
+  const w = start();
+  w.report("serious", plate, at, 600, driver);
+  run(w, 8, 10);
+  expect(w.progress).toBeGreaterThan(0.8);
+  run(w, 2);
+  expect(w.progress).toBe(0);
+  run(w, 7, 10);
+  run(w, 1, 10, 0);
+  expect(w.level).toBe(1);
+  expect(w.progress).toBe(0);
+  w.reset();
+  w.report("damage", plate, at, 600, driver);
+  expect(w.interval).toBe(12);
+  expect(w.progress).toBe(0);
 });
 it("searches only the last sighting, then drops one level at a time", () => {
   const w = start();
-  run(w, 1, 32);
+  run(w, 20.25, 32);
   w.tick(0.1, { x: 10, z: 60 }, "", 0, 600, Infinity, false, false);
   expect(w.last).toEqual(at);
   run(w, 14);
+  expect(w.level).toBe(3);
+  expect(w.seconds).toBe(15);
+  run(w, 15);
   expect(w.level).toBe(2);
-  expect(w.seconds).toBe(5);
-  run(w, 5);
+  expect(w.seconds).toBe(12);
+  run(w, 12.1);
   expect(w.level).toBe(1);
-  run(w, 5.1);
+  run(w, 10.1);
   expect(w.phase).toBe("Clear");
   expect(w.cases[0]?.status).toBe("Under review");
 });
@@ -157,7 +192,8 @@ it("continues in memory without overwriting damaged or inaccessible records", ()
   const setItem = vi.fn();
   const w = new Wanted({ getItem: () => '[{"actor":"wrong"}]', setItem });
   w.report("hijack", plate, at, 600, driver);
-  expect(w.level).toBe(3);
+  expect(w.level).toBe(1);
+  expect(w.cases[0]?.severity).toBe(3);
   expect(setItem).not.toHaveBeenCalled();
   const full = new Wanted({
     getItem: () => null,

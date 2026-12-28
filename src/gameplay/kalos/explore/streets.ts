@@ -15,6 +15,7 @@ import { elevation } from "../roads";
 import { surface } from "../motor";
 import { batch, cube, pole, stone } from "../street";
 import {
+  motorRoutes,
   giveWay,
   traffic,
   pose,
@@ -35,7 +36,8 @@ import {
   type Resident,
 } from "./publicLife";
 
-const distance = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.z - b.z);
+const distance = (a: Place, b: Place) =>
+  Math.sqrt((a.x - b.x) ** 2 + (a.z - b.z) ** 2);
 function furniture(group: T.Group) {
   const b = batch(group),
     lights: { axis: number; red: T.Mesh; green: T.Mesh }[] = [];
@@ -147,7 +149,7 @@ function vehicle(
   return { rig, brakes, used: false };
 }
 function actor(p: Resident) {
-  const profile = neighbours[(p.id * 7 + 3) % neighbours.length]!;
+  const profile = neighbours[(p.id * 9 + 3) % neighbours.length]!;
   const { root } = createSkin(neighbourRecipe(profile), p.name),
     anim = perform(root, p.id * 0.23, seatFade);
   anim.reset();
@@ -161,10 +163,22 @@ function actor(p: Resident) {
   phone.visible = false;
   phone.position.y = -0.05;
   root.getObjectByName("handR")!.add(phone);
+  const parcel =
+    p.role === "porter"
+      ? new T.Mesh(
+          new T.BoxGeometry(0.49, 0.27, 0.31),
+          new T.MeshStandardMaterial({ color: 0xb87942 }),
+        )
+      : undefined;
+  if (parcel) {
+    parcel.position.set(0, 0.98, -0.34);
+    root.add(parcel);
+  }
   return {
     root,
     anim,
     phone,
+    parcel,
     elapsed: 0,
     alarm: false,
     seatTime: 0,
@@ -191,12 +205,13 @@ export function streets(
   const bodies = new Map<number, RAPIER.RigidBody>();
   const rotation = new T.Quaternion(),
     up = new T.Vector3(0, 1, 0);
-  let lines = routes.map((_, i) => traffic("normal", i)),
+  let lines = motorRoutes.map((_, i) => traffic("normal", i)),
     fleet = lines.flatMap((l) => l.cars),
     wallet = trading(),
     people = population(),
     first = true,
     time = 0;
+  const deferred = motorRoutes.map(() => 0);
   function reset(density: Density) {
     for (const body of bodies.values()) physics.world.removeRigidBody(body);
     bodies.clear();
@@ -221,6 +236,8 @@ export function streets(
         a.anim.dispose();
         a.phone.geometry.dispose();
         a.phone.material.dispose();
+        a.parcel?.geometry.dispose();
+        a.parcel?.material.dispose();
         a.root.traverse((o) => {
           if (o instanceof T.SkinnedMesh) {
             o.skeleton.dispose();
@@ -230,7 +247,8 @@ export function streets(
         });
         cast.delete(id);
       }
-    lines = routes.map((_, i) => traffic(density, i));
+    deferred.fill(0);
+    lines = motorRoutes.map((_, i) => traffic(density, i));
     fleet = lines.flatMap((l) => l.cars);
     wallet = trading();
     first = true;
@@ -371,12 +389,24 @@ export function streets(
         });
     const holds = giveWay(lines);
     for (const [index, line] of lines.entries()) {
+      const local = index >= routes.length;
+      const distant =
+        local &&
+        !line.cars.some(
+          (c) => Math.abs(c.x - focus.x) < 170 && Math.abs(c.z - focus.z) < 170,
+        );
+      const interval = deferred[index]! + dt;
+      if (distant && interval < 0.16) {
+        deferred[index] = interval;
+        continue;
+      }
+      deferred[index] = 0;
       line.update(
-        dt,
-        obstacles,
+        interval,
+        distant ? [] : obstacles,
         focus,
         density,
-        people.some((p) => p.route === index && p.walking),
+        !local && people.some((p) => p.route === index && p.walking),
         holds[index],
       );
     }
@@ -431,6 +461,13 @@ export function streets(
       if (!c.enabled) continue;
       const range = distance(c, focus);
       if (range > (high ? 150 : 96)) continue;
+      if (camera && range > 32) {
+        bounds.center.set(c.x, ground(c) + 1, c.z);
+        bounds.radius = 5.5;
+        const visible = view.intersectsSphere(bounds);
+        bounds.radius = 1.9;
+        if (!visible) continue;
+      }
       const distant = range > (high ? 88 : 54);
       const paintId = trafficPaint(c);
       const key = c.model + paintId + (distant ? "far" : "");
@@ -450,7 +487,7 @@ export function streets(
       const { root, wheels } = m.rig;
       root.visible = true;
       root.position.set(c.x, ground(c), c.z);
-      const { pose } = routes[c.route]!;
+      const { pose } = motorRoutes[c.route]!;
       const front = pose(c.s + 2 * c.dir, c.dir),
         back = pose(c.s - 2 * c.dir, c.dir);
       const steer = front.yaw - back.yaw;
@@ -478,6 +515,7 @@ export function streets(
         const a = cast.get(p.id)!;
         a.root.visible = true;
         a.phone.visible = false;
+        if (a.parcel) a.parcel.visible = false;
         walkers++;
         continue;
       }
@@ -493,6 +531,8 @@ export function streets(
             a.anim.dispose();
             a.phone.geometry.dispose();
             a.phone.material.dispose();
+            a.parcel?.geometry.dispose();
+            a.parcel?.material.dispose();
             a.root.traverse((o) => {
               if (o instanceof T.SkinnedMesh) {
                 o.skeleton.dispose();
@@ -506,6 +546,10 @@ export function streets(
         continue;
       }
       walkers++;
+      if (!a && camera && range > 25 && !bus && !p.alarm && !p.talk) {
+        bounds.center.set(p.x, elevation(p.x, p.z) + 0.9, p.z);
+        if (!view.intersectsSphere(bounds)) continue;
+      }
       if (!a) {
         a = actor(p);
         cast.set(p.id, a);
@@ -577,7 +621,13 @@ export function streets(
       root.position.set(p.x, groundY, p.z);
       root.rotation.y = p.yaw;
       if (p.alarm > 0 && !a.alarm) {
-        const reactions = ["Flinch", "FlinchLeft", "Brace", "Recoil", "Stagger"] as const;
+        const reactions = [
+          "Flinch",
+          "FlinchLeft",
+          "Brace",
+          "Recoil",
+          "Stagger",
+        ] as const;
         anim.react(reactions[p.id % reactions.length]!);
       }
       a.alarm = p.alarm > 0;
@@ -593,14 +643,29 @@ export function streets(
           Math.floor((time + (p.a.x + p.b.x) * 0.19) / 2.6) % 2 === p.id % 2;
         const cycle = (time + p.id * 3.73) % (18 + (p.id % 7));
         const phone =
-          p.role === "wait" &&
+          (p.role === "wait" ||
+            (!!p.storefront && p.role === "walk" && !!p.pause)) &&
           cycle < (weather === "evening" ? 8 : weather === "rain" ? 2 : 6.5) &&
           !p.talk &&
           !p.alarm &&
           !p.attention;
         const hail = p.role === "wait" && cycle > 12 && cycle < 13.4;
-        const work = p.role === "sell" && cycle % 5 < 1.35;
+        const work =
+          (p.role === "sell" && cycle % 5 < 1.35) ||
+          (!!p.storefront &&
+            p.role === "porter" &&
+            p.back &&
+            p.pause > 0 &&
+            p.pause < 1.6 &&
+            !p.talk);
         a.phone.visible = phone;
+        if (a.parcel)
+          a.parcel.visible =
+            !p.alarm &&
+            !p.talk &&
+            !work &&
+            p.role === "porter" &&
+            (!p.storefront || !p.back);
         const layer = p.alarm
           ? "Startled"
           : p.attention
@@ -613,7 +678,8 @@ export function streets(
                   ? "Call"
                   : hail
                     ? "Wave"
-                    : (p.role === "cross" && !p.walking) ||
+                    : (p.storefront && p.pause) ||
+                        (p.role === "cross" && !p.walking) ||
                         (p.role === "wait" && cycle < 9)
                       ? "Observe"
                       : undefined;
@@ -647,7 +713,7 @@ export function streets(
             ? undefined
             : work || (p.role === "sell" && p.talk > 1.3)
               ? "Reach"
-              : p.role === "porter" && p.pace
+              : a.parcel?.visible
                 ? "Carry"
                 : p.role === "wait" && Math.floor(time + p.id) % 12 === 0
                   ? "Nod"
@@ -769,6 +835,7 @@ export function streets(
     reserve(p: Resident) {
       const a = cast.get(p.id)!;
       p.aboard = Number.MAX_SAFE_INTEGER;
+      if (a.parcel) a.parcel.visible = false;
       a.phone.visible = false;
       return a;
     },

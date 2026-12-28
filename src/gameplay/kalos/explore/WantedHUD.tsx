@@ -1,4 +1,4 @@
-import { offences, type Bulletin } from "./wanted";
+import { maxResponse, offences, type Bulletin } from "./wanted";
 
 export function WantedHUD({
   law,
@@ -12,7 +12,9 @@ export function WantedHUD({
   onYield: () => void;
 }) {
   const { level, phase, hold, seconds, custody } = law;
-  if (!level) return null;
+  const medical = law.onScene ? "Ambulance on scene" : "Ambulance dispatched";
+  if (!level)
+    return law.medical ? <div className="westWanted">{medical}</div> : null;
   const sub =
     phase === "Stopping"
       ? "Stop for " + Math.ceil(4 - hold) + "s"
@@ -23,15 +25,21 @@ export function WantedHUD({
           : phase === "Reported"
             ? offences[law.files[0]!.offence][0]
             : phase === "Pursuit"
-              ? "Pull over and stop"
+              ? law.tactic === "Contact"
+                ? "Ramming attempt"
+                : law.tactic === "Contain"
+                  ? "Boxing in"
+                  : law.tactic === "Intercept"
+                    ? "Intercept ahead"
+                    : "Pull over and stop"
               : "Patrol dispatched";
   return (
     <div className="westWanted" data-phase={phase}>
       <div
         className="westBadges"
-        aria-label={"Wanted level " + level + " of 5"}
+        aria-label={"Wanted level " + level + " of " + maxResponse}
       >
-        {[1, 2, 3, 4, 5].map((i) => (
+        {Array.from({ length: maxResponse }, (_, i) => i + 1).map((i) => (
           <svg
             viewBox="0 0 24 24"
             key={i}
@@ -47,9 +55,49 @@ export function WantedHUD({
             />
           </svg>
         ))}
-        <b>{level}/5</b>
+        <b>
+          {level}/{maxResponse}
+        </b>
       </div>
+      {law.progress > 0 && (
+        <div
+          style={{
+            height: 3,
+            background: "#ffffff30",
+            overflow: "hidden",
+            borderRadius: 4,
+          }}
+          aria-label="Pursuit escalation"
+          role="progressbar"
+          aria-valuenow={Math.round(law.progress * 100)}
+        >
+          <div
+            style={{
+              height: "100%",
+              width: law.progress * 100 + "%",
+              background: law.progress > 0.8 ? "#ff815c" : "#ffd078",
+              transition: "width .18s linear",
+            }}
+          />
+        </div>
+      )}
       <div role="status">{field ?? phase}</div>
+      {law.units.length > 0 &&
+        !custody &&
+        (!field || field === "Foot pursuit") && (
+          <span className="responseCount">
+            {law.units.length} {law.units.length === 1 ? "car" : "cars"} ·{" "}
+            {law.units.length * 2} officers
+          </span>
+        )}
+      {law.emp ? (
+        <strong role="alert" style={{ color: "#96f4ff" }}>
+          {law.emp}
+        </strong>
+      ) : (
+        law.roadblock && <span className="responseCount">Roadblock ahead</span>
+      )}
+      {law.medical && <span className="responseCount">{medical}</span>}
       {yieldNear ? (
         <button onClick={onYield}>Surrender · Y</button>
       ) : field ? (
@@ -71,10 +119,10 @@ export function CaseLog({ law }: { law: Bulletin }) {
         Police reports · {law.files.length}　{law.phase}
       </summary>
       <p>
-        One to five shields show the response. Blue cars mark patrols. The amber
-        circle marks the last sighting. Pull over near a patrol for four seconds
-        or choose Yield while stopped. Losing sight lowers the response over
-        time.
+        Six shields grade the response. Blue marks nearby patrols and red marks
+        pursuing crews. A green cross marks an ambulance. The amber circle marks
+        the last sighting. Pull over near a patrol for four seconds or choose
+        Yield while stopped. Losing sight lowers the response over time.
       </p>
       <small>
         {law.stored ? "LOCAL RECORD · LAST 24" : "SESSION RECORD · LAST 24"}

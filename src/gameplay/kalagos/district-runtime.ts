@@ -119,7 +119,7 @@ export function openDistrict(canvas: HTMLCanvasElement, wardrobe: Wardrobe, init
       vehicles.riding && id === sample.active ? [] : [[actor.x, actor.z]]);
     traffic.step(seconds, [...walkers, ...outside]);
     vehicles.prepare(seconds, driving);
-    party.step(seconds, movement, camera.yaw);
+    party.step(seconds, movement);
     vehicles.afterStep(seconds, driving);
   }
 

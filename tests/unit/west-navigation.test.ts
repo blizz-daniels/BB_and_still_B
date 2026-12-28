@@ -1,5 +1,5 @@
 import {expect,it} from "vitest";
-import {destinations,navigation,onIsland} from "../../src/gameplay/kalos/explore/navigation";
+import {destinations,navigation,onIsland} from "../../src/gameplay/kalos/explore/accessRoute";
 import {distance} from "../../src/gameplay/kalos/explore/patrol";
 
 it("guides from the Grand to services and stops without crossing the shore",()=>{

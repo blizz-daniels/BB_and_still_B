@@ -9,6 +9,7 @@ export const offences = {
   damage: ["Property damage", 1],
   collision: ["Pedestrian struck", 2],
   serious: ["Serious pedestrian injury", 3],
+  speeding: ["Dangerous speeding", 1],
   flee: ["Failure to stop", 1],
 } as const;
 export type Offence = keyof typeof offences;
@@ -119,13 +120,24 @@ function valid(row: Incident) {
   );
 }
 const locate = (p: Point) => ({ x: p.x, z: p.z });
+export const maxResponse = 6;
 export const teamSize = (level: number) =>
-  level === 0 ? 0 : level <= 2 ? 1 : level < 5 ? 2 : 3;
+  Math.min(maxResponse, Math.max(0, level));
 export type Bulletin = ReturnType<Wanted["bulletin"]>;
 export class Wanted {
-  bulletin(units: Point[]) {
+  bulletin(
+    units: Point[],
+    posts: Point[] = [],
+    medical?: Point,
+    onScene = false,
+    tactic = "",
+    roadblock?: Point,
+    emp = "",
+  ) {
     return {
       level: this.level,
+      progress: this.progress,
+      emp,
       phase: this.phase,
       seconds: this.seconds,
       hold: this.hold,
@@ -134,6 +146,11 @@ export class Wanted {
       files: this.cases,
       stored: this.stored,
       units: units.map(locate),
+      posts: posts.map(locate),
+      medical: medical && locate(medical),
+      onScene,
+      tactic,
+      roadblock: roadblock && locate(roadblock),
     };
   }
   level = 0;
@@ -147,7 +164,18 @@ export class Wanted {
   unseen = 0;
   delay = 0;
   custody = 0;
-  followed = 0;
+  // Severity contributes to the next timed step. Reports never bypass it.
+  private pressure = 0;
+  private priority = 0;
+  get progress() {
+    return this.level && this.level < maxResponse && !this.custody
+      ? this.pressure
+      : 0;
+  }
+  get interval() {
+    const base = [0, 12, 15, 18, 21, 30][this.level] ?? Infinity;
+    return this.priority > this.level ? base * 0.75 : base;
+  }
   private prior = 0;
   private now = 0;
   private review = 0;
@@ -221,17 +249,22 @@ export class Wanted {
       this.delay = Math.min(this.delay, severity === 1 ? 3.5 : 2);
     else if (this.phase === "Searching" || this.phase === "Stopping")
       this.phase = "Responding";
-    this.level = Math.min(5, this.level + severity);
+    if (offence !== "flee")
+      this.priority = Math.min(
+        maxResponse,
+        Math.max(this.priority, this.level) + severity,
+      );
+    if (!this.level) this.level = 1;
     this.reports++;
     this.last = locate(at);
     this.plate = vehicle;
     this.confidence = Math.max(confidence, this.confidence);
-    this.followed = this.unseen = this.hold = 0;
+    this.unseen = this.hold = 0;
     this.prior = this.limit;
     return true;
   }
   get limit() {
-    return 8 + this.level * 2;
+    return 14 + this.level * 5;
   }
   get seconds() {
     return Math.max(0, Math.ceil(this.prior - this.unseen));
@@ -273,7 +306,8 @@ export class Wanted {
     this.plate = "";
     this.level =
       this.unseen =
-      this.followed =
+      this.pressure =
+      this.priority =
       this.delay =
       this.custody =
       this.hold =
@@ -327,7 +361,7 @@ export class Wanted {
       this.unseen += dt;
       if (this.phase === "Stopping") this.phase = "Pursuit";
       if (this.unseen > 1.8) {
-        this.followed = 0;
+        this.pressure = 0;
         this.phase = "Searching";
       }
       if (this.unseen >= this.prior) {
@@ -335,8 +369,9 @@ export class Wanted {
           this.reset();
           return "Search ended · Case under review";
         }
+        this.priority = this.level;
         this.unseen = 0;
-        this.prior = 5;
+        this.prior = 8 + this.level * 2;
       }
       return;
     }
@@ -346,7 +381,7 @@ export class Wanted {
     this.prior = this.limit;
     if (nearestSeen < 16 && speed < 0.72 && !busy) {
       this.phase = "Stopping";
-      this.followed = 0;
+      this.pressure = 0;
       this.hold += dt;
       if (this.hold >= 4 || yieldNow) {
         this.volunteer();
@@ -355,13 +390,29 @@ export class Wanted {
     } else {
       this.phase = "Pursuit";
       this.hold = 0;
-      if (speed > 5 && !busy && nearestSeen < 55) this.followed += dt;
-      if (this.followed >= 12 && this.level < 5) {
-        this.report("flee", plate, at, minute, [
-          { name: "Patrol sighting", quality: 0.72 },
-        ]);
-        return "Failure to stop · Response increased";
-      }
+      const fleeing = speed > 5 && !busy;
+      const movingSuspect =
+        this.priority > this.level && speed > 0.85 && (!busy || !plate);
+      if (
+        this.level < maxResponse &&
+        nearestSeen < 80 &&
+        (fleeing || movingSuspect)
+      ) {
+        this.pressure += dt / this.interval;
+        if (this.pressure >= 1 - 1e-9) {
+          if (fleeing && this.priority <= this.level) {
+            this.report("flee", plate, at, minute, [
+              { name: "Patrol sighting", quality: 0.72 },
+            ]);
+          }
+          this.level++;
+          this.pressure = 0;
+          this.prior = this.limit;
+          return (
+            "Police response increased · " + this.level + "/" + maxResponse
+          );
+        }
+      } else this.pressure = Math.max(0, this.pressure - dt * 0.18);
     }
   }
 }

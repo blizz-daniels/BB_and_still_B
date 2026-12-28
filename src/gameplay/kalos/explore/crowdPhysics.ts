@@ -26,7 +26,7 @@ export type Walker = {
   down: boolean;
 };
 type Drift = { v: T.Vector3; lock: number; fall?: Balance };
-const distance = (a: Planar, b: Planar) => Math.hypot(a.x - b.x, a.z - b.z);
+const distance = (a: Planar, b: Planar) => Math.sqrt((a.x - b.x) ** 2 + (a.z - b.z) ** 2);
 export function crowdPhysics(physics: PhysicsWorld, cast: Map<number, Actor>) {
   const blows = new Map<number, Strike>();
   const contacts = new Contacts(),

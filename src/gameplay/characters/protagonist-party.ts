@@ -2,6 +2,7 @@ import { Balance } from "../physics/balance";
 import { landing } from "../physics/impact";
 import { createLead } from "../kalagun/cast/model";
 import { perform } from "../kalagun/cast/performance";
+import { steer, forwardStep } from "../kalagun/cast/facing";
 import { stride } from "../kalagun/cast/stride";
 import { MathUtils, Vector3 } from "three";
 import { characterFootOffset } from "../../engine/physics/physics-world";
@@ -50,6 +51,7 @@ export function createProtagonistParty(
     const standingYaw = (layout?.heading ?? 0) + (id === "charles" ? 0 : -0.25);
     let heading = standingYaw;
     let speed = 0;
+    const control = {x:0,z:0,gaze:0,aim:0};
     const travel = {
       x: 0,
       z: 0,
@@ -61,7 +63,7 @@ export function createProtagonistParty(
 
     function snap() {
       inertia?.reset();
-      travel.x = travel.z = 0;
+      travel.x = travel.z = control.x = control.z = control.gaze = 0;
       const at = motor.body.translation();
       position.set(at.x, at.y, at.z);
       previous.copy(position);
@@ -128,7 +130,20 @@ export function createProtagonistParty(
         heading = yaw;
         model.root.rotation.y = yaw;
       },
-      afterStep(seconds: number, motion?: CharacterMotion, facing?: number) {
+      drive(seconds: number, command: CharacterMotion) {
+        if (motor.isSeated || balance?.active) return command;
+        if (inertia) {
+          const next = inertia.travel(seconds,command,motor.isGrounded,heading);
+          heading = next.heading;
+          control.gaze = next.lead;
+          return next.motion;
+        }
+        const next = steer(heading, command, seconds);
+        heading = next.heading;
+        control.gaze = next.lead;
+        return forwardStep(command,heading,next.gain);
+      },
+      afterStep(seconds: number, motion?: CharacterMotion) {
         previous.copy(position);
         const at = motor.body.translation();
         position.set(at.x, at.y, at.z);
@@ -146,19 +161,17 @@ export function createProtagonistParty(
         if (!motor.isSeated) inertia?.resolved(travel.x, travel.z, motor.isGrounded);
         const movement = Math.hypot(travel.x, travel.z);
         speed = MathUtils.damp(speed, movement, movement === 0 ? 23 : 17, seconds);
-        if (facing !== undefined && !motor.isSeated && !inertia?.recoiling && movement > 0.06) heading = facing;
-        else if (motion && (motion.x || motion.z) && movement > 0.06)
-          heading = inertia?.recoiling ? Math.atan2(motion.x, motion.z) : Math.atan2(-motion.x, -motion.z);
+        control.x = motion?.x ?? 0;
+        control.z = motion?.z ?? 0;
+        if (inertia?.recoiling && motion && movement>0.06) heading = Math.atan2(motion.x,motion.z);
       },
-      draw(alpha: number, seconds: number, reducedMotion: boolean, cue?: PoseCue) {
+      draw(alpha: number, seconds: number, cue?: PoseCue) {
         if (balance?.active) {
           model.root.userData.motion = balance.state === "recover" ? "Rise" : "Down";
           return;
         }
         model.root.position.lerpVectors(previous, position, alpha).y -= characterFootOffset;
-        const current = model.root.rotation.y;
-        const turn = MathUtils.euclideanModulo(heading - current + Math.PI, 2 * Math.PI) - Math.PI;
-        model.root.rotation.y = reducedMotion ? heading : current + turn * (1 - Math.exp(-14 * seconds));
+        model.root.rotation.y = heading;
         const grounded = motor.isGrounded || airborneGrace > 0;
         hands.release();
         let posture = motor.isSeated ? "Sit" : cue?.gesture;
@@ -170,7 +183,7 @@ export function createProtagonistParty(
           posture === "Carry" && (!grounded || speed < 0.19 || speed >= 3.9) ? undefined : posture,
           cue?.phase,
           false,
-          motor.isSeated ? undefined : travel,
+          motor.isSeated ? undefined : { ...travel, control },
         );
         if (cue?.grip) hands.apply(cue.grip);
       },
@@ -229,20 +242,20 @@ export function createProtagonistParty(
     get down() {
       return actors[active].down;
     },
-    step(seconds: number, motion: CharacterMotion, facing?: number) {
+    step(seconds: number, motion: CharacterMotion) {
       airborneGrace = Math.max(0, airborneGrace - seconds);
       const lead = actors[active],
         friend = actors[active === "charles" ? "reggie" : "charles"];
-      const walk = lead.inertia?.advance(seconds, motion, lead.motor.isGrounded) ?? motion;
+      const walk = lead.drive(seconds, motion);
       const coast = friend.inertia?.advance(seconds, { x: 0, z: 0, jump: false }, friend.motor.isGrounded);
       lead.physicsPose(seconds);
       friend.physicsPose(seconds);
       physics.step(seconds, walk, lead.motor, coast);
-      lead.afterStep(seconds, walk, facing);
+      lead.afterStep(seconds, walk);
       friend.afterStep(seconds, coast);
     },
     draw(alpha: number, seconds: number, reducedMotion: boolean, cues?: Partial<Record<ProtagonistId, PoseCue>>) {
-      for (const id of protagonistIds) actors[id].draw(alpha, seconds, reducedMotion, cues?.[id]);
+      for (const id of protagonistIds) actors[id].draw(alpha, seconds, cues?.[id]);
       transition = reducedMotion ? 1 : Math.min(1, transition + seconds / 0.42);
       const eased = MathUtils.smoothstep(transition, 0, 1);
       cameraSubject.lerpVectors(transitionStart, actors[active].root.position, eased).y +=

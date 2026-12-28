@@ -1,7 +1,8 @@
 import type { CharacterMotion } from "../../../engine/physics/physics-world";
+import { steer, forwardStep } from "./facing";
 import type { Reaction } from "./performance";
 
-export function stride(react: (name: Reaction) => void) {
+export function stride(react: (name: Reaction) => void, responsive = false) {
   let x = 0,
     z = 0,
     lock = 0,
@@ -26,6 +27,18 @@ export function stride(react: (name: Reaction) => void) {
       x = vx * scale;
       z = vz * scale;
     },
+    // Turn existing momentum with the feet. Collision losses are still
+    // resolved by the physics world after every fixed step.
+    travel(dt: number, command: CharacterMotion, ground: boolean, yaw: number) {
+      if (lock || !ground) return {motion:this.advance(dt,command,ground),heading:yaw,lead:0};
+      const speed = Math.hypot(x,z);
+      const {heading,gain,lead} = steer(yaw,command,dt,speed);
+      x = -Math.sin(heading)*speed;
+      z = -Math.cos(heading)*speed;
+      const aligned = forwardStep(command,heading,gain);
+      const motion = this.advance(dt,aligned,ground);
+      return {motion,heading,lead};
+    },
     advance(dt: number, command: CharacterMotion, ground: boolean): CharacterMotion {
       lock = Math.max(0, lock - dt);
       cooldown = Math.max(0, cooldown - dt);
@@ -47,7 +60,11 @@ export function stride(react: (name: Reaction) => void) {
       }
       // Brake against the previous heading first. Accelerate normally once the velocity changes sign.
       const reversing = x * tx + z * tz < 0;
-      const force = !ground ? 4.5 : lock ? 13 : !goal ? 19 : reversing ? 24 : goal < speed ? 17 : 14;
+      // Ease into full stride, carry speed through a bend and ease off the
+      // brakes on the last step. Keep the existing impulse and airborne limits.
+      const brake = responsive ? 12 + 9 * Math.min(1,speed/3.5) : 19;
+      const thrust = responsive ? 10 + 6 * Math.min(1,speed/1.8) : 14;
+      const force = !ground ? 4.5 : lock ? 13 : !goal ? brake : reversing ? 24 : goal < speed ? 17 : thrust;
       const f = Math.min(1, (force * dt) / Math.max(1e-6, Math.hypot(dx, dz)));
       x += dx * f;
       z += dz * f;

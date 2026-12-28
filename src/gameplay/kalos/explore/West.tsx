@@ -2,34 +2,35 @@ import { controller } from "./controller";
 import { bindings, actionHelp, lateralHelp, movementCode, releaseInput } from "./bindings";
 import { StreetSound } from "../../../engine/tyron/sound";
 import { WantedHUD, CaseLog } from "./WantedHUD";
-import { destinations as directory } from "./navigation";
 import { range, stations } from "./places";
 import { HeldKeys } from "../../../engine/input/held-keys";
 import { driveButton } from "../../vehicles/drive-buttons";
-import { markets, policeBond } from "./economy";
-import { routes, stops } from "./flow";
-import { useEffect, useRef, useState } from "react";
+import {
+  addresses,
+  navigatorFor,
+  meters,
+  type Destination,
+} from "./navigation";
+import { StreetMap } from "./StreetMap";
+import { policeBond } from "./economy";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { initializePhysics } from "../../../engine/physics/physics-world";
 import { play, type Controls, type Display } from "./island";
-import { networks, westShore, type XY } from "../roads";
-import { marks, sample } from "../trip";
 import "./west.css";
+import "./street-map.css";
 
-const path = (points: XY[]) => points.map((p) => p.join(",")).join(" ");
-const shore = path(westShore);
-const grid = networks.filter((r) => r.district === "west");
-const causeway = path(
-  Array.from({ length: 110 }, (_, i) => {
-    const p = sample((marks[2]! * i) / 109);
-    return [p.x, p.z];
-  }),
-);
-
-export default function West({ back }: { back?: () => void }) {
+export default function West({
+  back,
+  market = false,
+}: {
+  back?: () => void;
+  market?: boolean;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const keys = useRef(new HeldKeys()).current;
   const controls = useRef<Controls>({
     keys,
+    destination: market ? "kalagun" : undefined,
     tone: (hz) => {
       const ctx = audio.current;
       if (!ctx || ctx.state !== "running") return;
@@ -62,36 +63,68 @@ export default function West({ back }: { back?: () => void }) {
       setSaveStatus(controls.checkpoint(restore));
       if (route) location.hash = route;
       if (restore) {
-        setPin(controls.pin ?? "");
-        const place = directory.find(p => p.code === controls.pin);
-        if (place) setCategory(place.category);
+
+        const place = addresses[0]!.find(p => p.code === controls.pin);
+        select(place);
       }
     } catch (err) {
       setSaveStatus(err instanceof Error ? err.message : "Storage unavailable");
     }
   }
-  const [pin, setPin] = useState(""),
+  const [target, setTarget] = useState<{
+      market: boolean;
+      place: Destination;
+    }>(),
     [category, setCategory] = useState("Emergency");
-  const position = {
+  const inMarket = display?.market ?? market;
+  const book = addresses[+inMarket]!;
+  const selected = target?.market === inMarket ? target.place : undefined;
+  function select(place?: Destination) {
+    setTarget(place ? { market: inMarket, place } : undefined);
+    if (place && place.code !== "custom" && place.category !== "Cars")
+      setCategory(place.category);
+  }
+  controls.pinFood = select;
+  controls.pin = !inMarket && selected && book.some(p=>p.code===selected.code) ? selected.code : undefined;
+  const group = book.some((p) => p.category === category)
+    ? category
+    : book[0]!.category;
+  useEffect(() => {
+    setTarget(undefined);
+    setCategory(inMarket ? "Landmarks" : "Emergency");
+  }, [inMarket]);
+  const position = controls.radar ?? {
     x: Number(canvas.current?.dataset.x ?? 928),
     z: Number(canvas.current?.dataset.z ?? 4121),
   };
   const options = menu
-    ? directory
-        .filter((p) => p.category === category)
+    ? book
+        .filter((p) => p.category === group)
         .sort((a, b) => range(a.door, position) - range(b.door, position))
     : [];
-  const selected = pin ? directory.find((p) => p.code === pin) : undefined;
-  const route = menu ? controls.route?.(pin) : display?.route;
-  const trace = route?.points.map(p=>p.x+","+p.z).join(" ");
   const interact = useRef<string>("KeyF");
   const [actionKey, setActionKey] = useState("KeyF");
   const [stickSize, setStickSize] = useState(100);
-  const zoom = selected ? Math.max(400, (route?.metres ?? range(position,selected.door))*1.25) : Infinity;
-  const detail = selected && zoom < 1150;
   const [layout,setLayout] = useState("auto");
   const [touch,setTouch] = useState(() => navigator.maxTouchPoints > 0);
   const compact = layout === "keyboard" || (layout === "auto" && !touch);
+  const route = useMemo(
+    () => (selected ? navigatorFor(inMarket, selected.door) : undefined),
+    [selected, inMarket],
+  );
+  const trip = useMemo(
+    () => route?.({ x: position.x, z: position.z }),
+    [route, position.x, position.z],
+  );
+  controls.needsBearing = !!selected && !trip;
+  const guide = selected
+    ? trip
+      ? (trip.arrived ? "Arrived · " : trip.instruction + "  /  ") +
+        selected.name +
+        " · " +
+        meters(trip.meters)
+      : display?.guide ?? ("No road access · " + selected.name)
+    : undefined;
   const [actions, setActions] = useState(false);
   const [sensitivity, setSensitivity] = useState(1);
   const onFoot =
@@ -135,7 +168,13 @@ export default function West({ back }: { back?: () => void }) {
     if (!menu && law && (law.phase === "Pursuit" || law.phase === "Responding"))
       for (const unit of law.units)
         level = Math.max(level, 1 - range(unit, position) / 90);
-    gain.gain.setTargetAtTime(0.031 * level * (controls.volume ?? 0.72), gain.context.currentTime, 0.12);
+    if (law?.medical && !law.onScene && !menu)
+      level = Math.max(level, 0.76 * (1 - range(law.medical, position) / 85));
+    gain.gain.setTargetAtTime(
+      0.031 * level * (controls.volume ?? 0.72),
+      gain.context.currentTime,
+      0.12,
+    );
   }, [display, menu]);
   function honk() {
     controls.horn = true;
@@ -143,6 +182,7 @@ export default function West({ back }: { back?: () => void }) {
   function toggle() {
     releaseInput(controls);
     setSaveStatus("");
+    controls.choice = undefined;
     controls.paused = !controls.paused;
     controls.audio?.pause(controls.paused);
     setMenu(controls.paused);
@@ -179,6 +219,13 @@ export default function West({ back }: { back?: () => void }) {
       if (e.repeat) return;
       if (code === "Escape" || code === "KeyM") toggle();
       else if (!controls.paused) {
+        if (
+          /^Digit[123]$/.test(code) &&
+          canvas.current?.parentElement?.querySelector(".westChat")
+        ) {
+          controls.choice = Number(code.slice(-1)) - 1;
+          return;
+        }
         if (code === "KeyH" && canvas.current?.dataset.mode === "drive") honk();
         if (code === "KeyO") controls.rearPassenger = true;
         if (code === "KeyP") controls.passenger = true;
@@ -277,7 +324,9 @@ export default function West({ back }: { back?: () => void }) {
     <main style={{"--pad-size":stickSize/100} as React.CSSProperties} className={"westPlay " + (compact ? "keyboard" : "touch") + (layout==="left" ? " swapped" : "")}
       onPointerDownCapture={e=>{if(e.pointerType==="touch")setTouch(true);}} onContextMenu={(e) => e.preventDefault()}>
       <canvas
-        aria-label="West Island free roam"
+        aria-label={
+          display?.market ? "Kalagun free roam" : "West Island free roam"
+        }
         ref={canvas}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -301,9 +350,15 @@ export default function West({ back }: { back?: () => void }) {
           drag.current = [e.clientX, e.clientY];
         }}
       />
+      <div className="marketLoading" role="status">
+        Arriving at Road 8 market…
+      </div>
       {!display && (
         <div className="wLoad">
-          {error || "Arriving at Kalos Grand…"}
+          {error ||
+            (market
+              ? "Arriving at Road 8 market…"
+              : "Arriving at Kalos Grand…")}
           {error && back && <button onClick={back}>Back</button>}
         </div>
       )}
@@ -320,7 +375,7 @@ export default function West({ back }: { back?: () => void }) {
           <header>
             <div>
               <small>
-                WEST ISLAND · {display.time}
+                {display.market ? "KALAGUN" : "WEST ISLAND"} · {display.time}
                 {display.light ? " · LIGHT 3D" : ""}
               </small>
               <strong>{display.road}</strong>
@@ -362,24 +417,51 @@ export default function West({ back }: { back?: () => void }) {
                 Bail · ₦{policeBond}
               </button>
             )}
-            <button onClick={toggle}>Map & pause</button>
           </header>
-          {!menu && trace && !display.law.level && (
-            <svg className="routeInset" aria-label="Route ahead" viewBox={`${position.x-100} ${position.z-100} 200 200`}>
-              <polyline points={trace} fill="none" stroke="#ffb758" strokeWidth="6" strokeLinejoin="round" />
-              <path transform={`translate(${position.x} ${position.z}) rotate(${-(display.heading??0)*180/Math.PI})`}
-                d="M0 -17 L12 12 L0 7 L-12 12 Z" fill="#80ffe1" stroke="#102426" strokeWidth="3" />
-            </svg>
+          {!menu && (
+            <button
+              className="streetRadar"
+              onClick={toggle}
+              aria-label="Map & pause"
+            >
+              <StreetMap
+                controls={controls}
+                display={display}
+                destination={selected}
+                trip={trip}
+              />
+              <span>Map &amp; pause</span>
+            </button>
           )}
-          <aside>
-            {display.mode} · {display.time}　<b>{display.speed}</b>
-            {display.guide && (
-              <span className="westGuide">{display.guide}</span>
-            )}
-            {display.device && <span>{display.device}</span>}
-            {display.combat && <span>{display.combat}</span>}
-            {display.hint && <span>{display.hint}</span>}
-          </aside>
+          {display.dialogue && !menu ? (
+            <div className="westChat" role="dialog" aria-label="Conversation">
+              <strong>
+                {display.dialogue.name}　·　{display.dialogue.job}
+              </strong>
+              <p aria-live="polite">{display.dialogue.text}</p>
+              <div>
+                {display.dialogue.choices.map((label, i) => (
+                  <button
+                    key={label}
+                    onClick={() => {
+                      controls.choice = i;
+                    }}
+                  >
+                    <b>{i + 1}</b>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <aside>
+              {display.mode} · {display.time}　<b>{display.speed}</b>
+              {guide && <span className="westGuide">{guide}</span>}
+              {display.device && <span>{display.device}</span>}
+              {display.combat && <span>{display.combat}</span>}
+              {display.hint && <span>{display.hint}</span>}
+            </aside>
+          )}
           {(!display.field || display.field === "Foot pursuit") && (
             <>
               {display.action !== "Exit" &&
@@ -495,7 +577,11 @@ export default function West({ back }: { back?: () => void }) {
                   {hold(
                     "KeyS",
                     display.traverse === "Hang" ? "Drop" : "↓",
-                    "Reverse",
+                    driving
+                      ? "Reverse"
+                      : display.traverse === "Hang"
+                        ? "Drop"
+                        : "Walk toward camera",
                   )}
                 </div>
               )}
@@ -504,124 +590,57 @@ export default function West({ back }: { back?: () => void }) {
         </>
       )}
       {menu && (
-        <section role="dialog" aria-label="Island map">
-          <svg viewBox={detail
-            ? [(position.x+selected.door.x-zoom)/2,(position.z+selected.door.z-zoom)/2,zoom,zoom].join(" ")
-            : "130 2800 1650 2330"} aria-label="West Island roads">
-            <polygon points={shore} fill="#426456" />
-            {[...grid.map((r) => path(r.v)), causeway].map((v, i) => (
-              <polyline
-                key={i}
-                points={v}
-                stroke="#ccd2b1"
-                strokeWidth={detail?6:15}
-                fill="none"
-              />
-            ))}
-            <g visibility={detail?"hidden":"visible"} fill="white" fontSize="66" fontWeight="600">
-              <text x="560" y="3270">
-                Palm Circus
-              </text>
-              <text x="516" y="4842">
-                Marina
-              </text>
-              <text x="585" y="4040">
-                Kalos Grand
-              </text>
-            </g>
-            {routes.map((r, i) => (
-              <polyline
-                key={r.name}
-                points={r.road
-                  .filter((_, k) => k % 8 === 0)
-                  .map((p) => p.x + "," + p.z)
-                  .join(" ")}
-                fill="none"
-                stroke={["#58e3c3", "#8ad5ff", "#fee098", "#ed9fda"][i]}
-                strokeWidth={detail?2:10}
-              />
-            ))}
-            {!detail && stops.map((b) => (
-              <rect
-                key={b.id}
-                x={b.x - 19}
-                y={b.z - 19}
-                width="38"
-                height="38"
-                fill="#fff"
-              />
-            ))}
-            {!detail && markets.map((m) => (
-              <circle key={m.id} cx={m.x} cy={m.z} r="19" fill="#f46550" />
-            ))}
-            {!detail && options.map((p) => (
-              <circle
-                key={p.code}
-                cx={p.door.x}
-                cy={p.door.z}
-                r={category === "Emergency" ? 26 : 11}
-                fill="#ff9065"
-              />
-            ))}
-            {display?.law.last && (
-              <circle
-                cx={display.law.last.x}
-                cy={display.law.last.z}
-                r={86}
-                fill="#ffac4538"
-                stroke="#ffbe5e"
-                strokeWidth="9"
-                strokeDasharray="18 11"
-              />
-            )}
-            {!detail && display?.cars.map(([x, z], i) => (
-              <circle key={i} cx={x} cy={z} r="34" fill="#ffbd47" />
-            ))}
-            {display?.law.units.map((p, i) => (
-              <rect
-                key={i}
-                x={p.x - 25}
-                y={p.z - 36}
-                rx="11"
-                width="50"
-                height="72"
-                fill="#2673f4"
-                stroke="#c2ecff"
-                strokeWidth="11"
-              />
-            ))}
-            <circle
-              cx={canvas.current?.dataset.x}
-              cy={canvas.current?.dataset.z}
-              r={detail?8:39}
-              fill="#17eec9"
-              stroke="white"
-              strokeWidth={detail?2:13}
+        <section
+          className="streetPause"
+          role="dialog"
+          aria-modal="true"
+          aria-label={display?.market ? "Kalagun map" : "Island map"}
+        >
+          {display && (
+            <StreetMap
+              controls={controls}
+              display={display}
+              destination={selected}
+              trip={trip}
+              nearby={options}
+              select={(place) =>
+                select(
+                  selected?.code === place.code &&
+                    (place.code !== "custom" ||
+                      range(place.door, selected.door) < 1)
+                    ? undefined
+                    : place,
+                )
+              }
             />
-            {selected && (
-              <g fill="none" stroke="#ff8658">
-                {trace && <polyline aria-label="Road route" points={trace} stroke="#ffad48" strokeWidth={detail?5:17} strokeLinejoin="round" />}
-                <circle
-                  cx={selected.door.x}
-                  cy={selected.door.z}
-                  r={detail?12:53}
-                  strokeWidth={detail?4:12}
-                />
-              </g>
-            )}
-          </svg>
+          )}
           <article>
-            <small>KALOS CAPITAL　 /　 01</small>
-            <h2>West Island</h2>
-            {display && <CaseLog law={display.law} />}
+            <small>KALOS　 /　 FREE ROAM　 ·　 {display?.time}</small>
+            <h2>{inMarket ? "Kalagun · New Haven" : "West Island"}</h2>
+            <div className="streetActions">
+              <button className="getIn" onClick={toggle}>
+                Resume
+              </button>
+              <button
+                onClick={() => {
+                  controls.destination = display?.market ? "west" : "kalagun";
+                  setTarget(undefined);
+                  toggle();
+                }}
+              >
+                {display?.market
+                  ? "Travel to West Island"
+                  : "Travel to Kalagun"}
+              </button>
+            </div>
             <div className="westDirectory">
               <label className="westQuality">
                 Places
                 <select
-                  value={category}
+                  value={group}
                   onChange={(e) => setCategory(e.target.value)}
                 >
-                  {[...new Set(directory.map((p) => p.category))].map((g) => (
+                  {[...new Set(book.map((p) => p.category))].map((g) => (
                     <option key={g}>{g}</option>
                   ))}
                 </select>
@@ -629,68 +648,100 @@ export default function West({ back }: { back?: () => void }) {
               <label className="westQuality">
                 Pin
                 <select
-                  value={selected?.category === category ? pin : ""}
+                  value={selected?.category === group ? selected.code : ""}
                   onChange={(e) => {
-                    controls.pin = e.target.value;
-                    setPin(controls.pin);
+                    select(book.find((a) => a.code === e.target.value));
                   }}
                 >
                   <option value="">Choose an entrance</option>
                   {options.map((p) => (
                     <option key={p.code} value={p.code}>
-                      {p.name} · {Math.round(range(position, p.door))} m direct
+                      {p.name}
+                      {selected?.code === p.code && trip
+                        ? " · " + meters(trip.meters)
+                        : " · ~" + meters(range(position, p.door))}
                     </option>
                   ))}
                 </select>
               </label>
-              {selected && <p role="note">{route
-                ? route.metres+" m · "+(route.driving ? "Road access · park safely and walk" : "Roads to entrance · watch for traffic")
-                : "No clear road route. Arrow shows bearing only."}
-                {selected.category==="Bus stops" && " · ₦100 per ride"}</p>}
+              {selected?.category === "Bus stops" && <p role="note">₦100 per ride</p>}
               {selected && (
-                <button
-                  onClick={() => {
-                    controls.pin = "";
-                    setPin("");
-                  }}
-                >
-                  Clear · {selected.name}
-                </button>
+                <div className="gpsSummary" aria-live="polite">
+                  <div>
+                    <strong>{selected.name}</strong>
+                    <span>
+                      {trip
+                        ? trip.arrived
+                          ? "Arrived"
+                          : meters(trip.meters) + " · " + trip.instruction
+                        : "No road access"}
+                    </span>
+                  </div>
+                  <button onClick={() => select()} aria-label="Clear route">
+                    Clear
+                  </button>
+                </div>
               )}
               <small>
-                {canvas.current?.dataset.visited ?? 0} discovered ·{" "}
-                {stations.length} emergency services
+                {inMarket
+                  ? "Road 8 · Market stalls"
+                  : (canvas.current?.dataset.visited ?? 0) +
+                    " discovered · " +
+                    stations.length +
+                    " emergency services"}
               </small>
             </div>
-            <p>
-              Green marks your location. Gold marks cars you can drive. Take the
-              hotel lift to floor 6. The causeways and Lagoon Bridge are closed.
-            </p>
-            <p>
-              Controller · left stick move, right stick turn, A interact, B jump, X run, Start pause. D-pad browses menu choices.
-              Drag to look. Use the stick or WASD to move. Left and right arrow
-              keys turn or steer. Use {actionKey.replace(/^Key/,"")} or Enter at the driver's door. Steal a
-              parked car or hijack stopped traffic. Tap Greet near a neighbour.
-            </p>
-            <p>
-              WASD · Move　 F · Car, lift or greeting
-              <br />
-              C · Walk　 Shift · Run / slide　 Space · Jump / brake
-              <br />{lateralHelp} · Sidestep or steer　 Shift + S · Jog backwards
-              <br />{actionHelp[0]} · Dodge　 {actionHelp[1]} · Pick up object
-              <br />H · Horn　 P · Front seat　 O · Rear seat. Stop to pick up
-              or drop off. Pull up beside a waiting passenger on the passenger
-              side.
-            </p>
-            <p>
-              White squares mark bus stops. Board for ₦100 and tap Stop on the
-              way. Red dots mark fruit stands. Save on foot before leaving to keep your wallet.
-            </p>
+            {display && <CaseLog law={display.law} />}
+            <details>
+              <summary>Getting around</summary>
+              <p>
+                Controller · Left stick to move, right stick to turn, A to interact, B to jump, X to run and Start to pause. Drag the map to explore. Pinch, scroll or use + and − to zoom.
+                Tap a building, marker or street for GPS. The solid line follows
+                roads. Dots show the approach to the road or entrance. Tap the
+                pin again to clear it.
+              </p>
+              <p>
+                Travel on foot or in a stopped car. Press F by the green express
+                sign at the Grand car park or Road 8 to cross districts. Tap Buy
+                or press F at a market stall.
+              </p>
+              <p>
+                Drag to look. Use the stick or WASD to move. Left and right
+                arrow keys orbit or steer. Use F or Enter at the driver's door.
+                Steal a parked car or hijack stopped traffic. Tap Greet near a
+                neighbour.
+              </p>
+              <p>
+                WASD · Move　 {actionKey.replace(/^Key/,"")} · Car, lift or greeting
+                <br />
+                C · Walk　 Shift · Run / slide　 Space · Jump / brake
+                <br />{lateralHelp} · Turn and move　 S · Walk toward camera
+                <br />{actionHelp[0]} · Dodge　 {actionHelp[1]} · Pick up
+                <br />H · Horn　 P · Front seat　 O · Rear seat. Stop to pick up
+                or drop off. Pull up beside a waiting passenger on the passenger
+                side.
+              </p>
+              {!display?.market && (
+                <p>
+                  Take the hotel lift to floor 6. White squares mark bus stops.
+                  Board for ₦100 and tap Stop on the way. Orange dots mark fruit
+                  stands. The ₦1,000 wallet resets when you reset or leave free
+                  roam.
+                </p>
+              )}
+            </details>
             <label className="westQuality">
               Volume
-              <input type="range" min="0" max="100" step="1"
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
                 defaultValue={Math.round((controls.volume ?? 0.72) * 100)}
-                onChange={(e) => { controls.volume = e.currentTarget.valueAsNumber / 100; }} />
+                onChange={(e) => {
+                  controls.volume = e.currentTarget.valueAsNumber / 100;
+                }}
+              />
             </label>
             {!display?.light && (
               <label className="westQuality">
@@ -793,6 +844,7 @@ export default function West({ back }: { back?: () => void }) {
             <label className="westQuality">Joystick size
               <input type="range" min="80" max="120" value={stickSize} onChange={e=>setStickSize(e.target.valueAsNumber)}/>
             </label>
+            {!inMarket && <>
             <h3>West Island checkpoint</h3>
             <p>Save position, personal car, time, weather, wallet, purchases and map on this device.
               Hotel reset clears the session. Your checkpoint, case history and Chapter One saves stay separate.</p>
@@ -800,9 +852,7 @@ export default function West({ back }: { back?: () => void }) {
             <button onClick={() => checkpoint(true)}>Restore West Island</button>
             <button onClick={() => checkpoint(false, "#mega-park")}>Save &amp; ride to Mega Park</button>
             <p role="status">{saveStatus}</p>
-            <button className="getIn" onClick={toggle}>
-              Resume
-            </button>
+            </>}
             <button
               onClick={() => {
                 controls.reset = true;
@@ -836,8 +886,13 @@ export default function West({ back }: { back?: () => void }) {
               · I push · 1–0 select · V cycle · Z aim · N recharge · X holster
             </p>
             {back && <button onClick={back}>Capital drives</button>}
-            <button onClick={() => { location.hash = "#new"; }}>Chapter One · Kalagun</button>
-            <button onClick={() => { location.hash = ""; }}>Main menu</button>
+            <button
+              onClick={() => {
+                location.hash = "";
+              }}
+            >
+              Main menu
+            </button>
           </article>
         </section>
       )}

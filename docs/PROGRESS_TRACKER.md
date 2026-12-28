@@ -1,5 +1,54 @@
 # Progress tracker
 
+## Free-roam integration · 28 December 2026
+
+Integrated nine free-roam changes with the live branch through 86998a5. TypeScript and 351 unit tests passed. The local player build verified the entry, exit and passenger animation samples. The staged six-shield run confirmed a pulse hit at frame 106 and Charles back on foot by frame 165.
+
+## West Island tank and pursuit pacing · 28 December 2026
+
+Every new report sequence starts at one shield. Visible pursuit and case severity now control time to the next step. The six-shield tank has a larger hull, moving turret, lock countdown and a dodgeable pulse. A direct hit wrecks the suspect vehicle until free roam resets.
+
+Verified all six steps in order. The staged bridge run fired at frame 89 and hit at 106. The vehicle lost propulsion and stopped with the accelerator held. Charles exited at frame 165. Separate runs confirmed a brake cancellation and a turn after launch that avoided the shot. The 128-frame clip uses a replay camera and added effects. A separate multi-car run still reached restraint and escort.
+
+Type checking, 311 unit tests, four targeted browser tests, both application builds, the 320-sample questioning check, 220-sample pursuit and medical check and offline dispatch passed. Device testing on the HP Pavilion and Android remains open.
+
+## West Island roadblocks · 28 December 2026
+
+Added jeep and SWAT reinforcement vehicles, graduated roadblocks and a tracked six-shield barrier. The HUD and street map flag an active roadblock. Existing escape, case storage, crew boarding, questioning and emergency calls remain in place.
+
+The staged six-shield run recorded three chassis contacts, flank and front containment, a SWAT and tank roadblock, a foot pursuit and an arrest through escort. Two camera passes shared the same measured positions, speed, unit status and contact count through frame 270. The final sequence has 412 frames at 15 fps with separate captions and sound effects. The replay camera and initial reports are outside the player build.
+
+Both application builds, type checking, 309 unit tests, the 320-sample wanted fixture, 220-sample pursuit and medical fixture, and the six-shield capture and reset checks passed. The four targeted browser cases cover driving, district travel, map pinning and GPS. The map context and offline dispatch checks timed out under concurrent rendering and passed on isolated reruns. Physical device testing remains open.
+
+## West Island patrols and emergency dispatch · 28 December 2026
+
+Fifteen roadside posts can observe incidents and recognise wanted vehicles. Six response levels request two officers each, up to six cars. Cruisers can close, make physical contact, flank and intercept. Teams search roads near the last sighting and can continue on foot. A separate ambulance route responds to reported pedestrian injuries.
+
+Type checking, both builds, 307 unit tests and four targeted browser tests passed. The 320-sample stationary takeover test verified three responding units, questioning, release and reset. The staged moving test reached six cars and registered two separate chassis contacts. The ambulance stopped within 12 m of its test call. A separate high-speed pass triggered a one-shield report from a parked crew. The foot probe completed arrest, transport, reception, booking and release. The private offline player opened in touch Chromium at 842 × 450 and showed one car and two officers following a disturbance. Physical phone and laptop performance remains unmeasured.
+
+## West Island population trial · 28 December 2026
+
+Normal street activity now simulates 1,911 outdoor residents and 770 vehicles, up from 500 and 367. Added 24 local circuits, shopfront visitors and deliveries. All 600 public floor plans have staff and visitors. The Grand has staffed reception, visiting guests and a sixth-floor attendant. Interactions include session check-in, nearby food pins and counter orders.
+
+Type checking, 301 unit tests and four targeted Chromium checks passed. These cover driving, touch maps, Road 8 purchases across transfers and GPS gestures. Opened the packaged private player offline. Separate local test starts verified the Grand desk, check-in, food directions and Mango Grill house, including a ₦180 suya order leaving ₦820. The higher populations still need device testing before any expansion beyond West Island.
+
+## Interactive map and street GPS · 28 December 2026
+
+Both districts open on the player at 205 m. Dragging, wheel zoom and pinching use the same isometric projection as map rendering. Players can choose a roof, marker, label, menu entry or custom location and fit the route or the full district. The pause map and heading-up minimap share the active route. Nearest road, upcoming turn, remaining distance and approach segments update with movement.
+
+Both builds and type checking succeeded. All 296 unit tests passed, including connectivity from 633 West Island destinations and 117 Kalagun destinations, off-route recovery and viewport bounds. All three selected browser tests passed. Offline Chromium checks covered dragging, the wheel, simulated touch pan and pinch, portrait layout, changing distances and clearing the route. Physical Android hardware and the 4 GB PC target remain untested.
+
+## Street maps and curb contact · 28 December 2026
+
+West Island and Kalagun share one local isometric pause map, a heading-up radar and a pin selector. The paused map shows a 205 m area by default with 115 m and 350 m alternatives. The radar widens with vehicle speed. Pins belong to the current district and clear on transfer. The private player was checked offline in Chromium in landscape and portrait. A turn in Road 8 changed the radar heading from −1.728 to 1.259 radians during the turn. Selecting a stall and resuming produced the correct 14 m guide.
+
+On the same 48 Grand crossings at 60 Hz, the worst continuous loss of support went from 196 ticks to four. Automated tests cover 24 ascents and 24 descents of 20 cm stairs, six diagonal approaches through West Island service entrances and a real two-metre drop. Jump, wall and New Haven stair checks also pass. Both editions built. Type checking and all 291 unit tests passed with the private seat input. All nine selected browser tests passed using software rendering, including service and stall pins, driving, travel with purchases, and touch movement. Physical phone performance and all street coordinates remain unverified.
+
+## Kalos and Kalagun free roam · 28 December 2026
+
+Play Kalos now connects West Island with the original New Haven market in one free-roam session. Both districts use the Kalagun sky, colour treatment, cloud shadows, breeze and haze. Restored Road 8 shops, neighbours, market purchases, hinged buildings, the motor park and the circulating danfo. Players keep the current clock, weather, wallet, purchases and stopped car during travel. See [Play Kalos](KALOS_PLAY.md).
+
+Both editions built. Type checking and 287 unit checks passed with the private seat input. Seven selected browser checks passed across the market, menu and movement. Five campaign checks are archived while the story is suspended. A separate offline Chromium run verified an occupied sedan travelling out and back at sunset.
 ## Audit 06 · Trace road routes to island pins and adapt controls
 
 Map & pause → Places → Pin. Test screenshots in evidence/phase06. Next is Grand presentation and sound.
@@ -153,13 +202,13 @@ TypeScript, 141 unit tests and ten focused browser tests passed. Both the develo
 
 The seventh district adds a 5.25 km chauffeur drive from Civic Heights to Mega Park, two grade-separated crossings and a rose route on the isometric atlas. See the [Financial District handoff](kalos-handoff/10-financial-district.md). Work started from `8b2828286abcd37a234c3372fafe8673461cbdb2` on `feature/kalos-capital-portside`.
 
-Type checking, 138 unit tests, six data snapshots and both Vite builds passed. The Financial District, Civic Heights, Owunara and West Island browser tests passed. The Portside test caught a changed zoom level and passed on rerun after restoring 2.7×. Offline Chromium checks covered 3D, overhead fallback, jump buttons, replay and all seven district tabs in portrait, landscape and desktop sizes. Sampled surface lanes cleared the kerbs and medians, and the 798 building footprints had no overlaps. Manual exploration, intercity travel and a physical 4 GB Windows test remain pending.
+Type checking, 138 unit tests, six data snapshots and both Vite builds passed. The Financial District, Civic Heights, Owunara and West Island browser tests passed. The Portside test caught a changed zoom level and passed on rerun after restoring 2.7×. All three selected browser tests passed. Offline Chromium checks covered 3D, overhead fallback, jump buttons, replay and all seven district tabs in portrait, landscape and desktop sizes. Sampled surface lanes cleared the kerbs and medians, and the 798 building footprints had no overlaps. Manual exploration, intercity travel and a physical 4 GB Windows test remain pending.
 
 ## Civic Heights · 26 December 2026
 
 The sixth district adds a 4.44 km chauffeur preview from Old Town to the Grand Assembly and a fifth route on the capital atlas. The [handoff](kalos-handoff/09-civic-heights.md) covers the street layout, review controls and exports. Work started from `790f3e03b550b58e927f8b1b081f1a3af604140e` on `feature/kalos-capital-portside`.
 
-Type checking, 134 unit tests, the six original data snapshots and both Vite builds passed. Browser tests passed for Civic Heights, Owunara, Portside and West Island. Offline Chromium checks covered the WebGL drive, full route, overhead fallback, chapter jumps and replay. The turn survey checked the road surface and sampled lane centres against the kerbs and medians. The physical 4 GB Windows test and manual exploration remain pending.
+Type checking, 134 unit tests, the six original data snapshots and both Vite builds passed. Browser tests passed for Civic Heights, Owunara, Portside and West Island. All three selected browser tests passed. Offline Chromium checks covered the WebGL drive, full route, overhead fallback, chapter jumps and replay. The turn survey checked the road surface and sampled lane centres against the kerbs and medians. The physical 4 GB Windows test and manual exploration remain pending.
 
 ## Owunara, the Cradle of Kalos · 26 December 2026
 
@@ -171,7 +220,7 @@ Type checking, 131 unit tests, both Vite builds, the read-only survey and the Ow
 
 Portside junctions now use rounded block corners, setback lane markings and clear approaches. The isometric atlas shows West Island, Old Town, University Hill and Portside together. The waterfront drive still runs separately from the hotel tour. See [Portside](kalos-handoff/07-portside.md) for the map and street rebuild instructions.
 
-Type checking, 129 unit tests, both Vite builds, the six reference snapshots and the Portside and West Island browser tests passed. Offline Chromium checks covered the drive with WebGL and its overhead fallback, plus portrait and landscape atlas layouts. Physical testing on the 4 GB Windows target remains open.
+Type checking, 129 unit tests, both Vite builds, the six reference snapshots and the Portside and West Island browser tests passed. All three selected browser tests passed. Offline Chromium checks covered the drive with WebGL and its overhead fallback, plus portrait and landscape atlas layouts. Physical testing on the 4 GB Windows target remains open.
 
 ## Kalagun walking, jogging and sprinting · 24 December 2026
 

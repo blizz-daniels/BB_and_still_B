@@ -40,13 +40,7 @@ const v = new T.Vector3(),
   m = new T.Matrix4(),
   size = new T.Vector3(),
   q = new T.Quaternion();
-export function cityLights(
-  scene: T.Scene,
-  hemi: T.HemisphereLight,
-  key: T.DirectionalLight,
-  fog: T.FogExp2,
-  pieces: Fixtures,
-) {
+export function cityLights(scene: T.Scene, pieces: Fixtures) {
   const posts = pieces.filter((p) => p.lens);
   const lamps = [0, 1, 2].map(() => new T.PointLight(0xffce87, 0, 18, 1.7));
   const beam = new T.SpotLight(0xfff6d2, 0, 40, 0.4, 0.52, 1.45);
@@ -102,48 +96,11 @@ export function cityLights(
   const white = new T.Color(0xfff1bf).multiplyScalar(2),
     red = new T.Color(0xfb2713);
   const active: Car[] = [];
-  const horizon = new T.Color(),
-    blue = new T.Color("#142548"),
-    rose = new T.Color("#df8061");
-  const day = new T.Color("#ffdfae"),
-    orange = new T.Color("#ff8851"),
-    silver = new T.Color("#9cbcff");
-  const ambient = new T.Color("#d6eaff"),
-    shade = new T.Color("#829ce2"),
-    floor = new T.Color("#f6b480"),
-    bounce = new T.Color("#856981");
   let amount = 0;
   return {
-    prepare(
-      state: ReturnType<typeof skyState>,
-      target: T.Vector3,
-      wet: boolean,
-    ) {
-      const { night, dusk, sun, moon } = state;
-      amount = night;
+    prepare(state: ReturnType<typeof skyState>) {
+      amount = state.night;
       active.length = 0;
-      const direction = night > 0.5 ? moon : sun;
-      key.position
-        .copy(direction)
-        .setY(Math.max(0.19, direction.y))
-        .normalize()
-        .multiplyScalar(80)
-        .add(target);
-      key.target.position.copy(target);
-      key.color.copy(day).lerp(orange, dusk).lerp(silver, night);
-      key.intensity =
-        ((3.27 - dusk * 1.5) * (1 - night) + night * 0.75) *
-        (wet ? 0.55 : 1) *
-        (1 - 0.86 * 4 * night * (1 - night));
-      hemi.intensity = (1.83 - night * 0.7) * (wet ? 0.86 : 1);
-      hemi.color.copy(ambient).lerp(shade, night);
-      hemi.groundColor.copy(floor).lerp(bounce, night);
-      fog.color
-        .copy(horizon.set(wet ? "#92aaba" : "#f6ddc0"))
-        .lerp(rose, dusk * 0.9)
-        .lerp(blue, night);
-      fog.density = wet ? 0.013 : 0.0054 + dusk * 0.0017 + night * 0.0027;
-      (scene.background as T.Color).copy(fog.color);
     },
     car(
       root: T.Group,

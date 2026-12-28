@@ -180,3 +180,32 @@ it("clears the seat pose when a passenger alights and stays idle",()=>{
     party.dispose();for(const root of party.roots)disposeMeshScene(root);physics.dispose();
   }
 });
+
+it.each([false, true])("both leads turn into travel and retain facing at rest (momentum %s)", (momentum) => {
+  const spawn = new Vector3(0, 0.89, 0);
+  const physics = new PhysicsWorld(spawn);
+  physics.addBox({ x: 0, y: -0.2, z: 0 }, { x: 30, y: 0.4, z: 30 }, { x: 0, y: 0, z: 0, w: 1 });
+  const party = createProtagonistParty(physics, spawn, defaultWardrobe,
+    { secondSpawn: new Vector3(5, 0.89, 0), heading: 0, momentum });
+  try {
+    for (const lead of ["charles", "reggie"] as const) {
+      party.select(lead);
+      for (const command of [idle, { ...idle, z: 1.5 }, idle, { ...idle, x: -2.7 }, idle]) {
+        for (let i = 0; i < 60; i++) {
+          party.step(physicsStep, command);
+          party.draw(1, physicsStep, false);
+          const data = party.activeRoot.userData;
+          expect(data.match || data.motion).not.toMatch(/Strafe|Backstep|Reverse|Pivot|Turn|Bank/);
+        }
+        const sample = party.sample().actors[lead];
+        if (command.z) expect(Math.cos(sample.heading)).toBeCloseTo(-1, 4);
+        if (command.x) expect(Math.sin(sample.heading)).toBeCloseTo(1, 4);
+      }
+      expect(Math.sin(party.sample().actors[lead].heading)).toBeCloseTo(1, 4);
+    }
+  } finally {
+    party.dispose();
+    party.roots.forEach(disposeMeshScene);
+    physics.dispose();
+  }
+});

@@ -1,5 +1,16 @@
 # Known issues and limits
 
+## West Island pursuit · 28 December 2026
+
+West Island has fifteen patrol posts and up to six simultaneous pursuit cars. Dispatch can retain up to ten reserve vehicles, including the roadblock. Empty, unused reserve vehicles retire outside the draw distance. The tank stays in place after the line releases until the player travels away. It uses a weighted vehicle chassis and decorative tracks. The tracking turret fires at the suspect vehicle. Charles cannot drive the tank. Intervening bodies can stop the pulse without taking damage. Wrecks last until free roam resets. Nearby crews and occupied roads can change which backup arrives. Actual turnout depends on open roads, vehicle access and damage. High traffic can block an interception or ambulance. The ambulance stops at the incident and has lights and a siren. Paramedic treatment, hospital transport and new fire calls are outside this trial. Physical Android and HP Pavilion testing is pending.
+
+## West Island population trial · 28 December 2026
+
+Indoor visits use scripted routines. Staff and customers can answer a limited set of questions. They do not run the outdoor crowd impact system or continue across the threshold as the same pedestrian. Local traffic turns around within each surveyed segment. Physical HP Pavilion and Android performance at the higher density remains to be measured.
+
+## Kalos and Kalagun free roam · 28 December 2026
+
+Travel between West Island and New Haven is a fast transfer. The long expressway is still a guided route. Leave a bus, finish active interactions or pursuits, and stop the car before travelling. Road 8 has local residents, stalls and a circulating danfo. West Island's fare, passenger, pursuit and combat targeting systems still use West Island routes and residents. The Road 8 danfo is ambient traffic. Check performance on a physical phone and the 4 GB Windows target. The local test used Chromium with software WebGL.
 ## Audit 06 · Trace road routes to island pins and adapt controls
 
 Roads lack continuous dedicated sidewalk and parking metadata. No bus transfer planner. A route does not guarantee safe traffic gaps. The nearest food entrance failed runtime checks and only shows bearing. Controller tested synthetically. Interaction binding and layout choices last for the session.
@@ -41,11 +52,11 @@ Uses existing collision proxies. Thin rails without physics and compound or movi
 
 ## West Island custody · 27 December 2026
 
-The arrest is a controlled catch. One officer steps out per unit. Contact uses constrained arm reach and can drift on turns or an obstructed approach. Local detours can fail and transport can time out into a field release. Detention is supervised at reception. Court, interviews, long-term reputation, journal and campaign wallet persistence are outside this slice. Software WebGL capture does not measure Android performance.
+The arrest is a controlled catch. One or both officers can step out depending on the response level and clearance. Contact uses constrained arm reach and can drift on turns or an obstructed approach. Local detours can fail and transport can time out into a field release. Detention is supervised at reception. Court, interviews, long-term reputation, journal and campaign wallet persistence are outside this slice. Software WebGL capture does not measure Android performance.
 
 ## West Island police response · 27 December 2026
 
-This pass covers Charles in West Island free roam. Dispatch places cruisers on available roads, with at most three responding and twelve created per session. Blocked lanes and road edges can delay them. Released units park and can be reused. A stopped cruiser uses the service vehicle access flow. Questioning is a timed control pause with text feedback. Officers now disembark in foot pursuits. Routine walking beats, clothing comparisons, contradictory statements, long-term investigations, court proceedings, penalties and campaign integration remain future work. Records belong to the local browser profile. Mobile checks use Chromium touch emulation.
+This pass covers Charles in West Island free roam. See the current West Island pursuit entry for updated unit counts. Blocked lanes and road edges can delay them. Released units park and can be reused. A stopped cruiser uses the service vehicle access flow. Questioning is a timed control pause with text feedback. Officers now disembark in foot pursuits. Routine walking beats, clothing comparisons, contradictory statements, long-term investigations, court proceedings, penalties and campaign integration remain future work. Records belong to the local browser profile. Mobile checks use Chromium touch emulation.
 
 ## West Island paired motion · 27 December 2026
 

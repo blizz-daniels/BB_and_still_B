@@ -2,9 +2,23 @@
 
 ## Finding a door
 
-Open **Map & pause**. Choose a category under **Places**, then pin the entrance. The nearest addresses appear first. The coral ring and line mark the doorway and bearing, including when Charles is driving. They show straight-line distance, so follow roads around obstacles. Walk through the twin hinged doors. Use **Order** at a food counter or **Enquire** at a service desk. Orders use the same session wallet and basket as the street sellers.
+Open **Map & pause**. Choose a category under **Places**, then pin the entrance. The nearest addresses appear first. The route follows the district street network and ends at the doorway. Walk through the twin hinged doors. Use **Talk** at a food counter or service desk. Select the priced order to buy. The police desk retains its statement and case controls. Orders use the same session wallet and basket as the street sellers.
 
 The free-roam directory is derived from the 600 surveyed lots west of the bridge, with station records taking priority over the original land use. The Grand remains a separate, already playable lobby, lift and room 601. The new floors are procedural public rooms, including residential lobbies. Upstairs flats, private suites and staff-only wings are outside this pass. The desk responses are local dialogue. All public ground floors remain open for exploration.
+
+## West Island population trial
+
+Start at the Grand at 15:00. Walk inside and turn right for reception. Use **Talk** or **F**, then tap an answer or press **1**, **2** or **3**. Check in, ask for food directions and follow the GPS to Mango Grill house. Walk up to a seated customer to ask about the food. Walk up to the counter to place an order. Leaving conversation range closes the panel. Check-in and repeat greetings last for the session and clear on reset. The suite remains accessible without checking in.
+
+Graphics and street activity are independent. For a device comparison, keep **Street activity** at **Normal** and repeat the same trip with **Balanced** and **High**. For the crowd stress test select **Busy** and **Reset at hotel**. Otherwise population changes take effect away from Charles as he travels. These counts describe the initial outdoor simulation across the island. People riding buses, standing in queues and waiting for lifts are included. Parked cars and indoor casts are separate.
+
+| Street activity | Outdoor people | Traffic vehicles |
+| --- | ---: | ---: |
+| Quiet | 542 | 215 |
+| Normal | 1,911 | 770 |
+| Busy | 2,610 | 863 |
+
+The four scheduled bus circuits keep their existing stops. Twenty-four local vehicle circuits cover additional streets. Walkers approach shopfronts and couriers carry parcels. Public rooms draw staff and customers from a local cast. The Grand also has guests and an attendant on the sixth floor. Food venues seat six diners during lunch and dinner, four during other daytime hours and two late at night. Occupancy is chosen on approach and held for the visit.
 
 ## Design references
 
@@ -13,37 +27,71 @@ The free-roam directory is derived from the 600 surveyed lots west of the bridge
 - [Whole Building Design Guide fire station overview](https://www.wainfleet.ca/sites/24/files/2024-06/FSR-003-2020---Appendix-G---Fire-Station-_-WBDG---Whole-Building-Design-Guide.pdf) informed the watch desk, turnout equipment and bay frontage.
 - [Lagos restaurant fit-out](https://myspacedesignng.com/services/restaurant-interior-design/) informed the dining aisles, lighting and separation of service counters from seating.
 
-The geometry, signage and patterns are generated in the game. Neighbourhood blocks share instanced shell geometry. Doors, signs, ramps, furniture and physics stream in by proximity with a wider unloading radius. A local attendant and light pool follow the nearest active interior.
+The geometry, signage and patterns are generated in the game. Neighbourhood blocks share instanced shell geometry. Doors, signs, ramps, furniture and physics stream in by proximity with a wider unloading radius. The nearby interior loads its own people and lights.
 
 ## Wanted levels
 
-In West Island free roam, the five harbour shields show the current response to Charles. The HUD appears only while there is a report in progress. Open **Map & pause → Police reports** to see the latest incidents, sources, identification confidence and outcomes. Blue markers denote responding patrols. The amber ring marks the last sighting.
+In this West Island trial the six harbour shields indicate the current response. Blue dots mark nearby standby units, red dots mark pursuing cars, the amber circle marks the last sighting and a green cross marks a responding ambulance. Open **Map & pause → Police reports** to review witnesses, identification confidence and outcomes.
 
-| Incident | Added levels | Source |
+Fifteen cars watch approaches to Grand Court, Marina Drive, Court Avenue, the bridge and other junctions. Patrols need a view of the incident. In daylight the longest sightline is 93 m. The radius falls to 72 m after dark and rain multiplies it by 0.77. Close vehicles can be spotted behind the cruiser. Sustained speeding above 21 m/s (about 76 km/h) through a patrol's view can start a stop. Nearby crews can also recognise a reported car during a search.
+
+| Incident | Case severity | Source |
 | --- | ---: | --- |
+| Sustained speeding in view of a patrol | 1 | Traffic observation |
 | Taking a private parked vehicle | 1 | Witness or patrol |
 | Breaking an anchored street fixture while driving | 1 | Witness or patrol |
 | Taking an emergency vehicle | 2 | Fleet alarm, with low identification confidence on its own |
 | Striking a pedestrian above 3.5 m/s closing speed | 2 | Victim or observer |
 | Serious pedestrian impact at 9 m/s or above | 3 | Victim or observer |
 | Taking a vehicle from its driver | 3 | Displaced driver |
-| Continuing above 5 m/s under close pursuit for 12 observed seconds | 1 | Patrol sighting |
+| Ongoing flight above 5 m/s within 80 m of a pursuing officer | 1 | Patrol sighting |
 
 Charles's own car and re-entering a vehicle he already took produce no theft report. Repeated contacts are filtered. Pedestrian accounts depend on proximity, line of sight, facing, familiarity, daylight and rain. Police can recognize the reported vehicle even with a weak description of the driver.
 
-The first report gives patrols 2 seconds to respond, or 3.5 seconds at level one. Levels one and two request one cruiser, three and four request two and five requests three. Deployment depends on open roads and available cars. Responders share a shortest-path tree based on the last known position. The simulation steers them using the normal vehicle controller. Lights and a distance-sensitive siren signal their approach. Sound starts after a player gesture.
+Every new response starts at one shield, even with several simultaneous reports. Dispatch takes 3.5 seconds for minor incidents and 2 seconds for higher severity. The bar below the shields fills during visible flight. Officers need a matching sighting within 80 m. A stop in range for questioning or losing sight for 1.8 seconds clears progress. Each shield requests one crew of two officers, subject to availability.
+
+| Next shield | Ordinary flight | With outstanding case severity |
+| --- | ---: | ---: |
+| 2 | 12 s | 9 s |
+| 3 | 15 s | 11.25 s |
+| 4 | 18 s | 13.5 s |
+| 5 | 21 s | 15.75 s |
+| 6 | 30 s | 22.5 s |
+
+A reported carjacking has severity three. The first shield appears immediately, and the next two steps use the shorter times while officers see the suspect moving. Further reports can extend the number of shortened steps. The first search countdown depends on the current shield count.
+
+| Shields | Cars requested | Officers | First level drop after loss of sight | Response |
+| --- | ---: | ---: | ---: | --- |
+| 1 | 1 | 2 | 19 s | Follow and stop |
+| 2 | 2 | 4 | 24 s | Backup and wider search |
+| 3 | 3 | 6 | 29 s | Lead car can ram, flanking units and jeep backup |
+| 4 | 4 | 8 | 34 s | Front interception, SWAT backup and a single jeep roadblock |
+| 5 | 5 | 10 | 39 s | Flankers advance, SWAT and jeep can block two lanes |
+| 6 | 6 | 12 | 44 s | Shorter recovery between impacts, SWAT and tank roadblock |
+
+Watch for **Roadblock ahead** and a striped marker on the map. Police need a fresh sighting, speed of at least 5 m/s, an open site and a suitably wide road. The approach follows the carriageway. Breaking away onto another street can leave the line behind.
+
+A line holds for up to 23 seconds. Passing it by ten metres, disabling a vehicle with a pulse, leaving the car or entering custody can release it earlier. Officers can then join the pursuit. Dispatch waits at least 27 seconds between lines during the same pursuit. The tank adds a physical barrier to a six-shield response, outside the six crewed cars. Its 6.76 m by 3.75 m hull has a tracking turret.
+
+**EMP warning.** The tank charges for 1.85 seconds with a clear sighting between 9 and 92 metres. Slow to 3 m/s or less to break the lock before release. Once a pulse leaves the barrel it travels straight at 38 m/s. You can turn out of its path. A miss gives you a six-second recharge window from launch. A direct hit stops the engine and transmission. Exit when the wreck comes to rest, then escape on foot or find another car. Resetting free roam restores the starting car.
+
+Cruisers use the driving physics and vehicle damage system. A deliberate contact requires a moving target and a clear approach from behind. Actual chassis contact starts a recovery interval. A reported pedestrian injury can also send a hospital ambulance to the incident. It stops near the scene, flashes its lights and remains for about 15 seconds. A single ambulance call is active at a time.
 
 While driving, stop in view within 16 metres of a patrol. Stay still for four seconds or tap **Yield** or press **Y** once the prompt appears. At the police station, use **Give statement** at the counter while wanted. Vehicle and desk questioning lasts five seconds and releases control in place. No fine or automatic conviction follows.
 
-Breaking contact for 1.8 seconds starts a search. The first level expires after 8 seconds plus 2 per shield out of sight. Each remaining level takes another 5 seconds. A fresh sighting resets the timer. Closing the session or resetting at the hotel ends active pursuit and retains open incidents for review.
+Breaking contact for 1.8 seconds starts a search. Crews converge on the last sighting and supporting units check nearby road branches. The initial drop uses the table above. Subsequent drops take eight seconds plus two per remaining shield. Another valid sighting restarts the timer. Resetting at the hotel clears active pursuit and retains open cases for review.
 
 The last 24 records are stored locally under `kala.west.cases.v1` independently of campaign saves. Cases stay in memory when storage is blocked or invalid. Weak leads below 50% confidence move from review to unresolved after two real minutes from filing, checked every ten seconds of play. Higher-confidence cases can remain under review. The police desk can report the latest outcome.
 
 ### Response verification
 
-Run `node scripts/west-discovery.mjs wanted` with Playwright Chromium installed or set `WEST_CHROMIUM` to its executable. The fixture places Charles beside stopped traffic, invokes the normal takeover and waits without driving. It checks dispatch, pause, a two-car response, automatic questioning, release and hotel reset. No police state or response car is injected.
+Run `node scripts/capture-west-action.mjs emp-probe` to check the lock, direct hit, continued braking, exit and reset. Use `emp-stop` and `emp-dodge` to test cancelling a charge and avoiding a released shot. Use `emp-film` for a staged capture. The fixture advances the dispatch clock with sightings before the drive and checks every intermediate response level. The recording begins at six.
 
-In a 190-sample run on Court Avenue, the first pursuit sample appeared at 2.1 s, the stop at 7.2 s, questioning at 11.2 s and release at 16.2 s. Samples use the zero-based 10 Hz capture clock. A separate touch run tapped **Yield**, verified early questioning and checked the saved outcome. A separate acceleration run confirmed that police followed a moving car. The demonstration uses scripted starting position and camera framing in software WebGL, with the production wanted display, simplified surrounding HUD and a cut during questioning. It does not measure physical Android performance.
+Run `node scripts/capture-west-action.mjs six-probe` with the same browser and animation setup. The fixture stages three patrol cars and Charles’s car at Bridge Approach and files three reports. It advances the dispatch clock through six observed levels before using normal driving, exit and running controls. It checks contact, cars closing around the player, a SWAT and tank roadblock, a jeep, several officers running, arrest, restraint, escort and reset. Use `six-film` to export 15 frames per second with a separate review camera and captions. The private animation bundle and the frames stay out of Git.
+
+Run `node scripts/west-discovery.mjs wanted` with Playwright Chromium installed or set `WEST_CHROMIUM` to its executable. The fixture places Charles beside stopped traffic, invokes the normal takeover and waits without driving. It checks dispatch, pause, a one-car response, automatic questioning, release and hotel reset. No police state or response car is injected.
+
+Run `node scripts/west-discovery.mjs pursuit` to stage a chase at the bridge. The fixture positions the personal car near an existing patrol and supplies incident reports to exercise the highest levels. It checks police sighting, real vehicle contact, six deployed units, response to a separate medical call and a high-speed pass without an injected police report.
 
 ## Taking a vehicle
 
@@ -88,9 +136,9 @@ The visual pass sampled the three emergency interiors, dining, retail and cinema
 
 ## Foot pursuit and booking
 
-Leave the vehicle and break sight to escape. Patrols follow the last report and need a matching description to close in. A stopped crew tests both sides of its car for clearance. One officer gets out and the other stays with the cruiser. Use **Y** or **Yield** within eight metres to offer surrender. If Charles keeps moving the officer needs to catch him on the ground.
+Leave the vehicle and break sight to escape. Patrols follow the last report and need a matching description to close in. A stopped crew tests both sides of its car for clearance. At one and two shields, one officer gets out. At three or more both can leave if the doors are clear. Use **Y** or **Yield** within eight metres to offer surrender. If Charles keeps moving the officer needs to catch him on the ground.
 
-Both paths bring Charles through restraint, escort, rear boarding, road transport, exit and reception at Lagoon Marine Police. Booking advances the clock by 30 game minutes and leaves the report in the case history with its original evidence. At levels four and five the desk supervises a twelve-second hold. Wait for free release or use **B** to post ₦250 and collect it on the next inquiry at the police desk. This wallet lasts for the current session. A field release after a blocked route leaves the case under review.
+Both paths bring Charles through restraint, escort, rear boarding, road transport, exit and reception at Lagoon Marine Police. Booking advances the clock by 30 game minutes and leaves the report in the case history with its original evidence. At levels four through six the desk supervises a twelve-second hold. Wait for free release or use **B** to post ₦250 and collect it on the next inquiry at the police desk. This wallet lasts for the current session. A field release after a blocked route leaves the case under review.
 
 Run `node scripts/capture-west-action.mjs probe` with Playwright Chromium or set WEST_CHROMIUM. The fixture stages a service car near the station and drives the controller. The game handles reporting, dispatch, capture and the journey. Use `film` for JPEG frames, or `bond` to force level four **after** capture and exercise early release. Film mode uses a 10 Hz capture clock, observer framing, a reduced view distance and a compact readout from the game state. Body and vehicle simulation use the regular fixed step.
 

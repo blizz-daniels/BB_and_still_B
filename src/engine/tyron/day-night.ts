@@ -44,17 +44,18 @@ export class DayNight {
   public daylight = 0;
   public lanterns = 0;
   public readonly sunDirection = new THREE.Vector3();
-  private readonly fog = new THREE.FogExp2(0xb8d8e4, 0.0042);
-  private readonly hemisphere = new THREE.HemisphereLight(0xc4e5ff, 0x677467, 1.7);
-  private readonly directional = new THREE.DirectionalLight(0xffedcf, 2.3);
+  readonly fog = new THREE.FogExp2(0xb8d8e4, 0.0042);
+  readonly hemisphere = new THREE.HemisphereLight(0xc4e5ff, 0x677467, 1.7);
+  readonly directional = new THREE.DirectionalLight(0xffedcf, 2.3);
   public readonly texture = cloudCoverage();
-  private readonly sky = new THREE.Mesh(
+  readonly sky = new THREE.Mesh(
     new THREE.SphereGeometry(120, 32, 20),
     new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       toneMapped: false,
       uniforms: {
+        rain: { value: 0 },
         day: { value: 1 },
         twilight: { value: 0 },
         elapsed: { value: 0 },
@@ -69,7 +70,7 @@ export class DayNight {
         gl_Position.z = gl_Position.w;
       }`,
       fragmentShader: `
-      uniform float day, twilight, elapsed;
+      uniform float day, twilight, elapsed, rain;
       uniform vec3 sunDirection;
       uniform sampler2D cloudMap;
       varying vec3 direction;
@@ -107,7 +108,9 @@ export class DayNight {
         float cover = smoothstep(.49, .72, cloud) * smoothstep(.025, .235, ray.y);
         vec3 cloudColor = mix(vec3(.075, .103, .159), mix(vec3(.62, .69, .77), vec3(.99, .96, .89), smoothstep(.46, .71, cloud)), day);
         cloudColor = mix(cloudColor, vec3(.83, .49, .44), twilight * (.22 + facing * .38));
-        gl_FragColor = vec4(mix(sky, cloudColor, cover * (1. - .8 * pow(facing, 140.))), 1.0);
+        vec3 clearSky = mix(sky, cloudColor, cover * (1. - .8 * pow(facing, 140.)));
+        vec3 overcast = mix(vec3(.018,.030,.061),vec3(.35,.46,.53),day) * (.78+.38*cloud);
+        gl_FragColor = vec4(mix(clearSky, overcast, rain*.82), 1.0);
         #include <colorspace_fragment>
       }`,
     }),

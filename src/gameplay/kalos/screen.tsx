@@ -214,7 +214,7 @@ const Civic=lazy(()=>import('./civic/Civic'));
 const Owu=lazy(()=>import('./owu/Owu'));
 const Portside=lazy(()=>import('./portside/Portside'));
 const West=lazy(()=>import('./explore/West'));
-export default function KalosCapital({ freeRoam = false, park = false }: { freeRoam?: boolean; park?: boolean }){
+export default function KalosCapital({ freeRoam = false, market = false, park = false }: { freeRoam?: boolean; market?: boolean; park?: boolean }){
  const [west,setWest]=useState(freeRoam);
   const [port,setPort]=useState(false);
   const [owu,setOwu]=useState(false);
@@ -223,7 +223,7 @@ export default function KalosCapital({ freeRoam = false, park = false }: { freeR
   const [estates,setEstates]=useState(false);
   const [express,setExpress]=useState(false);
   if(west)return <Suspense fallback={<button onClick={()=>setWest(false)}>Opening West Island… Back</button>}>
-    <West back={()=>{ if (freeRoam) location.hash = "#west-island"; else setWest(false); }}/>
+    <West market={market} back={()=>{ if (freeRoam) location.hash = "#west-island"; else setWest(false); }}/>
   </Suspense>;
   if(express)return <Suspense fallback={<button onClick={()=>setExpress(false)}>Opening Kalagun Expressway… Back</button>}>
     <Express back={()=>setExpress(false)}/>
@@ -323,7 +323,7 @@ function CapitalRide({park,explore,openExpress,openPort,openOwu,openCivic,openFi
         <button onClick={explore}>Explore West Island</button>
         <button disabled={failed} onClick={()=>go(tour?'hotel':'park',false)}>Restart</button>
         <button onClick={()=>openMap(true)}>Street guide</button>
-        {!tour && <button onClick={() => { location.hash = "#new"; }}>Start Chapter One</button>}
+        {!tour && <button onClick={() => { location.hash = "#kalagun"; }}>Explore Kalagun</button>}
         <a href="#">Menu</a>
         <div className="rideStops" aria-label="Capital drives">
           <button disabled={failed} onClick={()=>go('hotel')}>West Island</button>

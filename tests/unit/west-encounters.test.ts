@@ -117,7 +117,7 @@ it("keeps both hotel riders available in all three density tiers", () => {
   const people = population();
   expect(
     [0, 1, 2].map((tier) => people.filter((p) => p.tier <= tier).length),
-  ).toEqual([257, 500, 607]);
+  ).toEqual([542, 1911, 2610]);
   const queue = people.filter(
     (p) => p.role === "wait" && Math.hypot(p.x - 935, p.z - 4119) < 3,
   );

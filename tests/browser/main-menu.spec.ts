@@ -13,8 +13,8 @@ test("launches locally with artwork and opens credits from the keyboard", async 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Kings of Kala" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Development tools" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /New Game/ })).toHaveAttribute("href", "#new");
-  await expect(page.getByText("Continue Game", {exact:true}).locator("..")).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("link", { name: /Road 8 market/ })).toHaveAttribute("href", "#kalagun");
+  await expect(page.getByText(/Continue Game|Chapter One|New Game/)).toHaveCount(0);
   await expect.poll(() => page.getByRole("img", { name: /Charles tells a story/ }).evaluate(
     (image: HTMLImageElement) => image.complete && image.naturalWidth > 0,
   )).toBe(true);
@@ -82,7 +82,7 @@ test("fits the development menu in a 720p viewport", async ({ page }, info) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Credits" })).toBeInViewport();
-  await expect(page.getByText("Development build · Chapter One")).toBeInViewport();
+  await expect(page.getByText("Development build · Kalos Capital")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(720);
   await page.screenshot({ path: info.outputPath("main-menu-720p.png") });
 });

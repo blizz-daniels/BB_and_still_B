@@ -1,3 +1,5 @@
+import { observedChase } from "./pursuit-setup";
+import { places } from "../src/gameplay/kalos/explore/places";
 import * as T from "three";
 import { play } from "../src/gameplay/kalos/explore/island";
 import { initializePhysics } from "../src/engine/physics/physics-world";
@@ -45,6 +47,87 @@ window.start = async (mode, fps) => {
     run(12);
   }
   run(6);
+  if (mode === "pursuit") {
+    // Set the starting grid only. The nearest roadside car has to spot
+    // the reported vehicle, dispatch, steer, close and make physical contact.
+    input.action = true;
+    run(107);
+    const car = f.current;
+    if (!car) throw Error("Didn't board personal car");
+    const post = f.posts.at(-1);
+    const pos = post.motor.body.translation();
+    const start = { x: pos.x + 4, z: pos.z + 8 };
+    if (
+      !car.motor.parkAt(
+        { ...start, y: elevation(start.x, start.z) + 0.65 },
+        Math.PI,
+      )
+    )
+      throw Error("Blocked starting grid");
+    run(14);
+    const log = (offence) =>
+      f.wanted.report(offence, car.id, car.motor.body.translation(), 900, [
+        { name: "Witness", quality: 0.9 },
+      ]);
+    log("hijack");
+    observedChase(f.wanted, car, 3);
+    f.wanted.delay = 2;
+    for (let i = 0; i < 165; i++) {
+      if (i > 24 && car.motor.speed() < 6.35 && i < 102) input.keys.add("KeyW");
+      else input.keys.clear();
+      if (i === 91) {
+        log("serious");
+        log("assault");
+        observedChase(f.wanted, car, 6);
+      }
+      tick(false, 100);
+      const p = car.motor.body.translation(),
+        q = post.motor.body.translation();
+      results.push({
+        i,
+        level: hud.law.level,
+        units: hud.law.units.length,
+        contacts: +canvas.dataset.contacts,
+        tactic: hud.law.tactic,
+        watch: f.patrols.some((u) => u.v === post && u.active && u.seen),
+        d: Math.hypot(p.x - q.x, p.z - q.z),
+      });
+    }
+    input.reset = true;
+    run(15);
+    const call = { x: 1025, z: 4136 };
+    f.callMedic(call);
+    for (let i = 0; i < 170; i++) {
+      tick(false, 100);
+      const a = hud.law.medical;
+      if (i % 30 === 0) console.log("medic", i, a, canvas.dataset.medical);
+      results.push({
+        medical: canvas.dataset.medical,
+        d: a ? Math.hypot(a.x - call.x, a.z - call.z) : null,
+      });
+      if (canvas.dataset.medical === "On scene") break;
+    }
+    input.reset = true;
+    run(16);
+    input.action = true;
+    run(107);
+    const testCar = f.current;
+    if (
+      !testCar?.motor.parkAt(
+        { ...start, y: elevation(start.x, start.z) + 0.65 },
+        Math.PI,
+      )
+    )
+      throw Error("Couldn't stage lookout pass");
+    run(12);
+    testCar.motor.body.setLinvel({ x: 0, y: 0, z: 25 }, true);
+    run(23);
+    if (hud.law.files[0]?.offence !== "speeding" || hud.law.level !== 1)
+      throw Error("Lookout missed speed violation");
+    stop();
+    return results;
+  }
+
   if (mode === "takeover" || mode === "wanted" || mode === "timing") {
     input.reset = true;
     run(50);
@@ -86,7 +169,7 @@ window.start = async (mode, fps) => {
       if (mode === "wanted") {
         // The only setup is the starting position above. The reported driver,
         // dispatch, road choice and stop all run in the production controller.
-        for (let i = 0; i < 190; i++) {
+        for (let i = 0; i < 320; i++) {
           tick(false, 100);
           const { level, phase, units, files } = hud.law;
           results.push({
@@ -186,7 +269,7 @@ window.start = async (mode, fps) => {
       if (index % 10 === 0)
         console.log(index, section, hud.road, hud.action, hud.time);
     }
-    const poi = (k) => f.places.find((p) => p.kind === k);
+    const poi = (k) => places.find((p) => p.kind === k);
     const clinic = poi("hospital");
     place(clinic, 0, clinic.l / 2 + 5.6);
     input.keys.add("KeyW");
@@ -280,7 +363,7 @@ window.start = async (mode, fps) => {
         physics.step(0.08, step);
       }
     };
-    for (const [index, p] of f.places.entries()) {
+    for (const [index, p] of places.entries()) {
       const offset = p.l / 2 + 5.65;
       const x = p.x + Math.sin(p.r) * offset,
         z = p.z + Math.cos(p.r) * offset;

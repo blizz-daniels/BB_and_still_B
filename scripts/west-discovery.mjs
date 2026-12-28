@@ -6,8 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const mode = process.argv[2] ?? "paths";
-if (!["stride", "paths", "reel", "takeover", "wanted", "timing"].includes(mode))
-  throw Error("Choose stride, paths, reel, takeover, timing or wanted");
+if (!["stride", "paths", "reel", "takeover", "wanted", "pursuit", "timing"].includes(mode))
+  throw Error("Choose stride, paths, reel, takeover, pursuit, timing or wanted");
 const dir = process.argv[3] ?? "test-results/west-" + mode;
 fs.mkdirSync(dir, { recursive: true });
 const out = await build({
@@ -26,7 +26,7 @@ const out = await build({
           return s
             .replace(
               "    raf = requestAnimationFrame(frame);",
-              "    raf = requestAnimationFrame(frame);window.refs={get clock(){return clock},custody,wanted,rooms,life,foot,physics,root,cam,leave,get displacement(){return displacement},get current(){return current},vehicles,places,setYaw(y){yaw=y}};",
+              "    raf = requestAnimationFrame(frame);window.refs={get clock(){return clock},custody,wanted,rooms,life,foot,physics,root,cam,leave,get displacement(){return displacement},get current(){return current},vehicles,places,patrols,posts,callMedic,setYaw(y){yaw=y}};",
             )
             .replace("    present();", "    if(window.capture){window.testAngle?.();present();}");
       },
@@ -92,15 +92,27 @@ try {
     throw Error("Check obstructed routes in trace");
   if (mode === "reel" && !data.some((p) => p.control === "taken"))
     throw Error("No successful transfer");
+  if (mode === "pursuit") {
+    if (
+      !data.some((row) => row.watch && row.units === 3) ||
+      !data.some((row) => row.contacts > 0 && row.tactic !== undefined) ||
+      !data.some((row) => row.units === 6 && row.level === 6) ||
+      !data.some((row) => row.medical === "On scene" && row.d < 13)
+    )
+      throw Error(
+        "Incomplete lookout, vehicle contact, escalation or medical response",
+      );
+  }
   if (mode === "wanted") {
     const stages = ["Reported", "Pursuit", "Stopping", "Questioning", "Clear"];
     let stage = 0;
     for (const row of data) if (row.phase === stages[stage]) stage++;
     if (
       stage !== stages.length ||
-      data[0].level !== 3 ||
+      data[0].level !== 1 ||
       data.at(-1).status !== "Questioned" ||
-      !data.some((row) => row.units === 2) ||
+      !data.some((row) => row.units === 1) ||
+      data.some((row) => row.level > 1 || row.units > 1) ||
       data.at(-1).level !== 0
     )
       throw Error("Incomplete police response");

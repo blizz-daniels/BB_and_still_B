@@ -1,5 +1,25 @@
 # Changelog
 
+## Free-roam integration · 28 December 2026
+
+West Island and Kalagun now share the free-roam map and travel controls in the player build. West Island keeps manual checkpoints, controller support and camera collision. From Mega Park, Explore Kalagun takes Charles straight to the Road 8 market.
+
+## West Island tank and pursuit pacing · 28 December 2026
+
+West Island patrols now escalate one shield at a time. A progress bar shows how close the response is to rising. At six shields, the larger tank tracks Charles’s moving car and fires an EMP pulse. Brake to interrupt its lock or turn to dodge. A direct hit destroys the vehicle and leaves a smoking wreck.
+
+## West Island roadblocks · 28 December 2026
+
+Jeep patrols and armoured SWAT crew cabs now reinforce a chase. From four shields, officers can close a lane ahead of a sighted vehicle. At six, a tracked tank can anchor the line. Watch for a striped marker and a warning above the street.
+
+## West Island pursuit · 28 December 2026
+
+Added 15 patrol posts, graduated response up to six teams, longer searches, vehicle contact and containment, and ambulance dispatch to pedestrian injury scenes. Updated radar markers and the response display.
+
+## West Island population trial · 28 December 2026
+
+Increased West Island street activity, added side-street traffic, populated public interiors and the Grand, and connected conversations to hotel check-in, food orders and street GPS. Kalagun keeps its existing population.
+
 ## Free Drive · Kalagun
 
 Added Free Drive with two protagonists, 28 vehicles, five camera views, live traffic, separately stored wear and a vehicle testing section in Development Sandbox. Replaced the constrained handling of player-driven cars with per-wheel suspension, grip and braking forces. Added a [driving guide and measurements](DRIVING.md).

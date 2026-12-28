@@ -271,7 +271,7 @@ export class Officer {
     );
     this.speed = T.MathUtils.damp(this.speed, desired, 13, dt);
     this.stamina = T.MathUtils.clamp(
-      this.stamina + (this.speed > 3.2 ? -0.068 : 0.055) * dt,
+      this.stamina + (this.speed > 3.2 ? -0.037 : 0.055) * dt,
       0,
       1,
     );
@@ -544,7 +544,8 @@ export class Custody {
         if (!u.crew.parked) {
           const side =
             v.frame.worldToLocal(position(p, v.frame.position.y)).x > 0 ? 0 : 1;
-          if (!u.crew.officers[side]!.exit()) u.crew.officers[1 - side]!.exit();
+          const opened = u.crew.officers[side]!.exit();
+          if (!opened || law.level >= 3) u.crew.officers[1 - side]!.exit();
         }
       }
       for (const a of u.crew.officers) {
@@ -557,7 +558,7 @@ export class Custody {
         const q = a.pos,
           d = distance(p, q);
         const seen =
-          foot && u.active && d < 43 && clear(q, p) && law.matches("", d);
+          foot && u.active && d < 55 && clear(q, p) && law.matches("", d);
         if (seen) this.sight = Math.min(this.sight, d);
         if (!u.active || !foot || this.locked || v.taken) {
           const to = local(v, a.seat.out.x, a.seat.out.z);
@@ -600,7 +601,7 @@ export class Custody {
               a.driver ? 0.16 : -0.16,
             )
           : (law.last ?? q);
-        const aim = navigate(q, goal);
+        const aim = seen && d < 3.2 ? p : navigate(q, goal);
         let off = 0;
         for (const other of officers)
           if (
@@ -612,7 +613,7 @@ export class Custody {
         a.step(
           dt,
           off ? front(aim, facing(q, aim), 0, off) : aim,
-          a.driver ? 5.35 : 5.6,
+          (a.driver ? 5.1 : 5.32) + 0.1 * law.level,
         );
       }
     }

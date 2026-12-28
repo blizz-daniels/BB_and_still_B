@@ -1,0 +1,349 @@
+.westPlay {
+  --radar: clamp(121px, min(21vw, 32vh), 186px);
+}
+.westPlay header {
+  right: calc(var(--radar) + 3% + 10px);
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.westPlay header div {
+  margin-right: auto;
+}
+.westPlay .streetRadar {
+  position: absolute;
+  right: 3%;
+  top: max(12px, env(safe-area-inset-top));
+  width: var(--radar);
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid #dedabe9e;
+  background: #112429ed;
+  box-shadow: 0 3px 16px #01161d44;
+}
+.westPlay .streetRadar canvas {
+  height: calc(var(--radar) * 0.63);
+}
+.streetRadar span {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.075em;
+  line-height: 20px;
+}
+.westPlay .westWanted {
+  right: calc(var(--radar) + 3% + 10px);
+  top: max(72px, env(safe-area-inset-top));
+}
+.westPlay .streetPause {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(310px, 32vw, 420px);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  align-items: stretch;
+  z-index: 15;
+  background: #10262b;
+  overflow: hidden;
+}
+.westPlay .streetPause article {
+  box-sizing: border-box;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  height: 100%;
+  font-size: 14px;
+  padding: max(22px, env(safe-area-inset-top)) 6%
+    max(28px, env(safe-area-inset-bottom));
+  color: #bdd3d1;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: #49726e #10262b;
+}
+.streetPause h2 {
+  font-size: clamp(19px, 2.2vw, 28px);
+  letter-spacing: -0.035em;
+}
+.streetPause .streetActions {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0;
+}
+.westPlay .streetActions button {
+  flex: auto;
+  margin: 0;
+  border-radius: 10px;
+  padding-inline: 6px;
+}
+.streetPause details {
+  margin: 10px 3px 16px;
+}
+.streetPause summary {
+  color: #ffcf89;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 5px 0;
+}
+.westPlay .streetPause select {
+  max-width: 70%;
+  min-height: 35px;
+  text-overflow: ellipsis;
+}
+.streetSheet {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  min-width: 0;
+}
+.streetSheet:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 80px #081e2480;
+  pointer-events: none;
+}
+.streetLocation,
+.streetZoom,
+.streetKey {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  background: #0b1e24eb;
+  box-shadow: 0 4px 20px #031a2626;
+  border: 1px solid #a8e7d330;
+  border-radius: 12px;
+}
+.streetLocation {
+  top: max(14px, env(safe-area-inset-top));
+  left: 3%;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 10px 14px;
+  max-width: calc(93% - 160px);
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.streetZoom {
+  top: max(14px, env(safe-area-inset-top));
+  right: 3%;
+}
+.westPlay .streetZoom button {
+  font-size: 19px;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-width: 42px;
+  box-shadow: none;
+}
+.westPlay .streetZoom button:nth-child(2) {
+  font-size: 12px;
+  color: #ffd785;
+  width: 52px;
+}
+.westPlay .streetZoom button:disabled {
+  opacity: 0.32;
+}
+.streetKey {
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 6px 13px;
+  font: 600 12px system-ui;
+  white-space: nowrap;
+  padding: 10px 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 95%;
+}
+@media (max-width: 850px), (max-height: 480px) {
+  .westPlay .streetPause {
+    grid-template-columns: minmax(0, 1fr) 294px;
+  }
+  .westPlay .streetPause article {
+    padding: 16px;
+    font-size: 13px;
+  }
+  .streetKey {
+    font-size: 10px;
+    gap: 5px 9px;
+    padding: 7px;
+  }
+  .streetLocation {
+    font-size: 12px;
+    padding: 11px 9px;
+  }
+  .westPlay header div {
+    padding: 7px 10px;
+    max-width: 44%;
+  }
+  .westPlay header strong {
+    font-size: 13px;
+  }
+  .westPlay .westWanted {
+    max-width: 138px;
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 720px) {
+  .westPlay aside,
+  .westPlay:has(.westWanted) aside {
+    left: 3%;
+    transform: none;
+    max-width: calc(94% - var(--radar) - 10px);
+    top: 78px;
+    text-align: left;
+  }
+  .westPlay:has(.westWanted) aside {
+    top: 146px;
+  }
+}
+@media (max-height: 410px) {
+  .westPlay {
+    --radar: 106px;
+  }
+  .westPlay .streetRadar canvas {
+    height: 62px;
+  }
+  .westPlay header div {
+    padding: 5px 9px;
+  }
+  .westPlay .westWanted {
+    top: 61px;
+  }
+}
+@media (orientation: portrait), (max-width: 580px) {
+  .westPlay .streetPause {
+    grid-template-columns: 100%;
+    grid-template-rows: 43% 57%;
+  }
+  .westPlay .streetPause article {
+    padding: 18px 5% max(26px, env(safe-area-inset-bottom));
+  }
+  .westPlay {
+    --radar: 115px;
+  }
+  .westPlay header div {
+    max-width: 100%;
+  }
+  .westPlay .westWanted {
+    right: 3%;
+    top: 116px;
+  }
+  .westPlay:has(.westWanted) aside {
+    top: 130px;
+  }
+  .westPlay aside {
+    top: 122px;
+    max-width: 91%;
+  }
+}
+.streetSheet canvas {
+  cursor: grab;
+  touch-action: none;
+}
+.streetSheet .streetKey,
+.streetSheet .streetLocation {
+  pointer-events: none;
+}
+.streetSheet .streetZoom button:nth-child(2) {
+  width: 60px;
+}
+.streetSheet .streetLocation {
+  max-width: calc(93% - 180px);
+}
+.streetSheet .mapTools {
+  position: absolute;
+  right: 3%;
+  top: max(65px, calc(51px + env(safe-area-inset-top)));
+  display: grid;
+  gap: 5px;
+  z-index: 1;
+}
+.westPlay .mapTools button {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 12px;
+  background: #0b1e24eb;
+  font: 22px/1 system-ui;
+  color: #eff8eb;
+  border: 1px solid #bbd5ca42;
+}
+.westPlay .mapTools button:hover,
+.westPlay .streetZoom button:hover {
+  color: #ffd47e;
+  background: #37605b;
+}
+.westPlay .mapTools button[aria-label="Show route"] {
+  color: #f7acff;
+}
+.westPlay .gpsSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 7px 9px 12px;
+  background: #271c33;
+  color: #fff4fb;
+  border: 1px solid #f0b5ff50;
+  border-radius: 12px;
+  margin: 11px 0;
+}
+.gpsSummary strong,
+.gpsSummary span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.gpsSummary span {
+  color: #e5a5ff;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.westPlay .gpsSummary button {
+  color: #f0c5ff;
+  background: #472e56;
+  margin: 0 0 0 5px;
+  min-width: 54px;
+}
+.westPlay aside .westGuide {
+  color: #f3b5ff;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-height: 540px) and (max-width: 580px) {
+  .westPlay .streetPause {
+    grid-template-columns: minmax(0, 1fr) 235px;
+    grid-template-rows: 100%;
+  }
+  .streetSheet .streetLocation {
+    display: none;
+  }
+}
+.westPlay .mapTools button svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.westWanted .responseCount {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.westPlay .westBadges svg {
+  width: clamp(14px, 1.55vw, 19px);
+  height: auto;
+}
+.westPlay .westBadges {
+  gap: 1px;
+}

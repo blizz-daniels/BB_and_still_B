@@ -274,6 +274,26 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
             chair(a, z + j * 0.92, j, colour(row));
             add(a, 0.86, z + j * 0.31, 0.38, 0.038, 0.38, chalk, disc);
             add(
+              a,
+              0.91,
+              z + j * 0.31,
+              0.235,
+              0.075,
+              0.225,
+              k === "Bakery" ? "#cd9146" : "#cc6330",
+              stone,
+            );
+            add(
+              a + 0.1,
+              0.905,
+              z + j * 0.36,
+              0.081,
+              0.055,
+              0.085,
+              "#658237",
+              stone,
+            );
+            add(
               a + 0.38,
               0.94,
               z + j * 0.22,

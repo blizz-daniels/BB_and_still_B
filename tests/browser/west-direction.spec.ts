@@ -61,5 +61,13 @@ test("West Island joystick and keyboard share the same local movement frame", as
   await page.keyboard.up("d");
   await page.keyboard.up("w");
   await facing("idle");
+  await page.keyboard.down("s");
+  await facing("back");
+  const towardCamera = async () => Math.cos(Number(await game.getAttribute("data-facing")));
+  await expect.poll(towardCamera, {timeout:30000}).toBeLessThan(-0.99);
+  await expect(game).toHaveAttribute("data-take","Stroll",{timeout:30000});
+  await page.keyboard.up("s");
+  await facing("idle");
+  expect(await towardCamera()).toBeLessThan(-0.99);
   expect(errors).toEqual([]);
 });

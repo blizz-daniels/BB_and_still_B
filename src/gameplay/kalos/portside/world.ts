@@ -15,7 +15,7 @@ import { financeShot } from '../finance/camera';
 import { civicShot } from '../civic/camera';
 import type { Ride } from './ride';
 const wrap = (a: number, b: number) => a - b * Math.floor(a / b);
-export function skyAndWater(world: T.Scene, radius: number, cloudLayer=false) {
+export function skyAndWater(world: T.Scene, radius: number, cloudLayer=false, ownSky=true) {
   const cycle={night:{value:0},dusk:{value:0},solar:{value:new T.Vector3(-.62,.32,.63).normalize()},wetSky:{value:0}};
   const sky = new T.Mesh(
     new T.SphereGeometry(radius, 32, 24),
@@ -82,7 +82,9 @@ export function skyAndWater(world: T.Scene, radius: number, cloudLayer=false) {
   );
   water.rotation.x = -Math.PI / 2;
   water.position.set(1700, -0.56, 5200);
-  world.add(sky, water);
+  if (ownSky) world.add(sky);
+  else { sky.geometry.dispose(); sky.material.dispose(); }
+  world.add(water);
   return (eye: T.Vector3, t: number,state?:{night:number;dusk:number;sun:T.Vector3},wet=false) => {
     if(state){
       cycle.night.value=state.night;cycle.dusk.value=state.dusk;

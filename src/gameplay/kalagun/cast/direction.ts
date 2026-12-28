@@ -1,4 +1,5 @@
 import * as T from "three";
+import { stance } from "./stance";
 import { solve } from "../../characters/two-link";
 
 const V = T.Vector3,
@@ -7,6 +8,7 @@ const V = T.Vector3,
 export type Travel = {
   x: number;
   z: number;
+  control?: { x: number; z: number; gaze: number; aim: number };
   terrain?: (x: number, z: number, y: number) => number | undefined;
 };
 export function localVelocity(v: Travel, yaw: number) {
@@ -42,6 +44,7 @@ export function strideRate(speed: number) {
   );
 }
 export function directionalPose(root: T.Group) {
+  const posture = stance(root);
   const get = (name: string) => root.getObjectByName(name)!;
   const pelvis = get("pelvis"),
     chest = get("chest"),
@@ -85,6 +88,7 @@ export function directionalPose(root: T.Group) {
     applied = false;
   }
   function reset() {
+    posture.reset();
     restore();
     weight = right = forward = pitch = lean = crossing = 0;
     tracking = false;
@@ -93,6 +97,7 @@ export function directionalPose(root: T.Group) {
   }
   // Leave the last corrected pose gradually when a jump or gesture takes over.
   function release(dt: number) {
+    posture.reset();
     if (!weight) return;
     tracking = false;
     const decay = Math.exp(-32 * dt);
@@ -112,7 +117,11 @@ export function directionalPose(root: T.Group) {
     sway.position.lerp(previousOffset, decay);
   }
   function update(dt: number, velocity: Travel, phase: number, mix: number) {
-    const v = localVelocity(velocity, root.rotation.y);
+    // Player roots already steer into travel. A collision or a residual
+    // sideways impulse must not twist the pelvis into a strafe pose.
+    const v = velocity.control
+      ? {right:0,forward:Math.hypot(velocity.x,velocity.z)}
+      : localVelocity(velocity, root.rotation.y);
     const speed = Math.hypot(v.right, v.forward);
     root.userData.direction = direction(v.right, v.forward);
     root.userData.stridePhase = phase;
@@ -131,13 +140,25 @@ export function directionalPose(root: T.Group) {
       weight > influence && speed < 0.6 ? 8 : 24,
       dt,
     );
-    if (weight < 0.003) {
+    if (weight < 0.003 && !velocity.control) {
       reset();
       return;
     }
     applied = true;
     joints.forEach((b, i) => saved[i]!.copy(b.quaternion));
     offset.copy(sway.position);
+    const stationary =
+      velocity.control &&
+      speed < 0.23 &&
+      Math.hypot(velocity.control.x, velocity.control.z) < 0.2;
+    if (stationary) {
+      tracking = false;
+      for (const leg of legs) leg.planted = false;
+      if (weight < 0.003) {
+        posture.apply(dt, velocity, phase);
+        return;
+      }
+    }
     const mag = Math.hypot(right, forward),
       inv = 1 / Math.max(0.68, mag);
     const lateral = right * inv,
@@ -166,6 +187,9 @@ export function directionalPose(root: T.Group) {
     chest.rotateZ(-lean * weight);
     head.rotateY(-yaw * 0.43 * weight);
     head.rotateZ(lean * 0.62 * weight);
+    // Lower the centre of mass before solving a planted leg. Idle feet
+    // are handled after the walking pose fades, so only one solver owns them.
+    if (!stationary) posture.apply(dt, velocity, phase);
     // Two-dimensional step path. During stance, relative travel cancels
     // actual motion. During swing the recovering foot passes the support leg.
     const period = 1 / Math.max(0.64, strideRate(mag));
@@ -254,6 +278,7 @@ export function directionalPose(root: T.Group) {
       foot.quaternion.slerp(shoe, weight * (1 - lift * (1 - along) * 0.86));
     }
     tracking = true;
+    if (stationary) posture.apply(dt, velocity, phase);
   }
   return { update, restore, reset, release };
 }
@@ -268,16 +293,10 @@ export function travelIntent(
   sprint: boolean,
 ) {
   const d = Math.max(1, Math.hypot(right, forward));
-  const side = Math.abs(right) / d,
-    back = Math.max(0, -forward / d);
-  const fast = sprint && !walk;
-  const pace = walk ? 1.4 : fast ? 5.3 : 2.35;
-  const gain =
-    (pace *
-      (1 -
-        side * side * (fast ? 0.25 : 0.085) -
-        back * back * (fast ? 0.43 : 0.36))) /
-    d;
+  // Pulling down walks toward the camera. Run is available in every direction.
+  const back = T.MathUtils.smoothstep(-forward / Math.max(0.001, Math.hypot(right,forward)),0.72,0.99);
+  const pace = walk ? 1.4 : sprint ? 5.3 : 2.35-0.95*back;
+  const gain = pace / d;
   const c = Math.cos(yaw),
     s = Math.sin(yaw);
   return {

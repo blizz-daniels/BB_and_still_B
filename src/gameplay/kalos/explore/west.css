@@ -447,3 +447,74 @@
 .westPlay.keyboard .wPad.right .getIn::before { content:attr(data-action-key) "  ·  " }
 .westPlay.swapped .wStick,.westPlay.swapped .wPad:not(.right) {left:auto;right:max(4%,env(safe-area-inset-right))}
 .westPlay.swapped .wPad.right,.westPlay.swapped .westTools {left:max(4%,env(safe-area-inset-left));right:auto}
+.marketLoading {
+  display: none;
+}
+.westPlay canvas[data-travelling] + .marketLoading {
+  display: grid;
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  place-items: center;
+  background: #0b2126ed;
+  color: #ffd173;
+  font-weight: 700;
+}
+
+.westChat {
+  position: absolute;
+  z-index: 6;
+  bottom: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(460px, 48vw);
+  padding: 12px 15px;
+  background: #102426f2;
+  border: 1px solid #ffdd9d4d;
+  border-radius: 16px;
+  box-shadow: 0 8px 22px #1024264d;
+}
+.westChat strong {
+  color: #ffbd54;
+  font-size: 13px;
+}
+.westChat p {
+  margin: 4px 0 10px;
+}
+.westChat div {
+  display: flex;
+  gap: 5px;
+}
+.westChat button {
+  padding: 6px 10px;
+  line-height: 1.22;
+  background: #254547;
+  flex: auto;
+}
+.westChat b {
+  color: #ffbd54;
+  margin-right: 6px;
+}
+@media (pointer: coarse) {
+  .westChat b {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  .westChat {
+    width: min(46vw, calc(100vw - 350px));
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+  .westChat button {
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+}
+@media (max-width: 700px) {
+  .westChat {
+    width: min(94vw, 400px);
+    bottom: min(27vh, 180px);
+  }
+}

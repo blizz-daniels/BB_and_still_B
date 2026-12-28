@@ -29,8 +29,9 @@ test("West Island restores a pin and clock after closing the browser", async ({}
         await expect(page.getByRole("status")).toContainText("West Island saved");
         await page.getByText("Save & ride to Mega Park").click();
         await expect(page.locator("canvas[data-tour=park]")).toBeVisible({timeout:60000});
-        await page.getByText("Start Chapter One",{exact:true}).click();
-        await expect(page.getByRole("button",{name:/Start the day/})).toBeVisible({timeout:60000});
+        await page.getByText("Explore Kalagun",{exact:true}).click();
+        await expect(page.locator("canvas[data-district=kalagun]")).toBeVisible({timeout:90000});
+        await expect(page.getByText(/Start the day|Track current errand/)).toHaveCount(0);
       } else {
         await page.getByText("Restore West Island",{exact:true}).click();
         await expect(page.getByRole("status")).toContainText("West Island restored");

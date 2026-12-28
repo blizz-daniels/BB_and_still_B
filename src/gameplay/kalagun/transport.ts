@@ -161,14 +161,26 @@ function assemble(scene: T.Scene, model: T.Group, data: VehicleData, passenger: 
   }
   return { frame, animate, night, point: (p: [number, number, number]) => model.localToWorld(new T.Vector3(...p)) };
 }
-export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, party: ProtagonistParty, d: Day) {
-  const { car, bus } = d;
-  const compact = assemble(scene, pack.car, pack.carData, false),
-    van = assemble(scene, pack.bus, pack.busData, true);
+export function roadEightBus(scene:T.Scene,physics:PhysicsWorld,pack:Pack,bus:Day["bus"]) {
+  const van = assemble(scene, pack.bus, pack.busData, true);
   const driver = createCitizen(road8Driver, 0);
   const [x, y, z] = pack.busData.seats[0]!.occupantPosition;
   driver.root.position.set(-x, y - 0.87, -z);
   van.frame.add(driver.root);
+  const pose = shuttle(bus.distance);
+  const service = createVehiclePhysics(
+    physics.world,
+    { ...vehicleModels.danfo, width: pack.busData.dimensions.width, length: pack.busData.dimensions.length },
+    { ...pose, y: chassisHeight },
+    pose.yaw,
+    true,
+  );
+  return {van,driver,service};
+}
+export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, party: ProtagonistParty, d: Day) {
+  const { car, bus } = d;
+  const compact = assemble(scene, pack.car, pack.carData, false);
+  const {van,driver,service}=roadEightBus(scene,physics,pack,bus);
   const profile = fromExport(pack.carData);
   const chassis = createVehiclePhysics(
     physics.world,
@@ -177,14 +189,6 @@ export function transport(scene: T.Scene, physics: PhysicsWorld, pack: Pack, par
     car.yaw,
     false,
     pavedRoad,
-  );
-  const pose = shuttle(bus.distance);
-  const service = createVehiclePhysics(
-    physics.world,
-    { ...vehicleModels.danfo, width: pack.busData.dimensions.width, length: pack.busData.dimensions.length },
-    { ...pose, y: chassisHeight },
-    pose.yaw,
-    true,
   );
   // The shared drive profile stops at bumper height. Block the camera at the actual cabin, too.
   for (const [vehicle, data] of [

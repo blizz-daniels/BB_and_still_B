@@ -426,7 +426,7 @@ export function play(
     }
     const outside = (["charles", "reggie"] as const).flatMap((id) => (cars.riding(id) ? [] : [d.people[id]]));
     cars.before(dt, intent, [...people.walkers(), ...outside]);
-    party.step(dt, movement, camera.yaw);
+    party.step(dt, movement);
     cars.after(dt);
     copyActors();
     const speed = Math.hypot(oldX - p.x, oldZ - p.z) / dt;

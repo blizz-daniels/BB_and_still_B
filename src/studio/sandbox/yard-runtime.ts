@@ -132,7 +132,7 @@ export function createYardRuntime(
   const step = (seconds: number) => {
     const movement = cameraRelativeMovement(input.movement(), camera.yaw, party ? 2.7 : 4.1, party ? 5.3 : 6.75);
     if (movement.x || movement.z) heading = Math.atan2(-movement.x, -movement.z);
-    if (party) party.step(seconds, movement, camera.yaw);
+    if (party) party.step(seconds, movement);
     else {
       const from = yard.physics.probe.translation();
       yard.physics.step(seconds, movement);
