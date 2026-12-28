@@ -1,5 +1,9 @@
 # Decision log
 
+## Kalos rooftop menu · 28 December 2026
+
+Keep the main menu interactive while the optional rooftop renderer loads. Stage two separate instances of the lead characters, batch the capital facades and shade the skyline by depth. Use the first rendered frame while loading and on devices without WebGL 2. Pause the camera and scene when a dialog opens, the tab becomes hidden or reduced motion is enabled. Keep keyboard focus and touch navigation in HTML.
+
 ## Free-roam integration · 28 December 2026
 
 Keep the existing production fixes for saves, controller input, camera clearance and fixed-step simulation. Use the district GPS for routes in both areas. Convert earlier West Island bus stop identifiers on restore. Limit manual checkpoints to West Island while keeping district travel in the same session. Story bookmarks lead to free roam and leave earlier chapter saves alone.

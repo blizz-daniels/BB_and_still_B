@@ -1,5 +1,9 @@
 # Changelog
 
+## Kalos rooftop menu · 28 December 2026
+
+The opening menu now looks over Kalos Capital at sunset. Charles stands beside Reggie on a rooftop. Use the frame icon to hide the menu, the pause button to hold the shot or Settings to reduce motion. The five destinations are unchanged.
+
 ## Free-roam integration · 28 December 2026
 
 West Island and Kalagun now share the free-roam map and travel controls in the player build. West Island keeps manual checkpoints, controller support and camera collision. From Mega Park, Explore Kalagun takes Charles straight to the Road 8 market.

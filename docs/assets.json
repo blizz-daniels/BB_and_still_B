@@ -18,7 +18,16 @@
       "sourceLicense": null,
       "width": 1536,
       "height": 1024
+    },
+    {
+      "id": "ui.kalos-rooftop",
+      "revision": 1,
+      "path": "src/ui/rooftop/sunset.webp",
+      "type": "menu-scene-poster",
+      "provenance": "Rendered with Tyron from the Kings of Kala rooftop scene based on the project owner’s sketch",
+      "sourceLicense": null,
+      "width": 1440,
+      "height": 810
     }
   ]
 }
-

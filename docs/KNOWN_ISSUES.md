@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Kalos rooftop menu · 28 December 2026
+
+The rooftop is a staged view of the capital at 17:32, independent of saved game time. With WebGL 2 unavailable, the menu displays the rendered still. The still allows menu navigation but cannot supply WebGL to gameplay. Device checks used browser emulation. Performance on physical Android devices remains unmeasured.
+
 ## West Island pursuit · 28 December 2026
 
 West Island has fifteen patrol posts and up to six simultaneous pursuit cars. Dispatch can retain up to ten reserve vehicles, including the roadblock. Empty, unused reserve vehicles retire outside the draw distance. The tank stays in place after the line releases until the player travels away. It uses a weighted vehicle chassis and decorative tracks. The tracking turret fires at the suspect vehicle. Charles cannot drive the tank. Intervening bodies can stop the pulse without taking damage. Wrecks last until free roam resets. Nearby crews and occupied roads can change which backup arrives. Actual turnout depends on open roads, vehicle access and damage. High traffic can block an interception or ambulance. The ambulance stops at the incident and has lights and a siren. Paramedic treatment, hospital transport and new fire calls are outside this trial. Physical Android and HP Pavilion testing is pending.

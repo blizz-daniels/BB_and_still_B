@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Kalos rooftop menu · 28 December 2026
+
+The player and development menus now share the live sunset view. All 351 unit tests and six menu browser checks passed. Play Kalos opened West Island on foot and returned to the menu. Verified desktop, tablet and phone framing in Chromium, keyboard and motion settings, and the no-WebGL poster. Confirmed all three compiled vehicle motion tracks remain in the player build.
+
 ## Free-roam integration · 28 December 2026
 
 Integrated nine free-roam changes with the live branch through 86998a5. TypeScript and 351 unit tests passed. The local player build verified the entry, exit and passenger animation samples. The staged six-shield run confirmed a pulse hit at frame 106 and Charles back on foot by frame 165.

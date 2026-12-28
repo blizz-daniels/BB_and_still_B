@@ -1,5 +1,9 @@
 # Asset registry
 
+## Kalos rooftop menu · 28 December 2026
+
+The original rooftop composition follows the project owner’s drawing. The menu uses the production Charles and Reggie rigs, the Kalos street builder, and the Tyron sun and cloud field at 17:32. The [fallback frame](../src/ui/rooftop/sunset.webp) is a 1440 × 810 WebP rendered by this scene. The original Kalagos artwork remains available to the studio and Free Drive.
+
 ## Public Kalagun build · 22 December 2026
 
 The public game generates 49 PCM cues at 24 kHz from original synthesis code in `scripts/synth-kalagun.ts`. The historical audio sources below describe optional local builds. The repository contains the import scripts and source manifest. The new recording files and private animation bake are excluded.
