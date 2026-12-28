@@ -1,5 +1,13 @@
 # Testing report
 
+## Audit 00 · West Island input
+
+Baseline c62e626 passed npm run check with 271 passes and eight skips. After the binding changes npm run check passed 274 tests across 59 files with eight skips. New cases cover aliases and cancellation, control labels and blur/pause cleanup.
+
+Chromium with SwiftShader, 820×410 emulated touch, default spawn and no seed override. Focused rebuilt previews used ports 4183/4184. Play Kalos → A → Escape showed corrected help and the volume slider moved from 35 to 36 with ArrowRight. Keyboard plus joystick movement passed. See [arrival](evidence/phase00/arrival.jpg) and [paused settings](evidence/phase00/map.jpg). The footfall check counts events only.
+
+Civic Heights failed twice waiting for #world. The previous hidden-loader assertion could pass before the iframe existed. Require the destination canvas to attach first. The focused rerun passed all the original visibility, stop, map and return assertions.
+
 ## Public Kalagun release · 22 December 2026
 
 The source-only checkout started with no new audio directory, recording inputs, private footsteps or motion bake. Both builds included 49 distinct non-silent mono PCM cues at 24 kHz, totalling 3,304,076 bytes. The WAVs in each output matched the generated files byte for byte. TypeScript and 116 unit tests passed. Use `npm run test:e2e -- --workers=2 --retries=1` to exercise the two builds in Chromium. Physical 4 GB hardware remains untested.

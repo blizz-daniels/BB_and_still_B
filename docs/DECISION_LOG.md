@@ -1,5 +1,9 @@
 # Decision log
 
+## West Island controls · audit 00
+
+Keep A/D lateral movement and steering, left/right arrows for turning or steering, Q for dodge and E for pickup. Share their definitions between touch buttons, keyboard consumption and help. Maintain independent physical owners for ArrowUp and W. Clear pending interaction and movement on blur or pause while preserving intentional menu travel requests. Let focused menu widgets handle arrows and space.
+
 ## Play Kalos integration · 28 December 2026
 
 Keep the title menu, chapter saves, compiled rig and street audio from main. The new movement controller supplies the footfall cadence. Use A/D for local movement, Q for evasion and E for objects. Keep raw takes and all three local motion overrides outside the published tree.

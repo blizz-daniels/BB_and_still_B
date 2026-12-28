@@ -1,5 +1,15 @@
 # Progress tracker
 
+## Audit implementation · Phase 00 in progress
+
+Follow [the implementation prompt](../Kings-of-Kala-Master-Prompt.md) alongside the original roadmap. Started from c62e626. Reproduced the Q/E guide mismatch and fixed the keyboard and touch bindings, pause help, queued input cleanup and paused slider navigation. See TESTING_REPORT.md for the checks.
+
+- 00 partial — finish the full browser run and Grand lift route. Keep unresolved checks visible.
+- 01 pending 00 — reproduce render-dependent combat with a fixed input trace.
+- 02–05 pending in order — collision, save continuity, locomotion and interactions.
+- 06–09 pending in order — navigation, Grand presentation, traffic and residents.
+- 10–11 pending in order — playable day and target hardware qualification.
+
 ## Play Kalos integration · 28 December 2026
 
 Merged the West Island work through ce6a538 with the Play Kalos entry point on a5cc788. Free roam and the guided tour share the updated island. The player and development bundles build. Type checking passed. The public unit run passed 269 checks and skipped eight optional cabin checks. The separate private run passed all 277.

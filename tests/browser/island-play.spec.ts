@@ -207,7 +207,15 @@ test("Play Kalos launches the player straight into the island with audible foots
   await expect.poll(async () => Number(await canvas.getAttribute("data-footfalls")), {timeout: 30000}).toBeGreaterThan(0);
   await page.keyboard.up("a");
   await page.keyboard.press("Escape");
-  await page.getByRole("slider",{name: "Volume"}).fill("35", {timeout: 25000});
+  const map = page.getByRole("dialog", { name: "Island map" });
+  await expect(map).toContainText("A / D · Sidestep or steer");
+  await expect(map).toContainText("Q · Dodge");
+  await expect(map).toContainText("E · Pick up object");
+  const volume = map.getByRole("slider", { name: "Volume" });
+  await volume.fill("35", { timeout: 25000 });
+  await volume.press("ArrowRight");
+  await expect(volume).toHaveValue("36");
+  await page.screenshot({ path: info.outputPath("map.png") });
   await page.getByRole("button",{name: "Main menu", exact:true}).click();
   await expect(page.getByRole("link",{name: /Play Kalos/})).toBeVisible();
   expect(failures).toEqual([]);

@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Audit 00 · verification limits
+
+Software WebGL and emulated touch do not establish Windows 4 GB performance or physical device behavior. Full seat motion needs the optional production supplement. The default build must continue to work without it.
+
 ## Play Kalos integration · 28 December 2026
 
 The public player uses the existing bundled rig and fitted-car fallback. The optional full-length entry and exit takes are available in the private build only. The pursuit, place directory, parkour and equipment systems run in West Island free roam. Other capital routes remain guided. Mobile hardware performance still needs device testing.

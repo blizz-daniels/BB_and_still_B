@@ -1,3 +1,4 @@
+import { bindings } from "./bindings";
 import type { StreetSound, Ground } from "../../../engine/tyron/sound";
 import { FootfallClock, strideGait } from "../../../engine/tyron/FootfallClock";
 import { Arsenal } from "./arsenal";
@@ -1312,7 +1313,7 @@ export function play(
     reply = Math.max(0, reply - dt);
     entry = Math.max(0, entry - dt);
     const forward = Number(keys.has("KeyW")) - Number(keys.has("KeyS"));
-    const strafe = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
+    const strafe = Number(keys.has(bindings.right)) - Number(keys.has(bindings.left));
     let motion = { x: 0, z: 0, jump: input.jump && !current };
     input.jump = false;
     if (lift.update(dt)) {
@@ -1414,12 +1415,12 @@ export function play(
         else if (
           gear.item &&
           !gear.tool &&
-          (keys.has("KeyQ") || fight.combo.evade > 0)
+          (keys.has(bindings.dodge) || fight.combo.evade > 0)
         ) {
           fight.opponent = undefined;
           fight.tick(
             dt,
-            new Set([...keys].filter((k) => k === "KeyQ" || k === "KeyA")),
+            new Set([...keys].filter((k) => k === bindings.dodge || k === bindings.left)),
             start,
             yaw,
             walkSpeed,
@@ -1454,7 +1455,7 @@ export function play(
                       Number(keys.has("ArrowLeft")),
                   ),
                 ),
-                brake: keys.has("Space"),
+                brake: keys.has(bindings.jumpBrake),
                 handbrake:
                   keys.has("ShiftLeft") ||
                   keys.has("ShiftRight") ||

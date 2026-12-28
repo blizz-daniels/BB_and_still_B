@@ -4,7 +4,8 @@ Open the title screen and choose **Play Kalos**. The game loads Charles at the G
 
 | Action | Controls |
 | --- | --- |
-| Move and turn | WASD or arrows. Drag to look around. Use Q and E to sidestep on West Island. |
+| Move and turn | W/S or up/down arrows move forward and back. A/D sidestep on foot and steer when driving. Left/right arrows turn or steer. Drag to look around. |
+| Dodge and pick up | Q dodges in combat. E picks up a nearby object. |
 | Change pace | C walks. Shift runs, quickens sidesteps or jogs backwards. Hotel movement defaults to walking and Shift allows a jog. |
 | Interact | F or the gold action button. Try the lift, a store counter, a neighbour or a car door. |
 | Drive | W and S control throttle and reverse. A and D steer. Space brakes, Shift applies the handbrake and H sounds the horn. Stop before exiting. |

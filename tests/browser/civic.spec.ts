@@ -19,6 +19,8 @@ test('opens the sixth district and drives from Old Town to Civic Heights without
   await atlas.locator('#back').click();
   await page.getByRole('button', { name: 'Civic Heights', exact: true }).click();
   const frame = page.frameLocator('iframe[title="Civic Heights chauffeur drive"]');
+  // A missing iframe also satisfies toBeHidden. Establish the destination first.
+  await expect(frame.locator('#world')).toBeAttached({ timeout: 60000 });
   await expect(frame.locator('#loading')).toBeHidden({ timeout: 60000 });
   await expect(frame.locator('#world')).toBeVisible();
   await expect(frame.locator('#brand')).toContainText('Civic Heights');

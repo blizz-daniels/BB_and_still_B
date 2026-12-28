@@ -1,3 +1,4 @@
+import { bindings, actionHelp, lateralHelp, movementCode, releaseInput } from "./bindings";
 import { StreetSound } from "../../../engine/tyron/sound";
 import { WantedHUD, CaseLog } from "./WantedHUD";
 import { directory, range, stations } from "./places";
@@ -113,14 +114,7 @@ export default function West({ back }: { back?: () => void }) {
     controls.horn = true;
   }
   function toggle() {
-    controls.keys.clear();
-    controls.stick = undefined;
-    controls.passenger = false;
-    controls.rearPassenger = false;
-    controls.surrender = false;
-    controls.action = false;
-    controls.item = undefined;
-    controls.jump = false;
+    releaseInput(controls);
     controls.paused = !controls.paused;
     controls.audio?.pause(controls.paused);
     setMenu(controls.paused);
@@ -146,38 +140,32 @@ export default function West({ back }: { back?: () => void }) {
       })
       .catch((e) => setError(String(e)));
     const key = (e: KeyboardEvent) => {
-      const code =
-        (
-          {
-            ArrowUp: "KeyW",
-            ArrowDown: "KeyS",
-          } as Record<string, string>
-        )[e.code] ?? e.code;
+      const code = movementCode(e.code);
+      if (controls.paused && code !== "Escape" && code !== "KeyM") return;
       if (e.type === "keyup") {
         keys.release(e.code);
         return;
       }
-      if (code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
+      if (code === bindings.jumpBrake || e.code.startsWith("Arrow")) e.preventDefault();
       if (e.repeat) return;
       if (code === "Escape" || code === "KeyM") toggle();
       else if (!controls.paused) {
         if (code === "KeyH" && canvas.current?.dataset.mode === "drive") honk();
         if (code === "KeyO") controls.rearPassenger = true;
         if (code === "KeyP") controls.passenger = true;
-        if (code === "KeyE") controls.item = "pick";
+        if (code === bindings.pickup) controls.item = "pick";
         if (code === "KeyG") controls.item = "drop";
         if (code === "KeyT") controls.item = "throw";
-        if (code === "KeyF" || (code === "Enter" && !(e.target instanceof HTMLButtonElement))) controls.action = true;
+        if (code === bindings.interact || (code === "Enter" && !(e.target instanceof HTMLButtonElement))) controls.action = true;
         if (code === "KeyB") controls.bond = true;
         if (code === "KeyY") controls.surrender = true;
         if (code === "KeyR") controls.reset = true;
-        if (code === "Space") controls.jump = true;
+        if (code === bindings.jumpBrake) controls.jump = true;
         keys.press(e.code, code);
       }
     };
     const blur = () => {
-      controls.keys.clear();
-      controls.stick = undefined;
+      releaseInput(controls);
       if (document.hidden && !controls.paused) toggle();
     };
     window.addEventListener("pointerdown", enableAudio);
@@ -208,7 +196,7 @@ export default function West({ back }: { back?: () => void }) {
     <button
       aria-label={title}
       {...driveButton(keys, code, () => {
-        if (code === "Space") controls.jump = true;
+        if (code === bindings.jumpBrake) controls.jump = true;
       })}
     >
       {label}
@@ -351,8 +339,8 @@ export default function West({ back }: { back?: () => void }) {
                   </div>
                 )}
               <div className="wPad">
-                {hold("KeyA", "‹", "Left")}
-                {hold("KeyD", "›", "Right")}
+                {hold(bindings.left, "‹", "Left")}
+                {hold(bindings.right, "›", "Right")}
               </div>
               {onFoot && (
                 <div className={"westTools" + (actions ? " open" : "")}>
@@ -380,7 +368,7 @@ export default function West({ back }: { back?: () => void }) {
                       {ranged
                         ? hold("KeyZ", "Aim", "Aim")
                         : hold("KeyL", "Block", "Block")}
-                      {hold("KeyQ", "Dodge", "Dodge")}
+                      {hold(bindings.dodge, "Dodge", "Dodge")}
                       {!ranged && hold("KeyK", "Heavy", "Heavy attack")}
                       {hold(
                         "KeyJ",
@@ -388,7 +376,7 @@ export default function West({ back }: { back?: () => void }) {
                         ranged ? "Fire" : "Light attack",
                       )}
                       {hold("ShiftLeft", "Run", "Run")}
-                      {hold("Space", "Jump", "Jump or brake")}
+                      {hold(bindings.jumpBrake, "Jump", "Jump or brake")}
                     </>
                   )}
                 </div>
@@ -430,7 +418,7 @@ export default function West({ back }: { back?: () => void }) {
                     "Sprint or handbrake",
                   )}
                   {hold(
-                    "Space",
+                    bindings.jumpBrake,
                     driving
                       ? "Brake"
                       : display.traverse === "Hang"
@@ -622,7 +610,8 @@ export default function West({ back }: { back?: () => void }) {
               WASD · Move　 F · Car, lift or greeting
               <br />
               C · Walk　 Shift · Run / slide　 Space · Jump / brake
-              <br />A / D · Sidestep　 Shift + S · Jog backwards
+              <br />{lateralHelp} · Sidestep or steer　 Shift + S · Jog backwards
+              <br />{actionHelp[0]} · Dodge　 {actionHelp[1]} · Pick up object
               <br />H · Horn　 P · Front seat　 O · Rear seat. Stop to pick up
               or drop off. Pull up beside a waiting passenger on the passenger
               side.

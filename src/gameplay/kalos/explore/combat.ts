@@ -1,3 +1,4 @@
+import { bindings } from "./bindings";
 import * as T from "three";
 import type { streets } from "./streets";
 import type { Resident } from "./publicLife";
@@ -79,7 +80,7 @@ export class Combination {
     this.energy = Math.min(1, this.energy + dt * (this.move ? 0.04 : 0.24));
     if (this.cool < 0) this.chain = 0;
     if (
-      edge("KeyQ") &&
+      edge(bindings.dodge) &&
       this.energy > 0.16 &&
       this.evade < -0.12 &&
       (!this.move || this.t > 0.55)
@@ -276,7 +277,7 @@ export class Fight {
       goal.z *= 0.45;
     }
     if (c.evade > 0) {
-      if (c.evade > 0.4) this.dodge = keys.has("KeyA") ? -1 : 1;
+      if (c.evade > 0.4) this.dodge = keys.has(bindings.left) ? -1 : 1;
       const k = this.dodge * 3.3 * Math.sin((Math.PI * c.evade) / 0.42);
       goal.x = Math.cos(yaw) * k;
       goal.z = -Math.sin(yaw) * k;
