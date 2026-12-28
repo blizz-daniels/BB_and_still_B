@@ -425,3 +425,25 @@
     bottom: 165px;
   }
 }
+
+.routeInset {
+  position:absolute;
+  pointer-events:none;
+  left:max(3%,env(safe-area-inset-left));
+  top:max(78px,calc(env(safe-area-inset-top) + 72px));
+  width:clamp(76px,20vh,136px);
+  aspect-ratio:1;
+  background:#092629db;
+  border:2px solid #fff8;
+  border-radius:50%;
+  overflow:hidden;
+}
+.westPlay.touch .wStick { display:block; transform:scale(var(--pad-size,1));transform-origin:bottom center }
+.westPlay.keyboard .wStick,
+.westPlay.keyboard .wPad:not(.right),
+.westPlay.keyboard .wPad.right button:not(.getIn) { display:none }
+.westPlay.keyboard .wPad.right { display:block }
+.westPlay.keyboard .wPad.right .getIn { width:auto; height:auto; padding:10px 16px }
+.westPlay.keyboard .wPad.right .getIn::before { content:attr(data-action-key) "  ·  " }
+.westPlay.swapped .wStick,.westPlay.swapped .wPad:not(.right) {left:auto;right:max(4%,env(safe-area-inset-right))}
+.westPlay.swapped .wPad.right,.westPlay.swapped .westTools {left:max(4%,env(safe-area-inset-left));right:auto}

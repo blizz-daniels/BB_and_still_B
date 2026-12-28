@@ -68,7 +68,8 @@ test("displays write failures while keeping the playable session", async ({ page
   await page.getByRole("button", { name: /Start the day/ }).click();
   await expect(page.getByRole("alert")).toContainText("Unsaved");
   await page.keyboard.press("q");
-  await expect(page.locator("canvas")).toHaveAttribute("data-pose", /reggie/);
+  await expect(page.getByText(/^Reggie\s+₦/)).toBeVisible();
+  await expect(page.locator("canvas")).toHaveAttribute("data-pose", /reggie/, { timeout: 20000 });
 });
 
 test("isometric route planner keeps the two friends' pins separate", async ({ page }) => {

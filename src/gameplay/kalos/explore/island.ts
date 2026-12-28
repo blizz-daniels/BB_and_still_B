@@ -1,3 +1,4 @@
+import { navigation, destinations, type Guide } from "./navigation";
 import { cameraBoom, doorClear } from "./camera-clearance";
 import { readIsland, writeIsland } from "./checkpoint";
 import { collisionDebug } from "./collision-debug";
@@ -97,6 +98,7 @@ const spawn = () =>
   );
 const wrap = (n: number) => Math.atan2(Math.sin(n), Math.cos(n));
 export type Controls = {
+  route?: (id:string) => Guide | undefined;
   checkpoint?: (restore: boolean) => string;
   keys: Set<string> & { sampled?(): void };
   stick?: { right: number; forward: number };
@@ -135,6 +137,8 @@ export type Display = {
   law: Bulletin;
   time: string;
   guide?: string;
+  route?: Guide;
+  heading?: number;
   mode: string;
   road: string;
   action: string;
@@ -936,6 +940,21 @@ export function play(
     (!!boarding && boarding.time < travelSeconds);
   let current: (typeof vehicles)[number] | undefined,
     nearest = current as (typeof vehicles)[number] | undefined;
+  let planner: ReturnType<typeof navigation> | undefined;
+  input.route = id => {
+    if (!id) return;
+    planner ??= navigation((a,b,driving) => {
+      const point = (p: {x:number;z:number}) =>
+        new T.Vector3(p.x,elevation(p.x,p.z)+1,p.z);
+      const start = point(a), delta = point(b).sub(start);
+      const distance = delta.length();
+      if (distance < 0.01) return true;
+      return !physics.world.castShape(start,new T.Quaternion(),delta.normalize(),
+        new RAPIER.Ball(driving ? 0.72 : 0.31),0,distance,true,
+        RAPIER.QueryFilterFlags.ONLY_FIXED | RAPIER.QueryFilterFlags.EXCLUDE_SENSORS);
+    });
+    return planner(current?.frame.position ?? foot(),id,!!current);
+  };
   const simulation = new FixedStep();
   let yaw = Math.PI,
     clock = 0,
@@ -2514,10 +2533,12 @@ export function play(
       canvas.dataset.stopped = String(activity?.stopped ?? 0);
       canvas.dataset.density = density();
       const pin = input.pin
-        ? places.find((p) => p.code === input.pin)
+        ? destinations.find((p) => p.code === input.pin)
         : undefined;
-      const bearing = pin
-        ? wrap(Math.atan2(x - pin.door.x, z - pin.door.z) - yaw)
+      const route = pin && pin !== venue ? input.route?.(pin.code) : undefined;
+      const aimPoint = route?.points.find(p=>range(p,{x,z})>7) ?? route?.points.at(-1) ?? pin?.door;
+      const bearing = aimPoint
+        ? wrap(Math.atan2(x - aimPoint.x, z - aimPoint.z) - yaw)
         : 0;
       const direction = ["↑", "↖", "←", "↙", "↓", "↘", "→", "↗"][
         (8 + Math.round((bearing * 4) / Math.PI)) % 8
@@ -2546,15 +2567,13 @@ export function play(
           patrols.filter((u) => u.active).map((u) => u.v.frame.position),
         ),
         time: cycle.label,
-        guide:
-          pin && venue !== pin
-            ? direction +
-              " " +
-              pin.name +
-              " · " +
-              Math.round(range(pin.door, { x, z })) +
-              " m"
-            : undefined,
+        route,
+        heading: yaw,
+        guide: pin && venue !== pin
+          ? direction + " " + pin.name + " · " + (route
+            ? route.metres + " m" + (route.driving ? " to road access" : "")
+            : "Bearing only · no clear route")
+          : undefined,
         rearPassenger:
           current?.rig.rear && !handover() && current.motor.speed() < 0.22
             ? rearPassenger
@@ -2719,7 +2738,7 @@ export function play(
     if (!physics.canPlaceCharacter(point, physics.primary))
       throw Error("Saved spot blocked. Move the obstruction and try again.");
     const ids = new Set(places.map(p => p.code));
-    if (data.seen.some(id => !ids.has(id)) || (data.pin && !ids.has(data.pin)))
+    if (data.seen.some(id => !ids.has(id)) || (data.pin && !destinations.some(p=>p.code===data.pin)))
       throw Error("Saved location missing. Current session unchanged.");
     if (data.car) {
       const car = data.car;
@@ -2749,6 +2768,7 @@ export function play(
   };
   raf = requestAnimationFrame(frame);
   return () => {
+    input.route = undefined;
     input.checkpoint = undefined;
     cancelAnimationFrame(raf);
     custody.reset();

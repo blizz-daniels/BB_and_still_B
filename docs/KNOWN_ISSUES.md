@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Audit 06 · Trace road routes to island pins and adapt controls
+
+Roads lack continuous dedicated sidewalk and parking metadata. No bus transfer planner. A route does not guarantee safe traffic gaps. The nearest food entrance failed runtime checks and only shows bearing. Controller tested synthetically. Interaction binding and layout choices last for the session.
+
 ## Audit 05 · Sweep the camera past traffic and recheck vehicle exits
 
 Close traffic can force a steep overhead angle. Synthetic orbits do not certify every room, vehicle, door hinge or shoulder pose. Full private cabin tracks remain unavailable. More work needed on paired greetings and counter contact.

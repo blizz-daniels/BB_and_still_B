@@ -1,5 +1,9 @@
 # Testing report
 
+## Audit 06 · Trace road routes to island pins and adapt controls
+
+From 3629c87 npm run check passed 311 with 8 optional skips. npm run test:e2e -- --workers=2 --retries=1 passed 51, one flaky chapter write failure case, one optional skip. Added separate HUD assertion and same rendered pose wait used for other switches, then passed that case alone and typecheck. Default Grand on 820×410 SwiftShader yielded 68 m to bus stop, 121 m to nearest retail and 190 m to hospital. The 124 m straight line to the hospital is labelled direct.
+
 ## Audit 05 · Sweep the camera past traffic and recheck vehicle exits
 
 From 4400631, npm run check passed 308 with 8 optional skips. npm run test:e2e -- --workers=2 --retries=1 passed 52 with one optional skip, including both seats, driver, lift and save reopen. WEST_CHROMIUM=/usr/bin/chromium node scripts/west-discovery.mjs takeover /tmp/take05b passed 135 samples. Top row shows Phase 01, bottom row the new camera at 75, 90, 100, 105 and 120. The yellow roof no longer hides the vehicle. Two simulated orbits checked all 720 directions in a 3 m room.

@@ -1,5 +1,9 @@
 # Decision log
 
+## Audit 06 · Trace road routes to island pins and adapt controls
+
+Reuse the open road graph and test proposed links against fixed geometry. Stop driving guidance at road access and show bearings when validation fails. Recompute after 5 m. Add stop pins, fare, heading inset, adjustable joystick size, layout override, interaction key selection and standard pad inputs.
+
 ## Audit 05 · Sweep the camera past traffic and recheck vehicle exits
 
 Sweep a sphere containing the near plane. Retract immediately, damp extension and check a raised view when following traffic gets close. Validate paths through the door and recheck occupancy before releasing each rider. Vary public pose step height and crouch by seat origin.

@@ -1,7 +1,9 @@
+import { controller } from "./controller";
 import { bindings, actionHelp, lateralHelp, movementCode, releaseInput } from "./bindings";
 import { StreetSound } from "../../../engine/tyron/sound";
 import { WantedHUD, CaseLog } from "./WantedHUD";
-import { directory, range, stations } from "./places";
+import { destinations as directory } from "./navigation";
+import { range, stations } from "./places";
 import { HeldKeys } from "../../../engine/input/held-keys";
 import { driveButton } from "../../vehicles/drive-buttons";
 import { markets, policeBond } from "./economy";
@@ -80,6 +82,16 @@ export default function West({ back }: { back?: () => void }) {
         .sort((a, b) => range(a.door, position) - range(b.door, position))
     : [];
   const selected = pin ? directory.find((p) => p.code === pin) : undefined;
+  const route = menu ? controls.route?.(pin) : display?.route;
+  const trace = route?.points.map(p=>p.x+","+p.z).join(" ");
+  const interact = useRef<string>("KeyF");
+  const [actionKey, setActionKey] = useState("KeyF");
+  const [stickSize, setStickSize] = useState(100);
+  const zoom = selected ? Math.max(400, (route?.metres ?? range(position,selected.door))*1.25) : Infinity;
+  const detail = selected && zoom < 1150;
+  const [layout,setLayout] = useState("auto");
+  const [touch,setTouch] = useState(() => navigator.maxTouchPoints > 0);
+  const compact = layout === "keyboard" || (layout === "auto" && !touch);
   const [actions, setActions] = useState(false);
   const [sensitivity, setSensitivity] = useState(1);
   const onFoot =
@@ -156,6 +168,7 @@ export default function West({ back }: { back?: () => void }) {
       })
       .catch((e) => setError(String(e)));
     const key = (e: KeyboardEvent) => {
+      if (e.type === "keydown" && !controls.paused && !e.repeat && ["KeyA","KeyS","KeyD","KeyW"].includes(e.code)) setTouch(false);
       const code = movementCode(e.code);
       if (controls.paused && code !== "Escape" && code !== "KeyM") return;
       if (e.type === "keyup") {
@@ -172,7 +185,7 @@ export default function West({ back }: { back?: () => void }) {
         if (code === bindings.pickup) controls.item = "pick";
         if (code === "KeyG") controls.item = "drop";
         if (code === "KeyT") controls.item = "throw";
-        if (code === bindings.interact || (code === "Enter" && !(e.target instanceof HTMLButtonElement))) controls.action = true;
+        if (code === interact.current || (code === "Enter" && !(e.target instanceof HTMLButtonElement))) controls.action = true;
         if (code === "KeyB") controls.bond = true;
         if (code === "KeyY") controls.surrender = true;
         if (code === "KeyR") controls.reset = true;
@@ -184,6 +197,33 @@ export default function West({ back }: { back?: () => void }) {
       releaseInput(controls);
       if (document.hidden && !controls.paused) toggle();
     };
+    const sample = controller(keys);
+    let frame = 0;
+    function pollPad() {
+      frame = requestAnimationFrame(pollPad);
+      const pad = document.hasFocus() && navigator.getGamepads?.().find(p=>p?.mapping==="standard");
+      const state = sample(pad || undefined, controls.paused);
+      if (state.toggle) return toggle();
+      if (!controls.paused) {
+        if (state.confirm) controls.action = true;
+        if (state.jump) controls.jump = true;
+        return;
+      }
+      const elements = Array.from(document.querySelectorAll<HTMLElement>(
+        ".westPlay article :is(button,select,input):enabled"));
+      const focused = document.activeElement as HTMLElement;
+      if (state.focus && elements.length) {
+        const i = elements.indexOf(focused);
+        elements[(i<0 ? 0 : i+state.focus+elements.length)%elements.length]?.focus();
+      }
+      if (!elements.includes(focused)) return;
+      if (state.confirm && focused instanceof HTMLButtonElement) focused.click();
+      if (state.adjust && focused instanceof HTMLSelectElement) {
+        focused.selectedIndex = Math.min(focused.options.length-1,Math.max(0,focused.selectedIndex+state.adjust));
+        focused.dispatchEvent(new Event("change",{bubbles:true}));
+      }
+    }
+    if (typeof navigator.getGamepads === "function") frame = requestAnimationFrame(pollPad);
     window.addEventListener("pointerdown", enableAudio);
     window.addEventListener("keydown", enableAudio);
     window.addEventListener("keydown", key);
@@ -192,6 +232,7 @@ export default function West({ back }: { back?: () => void }) {
     document.addEventListener("visibilitychange", blur);
     return () => {
       dead = true;
+      cancelAnimationFrame(frame);
       window.removeEventListener("pointerdown", enableAudio);
       window.removeEventListener("keydown", enableAudio);
       void audio.current?.close();
@@ -233,7 +274,8 @@ export default function West({ back }: { back?: () => void }) {
     pad.style.setProperty("--sz", -z * amount * 31 + "%");
   };
   return (
-    <main className="westPlay" onContextMenu={(e) => e.preventDefault()}>
+    <main style={{"--pad-size":stickSize/100} as React.CSSProperties} className={"westPlay " + (compact ? "keyboard" : "touch") + (layout==="left" ? " swapped" : "")}
+      onPointerDownCapture={e=>{if(e.pointerType==="touch")setTouch(true);}} onContextMenu={(e) => e.preventDefault()}>
       <canvas
         aria-label="West Island free roam"
         ref={canvas}
@@ -322,6 +364,13 @@ export default function West({ back }: { back?: () => void }) {
             )}
             <button onClick={toggle}>Map & pause</button>
           </header>
+          {!menu && trace && !display.law.level && (
+            <svg className="routeInset" aria-label="Route ahead" viewBox={`${position.x-100} ${position.z-100} 200 200`}>
+              <polyline points={trace} fill="none" stroke="#ffb758" strokeWidth="6" strokeLinejoin="round" />
+              <path transform={`translate(${position.x} ${position.z}) rotate(${-(display.heading??0)*180/Math.PI})`}
+                d="M0 -17 L12 12 L0 7 L-12 12 Z" fill="#80ffe1" stroke="#102426" strokeWidth="3" />
+            </svg>
+          )}
           <aside>
             {display.mode} · {display.time}　<b>{display.speed}</b>
             {display.guide && (
@@ -411,6 +460,7 @@ export default function West({ back }: { back?: () => void }) {
                 <div className="wPad right">
                   <button
                     className="getIn"
+                    data-action-key={display.action==="Map" || display.action==="Find car" ? "M" : actionKey.replace(/^Key/,"")}
                     onClick={() => {
                       if (
                         display.action === "Riding" ||
@@ -455,18 +505,20 @@ export default function West({ back }: { back?: () => void }) {
       )}
       {menu && (
         <section role="dialog" aria-label="Island map">
-          <svg viewBox="130 2800 1650 2330" aria-label="West Island roads">
+          <svg viewBox={detail
+            ? [(position.x+selected.door.x-zoom)/2,(position.z+selected.door.z-zoom)/2,zoom,zoom].join(" ")
+            : "130 2800 1650 2330"} aria-label="West Island roads">
             <polygon points={shore} fill="#426456" />
             {[...grid.map((r) => path(r.v)), causeway].map((v, i) => (
               <polyline
                 key={i}
                 points={v}
                 stroke="#ccd2b1"
-                strokeWidth="15"
+                strokeWidth={detail?6:15}
                 fill="none"
               />
             ))}
-            <g fill="white" fontSize="66" fontWeight="600">
+            <g visibility={detail?"hidden":"visible"} fill="white" fontSize="66" fontWeight="600">
               <text x="560" y="3270">
                 Palm Circus
               </text>
@@ -486,10 +538,10 @@ export default function West({ back }: { back?: () => void }) {
                   .join(" ")}
                 fill="none"
                 stroke={["#58e3c3", "#8ad5ff", "#fee098", "#ed9fda"][i]}
-                strokeWidth="10"
+                strokeWidth={detail?2:10}
               />
             ))}
-            {stops.map((b) => (
+            {!detail && stops.map((b) => (
               <rect
                 key={b.id}
                 x={b.x - 19}
@@ -499,10 +551,10 @@ export default function West({ back }: { back?: () => void }) {
                 fill="#fff"
               />
             ))}
-            {markets.map((m) => (
+            {!detail && markets.map((m) => (
               <circle key={m.id} cx={m.x} cy={m.z} r="19" fill="#f46550" />
             ))}
-            {options.map((p) => (
+            {!detail && options.map((p) => (
               <circle
                 key={p.code}
                 cx={p.door.x}
@@ -522,7 +574,7 @@ export default function West({ back }: { back?: () => void }) {
                 strokeDasharray="18 11"
               />
             )}
-            {display?.cars.map(([x, z], i) => (
+            {!detail && display?.cars.map(([x, z], i) => (
               <circle key={i} cx={x} cy={z} r="34" fill="#ffbd47" />
             ))}
             {display?.law.units.map((p, i) => (
@@ -541,26 +593,19 @@ export default function West({ back }: { back?: () => void }) {
             <circle
               cx={canvas.current?.dataset.x}
               cy={canvas.current?.dataset.z}
-              r="39"
+              r={detail?8:39}
               fill="#17eec9"
               stroke="white"
-              strokeWidth="13"
+              strokeWidth={detail?2:13}
             />
             {selected && (
               <g fill="none" stroke="#ff8658">
-                <line
-                  x1={position.x}
-                  y1={position.z}
-                  x2={selected.door.x}
-                  y2={selected.door.z}
-                  strokeWidth="9"
-                  strokeDasharray="19 17"
-                />
+                {trace && <polyline aria-label="Road route" points={trace} stroke="#ffad48" strokeWidth={detail?5:17} strokeLinejoin="round" />}
                 <circle
                   cx={selected.door.x}
                   cy={selected.door.z}
-                  r="53"
-                  strokeWidth="12"
+                  r={detail?12:53}
+                  strokeWidth={detail?4:12}
                 />
               </g>
             )}
@@ -593,11 +638,15 @@ export default function West({ back }: { back?: () => void }) {
                   <option value="">Choose an entrance</option>
                   {options.map((p) => (
                     <option key={p.code} value={p.code}>
-                      {p.name} · {Math.round(range(position, p.door))} m
+                      {p.name} · {Math.round(range(position, p.door))} m direct
                     </option>
                   ))}
                 </select>
               </label>
+              {selected && <p role="note">{route
+                ? route.metres+" m · "+(route.driving ? "Road access · park safely and walk" : "Roads to entrance · watch for traffic")
+                : "No clear road route. Arrow shows bearing only."}
+                {selected.category==="Bus stops" && " · ₦100 per ride"}</p>}
               {selected && (
                 <button
                   onClick={() => {
@@ -618,8 +667,9 @@ export default function West({ back }: { back?: () => void }) {
               hotel lift to floor 6. The causeways and Lagoon Bridge are closed.
             </p>
             <p>
+              Controller · left stick move, right stick turn, A interact, B jump, X run, Start pause. D-pad browses menu choices.
               Drag to look. Use the stick or WASD to move. Left and right arrow
-              keys turn or steer. Use F or Enter at the driver's door. Steal a
+              keys turn or steer. Use {actionKey.replace(/^Key/,"")} or Enter at the driver's door. Steal a
               parked car or hijack stopped traffic. Tap Greet near a neighbour.
             </p>
             <p>
@@ -725,6 +775,24 @@ export default function West({ back }: { back?: () => void }) {
               Activity changes as you travel. Reset at hotel to apply it
               immediately.
             </p>
+            <label className="westQuality">Controls
+              <select value={layout} onChange={e=>setLayout(e.target.value)}>
+                <option value="auto">Automatic</option>
+                <option value="keyboard">Keyboard</option>
+                <option value="touch">Touch</option>
+                <option value="left">Touch · left-handed</option>
+              </select>
+            </label>
+            <label className="westQuality">Interact key
+              <select value={actionKey} onChange={e=>{ interact.current=e.target.value;setActionKey(e.target.value); }}>
+                <option value="KeyF">F</option>
+                <option value="Backslash">Backslash</option>
+                <option value="Numpad0">Numpad 0</option>
+              </select>
+            </label>
+            <label className="westQuality">Joystick size
+              <input type="range" min="80" max="120" value={stickSize} onChange={e=>setStickSize(e.target.valueAsNumber)}/>
+            </label>
             <h3>West Island checkpoint</h3>
             <p>Save position, personal car, time, weather, wallet, purchases and map on this device.
               Hotel reset clears the session. Your checkpoint, case history and Chapter One saves stay separate.</p>

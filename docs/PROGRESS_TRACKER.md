@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Audit 06 · Trace road routes to island pins and adapt controls
+
+Map & pause → Places → Pin. Test screenshots in evidence/phase06. Next is Grand presentation and sound.
+
 ## Audit 05 · Sweep the camera past traffic and recheck vehicle exits
 
 Public driver and passenger routes passed. See evidence/phase05/handoff.jpg. Next is route guidance.

@@ -130,6 +130,7 @@ test("touch map pins a service entrance and keeps the clock independent of rain"
   const pin = page.getByRole("combobox", { name: "Pin" });
   await expect(pin.locator("option")).toHaveCount(4);
   await pin.selectOption({ index: 1 });
+  await expect(page.getByLabel("Road route")).toBeAttached();
   await page
     .getByRole("combobox", { name: "Time of day" })
     .selectOption("1340");

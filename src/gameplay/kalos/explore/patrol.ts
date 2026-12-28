@@ -6,7 +6,7 @@ export const distance = (a: Point, b: Point) =>
   Math.hypot(a.x - b.x, a.z - b.z);
 export const facing = (a: Point, b: Point) => Math.atan2(a.x - b.x, a.z - b.z);
 type Node = Point & { edges: Node[]; next?: Node; cost: number };
-function graph() {
+export function graph() {
   const nodes = new Map<string, Node>();
   function add(line: Point[]) {
     let previous: Node | undefined;
