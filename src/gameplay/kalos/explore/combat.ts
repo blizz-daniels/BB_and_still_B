@@ -1,3 +1,4 @@
+import { catalogue } from "./equipment";
 import { bindings } from "./bindings";
 import * as T from "three";
 import type { streets } from "./streets";
@@ -132,6 +133,32 @@ export class Combination {
     return true;
   }
 }
+// Local contact targets use the same extension curve as the arm IK.
+// Sample them in simulation space even when no skeleton is rendered.
+const extension = (t: number) => s(t, 0.14, 0.48) * (1 - s(t, 0.56, 1));
+const vertical = new V(0, 1, 0);
+function contact(m: Move, t: number) {
+  const hit = extension(t);
+  const tool = m === "Swing" ? 0 : m === "Baton" ? 1 : m === "Pulse" ? 2 : -1;
+  if (tool >= 0) {
+    const stroke = s(t, 0.09, 0.5) * (1 - s(t, 0.52, 1));
+    const tip = catalogue[tool]!.muzzle.clone();
+    return tip.applyEuler(new T.Euler(m === "Pulse" ? 0 : 0.94 * (1 - stroke),
+      -0.89 + 1.78 * s(t, 0.17, 0.67), 0, "YXZ"))
+      .add(new V(0.31 - 0.22 * stroke, 1.05 + 0.24 * stroke,
+        -0.28 - (m === "Pulse" ? 0.43 : 0.25) * stroke));
+  }
+  if (m === "Kick") {
+    const angle = 1.69 * s(t, 0, 0.31) * (1 - s(t, 0.57, 0.94));
+    return new V(0.14, 0.94 - 0.88 * Math.cos(angle), -0.88 * Math.sin(angle));
+  }
+  const sign = m === "Jab" || m === "Hook" ? -1 : 1;
+  const point = new V(sign * (0.23 - hit * 0.15), 1.35, -0.3 - 0.61 * hit);
+  if (m === "Hook") point.x += hit * (t - 0.33) * 1.6;
+  if (m === "Grapple") point.z += s(t, 0.46, 0.72) * 0.23;
+  return point;
+}
+
 function pose(
   g: T.Group,
   layer: PoseLayer,
@@ -142,7 +169,7 @@ function pose(
   load = 0,
 ) {
   layer.arms(g);
-  const hit = s(t, 0.14, 0.48) * (1 - s(t, 0.56, 1)),
+  const hit = extension(t),
     wind = s(t, 0, 0.19) * (1 - s(t, 0.19, 0.4)) + load;
   const side = m === "Jab" || m === "Hook" ? "L" : "R",
     both = m === "Grapple" || m === "Push";
@@ -198,6 +225,7 @@ export class Fight {
     readonly hit: (h: Strike) => void,
     readonly clear: (a: T.Vector3, b: T.Vector3) => boolean,
     readonly report: (p: Resident) => void,
+    readonly floor: (a: Resident) => number = () => 0,
   ) {}
   reset() {
     this.layer.restore();
@@ -252,8 +280,7 @@ export class Fight {
           turn = Math.abs(angle(facing(p, a) - yaw));
         if (
           d + turn * 0.35 > score ||
-          turn > 1.15 ||
-          !this.life.actorFor(a)?.visible
+          turn > 1.15
         )
           continue;
         score = d + turn * 0.35;
@@ -301,6 +328,7 @@ export class Fight {
       goal.x += ((a.x - p.x) / d) * boost;
       goal.z += ((a.z - p.z) / d) * boost;
     }
+    this.resolve(p, a, yaw, !!state?.lock);
     if (state?.lock) return;
     if (a.id % 4 === 0 && this.committed) {
       a.alarm = 2.5;
@@ -335,7 +363,7 @@ export class Fight {
     const c = this.combo,
       a = this.opponent;
     if (this.guard < 0.002 && !c.move && !a) return;
-    const end = pose(
+    pose(
       g,
       this.layer,
       c.move,
@@ -344,15 +372,9 @@ export class Fight {
       c.evade > 0 ? Math.sin((Math.PI * c.evade) / 0.42) : 0,
       c.charge,
     );
-    const tip = attach?.(),
-      point = tip ?? end,
-      start = this.last ?? point;
-    this.last = point;
+    attach?.();
     const enemy = a && this.life.actorFor(a);
     if (!a || !enemy || !enemy.visible) return;
-    const v = enemy.position.clone().sub(g.position);
-    v.y = 0;
-    v.normalize();
     const blocked =
       this.round % 4 === 1 && this.enemy > 0.23 && c.move !== "Counter";
     const evade = this.round % 4 === 2 && this.enemy > 0.53;
@@ -366,13 +388,32 @@ export class Fight {
       reach(enemy, "R", touch, s(t, 0.16, 0.4) * (1 - s(t, 0.57, 0.85)));
       enemy.getObjectByName("handR")!.getWorldPosition(fist);
     }
-    const open = this.clear(g.position, enemy.position);
+  }
+
+  private resolve(p: T.Vector3, a: Resident, yaw: number, hurt: boolean) {
+    const c = this.combo;
+    const target = new V(a.x, this.floor(a), a.z);
+    const v = target.clone().sub(p);
+    v.y = 0;
+    v.normalize();
+    const blocked = this.round % 4 === 1 && this.enemy > 0.23 && c.move !== "Counter";
+    const evade = this.round % 4 === 2 && this.enemy > 0.53;
+    const t = T.MathUtils.clamp((0.34 - this.enemy) / 0.76, 0, 1);
+    const tip = c.move === "Swing" || c.move === "Pulse" || c.move === "Baton";
+    const point = c.move ? contact(c.move, c.t).applyAxisAngle(vertical, yaw).add(p) : undefined;
+    const start = this.last ?? point;
+    this.last = point;
+    const fist = !hurt && t > 0.32 && t < 0.75 && !this.returned
+      ? contact("Cross", t).applyAxisAngle(vertical, a.yaw).add(target)
+      : undefined;
+    if (!fist && (!c.active || this.committed || evade)) return;
+    const open = this.clear(p, target);
     if (
       c.active &&
       !this.committed &&
       open &&
       !evade &&
-      connects(start, point, enemy.position, tip ? 0.46 : 0.42)
+      start && point && connects(start, point, target, tip ? 0.46 : 0.42)
     ) {
       this.committed = true;
       this.report(a);
@@ -399,7 +440,7 @@ export class Fight {
       t > 0.32 &&
       t < 0.75 &&
       !this.returned &&
-      connects(fist, fist, g.position, c.guard ? 0.63 : 0.46)
+      connects(fist, fist, p, c.guard ? 0.63 : 0.46)
     ) {
       this.returned = true;
       if (c.evade > 0) this.note("Evaded");

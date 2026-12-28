@@ -356,3 +356,9 @@ Registration, repair, refuel and towing are prototype interactions. The eastboun
 The first browser run stopped after 38 passes and two iframe timing failures, with one interrupted and ten outstanding. A follow-up covering 19 cases including all remaining routes passed 17, skipped the optional seat supplement and failed on the West Island guide while its opening fallback was still visible. Requiring the actual guide map to attach resolved that case on a focused rerun. Civic, Finance and Owunara all passed after checking canvas attachment. Across runs 50 distinct original browser cases passed. This was split coverage, not a single clean run.
 
 The additional [lift route](evidence/phase00/lift.jpg) passed in a standalone production preview on 4184. Walk W from 601, D to the lift, S into the cabin, F for Lobby, confirm Floor 6 becomes available and reload. The checked-in test uses 4174 and a shorter position polling interval. No claim of save persistence.
+
+### Audit 01 · simulation checkpoint
+
+Before the fix, all three unrendered jab trials lost both the report and the strike. Afterward, 30/60/120 FPS inputs with a 200 ms stall passed, including blocked hits, repeated poses and separate wallet fixtures. The duplicate-shot test checks that two draws cannot fire or recharge the queued shot. The final npm run check passed 282 tests with eight skips. The player build passed.
+
+The eight focused Playwright cases in island-play, west-lift, west-passenger and west-direction passed on the initial timing changes. The final occupied-driver handoff adjustment came after those builds. A separate rebuilt player smoke test at 820×410 used Play Kalos, J, waited for the [jab](evidence/phase01/jab.jpg) to finish, pressed F and verified drive mode with no page errors. This used an empty parked sedan. Occupied takeover, full custody replay and the full post-change browser suite remain open.

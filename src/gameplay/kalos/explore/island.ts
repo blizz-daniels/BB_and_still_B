@@ -59,7 +59,7 @@ import {
   type Surface,
   type VehicleSpec,
 } from "../../vehicles/handling";
-import { physicsStep } from "../../../engine/core/fixed-step";
+import { FixedStep } from "../../../engine/core/fixed-step";
 import { disposeMeshScene } from "../../../engine/rendering/dispose-scene";
 import { createLead } from "../../kalagun/cast/model";
 import { perform } from "../../kalagun/cast/performance";
@@ -627,6 +627,7 @@ export function play(
       { name: a.name, quality: 0.86 },
       String(a.id),
     ),
+    (a) => elevation(a.x, a.z),
   );
   const gear = new Arsenal(
     world,
@@ -908,9 +909,9 @@ export function play(
     (!!boarding && boarding.time < travelSeconds);
   let current: (typeof vehicles)[number] | undefined,
     nearest = current as (typeof vehicles)[number] | undefined;
+  const simulation = new FixedStep();
   let yaw = Math.PI,
     clock = 0,
-    elapsed = 0,
     last = performance.now(),
     raf = 0,
     nextHud = 0,
@@ -1306,8 +1307,100 @@ export function play(
       recoil.set(hit.x, 0, hit.z).multiplyScalar(hit.strength * 0.68);
     }
   }
-  function step() {
-    const dt = physicsStep;
+  function consumeInput() {
+    nearest = undefined;
+    const at = foot();
+    let dist = 3.85;
+    for (const v of vehicles) {
+      const d = at.distanceTo(v.motor.body.translation());
+      if (d < dist && v.motor.speed() < 0.7) {
+        dist = d;
+        nearest = v;
+      }
+    }
+    trafficCar =
+      !venue && !current && !displacement && !life.wallet.ride
+        ? life.stopped(at)
+        : undefined;
+    if (trafficCar) nearest = undefined;
+    if (vault.active || wanted.custody || custody.locked || custody.yielding) {
+      input.item = undefined;
+      input.horn = false;
+      input.action = input.passenger = input.rearPassenger = false;
+    }
+    if (input.horn) {
+      input.horn = false;
+      if (current && !handover() && clock - lastHorn > 1.2) {
+        lastHorn = clock;
+        input.audio?.horn();
+        life.horn(current.frame.position);
+        say("Horn");
+      }
+    }
+    if (balance.active)
+      input.action = input.passenger = input.rearPassenger = false;
+    if (input.rearPassenger) {
+      input.rearPassenger = false;
+      passengerAction(true);
+    }
+    if (input.passenger) {
+      input.passenger = false;
+      passengerAction();
+    }
+    if (input.item) {
+      if (
+        !balance.active &&
+        !current &&
+        !displacement &&
+        !life.wallet.ride &&
+        meeting.state === "none" &&
+        !life.props.command(root, input.item)
+      )
+        say("Face a small item with space around it");
+      input.item = undefined;
+    }
+    if (input.action) {
+      input.action = false;
+      if (life.props.held) say("Place the item first");
+      else interact();
+    }
+    yaw += input.look;
+    input.look = 0;
+  }
+  function step(dt: number) {
+    clock += dt;
+    minute = advanceClock(minute, dt);
+    consumeInput();
+    const passengerBoarding = passenger?.state === "boarding";
+    const rearBoarding = rearPassenger?.state === "boarding";
+    if (rearPassenger?.update(dt)) {
+      input.audio?.board(false);
+      rearPassenger = undefined;
+      say("Thanks for the lift, Charles!");
+    }
+    if (passenger?.update(dt)) {
+      input.audio?.board(false);
+      passenger = undefined;
+      say("Thanks for the lift, Charles!");
+    }
+    if ((passengerBoarding && passenger?.state === "seated") ||
+        (rearBoarding && rearPassenger?.state === "seated")) input.audio?.board(false);
+    if (boarding) {
+      const prior = boarding.time;
+      if (boarding.shared !== undefined) {
+        boarding.shared += dt;
+        boarding.time = entryTime(boarding.shared, travelSeconds);
+      } else boarding.time += dt;
+      if (prior < travelSeconds && boarding.time >= travelSeconds) input.audio?.board(false);
+      if (boarding.exit && boarding.time >= travelSeconds) {
+        yaw = vehicleYaw(current!.motor.body) + boarding.angle;
+        leave(boarding.exit);
+      } else {
+        if (prior < travelSeconds && boarding.time >= travelSeconds)
+          current?.motor.rebalance(1);
+        if (boarding.time >= travelSeconds + 0.72) boarding = undefined;
+      }
+    }
     const wallet = life.wallet,
       bus = wallet.ride;
     reply = Math.max(0, reply - dt);
@@ -1411,7 +1504,7 @@ export function play(
         physics.primary.isGrounded
       ) {
         if (!gear.item || (gear.tool && gear.ready > 0.95))
-          fight.tick(dt, keys, start, yaw, walkSpeed, goal, gear.tool);
+          fight.tick(dt, keys, new T.Vector3(start.x, start.y - characterFootOffset, start.z), yaw, walkSpeed, goal, gear.tool);
         else if (
           gear.item &&
           !gear.tool &&
@@ -1437,6 +1530,11 @@ export function play(
       gear.tick(dt, keys, false);
       stopTravel();
       if (fight.attention > 0 || fight.guard > 0.001) fight.reset();
+    }
+    gear.update(dt);
+    if (gear.shot || gear.tool) {
+      gear.fire(new T.Vector3(start.x, start.y - characterFootOffset, start.z),
+        yaw, input.pitch, walkSpeed);
     }
     for (const v of vehicles) {
       v.motor.prepare(
@@ -1597,8 +1695,51 @@ export function play(
       if (hit) input.audio?.footstep(hit, ground(foot()));
     } else feet.stop();
     for (const v of vehicles) {
+      const { motor, frame } = v;
+      frame.quaternion.copy(motor.body.rotation());
+      frame.position
+        .set(0, -chassisHeight, 0)
+        .applyQuaternion(frame.quaternion)
+        .add(motor.body.translation());
       const impact = v.motor.impact();
       if (impact) v.condition = applyImpact(v.condition, impact);
+    }
+    // Commit the handoff against the just-resolved chassis transform.
+    if (displacement) {
+      const d = displacement;
+      const { v, person, clip, exit } = d;
+      const duration = d.pair ? releaseAt : travelSeconds;
+      d.time = Math.min(duration, d.time + (d.pair ? 1 : 1.36) * dt);
+      if (balance.active || v.motor.speed() > 1.2) d.interrupted = true;
+      if (d.time >= duration) {
+        d.pair?.restore();
+        clip?.restore();
+        const at = v.frame.localToWorld(exit.clone());
+        life.release(
+          person.driver,
+          at,
+          new T.Vector3(0, 0, 1).applyQuaternion(v.frame.quaternion),
+        );
+        person.driver.alarm = 0.9;
+        person.driver.anger = 3;
+        person.driver.line = "That's my car!";
+        displacement = undefined;
+        if (
+          !d.interrupted &&
+          !balance.active &&
+          range(foot(), v.frame.position) < 4 &&
+          v.motor.speed() < 0.7
+        ) {
+          nearest = v;
+          trafficCar = undefined;
+          interact();
+          if (d.pair && boarding && current === v) boarding.shared = 0;
+        }
+        if (current !== v) {
+          if (d.pair) v.door = 0.275;
+          say("Vehicle stopped · Return to the door");
+        }
+      }
     }
   }
   const lastShadow = new T.Vector3(0, 0, 0);
@@ -1606,14 +1747,16 @@ export function play(
     raf = requestAnimationFrame(frame);
     const dt = Math.max(0, Math.min(0.12, (now - last) / 1000));
     last = now;
-    if (input.paused) return;
+    if (input.paused) {
+      simulation.reset();
+      return;
+    }
     updateQuality();
-    clock += dt;
     if (input.weather === "evening") {
       input.setMinute = 18 * 60;
       input.weather = "day";
     }
-    minute = advanceClock(input.setMinute ?? minute, dt);
+    minute = input.setMinute ?? minute;
     input.setMinute = undefined;
     const cycle = skyState(minute);
     conditions =
@@ -1622,7 +1765,7 @@ export function play(
         : cycle.night > 0.22
           ? "evening"
           : "day";
-    elapsed += dt;
+
     life.props.clearPose();
     meeting.restore();
     custody.restore();
@@ -1710,91 +1853,10 @@ export function play(
       seen.add(venue.code);
       say("Discovered · " + venue.name);
     }
-    nearest = undefined;
-    let dist = 3.85;
+    simulation.advance(dt, step);
     for (const v of vehicles) {
-      const d = foot().distanceTo(v.motor.body.translation());
-      if (d < dist && v.motor.speed() < 0.7) {
-        dist = d;
-        nearest = v;
-      }
-    }
-    trafficCar =
-      !venue && !current && !displacement && !life.wallet.ride
-        ? life.stopped(foot())
-        : undefined;
-    if (trafficCar) nearest = undefined;
-    if (vault.active || wanted.custody || custody.locked || custody.yielding) {
-      input.item = undefined;
-      input.horn = false;
-      input.action = input.passenger = input.rearPassenger = false;
-    }
-    if (input.horn) {
-      input.horn = false;
-      if (current && !handover() && clock - lastHorn > 1.2) {
-        lastHorn = clock;
-        input.audio?.horn();
-        life.horn(current.frame.position);
-        say("Horn");
-      }
-    }
-    if (balance.active)
-      input.action = input.passenger = input.rearPassenger = false;
-    if (input.rearPassenger) {
-      input.rearPassenger = false;
-      passengerAction(true);
-    }
-    if (input.passenger) {
-      input.passenger = false;
-      passengerAction();
-    }
-    if (input.item) {
-      if (
-        !balance.active &&
-        !current &&
-        !displacement &&
-        !life.wallet.ride &&
-        meeting.state === "none" &&
-        !life.props.command(root, input.item)
-      )
-        say("Face a small item with space around it");
-      input.item = undefined;
-    }
-    if (input.action) {
-      input.action = false;
-      if (life.props.held) say("Place the item first");
-      else interact();
-    }
-    yaw += input.look;
-    input.look = 0;
-    while (elapsed >= physicsStep) {
-      step();
-      elapsed -= physicsStep;
-    }
-    if (boarding) {
-      const prior = boarding.time;
-      if (boarding.shared !== undefined) {
-        boarding.shared += dt;
-        boarding.time = entryTime(boarding.shared, travelSeconds);
-      } else boarding.time += dt;
-      if (prior < travelSeconds && boarding.time >= travelSeconds) input.audio?.board(false);
-      if (boarding.exit && boarding.time >= travelSeconds) {
-        yaw = vehicleYaw(current!.motor.body) + boarding.angle;
-        leave(boarding.exit);
-      } else {
-        if (prior < travelSeconds && boarding.time >= travelSeconds)
-          current?.motor.rebalance(1);
-        if (boarding.time >= travelSeconds + 0.72) boarding = undefined;
-      }
-    }
-    for (const v of vehicles) {
-      const { motor, frame, rig } = v;
+      const { motor, rig } = v;
       v.brakes.visible = motor.telemetry.braking > 200;
-      frame.quaternion.copy(motor.body.rotation());
-      frame.position
-        .set(0, -chassisHeight, 0)
-        .applyQuaternion(frame.quaternion)
-        .add(motor.body.translation());
       for (const { mount, wheel, base, index } of v.wheels) {
         const w = motor.telemetry.wheels[index]!;
         mount.position.y = base + w.compression;
@@ -1808,16 +1870,13 @@ export function play(
           Math.sin((v.door / 0.55) * Math.PI) *
           T.MathUtils.degToRad(door.angle);
     }
-    // Yield the physical seat before starting Charles's entry take. Keep the
-    // driver as a local resident once outside, including if Charles was hit.
+    // Draw only the portion of the exit still in progress.
     if (displacement) {
       const d = displacement,
         { v, person, clip, exit } = d,
         { root: driver, anim } = person.view;
       const duration = d.pair ? releaseAt : travelSeconds;
-      d.time = Math.min(duration, d.time + (d.pair ? 1 : 1.36) * dt);
       const phase = takeoverPhase(d.time);
-      if (balance.active || v.motor.speed() > 1.2) d.interrupted = true;
       clip?.restore();
       const hinge = v.rig.doors.find((o) => o.door.name === "door_front_left");
       const t = d.time / duration;
@@ -1865,35 +1924,6 @@ export function play(
         }
       }
       d.pair?.driverPose(d.time, seatRoot);
-      if (t >= 1) {
-        d.pair?.restore();
-        clip?.restore();
-        const at = v.frame.localToWorld(exit.clone());
-        life.release(
-          person.driver,
-          at,
-          new T.Vector3(0, 0, 1).applyQuaternion(v.frame.quaternion),
-        );
-        person.driver.alarm = 0.9;
-        person.driver.anger = 3;
-        person.driver.line = "That's my car!";
-        displacement = undefined;
-        if (
-          !d.interrupted &&
-          !balance.active &&
-          range(foot(), v.frame.position) < 4 &&
-          v.motor.speed() < 0.7
-        ) {
-          nearest = v;
-          trafficCar = undefined;
-          interact();
-          if (d.pair && boarding && current === v) boarding.shared = 0;
-        }
-        if (current !== v) {
-          if (d.pair) v.door = 0.275;
-          say("Vehicle stopped · Return to the door");
-        }
-      }
     }
     // Recompute the new seat pose in the same frame as the transfer.
     const progress = boarding ? boarding.time / travelSeconds : 1;
@@ -1924,20 +1954,6 @@ export function play(
             ? sharedDoor(normal, progress)
             : normal);
     }
-    const passengerBoarding = passenger?.state === "boarding";
-    const rearBoarding = rearPassenger?.state === "boarding";
-    if (rearPassenger?.update(dt)) {
-      input.audio?.board(false);
-      rearPassenger = undefined;
-      say("Thanks for the lift, Charles!");
-    }
-    if (passenger?.update(dt)) {
-      input.audio?.board(false);
-      passenger = undefined;
-      say("Thanks for the lift, Charles!");
-    }
-    if ((passengerBoarding && passenger?.state === "seated") ||
-        (rearBoarding && rearPassenger?.state === "seated")) input.audio?.board(false);
     if (!balance.active) {
       ik.reset();
       legs.reset();

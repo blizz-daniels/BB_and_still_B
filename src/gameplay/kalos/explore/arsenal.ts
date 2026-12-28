@@ -270,9 +270,9 @@ export class Arsenal {
           Math.abs(a.z - pos.z) > span + 1
         )
           continue;
-        const g = life.actorFor(a);
-        if (!g?.visible || !connects(pos, end, g.position, 0.39)) continue;
-        const h = g.position
+        const target = new V(a.x, this.fight.floor(a), a.z);
+        if (!connects(pos, end, target, 0.39)) continue;
+        const h = target
           .clone()
           .add(new V(0, 1, 0))
           .sub(pos)
@@ -321,13 +321,13 @@ export class Arsenal {
     }
   }
   draw(
-    dt: number,
+    _dt: number,
     g: T.Group,
     cam: T.PerspectiveCamera,
     allowed: boolean,
-    speed: number,
+    _speed: number,
   ) {
-    this.update(dt);
+
     for (const m of this.models.values()) m.g.visible = false;
     const d = this.item;
     if (!d) return;
@@ -339,10 +339,7 @@ export class Arsenal {
     }
     const obj = art.g;
     obj.visible = allowed;
-    if (!allowed) {
-      this.shot = false;
-      return;
-    }
+    if (!allowed) return;
     const w = this.secured ? 0 : s(this.ready, 0, 1);
     const c = this.fight.combo,
       t = c.t;
@@ -422,7 +419,27 @@ export class Arsenal {
     const palm = g.getObjectByName("handR")!.getWorldPosition(new V());
     obj.position.lerp(palm, w);
     if (d.support) reach(g, "L", obj.localToWorld(d.support.clone()), w);
-    const muzzle = obj.localToWorld(d.muzzle.clone());
+    return obj.localToWorld(d.muzzle.clone());
+  }
+
+  // Use the simulation aim line and equipment sockets even without a camera draw.
+  fire(origin: T.Vector3, yaw: number, pitch: number, speed: number) {
+    const d = this.item;
+    if (!d || this.secured || this.ready < 0.95) return;
+    const c = this.fight.combo;
+    if (d.melee ? !c.active || this.cooldown > 0 : !this.shot) return;
+    const aim = this.aim;
+    const rotation = new Q().setFromAxisAngle(new V(0, 1, 0), yaw);
+    const look = new V(0, -pitch - 0.12, -1).normalize().applyQuaternion(rotation);
+    const eye = origin.clone().add(new V(0, 1.29, 0));
+    const shoulder = new V(0.59, 0.24, 0).applyQuaternion(rotation).multiplyScalar(aim);
+    if (aim > 0.01 && this.ray(eye, shoulder.clone().normalize(), shoulder.length()) === undefined)
+      eye.add(shoulder);
+    const aimPoint = eye.clone().addScaledVector(look, this.ray(eye, look, d.range) ?? d.range);
+    const grip = d.ready.clone().applyQuaternion(rotation).add(origin);
+    grip.y += (d.mass > 4 ? 0.04 : 0.22) - (this.low ? 0.19 : 0);
+    const muzzle = grip.addScaledVector(look, d.length);
+    muzzle.y += d.muzzle.y;
     if (d.melee) {
       if (c.active && this.cooldown <= 0) {
         this.cooldown = d.cooldown;
@@ -439,7 +456,7 @@ export class Arsenal {
     this.kick = 1;
     this.sound(d.hz);
     this.report();
-    const chest = g.localToWorld(new V(0, 1.32, 0)),
+    const chest = origin.clone().add(new V(0, this.low ? 1.13 : 1.32, 0)),
       delta = muzzle.clone().sub(chest),
       len = delta.length();
     const obstruct = this.ray(chest, delta.normalize(), len);

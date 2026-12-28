@@ -112,3 +112,26 @@ it.each([1, 3])(
     p.dispose();
   },
 );
+
+it("renders a queued shot twice without firing, then fires once on the simulation tick", () => {
+  const { p, g } = setup();
+  const { root } = uniformed(1);
+  const camera = new T.PerspectiveCamera();
+  camera.position.set(0, 1.6, 3);
+  g.choose(3);
+  for (let i = 0; i < 30; i++) g.tick(1 / 60, new Set(), true);
+  g.tick(1 / 60, new Set(["KeyJ"]), true);
+  expect(g.shot).toBe(true);
+  const energy = g.energy;
+  for (let i = 0; i < 2; i++) {
+    g.layer.restore();
+    g.draw(1 / 30, root, camera, true, 0);
+  }
+  expect(g.bolts).toHaveLength(0);
+  for (let i = 0; i < 2; i++) g.fire(new T.Vector3(), 0, 0, 0);
+  expect(g.bolts).toHaveLength(1);
+  expect(g.energy).toBe(energy);
+  expect(g.shot).toBe(false);
+  g.dispose();
+  p.dispose();
+});

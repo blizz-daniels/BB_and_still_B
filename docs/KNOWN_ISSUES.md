@@ -150,3 +150,6 @@ The first art pass covers the West Island departure corridor. Remaining streets,
 ## West Island atlas · 25 December 2026
 
 This district map provides location and orientation only. Selecting a building does not change the chauffeur route. The 44 frontage anchors in atlas/frontages.json reflect the current six Grand Court chunks. Resurvey them if building placement changes. Foliage, vehicles and roof details on the atlas are illustrative. Phone checks use Chromium touch emulation. Physical Android and iOS devices still need coverage.
+## Audit 01 · remaining checks
+
+The contact and muzzle proxies need comparison against rendered hand, foot and device positions on slopes and at close cover. Resident height uses terrain elevation. The simulation aim line omits transient camera smoothing. Compare occupied seat handoff and custody transitions at equal simulation ticks, including interruptions. Software rendering can hit the shared five-step catch-up cap and slow simulation relative to wall time.
