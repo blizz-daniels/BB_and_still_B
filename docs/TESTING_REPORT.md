@@ -1,5 +1,20 @@
 # Testing report
 
+## Animation and pursuit review · 29 December 2026
+
+Implementation a5a1627 was checked with the existing private compiled poses. `npm run check` passed 393 tests in 71 files, including the final interrupted-hold and second-officer cases. Both the player and development builds passed. No raw source clips, fitted motion table, generated game bundle or record of a player save is included in this branch.
+
+| Check | Observed result |
+| --- | --- |
+| Grand Court, review-route | The 296-frame simulation hit with a jab and cross, countered residents 2 and 1 on separate attacks, took a hit, dodged, sprinted away and cleared the low wall. The officer lunged on frame 218, tackled on 222 and held on 232. Escape began on 262. Player control returned on 275. The wanted level remained 1 while the player continued over the next obstacle. |
+| Three pursuit branches | review-miss recorded a missed lunge without a tackle. review-arrest returned to movement at level 1. In review-lose the pin became a restraint at frame 68, BUSTED at 81 and blackout at 98. A second visual pass confirmed both bodies stay in the restrained pose through the booking fade. |
+| Touch and focus | An instrumented 390 × 740 Chromium session mounted the actual West Island interface. Before prompt mount the contest clock stayed at zero. Four taps gave 40%. Blurring paused the clock and retained progress. Pressing J with auto-repeat yielded one more press. Five further taps reached escape and resumed pursuit. |
+| Timing and controls | Unit checks exercised 15, 30, 60 and 120 Hz input, the winning deadline press, inactivity drain, repeated grabs, assisted hold and simulated gamepad button edges. This does not measure device latency. |
+| Equipment | Reproduced the launcher carry issue in portrait view and compared the revised side and front angles. For each launcher the orbit test checks 24 headings, both grips and the position of the muzzle. A separate test covers a queued hip shot while turning away from the camera. |
+| Coverage limits | The 15 fps review is a scripted playtest. The phone interface and controller were emulated. Physical device testing, first-time player difficulty tuning and an exhaustive review of every terrain, rig and grip combination remain open. |
+
+**Browser results.** During development the full Chromium run with two workers reported 48 passes, 4 failures and 5 archived skips. Each failed scenario passed on a separate run against the revised build with the original assertions. Equipment selection timed out during context setup and passed when run serially. Clockmaker Flat stalled at its doorway and the seating and capital map scenarios exceeded their time limits. Those three passed at half device pixel ratio under software WebGL. The flat navigation test remains sensitive to input timing. The final combat test also passed separately. This is 52 passing scenarios across runs, with five archived cases skipped. The full suite was not repeated as a single run after the final refinements.
+
 ## GLB source replacement · 28 December 2026
 
 The private Character Creator revision is `777e8dfbd5b106e8a8579cfae5fae6a6edbccb96`. The full Git tree matches the local source, including all 330 GLB names and file contents. GitHub returned the expected blob IDs for the driver entry and seated close on readback. The game imported the originals directly from a local GLB folder and through a local Git fixture with the identical tree and a test commit. Both produced the same 561,873-byte table. A damaged GLB stopped import without changing the installed data. The authenticated remote Git command needs a developer checkout with private read access.
