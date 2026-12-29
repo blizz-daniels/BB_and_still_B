@@ -25,6 +25,7 @@ type Route = {
   time: number;
   peak: number;
   duration: number;
+  runUp?:number;
 };
 export class Traversal {
   route?: Route;
@@ -208,9 +209,10 @@ export class Traversal {
       edge,
       peak,
       time: 0,
+      runUp:smooth(speed,.5,3.75),
       duration: Math.max(
-        0.58,
-        0.48 + height * 0.46 + span * 0.066 - speed * 0.038,
+        0.52,
+        0.51 + height * 0.46 + span * 0.066 - Math.min(speed,5) * 0.044,
       ),
     };
   }
@@ -348,20 +350,34 @@ export class Traversal {
     }
     const tall = p.kind === "Mantle" || p.kind === "Fence climb";
     const small = p.kind === "Step over";
-    const rise = tall ? 0.24 : 0.16;
+    const fast=p.runUp??0;
+    if(small){
+      // Drive a single knee up and let the trailing foot clear the lip.
+      pose.sample(g,"ClearEdge",.07+.85*smooth(t,0,1),w*(.62+.22*fast));
+      const knee=w*Math.sin(Math.PI*t);
+      g.getObjectByName("chest")!.rotateX(-.12*knee);
+      g.getObjectByName("shoulderL")!.rotateX(.37*knee);
+      g.getObjectByName("shoulderR")!.rotateX(-.37*knee);
+      return;
+    }
+    const rise = tall ? 0.24 : 0.22-.10*fast;
     if (t < rise + 0.09) pose.sample(g, "TakeEdge", t / rise, w);
-    if (t > rise)
-      pose.sample(
-        g,
-        tall ? "Ascend" : "ClearEdge",
-        (t - rise) / (1 - rise),
-        w * smooth(t, rise, rise + 0.09),
-      );
+    if (t > rise) {
+      const phase=(t-rise)/(1-rise);
+      const weight=w*smooth(t,rise,rise+.09);
+      if(tall){
+        pose.sample(g,"Ascend",Math.min(1,phase*1.32),weight);
+        pose.sample(g,"ClearEdge",.45+.55*smooth(phase,.57,1),weight*smooth(phase,.55,.77));
+      } else {
+        pose.sample(g,"ClearEdge",phase,weight);
+        g.getObjectByName("chest")!.rotateZ(.34*fast*w);
+        g.getObjectByName("hipL")!.rotateZ(-.38*fast*w);
+        g.getObjectByName("shoulderL")!.rotateZ(-.72*fast*w);
+      }
+    }
     // Root travel belongs to the measured capsule route. Only hands go
     // to the actual edge and release before the feet swing past the lip.
-    const contact = small
-      ? 0
-      : smooth(t, 0.1, 0.23) *
+    const contact = smooth(t, 0.08, 0.22) *
         (1 - smooth(t, tall ? 0.46 : 0.31, tall ? 0.62 : 0.5));
     if (contact > 0) {
       this.layer.arms(g);
@@ -369,7 +385,7 @@ export class Traversal {
         const hand = p.edge
           .clone()
           .addScaledVector(new V(-p.dir.z, 0, p.dir.x), i ? 0.24 : -0.24);
-        reach(g, side, hand, contact);
+        reach(g, side, hand, contact*(tall||i?1:1-fast));
       }
     }
   }

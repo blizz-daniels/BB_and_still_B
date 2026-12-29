@@ -1,3 +1,4 @@
+import { PursuitHold, type Effort } from "./struggle";
 import { Traversal } from "./traversal";
 import * as T from "three";
 import {
@@ -376,6 +377,31 @@ export class Custody {
   yielding = false;
   heading = 0;
   private moved = false;
+  hold?: PursuitHold;
+  private restrained?: PursuitHold;
+  get paired() {
+    return this.contest || !!this.restrained;
+  }
+  restorePair() {
+    this.hold?.restore();
+    this.restrained?.restore();
+  }
+  private releasePair() {
+    this.restrained?.restore();
+    this.restrained = undefined;
+  }
+  grace = 0;
+  escapes = 0;
+  get contest() {
+    return !!this.hold?.held;
+  }
+  get booking() {
+    return this.stage !== "Free";
+  }
+  private endHold() {
+    this.hold?.restore();
+    this.hold = undefined;
+  }
   constructor(
     readonly physics: PhysicsWorld,
     readonly player: Actor,
@@ -383,9 +409,12 @@ export class Custody {
     private release: (place: T.Vector3, yaw: number) => void,
   ) {}
   get locked() {
-    return this.stage !== "Free";
+    return this.booking || this.contest;
   }
   reset() {
+    this.releasePair();
+    this.endHold();
+    this.grace = this.escapes = 0;
     this.stage = "Free";
     this.time = 0;
     this.moved = this.near = this.yielding = this.onFoot = false;
@@ -393,6 +422,7 @@ export class Custody {
   }
   bust() {
     if (this.locked || !this.law.level) return;
+    this.endHold();
     this.heading = this.player.root.rotation.y;
     this.stage = "Busted";
     this.near = this.yielding = false;
@@ -409,6 +439,7 @@ export class Custody {
         this.time = 1.55;
         return;
       }
+      this.releasePair();
       this.moved = true;
       this.heading = station.r + Math.PI;
       this.law.reset("Booked");
@@ -424,9 +455,16 @@ export class Custody {
     foot: boolean,
     yieldNow: boolean,
     clear: (a: Point, b: Point) => boolean,
+    effort?: Effort,
+    dodging = false,
   ) {
-    if (this.law.custody) this.bust();
-    if (this.locked) {
+    this.grace = Math.max(0, this.grace - dt);
+    if (!this.law.level) {
+      this.endHold();
+      this.grace = this.escapes = 0;
+    }
+    if (this.law.custody && !this.contest) this.bust();
+    if (this.booking) {
       this.transition(dt);
       return;
     }
@@ -435,6 +473,49 @@ export class Custody {
     this.sight = Infinity;
     this.onFoot = this.near = false;
     const officers = units.flatMap((u) => u.crew.officers);
+    if (this.hold && !officers.includes(this.hold.officer)) {
+      // An unloaded patrol must never be sampled through a disposed motor.
+      this.endHold();
+      this.grace = 0.58;
+    }
+    if (this.hold) {
+      const h = this.hold,
+        a = h.officer;
+      const valid =
+        foot &&
+        a.mode === "foot" &&
+        units.some(
+          (u) => u.active && !u.v.taken && u.crew.officers.includes(a),
+        ) &&
+        (h.held || !dodging) &&
+        clear(a.pos, p);
+      const result = h.step(dt, valid, effort);
+      if (result) {
+        this.endHold();
+        this.grace = result === "Escape" ? 1.5 : 0.58;
+        if (result === "Escape") this.escapes++;
+        if (result === "Busted") {
+          this.bust();
+          // Carry the final restraint pose through the booking fade.
+          this.restrained = h;
+          this.heading = h.yaw;
+          return;
+        }
+      }
+      if (this.contest) {
+        this.heading = h.yaw;
+        this.onFoot = true;
+        this.sight = distance(a.pos, p);
+        for (const other of officers)
+          if (other !== a) {
+            const q = other.pos;
+            if (other.mode === "foot" && distance(q, p) < 1.95)
+              other.step(dt, front(p, facing(p, q), 2.1), 1.6, facing(q, p));
+            else other.step(dt);
+          }
+        return;
+      }
+    }
     const navigate = (a: Point, b: Point) => around(a, b, vehicles, clear);
     for (const u of units) {
       const v = u.v,
@@ -457,6 +538,11 @@ export class Custody {
         }
       }
       for (const a of u.crew.officers) {
+        if (this.hold?.officer === a) {
+          this.onFoot = true;
+          this.sight = Math.min(this.sight, distance(a.pos, p));
+          continue;
+        }
         if (a.mode !== "foot") {
           if (a.mode === "out") this.onFoot = true;
           a.step(dt);
@@ -482,7 +568,14 @@ export class Custody {
         if (seen && d < 8 && yieldNow) this.yielding = true;
         if (
           seen &&
-          d < 1.17 &&
+          d < (this.yielding ? 1.17 : 1.82) &&
+          !this.hold &&
+          (this.yielding ||
+            (!dodging &&
+              this.grace <= 0 &&
+              law.ready &&
+              a.motor.isGrounded &&
+              Math.abs(wrap(facing(q, p) - a.yaw)) < 1.18)) &&
           !a.vault.active &&
           Math.abs(q.y - p.y) < 0.86 &&
           this.physics.firstFixedHit(
@@ -493,8 +586,25 @@ export class Custody {
           this.physics.primary.isGrounded &&
           v.motor.speed() < 0.65
         ) {
-          this.bust();
-          return;
+          if (this.yielding) {
+            this.bust();
+            return;
+          }
+          const aim = facing(q, p);
+          const space = front(p, aim, 0.68);
+          if (
+            clear(p, space) &&
+            Math.abs(q.y - p.y) < 0.4 &&
+            this.physics.firstFixedHit(
+              new V(p.x, p.y - 0.5, p.z),
+              new V(-Math.sin(aim), 0, -Math.cos(aim)),
+              0.8,
+            ) === undefined
+          ) {
+            this.hold = new PursuitHold(a, this.player.root, this.escapes);
+            this.yielding = false;
+            continue;
+          }
         }
         const goal = seen
           ? front(
@@ -530,5 +640,6 @@ export class Custody {
     for (const u of units)
       for (const a of u.crew.officers)
         if (a.mode !== "ride" || u.v.frame.visible) a.draw(dt, terrain);
+    (this.hold ?? this.restrained)?.draw();
   }
 }

@@ -14,9 +14,9 @@ Graphics and street activity are independent. For a device comparison, keep **St
 
 | Street activity | Outdoor people | Traffic vehicles |
 | --- | ---: | ---: |
-| Quiet | 542 | 215 |
-| Normal | 1,911 | 770 |
-| Busy | 2,610 | 863 |
+| Quiet | 543 | 215 |
+| Normal | 1,912 | 770 |
+| Busy | 2,611 | 863 |
 
 The four scheduled bus circuits keep their existing stops. Twenty-four local vehicle circuits cover additional streets. Walkers approach shopfronts and couriers carry parcels. Public rooms draw staff and customers from a local cast. The Grand also has guests and an attendant on the sixth floor. Food venues seat six diners during lunch and dinner, four during other daytime hours and two late at night. Occupancy is chosen on approach and held for the visit.
 
@@ -77,7 +77,7 @@ A line holds for up to 23 seconds. Passing it by ten metres, disabling a vehicle
 
 Cruisers use the driving physics and vehicle damage system. A deliberate contact requires a moving target and a clear approach from behind. Actual chassis contact starts a recovery interval. A reported pedestrian injury can also send a hospital ambulance to the incident. It stops near the scene, flashes its lights and remains for about 15 seconds. A single ambulance call is active at a time.
 
-While driving, stop in view within 16 metres of a patrol. Stay still for four seconds or tap **Yield** or press **Y** once the prompt appears. At the police station, use **Give statement** at the counter while wanted. Vehicle and desk questioning lasts five seconds and releases control in place. No fine or automatic conviction follows.
+While driving, stop in view within 16 metres of a patrol. Stay still for four seconds or tap **Yield** or press **Y** once the prompt appears. At the police station, use **Give statement** at the counter while wanted. Completed traffic stops and voluntary surrender use the booking sequence below. An on-foot tackle has a separate struggle phase.
 
 Breaking contact for 1.8 seconds starts a search. Crews converge on the last sighting and supporting units check nearby road branches. The initial drop uses the table above. Subsequent drops take eight seconds plus two per remaining shield. Another valid sighting restarts the timer. Resetting at the hotel clears active pursuit and retains open cases for review.
 
@@ -138,9 +138,9 @@ The visual pass sampled the three emergency interiors, dining, retail and cinema
 
 Leave the vehicle and break sight to escape. Patrols follow the last report and need a matching description to close in. A stopped crew tests both sides of its car for clearance. At one and two shields, one officer gets out. At three or more both can leave if the doors are clear. Use **Y** or **Yield** within eight metres to offer surrender. If Charles keeps moving the officer needs to catch him on the ground.
 
-Both paths bring Charles through restraint, escort, rear boarding, road transport, exit and reception at Lagoon Marine Police. Booking advances the clock by 30 game minutes and leaves the report in the case history with its original evidence. At levels four through six the desk supervises a twelve-second hold. Wait for free release or use **B** to post ₦250 and collect it on the next inquiry at the police desk. This wallet lasts for the current session. A field release after a blocked route leaves the case under review.
+A pursuing officer commits to a short lunge that can miss. On a catch, both characters go down together. Once the hold is established, tap **J**, **□ / X** or the on-screen button until the meter fills. The pause menu has a hold alternative. An escape keeps the same case, clock and pursuit. A failed struggle finishes restraint before BUSTED. Booking fades to black, collects up to ₦315 once, advances the clock by 30 game minutes and places the player outside Lagoon Marine Police. The legacy bond refund remains available for existing saves.
 
-Run `node scripts/capture-west-action.mjs probe` with Playwright Chromium or set WEST_CHROMIUM. The fixture stages a service car near the station and drives the controller. The game handles reporting, dispatch, capture and the journey. Use `film` for JPEG frames, or `bond` to force level four **after** capture and exercise early release. Film mode uses a 10 Hz capture clock, observer framing, a reduced view distance and a compact readout from the game state. Body and vehicle simulation use the regular fixed step.
+See [animation review](ANIMATION_REVIEW.md) for repeatable chase, miss, escape and failed-arrest checks.
 
 ## Traversal
 
@@ -150,7 +150,7 @@ Run `node scripts/capture-west-action.mjs actions-vault-film` for a Grand Court 
 
 ## Close combat
 
-Tap J for jab, cross and hook. Hold K to build power and release for a heavy strike. L covers, Q evades, U kicks, H clinches and I pushes. Tap J during the counter window after a cover or dodge. A sprint can turn the first jab into a rush. Attacking a pedestrian can produce a witnessed assault case. The nearest opponent responds while nearby residents react. Knockdowns use the same physical balance and get-up controller as traffic impacts.
+Tap J for jab, cross and hook. Hold K to build power and release for a heavy strike. Tap L during a normal incoming wind-up to counter that attacker. Hold L to guard. Q evades a heavy strike, U kicks, H clinches and I pushes. A sprint can turn the first jab into a rush. Attacking a pedestrian can produce a witnessed assault case. Up to four opponents can react and reposition individually. Try the group of three friends outside Kalos Grand. Steer toward a new target or sprint away to disengage. Knockdowns use the same physical balance and get-up controller as traffic impacts.
 
 Run `node scripts/capture-west-action.mjs actions-fight-film` for a reproducible Grand Court exchange. An existing walker starts facing Charles and key presses are timed. Contact, defence and recovery use the live controllers.
 

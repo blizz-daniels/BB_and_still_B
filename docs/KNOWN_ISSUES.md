@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Animation review · 29 December 2026
+
+The tackle, pin, breakaway and wrist restraint use synchronized existing solo clips and arm targets. Contact can slide at an oblique catch or with different body proportions. The kick, one-hand speed vault, counters and close clinch are adapted actions. See [paired take specifications](ANIMATION_REVIEW.md). Hardware controller feel, physical Android performance and first-time player escape rates still need testing. The review film uses scripted inputs and a separate camera.
+
 ## West Island combat and traversal · 28 December 2026
 
 The initial combat pass is single-player. The first-person view reuses the character’s skinned arms, with external views during vehicle use, traversal and knockdowns. Reloading is an energy recharge pose. Kicks and quick vaults use adapted motion and contacts. Traversal requires a suitable collider and safe landing. Decorative geometry and the shoreline boundary are excluded. The station waits for an open exit before charging the fine. The previous arrest staging and ragdoll notes below are historical. Low-memory Windows hardware and physical phones still need playtesting.

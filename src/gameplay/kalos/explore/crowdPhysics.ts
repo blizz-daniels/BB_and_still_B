@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { PhysicsWorld } from "../../../engine/physics/physics-world";
-import { Balance } from "../../physics/balance";
+import { Balance, hitReaction } from "../../physics/balance";
 import {
   Contacts,
   bump,
@@ -109,7 +109,7 @@ export function crowdPhysics(physics: PhysicsWorld, cast: Map<number, Actor>) {
             state!.v.addScaledVector(vec(h), Math.min(4, h.strength));
             if (h.strength > 0.45) {
               state!.lock = Math.min(0.72, h.strength * 0.18);
-              a?.anim.react(h.strength > 2 ? "Brace" : "Flinch");
+              a?.anim.react(hitReaction(h,p.yaw));
               p.alarm = 0.8;
             }
           }

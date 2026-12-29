@@ -91,8 +91,8 @@ it.each([1, 3])(
       a = uniformed(i);
     const cam = new T.PerspectiveCamera();
     cam.position.set(0.55, 1.56, 3);
-    const bones = ["handL", "handR", "elbowL", "elbowR"].map(
-      (n) => a.root.getObjectByName(n)!,
+    const bones = ["handL", "handR", "elbowL", "elbowR"].map((n) =>
+      a.root.getObjectByName(n)!,
     );
     const original = bones.map((b) => b.position.clone());
     for (let slot = 0; slot < 10; slot++) {
@@ -272,3 +272,56 @@ it.each([false, true])(
     p.dispose();
   },
 );
+
+it.each([7, 8])(
+  "keeps launcher %i in front during a full free orbit",
+  (slot) => {
+    const { p, g } = setup();
+    const a = uniformed(1),
+      cam = new T.PerspectiveCamera();
+    g.choose(slot);
+    for (let n = 0; n < 30; n++) g.tick(1 / 60, new Set(), true);
+    for (let n = 0; n < 24; n++) {
+      g.layer.restore();
+      const theta = (n * Math.PI) / 12;
+      cam.position.set(Math.sin(theta) * 4, 1.6, Math.cos(theta) * 4);
+      cam.lookAt(0, 1.26, 0);
+      g.draw(1 / 60, a.root, cam, true, 0);
+      const model = g.models.get(slot)!.g;
+      const palm = (side: string) =>
+        a.root
+          .getObjectByName("hand" + side)!
+          .getWorldPosition(new T.Vector3());
+      expect(palm("R").z).toBeLessThan(-0.1);
+      expect(model.position.distanceTo(palm("R"))).toBeLessThan(0.001);
+      expect(
+        model.localToWorld(g.item!.support!.clone()).distanceTo(palm("L")),
+      ).toBeLessThan(0.025);
+      expect(model.localToWorld(g.item!.muzzle.clone()).z).toBeLessThan(-0.55);
+    }
+    g.layer.restore();
+    a.anim.dispose();
+    p.dispose();
+    g.dispose();
+  },
+);
+
+it("queues one hip shot until the body has turned to meet the sight line", () => {
+  const { p, g } = setup();
+  g.choose(4);
+  for (let n = 0; n < 32; n++) g.tick(1 / 60, new Set(), true);
+  g.tick(1 / 60, new Set(["KeyJ"]), true);
+  const cost = g.energy;
+  for (let n = 0; n < 24; n++) {
+    g.tick(1 / 60, new Set(["KeyJ"]), true);
+    g.fire(new T.Vector3(), Math.PI, 0, 0, false, 0);
+  }
+  expect(g.bolts).toHaveLength(0);
+  expect(g.shot).toBe(true);
+  expect(g.energy).toBe(cost);
+  g.fire(new T.Vector3(), Math.PI, 0, 0, false, Math.PI);
+  expect(g.bolts).toHaveLength(1);
+  expect(g.shot).toBe(false);
+  g.dispose();
+  p.dispose();
+});

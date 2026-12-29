@@ -1,5 +1,11 @@
 # Decision log
 
+## Motion ownership and police outcomes · 29 December 2026
+
+Use the existing gait clock with a reversible acting layer. Each fighter owns a separate pose layer and threat timer. The player's selected target can change without restarting the surrounding encounter. Free camera orbit leaves the weapon with the actor. A discharge waits for the body to face the shot.
+
+A shared officer and player timeline owns the full-body poses after valid contact. Keep the contest separate from booking so an escape cannot collect a fine, advance time, stand patrols down or clear the wanted state. Drive struggle time from the simulation after the prompt mounts and consume distinct presses. The final restraint stays visible through the fade.
+
 ## West Island combat and traversal · 28 December 2026
 
 Use the existing private 330-clip snapshot and key the compiled table by both asset commit and table digest. Keep the previous table available for rollback. Authored takes own the body during combat, traversal and knockdowns. Rapier continues to handle support, clearance and vehicle contact. The two views share one aim line and firing remains on simulation ticks. Catching the player now resolves as a short timed transition and a fine capped at available cash. Keep the old bond field readable for existing saves.

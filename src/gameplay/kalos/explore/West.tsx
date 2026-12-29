@@ -12,7 +12,7 @@ import {
   type Destination,
 } from "./navigation";
 import { StreetMap } from "./StreetMap";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { initializePhysics } from "../../../engine/physics/physics-world";
 import { play, type Controls, type Display } from "./island";
 import "./west.css";
@@ -29,6 +29,7 @@ export default function West({
   const keys = useRef(new HeldKeys()).current;
   const controls = useRef<Controls>({
     keys,
+    struggle:{taps:0,held:false,active:false,assist:false,visible:false},
     destination: market ? "kalagun" : undefined,
     tone: (hz) => {
       const ctx = audio.current;
@@ -52,9 +53,14 @@ export default function West({
     reset: false,
     paused: false,
   }).current;
+  const effort=controls.struggle!;
   const [display, setDisplay] = useState<Display>(),
     [error, setError] = useState(""),
     [menu, setMenu] = useState(false);
+  const promptVisible=!!display?.breakFree && !menu;
+  useLayoutEffect(()=>{
+    effort.visible=promptVisible;
+  },[effort,promptVisible]);
   const [saveStatus, setSaveStatus] = useState("");
   function checkpoint(restore: boolean, route?: string) {
     try {
@@ -210,6 +216,16 @@ export default function West({
     const key = (e: KeyboardEvent) => {
       if (e.type === "keydown" && !controls.paused && !e.repeat && ["KeyA","KeyS","KeyD","KeyW"].includes(e.code)) setTouch(false);
       const code = movementCode(e.code);
+      if(code==="KeyJ" && effort.active){
+        e.preventDefault();
+        if(e.type==="keyup"){effort.held=false;keys.release(e.code,true);}
+        else if(!controls.paused && !e.repeat){
+          controls.padLabel=undefined;
+          effort.taps++;
+          effort.held=true;
+        }
+        return;
+      }
       if (controls.paused && code !== "Escape" && code !== "KeyM") return;
       if (e.type === "keyup") {
         keys.release(e.code);
@@ -219,6 +235,7 @@ export default function West({
       if (e.repeat) return;
       if (code === "Escape" || code === "KeyM") toggle();
       else if (!controls.paused) {
+        if(effort.active && !["KeyW","KeyA","KeyS","KeyD"].includes(code))return;
         if (
           /^Digit[123]$/.test(code) &&
           canvas.current?.parentElement?.querySelector(".westChat")
@@ -242,7 +259,7 @@ export default function West({
     };
     const blur = () => {
       releaseInput(controls);
-      if (document.hidden && !controls.paused) toggle();
+      if ((document.hidden || effort.active) && !controls.paused) toggle();
     };
     const unlockMouse=()=>{
       if(document.pointerLockElement!==canvas.current) {
@@ -252,13 +269,22 @@ export default function West({
     };
     document.addEventListener("pointerlockchange",unlockMouse);
     const sample = controller(keys);
-    let frame = 0;
+    let frame = 0, lastSquare=false;
     function pollPad() {
       frame = requestAnimationFrame(pollPad);
       const pad = document.hasFocus() && navigator.getGamepads?.().find(p=>p?.mapping==="standard");
-      const state = sample(pad || undefined, controls.paused);
+      const state = sample(pad || undefined, controls.paused,effort.active);
+      if(pad && (pad.buttons.some(b=>b.pressed) || !controls.padLabel)){
+        controls.padLabel=/sony|playstation|dualshock|dualsense|054c/i.test(pad.id)?"□":"X";
+      }else if(!pad)controls.padLabel=undefined;
+      if(effort.active && !controls.paused && pad){
+        if(state.square){effort.taps++;effort.held=true;}
+        if(!pad.buttons[2]?.pressed && lastSquare)effort.held=false;
+      }
+      lastSquare=!!pad && !!pad.buttons[2]?.pressed;
       if (state.toggle) return toggle();
       if (!controls.paused) {
+        if(effort.active)return;
         if (state.confirm) controls.action = true;
         if (state.jump) controls.jump = true;
         return;
@@ -380,6 +406,19 @@ export default function West({
             <div className={"westBust "+display.field} role="status">
               {display.field==="Busted" && <strong>BUSTED</strong>}
             </div>}
+          {display.breakFree && !menu && <div className="escapePrompt">
+            <div><strong>BREAK FREE</strong><span>{display.breakFree.seconds.toFixed(1)} s</span></div>
+            <progress max="100" value={display.breakFree.progress} aria-label="Escape progress"/>
+            <button type="button" onPointerDown={e=>{
+              if(!effort.active || e.button!==0)return;
+              e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId);
+              effort.taps++;effort.held=true;
+            }} onLostPointerCapture={()=>effort.held=false}
+              onKeyDown={e=>{if((e.key===" "||e.key==="Enter")&&!e.repeat){effort.taps++;effort.held=true;}}}
+              onKeyUp={()=>effort.held=false}>
+              {effort.assist?"Hold":"Tap"} {controls.padLabel??(compact?"J":"here")} {effort.assist?"to escape":"repeatedly"}
+            </button>
+          </div>}
           <WantedHUD
             law={display.law}
             field={display.field}
@@ -469,7 +508,7 @@ export default function West({
               </div>
             </div>
           ) : (
-            <aside>
+            <aside hidden={!!display.field && display.field!=="Foot pursuit"}>
               {display.mode} · {display.time}　<b>{display.speed}</b>
               {guide && <span className="westGuide">{guide}</span>}
               {display.device && <span>{display.device}</span>}
@@ -529,7 +568,7 @@ export default function West({
                       {ranged && hold("KeyI","Bash","Close strike")}
                       {ranged
                         ? hold("KeyZ", "Aim", "Aim")
-                        : hold("KeyL", "Block", "Block")}
+                        : hold("KeyL", "Guard", "Tap to counter or hold to block")}
                       {hold(bindings.dodge, "Dodge", "Dodge")}
                       {!ranged && hold("KeyK", "Heavy", "Heavy attack")}
                       {hold(
@@ -702,7 +741,9 @@ export default function West({
             <details>
               <summary>Getting around</summary>
               <p>
-                Controller · Left stick to move, right stick to turn, A to interact, B to jump, X to run and Start to pause. Drag the map to explore. Pinch, scroll or use + and − to zoom.
+                Move with the left stick and look with the right. Use A to interact, B to jump, X to run and Start to pause.
+                Strike with J or RB, tap L or LB to counter, hold to guard and use Q or Y to dodge.
+                When pinned, tap J, □ or X repeatedly. You can switch to holding the button in this menu. Drag the map to explore. Pinch, scroll or use + and − to zoom.
                 Tap a building, marker or street for GPS. The solid line follows
                 roads. Dots show the approach to the road or entrance. Tap the
                 pin again to clear it.
@@ -724,7 +765,7 @@ export default function West({
                 Alt · Walk　 C · Crouch　 Shift · Run / slide　 Space · Jump, vault or climb / brake
                 <br />B · Switch camera on foot　 1–0 · Equip　 V · Cycle　 X · Stow
                 <br />Z · Aim　 J · Fire or punch　 N · Recharge　 I · Push or bash
-                <br />K · Heavy　 L · Guard　 U · Kick　 H · Grapple
+                <br />K · Heavy　 L · Counter / hold to guard　 U · Kick　 H · Grapple
                 <br />Double-click to capture the mouse. Right button aims or guards.
                 Left button fires or strikes. Esc releases the mouse.
                 <br />{lateralHelp} · Turn and move　 S · Walk toward camera
@@ -829,6 +870,11 @@ export default function West({
                 <option value="keyboard">Keyboard</option>
                 <option value="touch">Touch</option>
                 <option value="left">Touch · left-handed</option>
+              </select>
+            </label>
+            <label className="westQuality">Break free
+              <select defaultValue={effort.assist?"hold":"tap"} onChange={e=>effort.assist=e.target.value==="hold"}>
+                <option value="tap">Tap repeatedly</option><option value="hold">Hold to escape</option>
               </select>
             </label>
             <label className="westQuality">Interact key

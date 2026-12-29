@@ -558,3 +558,22 @@
     padding: 5px;
   }
 }
+
+.westPlay .escapePrompt {
+  position:absolute;
+  z-index:9;
+  bottom:max(4%,env(safe-area-inset-bottom));
+  right:5%;
+  width:min(250px,73vw);
+  background:#081d22ed;
+  border:1px solid #e4c79070;
+  padding:14px;
+  border-radius:18px;
+  box-shadow:0 5px 20px #07181f55;
+}
+.westPlay.swapped .escapePrompt {left:5%;right:auto}
+.escapePrompt div {display:flex;justify-content:space-between;letter-spacing:.08em}
+.escapePrompt span {font-variant-numeric:tabular-nums;color:#ffd38c}
+.escapePrompt progress {width:100%;height:12px;margin:8px 0 10px;accent-color:#62ebc6}
+.westPlay .escapePrompt button {width:100%;min-height:55px;touch-action:none;background:#ffca77;color:#132d31;font-size:16px}
+.westPlay .escapePrompt button:active {background:#7ffad1;transform:scale(.97)}

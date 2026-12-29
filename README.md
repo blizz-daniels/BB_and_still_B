@@ -6,6 +6,8 @@ An offline, third-person life simulation about Charles and Reggie in Kalos Capit
 
 On foot, use WASD or the stick to move, A and D to sidestep and the left and right arrows to turn. E handles loose objects and Q dodges. Use Y to surrender near an officer. Tap **Actions** on touch screens or J/K for light and heavy attacks. Space jumps, vaults and climbs. Select a device with 1–0 or cycle with V. Use **Map & pause** for the place directory, time, weather and case history. See [West Island places, pursuits and controls](docs/WEST_ISLAND_PLACES.md), [street physics](docs/PHYSICAL_INTERACTIONS.md) and [vehicle handling](docs/HANDLING_REVIEW.md).
 
+In a fight, steer toward the next opponent. Tap **L** to counter, hold to guard, and use **Q** against a heavy swing. Sprint away to disengage. A pursuing officer can miss a tackle. If pinned, tap **J**, **□ / X** or the on-screen button until the meter fills. A hold option is available in **Map & pause**. See the [animation review and requested clips](docs/ANIMATION_REVIEW.md).
+
 **Capital drives** opens the guided district routes and Mega Park prologue. Use the controls above for free roam. The [earlier route guide](docs/KALOS_PLAY.md) uses the previous sidestep bindings. The videos and ZIPs under showcase are historical builds. Vercel publishes the player build from dist-player. Use npm run dev locally to access the editors.
 
 **Free Drive** puts Reggie or Charles behind the wheel in Kalagun without starting a mission. Choose a vehicle, then **Take the wheel**. [Watch Reggie drive](showcase/drive/Kings-of-Kala-Free-Drive.mp4) · [Driving controls and tests](docs/DRIVING.md) · [Earlier driving build](showcase/drive/Kings-of-Kala-Free-Drive-Player.zip)

@@ -33,7 +33,7 @@ export class Balance {
   }
   hit(h: Strike, v = new V()) {
     if (h.strength < 3.55) return false;
-    if (this.state === "falling" || this.state === "grounded") return false;
+    if (this.active) return false;
     const d = new V(h.x, 0, h.z).normalize();
     const local = d
       .clone()
@@ -64,6 +64,20 @@ export class Balance {
       .multiplyScalar(Math.min(0.96, 0.11 * h.strength))
       .addScaledVector(v, 0.035)
       .clampLength(0, 1.06);
+    // Reserve room for the head and shoulders. Shorten travel on a wall
+    // hit instead of driving a second full-length slide into the surface.
+    const obstruction = this.physics.firstFixedHit(
+      this.from.clone().add(new V(0, 0.45, 0)),
+      d,
+      1.92,
+    );
+    if (obstruction !== undefined) {
+      this.delta.clampLength(0, Math.max(0, obstruction - 0.78));
+      if (obstruction < 0.74) {
+        this.fall = local.x < 0 ? "KnockLeft" : "KnockRight";
+        this.rise = "Rise";
+      }
+    }
     this.state = "falling";
     return true;
   }
@@ -121,14 +135,29 @@ export class Balance {
         return;
       }
       if (f < 0.17) this.pose.sample(this.root, this.fall, 1);
-      this.pose.sample(this.root, this.rise, f, ease(f, 0, 0.17));
+      const push = 0.27 * ease(f, 0, 0.33) + 0.73 * ease(f, 0.33, 1);
+      this.pose.sample(this.root, this.rise, push, ease(f, 0, 0.17));
     } else {
       this.pose.sample(
         this.root,
         this.fall,
-        this.state === "grounded" ? 1 : t,
+        this.state === "grounded"
+          ? 1
+          : 0.19 * ease(t, 0, 0.27) +
+              0.57 * ease(t, 0.27, 0.69) +
+              0.24 * ease(t, 0.69, 1),
         this.state === "grounded" ? 1 : ease(t, 0, 0.14),
       );
     }
   }
+}
+
+// Transform the incoming direction into local space before choosing the
+// reaction. Keep weak contacts local and reserve full-body falls for Balance.
+export function hitReaction(h: Strike, yaw: number) {
+  const side = h.x * Math.cos(yaw) - h.z * Math.sin(yaw);
+  const forward = -h.x * Math.sin(yaw) - h.z * Math.cos(yaw);
+  if (h.strength > 2.15) return forward > 0.45 ? "Stagger" : "Brace";
+  if (Math.abs(side) > 0.62) return side > 0 ? "FlinchLeft" : "Flinch";
+  return forward < -0.45 ? "Recoil" : "Flinch";
 }

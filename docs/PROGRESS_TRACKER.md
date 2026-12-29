@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Stylized animation and pursuit review · 29 December 2026
+
+Updated the shared cast performance, street fighting, traversal, hit reactions, launcher grips and police handoff using the existing compiled motion set. Three friends are available at Grand Court in all density tiers. The new resident is appended to preserve IDs. The [animation review](ANIMATION_REVIEW.md) covers controls, scripted checks and the next asset delivery. The release branch and deployed game are unchanged.
+
 ## West Island combat and traversal · 28 December 2026
 
 Extended the integrated game at c3472a3 with 36 full-body roles. The build uses 102 distinct source GLBs across 121 roles. Added weapon and guard footwork, two-hand grip constraints, eye-level combat, height-based one-button traversal and clip-based impact recovery. Replaced the arrest and transport sequence with BUSTED, a blackout, a capped fine and a street release.

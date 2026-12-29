@@ -136,16 +136,17 @@ export class Arsenal {
         )
         .addScaledVector(look, depth - 0.05 * this.kick);
     }
+    const heavy=d.mass>4;
     const off = new V(
-      0.18 - 0.065 * raise,
-      1.06 +
-        raise * 0.21 -
+      d.support ? (heavy?.195:.148)-.04*raise : .215-.075*raise,
+      (heavy?1.22:d.support?1.14:1.02) +
+        raise * (heavy?.16:d.support?.17:.265) -
         this.drop -
         0.16 * dipped +
         0.008 * Math.sin(this.time * 4),
       0,
     );
-    const reach = d.support ? (d.mass > 4 ? 0.31 : 0.245) : 0.385;
+    const reach = d.support ? (heavy ? 0.295 : 0.265) : 0.385;
     return off
       .applyQuaternion(frame)
       .add(origin)
@@ -204,7 +205,7 @@ export class Arsenal {
   tick(dt: number, keys: Set<string>, allowed: boolean, duck?: boolean) {
     this.time += dt;
     this.cooldown -= dt;
-    this.kick *= Math.exp(-8 * dt);
+    this.kick *= Math.exp(-(this.item?.mass && this.item.mass>4 ? 6 : 10) * dt);
     if (this.reload > 0) {
       this.reload -= dt;
       if (this.reload <= 0) this.energy = 100;
@@ -247,6 +248,7 @@ export class Arsenal {
     );
     if (
       active &&
+      !this.shot &&
       keys.has("KeyJ") &&
       !keys.has("KeyI") &&
       !this.fight.combo.move &&
@@ -535,10 +537,25 @@ export class Arsenal {
         (this.time % 7.8) / 7.8,
         w * raise * 0.57,
       );
+    if(!d.melee&&!stock){
+      const brace=d.mass>4 ? .095 : d.support ? .048 : .012;
+      const chest=g.getObjectByName("chest")!;
+      chest.rotateX(w*(this.kick*brace-.065*charge-.42*brace));
+      chest.rotateY(w*(1-aim)*brace);
+    }
     const look = cam.getWorldDirection(new V());
     const worldQ = g.getWorldQuaternion(new Q());
-    const aimPoint = this.target(cam.position, look, d.range);
-    const grip = this.grip(d, g.position, worldQ, look, raise, first);
+    // Third-person orbit is independent of the character. Only acquire
+    // the sight line as the body turns into the shot, never through its back.
+    const forward=front.clone().applyQuaternion(worldQ);
+    const iris=first ? 1 : raise*s(forward.dot(look),.03,.74);
+    const carry=forward.clone().lerp(look,iris).normalize();
+    const grip = this.grip(d, g.position, worldQ, carry, raise, first);
+    const aimPoint=grip.clone().addScaledVector(carry,d.range);
+    if(iris>0){
+      const hit=this.target(cam.position,look,d.range);
+      if(first || hit.clone().sub(grip).dot(forward)>.1)aimPoint.lerp(hit,iris);
+    }
     if (d.melee)
       grip.copy(
         g.localToWorld(
@@ -580,7 +597,7 @@ export class Arsenal {
       hand.multiply(
         new Q().setFromAxisAngle(
           new V(1, 0, 0),
-          this.kick * 0.11 - 0.34 * (1 - raise),
+          this.kick * (d.kind==="mist"?.04:d.mass>4?.17:d.support?.082:.14) - (d.mass>4?.19:.32) * (1 - raise),
         ),
       );
     if (first && !d.melee && !stock && this.aim > 0.05) {
@@ -629,8 +646,12 @@ export class Arsenal {
     pitch: number,
     speed: number,
     first = false,
+    bodyYaw = yaw,
   ) {
     const d = this.item;
+    // Keep one queued discharge until the arms can point down the sight
+    // line. The player can still cancel by stowing or entering traversal.
+    if (!first && !d?.melee && Math.cos(yaw-bodyYaw)<.94) return;
     if (!d || this.secured || this.ready < 0.95) return;
     const c = this.fight.combo;
     if (d.melee ? !c.active || this.cooldown > 0 : !this.shot) return;

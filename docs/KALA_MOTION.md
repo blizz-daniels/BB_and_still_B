@@ -1,6 +1,8 @@
 # Kings of Kala motion library
 
-**Player build • 28 December 2026**
+**Review branch • 29 December 2026**
+
+[Playtest route, motion changes and prioritized animation requests](ANIMATION_REVIEW.md)
 
 Choose **Play Kalos** on the rooftop menu. At the red sedan by Kalos Grand, tap **Enter** or press **F**. Let Charles sit and close the door. Keep the car stopped to try **Pick up**, **Rear pickup** and **Exit**. Use Alt and W to walk, W to jog and Shift and W to sprint. For a saved game, use an empty slot to avoid changing an existing checkpoint.
 
@@ -48,9 +50,10 @@ Select **Play Kalos** and start on foot at Kalos Grand. The touch menu uses **Ac
 | B | Switch between the full character and the eye-level view. The same skeleton drives the visible arms. Driving, knockdowns and traversal use the external camera. |
 | 1–0, V, X | Equip directly, cycle or stow. Try 5 for the Photon Carbine. |
 | C, Z, J, N | Crouch, aim, fire and recharge. Check both hands while moving sideways. Press I for a close strike. |
-| J, K, L, U, I, H, Q | With empty hands, chain light attacks, charge a heavy strike, guard, kick, push, grapple or dodge. |
+| J, K, L, U, I, H, Q | With empty hands, chain light attacks, charge a heavy strike, tap to counter or hold to guard, kick, push, grapple or dodge. |
 | Space | Face the hotel from the car park. Just left of the main doors, approach the wooden bench, low wall and raised platform. Jump once at each obstacle. Try walking into the obstacle and stopping before jumping. |
-| Y | Surrender when an officer is close. A clear grounded catch or a completed traffic stop triggers BUSTED, blackout and release outside Lagoon Marine Police. |
+| Y | Surrender when an officer is close. Voluntary surrender and completed traffic stops retain their booking path. |
+| J, □ or X during the pin | Tap to escape, or select the hold option. Only a failed on-foot contest reaches restraint and BUSTED. |
 
 A normal jump uses the launch and glide. A deeper drop changes the airborne pose with measured descent. Landing speed and surface slope control the reaction. A directional knockdown holds its last pose until the recovery capsule is clear. Light blows can stagger or be blocked. Clean combinations and strong impacts can put the target down. Older save files can still reclaim an existing station bond. New arrests deduct up to ₦315 once.
 

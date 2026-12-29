@@ -56,7 +56,7 @@ export class Combination {
   charge = 0;
   power = 0;
   chain = 0;
-  counter = 0;
+  parry = 0;
   energy = 1;
   evade = 0;
   guard = false;
@@ -74,7 +74,12 @@ export class Combination {
   }
   tick(dt: number, keys: Set<string>, speed: number, tool?: Move) {
     const edge = (k: string) => keys.has(k) && !this.last.has(k);
-    this.counter -= dt;
+    this.parry -= dt;
+    if (edge("KeyL") && this.evade <= 0 && (!this.move || this.t > 0.58)) {
+      this.parry = 0.225;
+      this.move = this.queued = undefined;
+      this.charge = 0;
+    }
     this.cool -= dt;
     this.buffer -= dt;
     this.evade -= dt;
@@ -92,12 +97,10 @@ export class Combination {
       this.evade = 0.42;
       this.guard = false;
       this.move = this.queued = undefined;
-      this.counter = 0.87;
+      this.parry = 0;
     }
     let next: Move | undefined;
-    if (edge("KeyJ"))
-      next =
-        tool ?? (this.counter > 0 ? "Counter" : speed > 4 ? "Rush" : "Jab");
+    if (edge("KeyJ")) next = tool ?? (speed > 4 ? "Rush" : "Jab");
     if (edge("KeyU")) next = "Kick";
     if (edge("KeyI")) next = "Push";
     if (edge("KeyH")) next = "Grapple";
@@ -131,13 +134,13 @@ export class Combination {
     this.charge = 0;
     this.queued = undefined;
     this.cool = 1.03;
-    this.counter = 0;
+    this.parry = 0;
     return true;
   }
 }
 // Local contact targets use the same extension curve as the arm IK.
 // Sample them in simulation space even when no skeleton is rendered.
-const extension = (t: number) => s(t, 0.14, 0.48) * (1 - s(t, 0.56, 1));
+const extension = (t: number) => s(t, 0.22, 0.465) * (1 - s(t, 0.55, 0.93));
 const vertical = new V(0, 1, 0);
 function contact(m: Move, t: number) {
   const hit = extension(t);
@@ -183,10 +186,14 @@ function pose(
   load = 0,
   pace?: Travel,
   idlePhase = 0,
+  leftCounter = false,
 ) {
   const hit = extension(t),
     wind = s(t, 0, 0.19) * (1 - s(t, 0.19, 0.4)) + load;
-  const side = m === "Jab" || m === "Hook" ? "L" : "R",
+  const side =
+      m === "Jab" || m === "Hook" || (m === "Counter" && leftCounter)
+        ? "L"
+        : "R",
     both = m === "Grapple" || m === "Push";
   const local = pace && localVelocity(pace, g.rotation.y);
   const moving = local && Math.hypot(local.right, local.forward) > 0.32;
@@ -233,7 +240,7 @@ function pose(
       strike,
       phase,
       s(t, 0, 0.16) * (1 - s(t, 0.69, 1)),
-      m === "Jab",
+      side === "L" && strike === "Straight",
     );
   layer.arms(g);
   if (evade > 0) accent(g, layer.saved, "Dodge", 0.48, evade);
@@ -247,9 +254,12 @@ function pose(
     const sign = k === "R" ? 1 : -1,
       drive = both || (k === side && m !== "Kick") ? hit : 0;
     const p = new V(
-      sign * (0.23 - drive * 0.15),
-      1.35 + 0.12 * guard,
-      -0.3 - 0.61 * drive + 0.14 * wind,
+      sign * (0.22 - drive * 0.14),
+      1.12 +
+        0.34 * guard +
+        drive * (0.23 - 0.34 * guard) +
+        (side === k ? 0.065 * wind : 0),
+      -0.31 - 0.6 * drive + 0.14 * wind,
     );
     if (m === "Hook" && drive) p.x += drive * (t - 0.33) * 1.6;
     if (m === "Grapple") p.z += s(t, 0.46, 0.72) * 0.23;
@@ -257,8 +267,17 @@ function pose(
       g,
       k,
       g.localToWorld(p),
-      Math.max(guard * 0.37, drive * 0.84, wind * 0.32),
+      Math.max(s(guard, 0, 0.53) * 0.86, drive * 0.97, wind * 0.55),
     );
+  }
+  if (m === "Counter") {
+    chest.rotateY(
+      (leftCounter ? 0.32 : -0.32) *
+        (1 - hit) *
+        s(t, 0, 0.16) *
+        (1 - s(t, 0.6, 1)),
+    );
+    chest.rotateZ((leftCounter ? 0.17 : -0.17) * wind);
   }
   if (m === "Kick") {
     layer.save(g, ["hipR", "kneeR"]);
@@ -275,55 +294,162 @@ function pose(
     .getObjectByName(m === "Kick" ? "footR" : "hand" + side)!
     .getWorldPosition(new V());
 }
+type Rival = {
+  actor: Resident;
+  layer: PoseLayer;
+  wait: number;
+  beat: number;
+  heavy: boolean;
+  connected: boolean;
+  round: number;
+  unseen: number;
+  facing: number;
+  pace: Travel;
+  guard: number;
+};
 export class Fight {
   combo = new Combination();
   layer = new PoseLayer();
-  rival = new PoseLayer();
+  readonly rivals = new Map<number, Rival>();
   private idlePhase = 0;
   private pace = { x: 0, z: 0 };
-  opponent?: Resident;
-  committed = false;
+  private target?: Resident;
+  private last?: T.Vector3;
+  private landed = false;
+  private leftCounter = false;
+  private cooldown = 0;
+  private hurt = 0;
+  private lull = 0;
+  private yaw = 0;
   guard = 0;
   attention = 0;
-  enemy = 0.78;
-  round = 0;
-  returned = false;
-  dodge = 1;
+  opponent?: Resident;
   feedback = "";
   duration = 0;
-  last?: T.Vector3;
+  warning = "";
+  get engaged() {
+    return this.rivals.size > 0;
+  }
+  get label() {
+    return (
+      this.warning ||
+      (this.duration > 0
+        ? this.feedback
+        : (this.combo.move ??
+          (this.combo.charge
+            ? "Charging"
+            : this.combo.evade > 0
+              ? "Dodge"
+              : this.combo.guard
+                ? "Block"
+                : this.engaged && this.lull > 0.8
+                  ? "Watching"
+                  : "")))
+    );
+  }
   constructor(
     readonly life: Life,
     readonly hit: (h: Strike) => void,
     readonly clear: (a: T.Vector3, b: T.Vector3) => boolean,
     readonly report: (p: Resident) => void,
     readonly floor: (a: Resident) => number = () => 0,
+    private sound?: (cue: "land" | "cloth") => void,
   ) {}
-  reset() {
+  restore() {
     this.layer.restore();
-    this.rival.restore();
-    this.opponent = undefined;
+    for (const r of this.rivals.values()) r.layer.restore();
+  }
+  reset() {
+    this.restore();
+    this.rivals.clear();
+    this.target = this.opponent = undefined;
     this.combo = new Combination();
-    this.guard = this.attention = this.duration = 0;
     this.last = undefined;
-    this.returned = false;
+    this.guard =
+      this.attention =
+      this.lull =
+      this.duration =
+      this.cooldown =
+      this.hurt =
+        0;
+    this.warning = "";
   }
-  get label() {
-    const c = this.combo;
-    return this.duration > 0
-      ? this.feedback
-      : (c.move ??
-          (c.charge
-            ? "Charging"
-            : c.evade > 0
-              ? "Dodge"
-              : c.guard
-                ? "Block"
-                : ""));
+  note(label: string) {
+    this.feedback = label;
+    this.duration = 0.32;
   }
-  note(m: string) {
-    this.feedback = m;
-    this.duration = 0.27;
+  private base(a: Resident) {
+    return new V(a.x, this.floor(a), a.z);
+  }
+  private available(a: Resident) {
+    return (
+      a.enabled &&
+      a.aboard < 0 &&
+      !this.life.crowd.states.get(a.id)?.fall?.active
+    );
+  }
+  private join(a: Resident) {
+    if (this.rivals.has(a.id)) return;
+    this.rivals.set(a.id, {
+      actor: a,
+      layer: new PoseLayer(),
+      wait: 1.18 + 0.29 * this.rivals.size,
+      beat: -1,
+      heavy: false,
+      connected: false,
+      round: 0,
+      unseen: 0,
+      facing: a.yaw,
+      pace: { x: 0, z: 0 },
+      guard: 0,
+    });
+  }
+  private react(a: Resident, p: T.Vector3) {
+    // Witnesses may defend a companion. Nobody becomes an automatic
+    // target just because they happened to walk past the camera.
+    for (const b of this.life.people) {
+      if (
+        b === a ||
+        !this.available(b) ||
+        this.rivals.has(b.id) ||
+        distance(b, a) > 5
+      )
+        continue;
+      const ally =
+        (b.role === "chat" && a.role === "chat") ||
+        b.anger > 0 ||
+        (b.role !== "wait" && b.temperament > 0.62);
+      if (
+        ally &&
+        this.rivals.size < 4 &&
+        distance(a, b) < 3.8 &&
+        this.clear(p, this.base(b))
+      ) {
+        this.join(b);
+      } else {
+        b.attention = 1.45;
+        b.notice = { x: a.x, z: a.z };
+        b.alarm = Math.max(b.alarm, 0.6);
+      }
+    }
+  }
+  private pick(p: T.Vector3, heading: number, range: number) {
+    let best: Resident | undefined,
+      score = Infinity;
+    for (const a of this.life.people) {
+      if (!this.available(a) || (this.engaged && !this.rivals.has(a.id)))
+        continue;
+      const d = distance(a, p);
+      if (d > range) continue;
+      const turn = Math.abs(angle(facing(p, a) - heading));
+      if (turn > 1.3 || !this.clear(p, this.base(a))) continue;
+      const value = d * 0.64 + turn - (this.opponent === a ? 0.13 : 0);
+      if (value < score) {
+        best = a;
+        score = value;
+      }
+    }
+    return best;
   }
   tick(
     dt: number,
@@ -337,211 +463,291 @@ export class Fight {
     const c = this.combo;
     this.idlePhase = (this.idlePhase + dt / 5.966667) % 1;
     this.duration -= dt;
-    this.attention -= dt;
+    this.cooldown -= dt;
+    this.attention = Math.max(0, this.attention - dt);
+    this.lull += dt;
+    this.hurt -= dt;
+    this.warning = "";
+    const sprint = keys.has("ShiftLeft") || keys.has("ShiftRight");
+    const intent = Math.hypot(goal.x, goal.z);
+    const heading = intent > 0.28 ? Math.atan2(-goal.x, -goal.z) : yaw;
     const start = c.tick(dt, keys, speed, tool);
-    if (start) {
-      this.committed = false;
-      this.last = undefined;
-      let score = tool ? 2.25 : 1.73;
-      for (const a of this.life.people) {
-        if (
-          !a.enabled ||
-          a.aboard >= 0 ||
-          this.life.crowd.states.get(a.id)?.fall?.active
-        )
-          continue;
-        const d = distance(a, p),
-          turn = Math.abs(angle(facing(p, a) - yaw));
-        if (d + turn * 0.35 > score || turn > 1.15) continue;
-        score = d + turn * 0.35;
-        if (this.opponent !== a) {
-          this.opponent = a;
-          this.enemy = 1.75;
-          this.round = 0;
-          this.returned = false;
-        }
+    if (c.move && c.t > 0.76 && !this.landed && this.duration <= 0) {
+      this.note("Miss");
+      c.chain = 0;
+    }
+    if (!start && sprint && intent > 0 && !c.move && !c.guard && c.evade <= 0) {
+      // Let the guard lower over the first running step without locking yaw.
+      const release = this.guard * Math.exp(-dt * 17);
+      if (this.engaged || this.attention > 0) this.reset();
+      this.guard = release;
+      return;
+    }
+    for (const [id, r] of this.rivals) {
+      const a = r.actor;
+      r.unseen = this.clear(p, this.base(a)) ? 0 : r.unseen + dt;
+      if (!this.available(a) || distance(p, a) > 5.7 || r.unseen > 0.92) {
+        r.layer.restore();
+        this.rivals.delete(id);
+        if (this.opponent === a) this.opponent = undefined;
+        if (this.target === a) this.target = undefined;
       }
     }
-    if (start || c.guard || c.charge || c.evade > 0) this.attention = 3.35;
-    this.guard = T.MathUtils.damp(
-      this.guard,
-      c.guard ? 1 : this.attention > 0 ? 0.68 : 0,
-      14,
-      dt,
-    );
+    if (start) {
+      this.last = undefined;
+      this.landed = false;
+      this.target = this.pick(p, heading, tool ? 2.25 : 1.73);
+      this.yaw = this.target ? facing(p, this.target) : heading;
+      if (this.target) this.opponent = this.target;
+    }
+    if (!c.move) this.target = undefined;
+    if (!this.opponent || (!c.move && !this.rivals.has(this.opponent.id)))
+      this.opponent = this.rivals.values().next().value?.actor;
+    if (start || c.guard || c.charge || c.evade > 0) {
+      this.attention = 1.22;
+      this.lull = 0;
+    }
+    if (this.engaged) this.attention = 0.74;
     if (c.guard || c.move || c.charge) {
       goal.x *= 0.45;
       goal.z *= 0.45;
     }
     if (c.evade > 0) {
-      if (c.evade > 0.4) this.dodge = keys.has(bindings.left) ? -1 : 1;
-      const k = this.dodge * 3.3 * Math.sin((Math.PI * c.evade) / 0.42);
-      goal.x = Math.cos(yaw) * k;
-      goal.z = -Math.sin(yaw) * k;
+      const dodge = intent > 0.28 ? heading : yaw - Math.PI / 2;
+      const k = 4.7 * Math.sin((Math.PI * c.evade) / 0.42);
+      goal.x = -Math.sin(dodge) * k;
+      goal.z = -Math.cos(dodge) * k;
     }
-    this.pace.x = goal.x;
-    this.pace.z = goal.z;
-    const a = this.opponent;
-    if (!a) return;
-    const d = distance(a, p),
-      state = this.life.crowd.states.get(a.id);
-    if (
-      d > 3.65 ||
-      this.attention < 0 ||
-      state?.fall?.active ||
-      !a.enabled ||
-      a.aboard >= 0
-    ) {
-      this.opponent = undefined;
-      return;
+    if (c.move && this.target && this.available(this.target)) {
+      const a = this.target,
+        d = distance(a, p);
+      if (c.t < 0.35 && d > 1.01 && this.clear(p, this.base(a))) {
+        const k = Math.min(2.7, (d - 1) * 8);
+        goal.x += ((a.x - p.x) / d) * k;
+        goal.z += ((a.z - p.z) / d) * k;
+      }
+      this.resolve(p, a);
     }
-    if (c.move && c.t < 0.37 && d > 1.01) {
-      const boost = Math.min(2, (d - 1) * 7);
-      goal.x += ((a.x - p.x) / d) * boost;
-      goal.z += ((a.z - p.z) / d) * boost;
-    }
-    this.resolve(p, a, yaw, !!state?.lock);
-    if (state?.lock) return;
-    if (a.id % 4 === 0 && this.committed) {
-      a.alarm = 2.5;
-      this.opponent = undefined;
-      return;
-    }
-    a.pause = 0.25;
-    a.talk = 0;
-    a.alarm = 0;
-    a.yaw += angle(facing(a, p) - a.yaw) * Math.min(1, dt * 11);
-    this.enemy -= dt;
-    if (this.enemy < -0.58) {
-      this.round++;
-      this.returned = false;
-      this.enemy = 0.82 + 0.16 * (a.id % 3);
-    }
-    const evade = this.round % 4 === 2 && this.enemy > 0.53;
-    const retreat = this.round % 4 === 3 && this.enemy > 0.64;
-    const pace = retreat ? -1.2 : T.MathUtils.clamp((d - 0.91) * 4, -1, 1.95);
-    this.life.crowd.held.add(a.id);
-    this.life.crowd.adjust(
-      a,
-      new V(
-        -Math.sin(a.yaw) * pace + (evade ? 0.96 : 0),
-        0,
-        -Math.cos(a.yaw) * pace,
-      ),
+    for (const r of this.rivals.values()) this.updateRival(r, dt, p, yaw);
+    const alert = this.warning || this.lull < 0.85;
+    const pressure = c.guard
+      ? 1
+      : this.attention > 0
+        ? alert
+          ? 0.69
+          : 0.47 + 0.053 * Math.sin(this.idlePhase * 12)
+        : 0;
+    this.guard = T.MathUtils.damp(
+      this.guard,
+      this.hurt > 0 ? 0 : pressure,
+      pressure > this.guard ? 17 : 8,
       dt,
     );
+    this.pace = { x: goal.x, z: goal.z };
   }
-  draw(g: T.Group, attach?: () => T.Vector3 | undefined) {
+  private resolve(p: T.Vector3, a: Resident) {
     const c = this.combo,
-      a = this.opponent;
-    if (this.guard < 0.002 && !c.move && !a) return;
-    pose(
-      g,
-      this.layer,
-      c.move,
-      c.t,
-      this.guard,
-      c.evade > 0 ? Math.sin((Math.PI * c.evade) / 0.42) : 0,
-      c.charge,
-      this.pace,
-      this.idlePhase,
+      m = c.move!;
+    const point = contact(m, c.t);
+    if (m === "Counter" && this.leftCounter) point.x *= -1;
+    point.applyAxisAngle(vertical, this.yaw).add(p);
+    const prev = this.last ?? point;
+    this.last = point;
+    const target = this.base(a);
+    if (
+      this.landed ||
+      !c.active ||
+      !this.clear(p, target) ||
+      !connects(
+        prev,
+        point,
+        target,
+        ["Baton", "Pulse", "Swing"].includes(m) ? 0.46 : 0.42,
+      )
+    )
+      return;
+    this.landed = true;
+    const rival = this.rivals.get(a.id);
+    const block =
+      rival && rival.guard > 0.77 && m !== "Grapple" && m !== "Counter";
+    const force = block
+      ? c.strength * 0.18
+      : m === "Hook" && c.chain >= 3
+        ? Math.max(3.66, c.strength)
+        : c.strength;
+    this.sound?.(block ? "cloth" : "land");
+    this.report(a);
+    const v = target.sub(p).setY(0).normalize();
+    this.life.crowd.strike(a.id, { x: v.x, z: v.z, strength: force });
+    this.note(
+      block ? "Deflected" : force >= 3.55 ? "Knockdown" : m + " · contact",
     );
-    attach?.();
-    const enemy = a && this.life.actorFor(a);
-    if (!a || !enemy || !enemy.visible) return;
-    const blocked =
-      this.round % 4 === 1 && this.enemy > 0.23 && c.move !== "Counter";
-    const evade = this.round % 4 === 2 && this.enemy > 0.53;
-    const t = T.MathUtils.clamp((0.34 - this.enemy) / 0.76, 0, 1);
-    const state = this.life.crowd.states.get(a.id);
-    const hurt = state?.lock || state?.fall?.active;
-    const fist = hurt
-      ? undefined
-      : pose(enemy, this.rival, "Cross", t, blocked ? 1 : 0.64, evade ? 1 : 0);
-    if (fist && t > 0.16 && t < 0.85) {
-      const touch = g.localToWorld(new V(-0.1, 1.37, c.guard ? -0.28 : 0));
-      reach(enemy, "R", touch, s(t, 0.16, 0.4) * (1 - s(t, 0.57, 0.85)));
-      enemy.getObjectByName("handR")!.getWorldPosition(fist);
+    if (!rival) {
+      if (a.role === "chat" || a.temperament > 0.4 || a.anger > 0) this.join(a);
+      else a.alarm = 2.5;
+      this.react(a, p);
+    } else if (!block) {
+      rival.beat = -1;
+      rival.wait = 0.82;
     }
   }
-
-  private resolve(p: T.Vector3, a: Resident, yaw: number, hurt: boolean) {
-    const c = this.combo;
-    const target = new V(a.x, this.floor(a), a.z);
-    const v = target.clone().sub(p);
-    v.y = 0;
-    v.normalize();
-    const blocked =
-      this.round % 4 === 1 && this.enemy > 0.23 && c.move !== "Counter";
-    const evade = this.round % 4 === 2 && this.enemy > 0.53;
-    const t = T.MathUtils.clamp((0.34 - this.enemy) / 0.76, 0, 1);
-    const tip = c.move === "Swing" || c.move === "Pulse" || c.move === "Baton";
-    const point = c.move
-      ? contact(c.move, c.t).applyAxisAngle(vertical, yaw).add(p)
-      : undefined;
-    const start = this.last ?? point;
-    this.last = point;
-    const fist =
-      !hurt && t > 0.32 && t < 0.75 && !this.returned
-        ? contact("Cross", t).applyAxisAngle(vertical, a.yaw).add(target)
-        : undefined;
-    if (!fist && (!c.active || this.committed || evade)) return;
-    const open = this.clear(p, target);
-    if (
-      c.active &&
-      !this.committed &&
-      open &&
-      !evade &&
-      start &&
-      point &&
-      connects(start, point, target, tip ? 0.46 : 0.42)
-    ) {
-      this.committed = true;
-      this.report(a);
-      const strength =
-        blocked && c.move !== "Grapple"
-          ? c.strength * 0.21
-          : c.move === "Hook" && c.chain >= 3
-            ? Math.max(3.66, c.strength)
-            : c.strength;
-      this.life.crowd.strike(a.id, { x: v.x, z: v.z, strength });
-      this.note(
-        blocked && c.move !== "Grapple"
-          ? "Deflected"
-          : strength >= 3.55
-            ? "Knockdown"
-            : c.move + " · contact",
-      );
-      if (!blocked) this.enemy = Math.max(this.enemy, 0.56);
-      for (const b of this.life.people)
-        if (b !== a && b.aboard < 0 && distance(b, a) < 5) {
-          b.attention = 1.45;
-          b.notice = { x: a.x, z: a.z };
-          b.alarm = Math.max(b.alarm, 0.44);
-        }
-    } else if (
-      fist &&
-      open &&
-      t > 0.32 &&
-      t < 0.75 &&
-      !this.returned &&
-      connects(fist, fist, p, c.guard ? 0.63 : 0.46)
-    ) {
-      this.returned = true;
-      if (c.evade > 0) this.note("Evaded");
-      else if (c.guard) {
-        this.note("Blocked");
-        c.counter = 0.74;
-      } else {
-        this.note("Hit");
-        this.hit({
-          x: -v.x,
-          z: -v.z,
-          strength: this.round % 3 === 2 ? 3.62 : 1.23,
-        });
-        c.move = undefined;
-        c.charge = 0;
+  private updateRival(r: Rival, dt: number, p: T.Vector3, yaw: number) {
+    const a = r.actor,
+      c = this.combo,
+      d = distance(p, a);
+    if (r.unseen > 0 || this.life.crowd.states.get(a.id)?.lock) {
+      r.beat = -1;
+      r.wait = Math.max(0.46, r.wait);
+      return;
+    }
+    a.alarm = a.talk = 0;
+    a.pause = 0.26;
+    this.life.crowd.held.add(a.id);
+    r.wait -= dt;
+    const toward = facing(a, p);
+    if (r.beat < 0 && d < 1.55 && this.cooldown <= 0 && r.wait <= 0) {
+      r.beat = 0;
+      r.connected = false;
+      r.heavy = (r.round++ + a.id) % 3 === 0;
+      r.facing = toward;
+      this.cooldown = (r.heavy ? 1.33 : 1.05) + 0.08 * (a.id % 3);
+    }
+    const winding = r.beat >= 0;
+    a.yaw +=
+      angle((winding ? r.facing : toward) - a.yaw) * Math.min(1, dt * 12);
+    const waitForOpening = !winding && (r.wait > 0.4 || this.cooldown > 0.23);
+    const reach = waitForOpening ? 1.34 + 0.16 * (a.id % 3) : 0.93;
+    const forward = T.MathUtils.clamp(
+      (d - reach) * 4,
+      -1.08,
+      winding ? 1.45 : 2,
+    );
+    const side = waitForOpening && d < 2.65 ? (a.id % 2 ? 1 : -1) * 0.65 : 0;
+    const v = new V(
+      -Math.sin(a.yaw) * forward + Math.cos(a.yaw) * side,
+      0,
+      -Math.cos(a.yaw) * forward - Math.sin(a.yaw) * side,
+    );
+    for (const b of this.rivals.values())
+      if (b !== r) {
+        const gap = distance(a, b.actor);
+        if (gap < 1.04 && gap > 0.001)
+          v.addScaledVector(
+            new V(a.x - b.actor.x, 0, a.z - b.actor.z),
+            ((1.04 - gap) * 4) / gap,
+          );
       }
+    if (winding && r.beat > 0.46) v.setScalar(0);
+    this.life.crowd.adjust(a, v, dt);
+    r.pace = { x: v.x, z: v.z };
+    r.guard = T.MathUtils.damp(
+      r.guard,
+      !winding && r.round % 3 === 1 && r.wait > 0.76 ? 0.95 : 0.63,
+      12,
+      dt,
+    );
+    if (!winding) return;
+    const duration = r.heavy ? 1.46 : 1.08;
+    r.beat += dt / duration;
+    if (r.beat < 0.51 && !r.connected) {
+      const ang = angle(facing(p, a) - yaw);
+      const dir =
+        Math.abs(ang) > 2.37
+          ? "Behind"
+          : Math.abs(ang) < 0.54
+            ? "Front"
+            : ang > 0
+              ? "Left"
+              : "Right";
+      this.warning = dir + (r.heavy ? " · Dodge" : " · Counter");
+      this.lull = 0;
+      const free = !c.move || c.t > 0.58;
+      if (
+        !r.heavy &&
+        free &&
+        r.beat > 0.22 &&
+        c.parry > 0 &&
+        d < 1.44 &&
+        Math.abs(angle(toward - r.facing)) < 0.79
+      ) {
+        c.parry = 0;
+        c.queued = undefined;
+        c.move = "Counter";
+        c.time = c.power = 0;
+        c.guard = false;
+        this.leftCounter = ang > 0;
+        this.target = this.opponent = a;
+        this.yaw = facing(p, a);
+        this.landed = false;
+        this.last = undefined;
+        r.beat = -1;
+        r.wait = 1.35;
+        this.note("Counter");
+        this.warning = "";
+        return;
+      }
+    }
+    if (!r.connected && r.beat >= 0.49 && r.beat <= 0.64) {
+      const base = this.base(a);
+      const fist = contact(r.heavy ? "Heavy" : "Cross", r.beat)
+        .applyAxisAngle(vertical, r.facing)
+        .add(base);
+      if (connects(fist, fist, p, c.guard ? 0.54 : 0.43)) {
+        r.connected = true;
+        if (c.evade > 0) this.note("Evaded");
+        else if (c.guard && !r.heavy) {
+          this.sound?.("cloth");
+          this.note("Blocked");
+        } else {
+          const v = p.clone().sub(base).setY(0).normalize();
+          this.sound?.("land");
+          this.hit({ x: v.x, z: v.z, strength: r.heavy ? 3.64 : 1.4 });
+          this.hurt = 0.29;
+          this.note("Hit");
+          c.move = c.queued = undefined;
+          c.charge = c.chain = 0;
+        }
+      }
+    }
+    if (r.beat >= 1) {
+      r.wait = 1.1 + 0.31 * (a.id % 3);
+      r.beat = -1;
+    }
+  }
+  draw(g: T.Group, attach?: () => T.Vector3 | undefined) {
+    const c = this.combo;
+    if (this.guard < 0.002 && !c.move && !this.engaged) return;
+    if (this.hurt <= 0)
+      pose(
+        g,
+        this.layer,
+        c.move,
+        c.t,
+        this.guard,
+        c.evade > 0 ? Math.sin((Math.PI * c.evade) / 0.42) : 0,
+        c.charge,
+        this.pace,
+        this.idlePhase,
+        this.leftCounter,
+      );
+    attach?.();
+    for (const r of this.rivals.values()) {
+      const enemy = this.life.actorFor(r.actor),
+        state = this.life.crowd.states.get(r.actor.id);
+      if (!enemy?.visible || state?.fall?.active || state?.lock || r.unseen > 0)
+        continue;
+      const strike = r.beat < 0 ? undefined : r.heavy ? "Heavy" : "Cross";
+      pose(
+        enemy,
+        r.layer,
+        strike,
+        Math.max(0, r.beat),
+        r.guard,
+        0,
+        0,
+        r.pace,
+        (this.idlePhase + r.actor.id * 0.17) % 1,
+      );
     }
   }
 }

@@ -1,3 +1,4 @@
+import { acting } from "./acting";
 import { indexMotion, motionSearch, inertialPose } from "./motion-search";
 import { kalaMotion, cycles } from "./kalos-rig";
 import {
@@ -128,6 +129,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     apex = root.position.y;
   const idle = start > 1 && library.has("Breathe") ? "Breathe" : "Idle";
   const reggie = root.userData.assetId === "CHR-REGGIE-001";
+  const actingLayer = acting(root,start,reggie);
   const resident = start > 0 && !root.userData.assetId;
   const variant = Math.round(start * 100) % 3;
   const standing = resident && variant === 2 ? "Waiting" : idle;
@@ -280,6 +282,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     reset() {
       overlay?.reset();
       current = "Idle";
+      actingLayer.restore();
       correction?.reset();
       inertia?.reset();
       search?.reset();
@@ -303,6 +306,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       const velocity = typeof travel === "number" ? undefined : travel;
       const lateral = typeof travel === "number" ? travel : 0;
       overlay?.restore();
+      actingLayer.restore();
       correction?.restore();
       inertia?.restore();
       cooldown = Math.max(0, cooldown - dt);
@@ -437,6 +441,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         );
       } else if (name === "Sit") correction?.reset();
       else correction?.release(dt);
+      actingLayer.update(dt,speed,phase,ground && !gesture && (!transient || transient==="Stop"),velocity?.control?.gaze ?? 0);
     },
     dispose() {
       mixer.stopAllAction();
