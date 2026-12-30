@@ -420,3 +420,7 @@ Added 100 vehicle variants, a live vehicle selector, full-scale riders, a wheel 
 ## West Island pause map · 25 December 2026
 
 Integrated the searchable isometric atlas and overhead plan in the West Island ride. Tested the paused distance, switching views, building search, return and resume, M and Escape. Reproduced a lost selection after rotating a mobile viewport with search open. Verified that the selected clinic now stays centred after a portrait to landscape change and that a two-touch gesture zooms the map.
+
+## West Island citizen pilot · 30 December 2026
+
+See [implementation, coverage and limits](CITIZENS.md) for the local West Island branch.

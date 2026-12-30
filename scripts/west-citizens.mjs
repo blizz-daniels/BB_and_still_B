@@ -1,0 +1,162 @@
+import * as T from "three";
+import { play } from "../src/gameplay/kalos/explore/island";
+import { initializePhysics } from "../src/engine/physics/physics-world";
+
+window.start = async (mode, width = "960", ...args) => {
+  await initializePhysics();
+  let step;
+  window.requestAnimationFrame = (fn) => {
+    step = fn;
+    return 1;
+  };
+  const canvas = document.createElement("canvas");
+  canvas.style.cssText =
+    "width:" + width + "px;height:" + Math.round((width * 9) / 16) + "px";
+  document.body.appendChild(canvas);
+  const input = {
+    keys: new Set(),
+    look: 0,
+    pitch: 0,
+    paused: false,
+    highGraphics: false,
+    density: "normal",
+  };
+  let hud;
+  const stop = play(canvas, input, (h) => (hud = h));
+  let t = performance.now(),
+    start = t;
+  function tick(capture = false, dt = 1000 / 60) {
+    window.capture = capture;
+    step((t += dt));
+  }
+  const output = document.createElement("canvas");
+  output.width = 1280;
+  output.height = 720;
+  const ctx = output.getContext("2d");
+  async function snap(take) {
+    ctx.drawImage(canvas, 0, 0, 1280, 720);
+    const i = Number(take.split("-")[1]);
+    const active = [...f.life.people, ...f.life.drivers].filter(
+      (p) => p.enabled && p.brain.remaining > 0,
+    );
+    const count = (action) =>
+      active.filter((p) => p.brain.action === action).length;
+    ctx.fillStyle = "#071820e6";
+    ctx.fillRect(24, 594, 795, 102);
+    ctx.fillStyle = "#49e6b4";
+    ctx.fillRect(24, 594, 5, 102);
+    ctx.font = "bold 19px sans-serif";
+    ctx.fillText(
+      "WEST ISLAND    /    KALOS GRAND                                     KOK",
+      48,
+      625,
+    );
+    ctx.fillStyle = "white";
+    ctx.font = "bold 25px sans-serif";
+    ctx.fillText(
+      i < 38
+        ? "Grand Court  •  Afternoon traffic"
+        : i < 43
+          ? "Pulse fired  •  Grand Court"
+          : "Escaping  " +
+            count("escape") +
+            "     Watching  " +
+            count("watch") +
+            "     Yielding  " +
+            count("yield") +
+            "     Recovering  " +
+            count("recover"),
+      48,
+      669,
+    );
+    const data = output.toDataURL("image/jpeg", 0.965);
+    console.log(
+      [
+        take,
+        canvas.dataset.x,
+        canvas.dataset.y,
+        canvas.dataset.z,
+        hud.action,
+        Math.round(performance.now() - start),
+        window.refs.renderer.info.render.triangles,
+      ].join(" "),
+    );
+    await fetch("http://local/" + take + ".jpg", {
+      method: "POST",
+      body: await (await fetch(data)).blob(),
+    });
+  }
+  tick();
+  const f = window.refs,
+    { balance: b, root, impactActor, leave } = f;
+  const V = T.Vector3;
+  const props = f.life.props,
+    world = f.physics.world,
+    car = f.vehicles[0],
+    body = car.motor.body;
+  function run(n) {
+    for (let i = 0; i < n; i++) tick(false, 1000 / 30);
+  }
+  run(15);
+  if(mode==="boarding"){
+    const check=(mode)=>{
+      console.log("control",mode,canvas.dataset.mode,hud.action);
+      if(canvas.dataset.mode!==mode) throw Error("Expected "+mode);
+    };
+    check("foot");
+    input.action=true;
+    run(150);
+    check("drive");
+    input.keys.add("KeyW");
+    run(20);
+    input.keys.clear();
+    input.keys.add("Space");
+    run(80);
+    input.keys.clear();
+    input.action=true;
+    run(160);
+    check("foot");
+    stop();
+    return;
+  }
+  const x = 927,
+    z = 4132;
+  leave(new V(x, 1.46, z));
+  f.setYaw(0);
+  run(28);
+  console.log(
+    "start",
+    f.foot().toArray(),
+    f.life.drivers
+      .filter((c) => c.enabled && Math.hypot(c.x - x, c.z - z) < 28)
+      .map((c) => [c.id, c.x, c.z]),
+  );
+  window.camera = (cam) => {
+    cam.position.set(x - 7, 7, z + 13);
+    cam.lookAt(x, 1, z);
+    cam.far = 85;
+    cam.updateProjectionMatrix();
+  };
+  for (let i = 0; i < 176; i++) {
+    input.keys.clear();
+    if (i === 8) input.keys.add("Digit4");
+    if (i === 38) input.keys.add("KeyJ");
+    if (i === 45) input.keys.add("KeyX");
+    if (i >= 10 && i < 30) input.keys.add("KeyA");
+    const show = mode === "film" || [0, 42, 60, 110, 175].includes(i);
+    run(2);
+    tick(show, 1000 / 60);
+    if (i % 15 === 0)
+      console.log(
+        i,
+        f.foot().toArray(),
+        JSON.stringify(
+          [...f.life.people, ...f.life.drivers]
+            .filter((p) => p.brain.remaining)
+            .map((p) => [p.id, p.brain.action]),
+        ),
+      );
+    if (show) await snap("city-" + i);
+  }
+  stop();
+};

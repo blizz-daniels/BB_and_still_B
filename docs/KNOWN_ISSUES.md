@@ -197,3 +197,7 @@ This district map provides location and orientation only. Selecting a building d
 The contact and muzzle proxies need comparison against rendered hand, foot and device positions on slopes and at close cover. Resident height uses terrain elevation. The simulation aim line omits transient camera smoothing. Compare occupied seat handoff and custody transitions at equal simulation ticks, including interruptions. Software rendering can hit the shared five-step catch-up cap and slow simulation relative to wall time.
 
 The takeover fixture's frame 100 shows foreground geometry obscuring the chase camera. Recheck the same vehicle and viewpoint with Phase 05 camera clearance work.
+
+## West Island citizen pilot · 30 December 2026
+
+See [implementation, coverage and limits](CITIZENS.md) for the local West Island branch.

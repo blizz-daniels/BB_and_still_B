@@ -1485,6 +1485,8 @@ export function play(
     say("Marine Police · ₦"+fine+" fine · ₦"+life.wallet.balance+" left");
   });
   const foot = () => new T.Vector3().copy(physics.probe.translation());
+  const inspectResidents=()=>console.table(life.inspect(foot()));
+  if(import.meta.env.DEV) canvas.addEventListener("inspect-citizens",inspectResidents);
   const feet = new FootfallClock();
   let air = 0,
     lastGround = 0;
@@ -2340,6 +2342,7 @@ export function play(
       vault.active || custody.locked || current || bus || lift.riding
         ? undefined
         : { p: start, v: motion, hit: impactActor, down: balance.active },
+      minute,
     );
     if (balance.active) {
       balance.step(dt);
@@ -3563,6 +3566,7 @@ export function play(
     life.crowd.reset();
     locals.dispose();
     rooms.dispose();
+    canvas.removeEventListener("inspect-citizens",inspectResidents);
     life.dispose();
     animation.dispose();
     debug?.dispose();

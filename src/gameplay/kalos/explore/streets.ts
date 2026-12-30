@@ -1,4 +1,4 @@
-import {perceive} from "./minds";
+import { perceive } from "./minds";
 import { driverSide, transfer } from "./access";
 import { physicalStreet } from "./physicalStreet";
 import { crowdPhysics, type Walker } from "./crowdPhysics";
@@ -103,8 +103,10 @@ function vehicle(
   finish?.(rig.root);
   const data = platform(c.model),
     [x, y, z] = data.drive.seat as [number, number, number];
+  const driver = new T.Group();
+  rig.root.add(driver);
   const brakes = new T.Group(),
-    b = batch(rig.root);
+    b = batch(driver);
   b.set(0, 0, 0, false, 0);
   b.add(x, y + 0.29, z, 0.43, 0.56, 0.32, "#3c5169", stone);
   b.add(x, y + 0.58, z + 0.03, 0.234, 0.294, 0.242, "#653922", stone);
@@ -147,7 +149,7 @@ function vehicle(
   );
   shade.position.y = 0.04;
   rig.root.add(brakes, shade);
-  return { rig, brakes, used: false };
+  return { rig, driver, brakes, used: false };
 }
 function actor(p: Resident) {
   const profile = neighbours[(p.id * 9 + 3) % neighbours.length]!;
@@ -248,7 +250,10 @@ export function streets(
         });
         cast.delete(id);
       }
-    lastNoise=-10;
+    lastNoise = -20;
+    nextReaction = 0;
+    away.clear();
+    returned.clear();
     deferred.fill(0);
     lines = motorRoutes.map((_, i) => traffic(density, i));
     fleet = lines.flatMap((l) => l.cars);
@@ -296,57 +301,131 @@ export function streets(
   }
   const ground = (c: Driver) =>
     elevation(c.x, c.z) + (!c.route && c.s < 275 ? surface(c.s) : 0.03);
-  let lastNoise=-10;
-  function notify(kind:string,at:Place,visible:(a:Place,b:Place)=>boolean){
-    if(time-lastNoise<.45) return;
-    lastNoise=time;
-    const event={x:at.x,z:at.z,kind,heard:false,strength:
-      kind==="damage"?.72:kind==="hijack"||kind==="pulse"?1.22:1};
-    function sense(p:Resident|Driver,x:number,z:number){
-      const d=distance(p,at);
-      if(d>31) return;
-      const dot=((at.x-p.x)*x+(at.z-p.z)*z)/Math.max(.01,d);
-      perceive(p.brain,event,d,dot,()=>visible(p,at));
+  let lastNoise = -20,
+    nextReaction = 0;
+  const away = new Map<number, Resident>();
+  const returned = new Map<number, Resident>();
+  function notify(
+    kind: string,
+    at: Place,
+    visible: (a: Place, b: Place) => boolean,
+  ) {
+    if (time - lastNoise < 0.45) return;
+    lastNoise = time;
+    const event = {
+      x: at.x,
+      z: at.z,
+      kind,
+      heard: false,
+      strength:
+        kind === "damage"
+          ? 0.72
+          : kind === "hijack" || kind === "pulse"
+            ? 1.22
+            : 1,
+    };
+    function sense(p: Resident | Driver, x: number, z: number) {
+      const d = distance(p, at);
+      if (d > 31) return;
+      const dot = ((at.x - p.x) * x + (at.z - p.z) * z) / Math.max(0.01, d);
+      perceive(p.brain, event, d, dot, () => visible(p, at));
     }
-    for(const p of people) if(p.enabled && p.aboard<0)
-      sense(p,-Math.sin(p.yaw),-Math.cos(p.yaw));
-    for(const c of fleet) if(c.enabled) sense(c,c.dx,c.dz);
+    for (const p of people)
+      if (p.enabled && p.aboard < 0)
+        sense(p, -Math.sin(p.yaw), -Math.cos(p.yaw));
+    for (const c of fleet) if (c.enabled) sense(c, c.dx, c.dz);
   }
-  function reactions(focus:Place, obstacles:Obstacle[]){
-    for(const p of people){
-      const b=p.brain;
-      if(!p.enabled || p.aboard>=0 || b.warned || b.action!=="escape" ||
-         b.memories[0]?.kind==="warn" || crowd.held.has(p.id)) continue;
-      b.warned=true;
-      for(const q of people) if(q.enabled && q.aboard<0 && !q.brain.remaining &&
-          distance(q,p)<6) perceive(q.brain,{x:p.x,z:p.z,kind:"warn",strength:.72,heard:true},
-            distance(q,p),1,()=>true);
+  function reactions(focus: Place, obstacles: Obstacle[]) {
+    // A quiet street does no social scans. During an incident nearby agents
+    // share warnings at 8 Hz. Keep checking anyone still away from their car.
+    if (time < nextReaction || (time - lastNoise > 12 && !away.size)) return;
+    nextReaction = time + 0.125;
+    for (const p of people) {
+      const b = p.brain;
+      if (
+        !p.enabled ||
+        p.aboard >= 0 ||
+        b.warned ||
+        (b.action !== "escape" && b.action !== "warn") ||
+        b.memories[0]?.kind === "warn" ||
+        crowd.held.has(p.id)
+      )
+        continue;
+      b.warned = true;
+      for (const q of people)
+        if (
+          q.enabled &&
+          q.aboard < 0 &&
+          !q.brain.remaining &&
+          distance(q, p) < 6
+        )
+          perceive(
+            q.brain,
+            { x: p.x, z: p.z, kind: "warn", strength: 0.72, heard: true },
+            distance(q, p),
+            1,
+            () => true,
+          );
     }
-    for(const c of fleet){
-      if(c.evacuated>=0){
-        const p=people[c.evacuated]!;
-        if(!c.brain.remaining && !crowd.held.has(p.id)){
-          p.back=true;
-          if(distance(p,p.a)<.24){
-            p.aboard=Number.MAX_SAFE_INTEGER;
-            const view=cast.get(p.id);
-            if(view) view.root.visible=false;
-            c.evacuated=-1;
+    for (const c of fleet) {
+      if (c.evacuated >= 0) {
+        const p = people[c.evacuated]!;
+        if (!c.brain.remaining && !p.brain.remaining && !crowd.held.has(p.id)) {
+          p.back = true;
+          if (distance(p, p.a) < 0.24) {
+            p.aboard = Number.MAX_SAFE_INTEGER;
+            const view = cast.get(p.id);
+            if (view) view.root.visible = false;
+            away.delete(c.id);
+            returned.set(c.id, p);
+            c.evacuated = -1;
           }
         }
         continue;
       }
-      if(!c.enabled || c.model===8 || c.brain.action!=="evacuate" ||
-         c.speed>.08 || c.route!==0 || c.s<12 || c.s>228 || distance(c,focus)>45) continue;
-      const side=(d:number)=>({x:c.x-c.dz*d,z:c.z+c.dx*d});
-      const door=side(1.85);
-      if(obstacles.some(o=>distance(o,door)<(o.halfLength??o.radius)+.6) ||
-         people.some(p=>p.enabled && p.aboard<0 && distance(p,door)<1)) continue;
-      const p=resident(people.length,"walk",door,side(6));
-      p.line="Abeg, give me space!";
-      p.brain={...c.brain,driving:false,action:"escape",memories:[...c.brain.memories]};
-      c.evacuated=p.id;
-      people.push(p);
+      if (
+        !c.enabled ||
+        c.model === 8 ||
+        c.brain.action !== "evacuate" ||
+        c.speed > 0.08 ||
+        c.route !== 0 ||
+        c.s < 12 ||
+        c.s > 228 ||
+        distance(c, focus) > 45
+      )
+        continue;
+      const side = (d: number) => ({ x: c.x - c.dz * d, z: c.z + c.dx * d });
+      const door = side(1.85);
+      if (
+        obstacles.some(
+          (o) => distance(o, door) < (o.halfLength ?? o.radius) + 0.6,
+        ) ||
+        people.some((p) => p.enabled && p.aboard < 0 && distance(p, door) < 1)
+      )
+        continue;
+      const previous = returned.get(c.id);
+      const p = previous ?? resident(people.length, "walk", door, side(6));
+      if (previous) {
+        returned.delete(c.id);
+        Object.assign(p, {
+          ...door,
+          a: door,
+          b: side(6),
+          back: false,
+          aboard: -1,
+          enabled: true,
+        });
+      }
+      away.set(c.id, p);
+      p.line = "Abeg, give me space!";
+      p.brain = {
+        ...c.brain,
+        driving: false,
+        action: "escape",
+        memories: [...c.brain.memories],
+      };
+      c.evacuated = p.id;
+      if (!previous) people.push(p);
     }
   }
   function step(
@@ -357,6 +436,7 @@ export function streets(
     density: Density,
     weather: "day" | "rain" | "evening" = "day",
     walker?: Walker,
+    minute = 780,
   ) {
     time += dt;
     const vehicles = fleet
@@ -371,7 +451,7 @@ export function streets(
         vx: c.dx * c.speed,
         vz: c.dz * c.speed,
       }));
-    reactions(focus,obstacles);
+    reactions(focus, obstacles);
     advancePeople(
       people,
       dt,
@@ -384,6 +464,7 @@ export function streets(
       fleet.find((c) => c.dwell > 0 && distance(c, focus) < 20),
       weather,
       crowd.held,
+      minute,
     );
     const nearbyCars = [...obstacles, ...vehicles];
     const items = props.step(
@@ -560,6 +641,7 @@ export function streets(
             0.62 * Math.atan2(Math.sin(steer), Math.cos(steer));
         w.wheel.rotation.x = c.travel / w.radius;
       }
+      if (m.driver) m.driver.visible = c.evacuated < 0;
       m.brakes.visible = c.braking;
       const dims = platform(c.model);
       headlights?.(root, dims.width, dims.height, dims.length);
@@ -697,14 +779,16 @@ export function streets(
           p.role === "chat" &&
           Math.floor((time + (p.a.x + p.b.x) * 0.19) / 2.6) % 2 === p.id % 2;
         const cycle = (time + p.id * 3.73) % (18 + (p.id % 7));
-        const callLength = weather === "evening" ? 8 : weather === "rain" ? 2 : 6.5;
-        const phone = p.brain.action==="call" ||
-          (p.role === "wait" ||
+        const callLength =
+          weather === "evening" ? 8 : weather === "rain" ? 2 : 6.5;
+        const phone =
+          p.brain.action === "call" ||
+          ((p.role === "wait" ||
             (!!p.storefront && p.role === "walk" && !!p.pause)) &&
-          cycle < callLength &&
-          !p.talk &&
-          !p.alarm &&
-          !p.attention;
+            cycle < callLength &&
+            !p.talk &&
+            !p.alarm &&
+            !p.attention);
         const hail = p.role === "wait" && cycle > 12 && cycle < 13.4;
         const work =
           (p.role === "sell" && cycle % 5 < 1.35) ||
@@ -788,7 +872,11 @@ export function streets(
           false,
           travel,
         );
-        anim.layer(a.elapsed, work && !p.alarm ? undefined : layer, phone ? cycle / callLength : undefined);
+        anim.layer(
+          a.elapsed,
+          work && !p.alarm ? undefined : layer,
+          phone ? cycle / callLength : undefined,
+        );
         a.elapsed = 0;
       }
     }
@@ -804,14 +892,38 @@ export function streets(
   return {
     props,
     notify,
-    get drivers(){return fleet},
+    get drivers() {
+      return fleet;
+    },
+    inspect(at: Place) {
+      const nearby = [...people.filter((p) => p.aboard < 0), ...fleet].filter(
+        (p) => p.enabled && distance(p, at) < 32,
+      );
+      return nearby
+        .sort((a, b) => distance(a, at) - distance(b, at))
+        .slice(0, 12)
+        .map((p) => ({
+          name: "name" in p ? p.name : "Driver " + p.id,
+          tier: p.brain.tier,
+          action: p.brain.action,
+          reason: p.brain.memories[0]?.kind ?? "schedule",
+          fear: Math.round(100 * p.brain.fear),
+          destination:
+            "destination" in p
+              ? motorRoutes[p.route]!.pose(p.destination, p.dir)
+              : p.back
+                ? p.a
+                : p.b,
+        }));
+    },
     crowd,
     stopped(p: Place) {
       return fleet.find(
         (c) =>
           Math.abs(c.x - p.x) < 5 &&
           Math.abs(c.z - p.z) < 5 &&
-          c.evacuated<0 && driverSide(c, p),
+          c.evacuated < 0 &&
+          driverSide(c, p),
       );
     },
     take(c: Driver) {
@@ -833,7 +945,7 @@ export function streets(
         x: c.x + c.dx * 6,
         z: c.z + c.dz * 6,
       });
-      driver.brain={...c.brain,driving:false};
+      driver.brain = { ...c.brain, driving: false };
       driver.aboard = Number.MAX_SAFE_INTEGER;
       driver.route = c.route;
       people.push(driver);

@@ -1,4 +1,5 @@
-import {mind,think} from "./minds";
+import { chooseErrand, nextAisle } from "./grandWalk";
+import { mind, think } from "./minds";
 import { places, address } from "./places";
 import { networks } from "../roads.ts";
 import { blocksRoad } from "../blocks.ts";
@@ -78,8 +79,14 @@ export function resident(
   );
   return {
     id,
-    brain: mind(id, role==="door"||role==="sell"?"significant":
-      role==="shop"||role==="wait"||id%3===0?"citizen":"ambient"),
+    brain: mind(
+      id,
+      role === "door" || role === "sell"
+        ? "significant"
+        : role === "shop" || role === "wait" || id % 3 === 0
+          ? "citizen"
+          : "ambient",
+    ),
     role,
     a,
     b,
@@ -88,6 +95,7 @@ export function resident(
     line: String(line),
     visits: 0,
     storefront: undefined as Place | undefined,
+    errand: -1,
     behind: 0,
     route: 0,
     market: -1,
@@ -278,6 +286,8 @@ export function population() {
   // Leave the driveway and the two pickup positions at the Grand clear.
   for (const x of [914, 918, 941, 949]) {
     add("walk", p(x, 4103.8), p(x, 4130), ((x % 7) + 1) / 9, 1);
+    all.at(-1)!.errand = chooseErrand(x, 0, 780, "day");
+    all.at(-1)!.brain.tier = "citizen";
     all.at(-1)!.line = "I’m meeting a guest at the Grand.";
   }
   add("porter", p(920, 4131), p(920, 4105), 0.38);
@@ -381,6 +391,7 @@ export function advancePeople(
   minibus?: Place,
   weather: "day" | "rain" | "evening" = "day",
   held?: ReadonlySet<number>,
+  minute = 780,
 ) {
   const tier = density === "busy" ? 2 : density === "normal" ? 1 : 0;
   const step = dt;
@@ -402,15 +413,16 @@ export function advancePeople(
     p.pause = Math.max(0, p.pause - dt);
     p.attention = Math.max(0, p.attention - dt);
     p.alarm = Math.max(0, p.alarm - dt);
-    const b=p.brain;
-    think(b,dt);
-    const threat=b.memories[0];
-    const reacting=!!threat && b.action!=="routine" && b.action!=="recover";
-    const flee=reacting && b.action==="escape" && p.role!=="cross";
+    const b = p.brain;
+    think(b, dt);
+    const threat = b.memories[0];
+    const reacting =
+      !!threat && b.action !== "routine" && b.action !== "recover";
+    const flee = reacting && b.action === "escape" && p.role !== "cross";
     let dest = p.back ? p.a : p.b;
-    if(flee) {
-      dest=dist(threat,p.a)>dist(threat,p.b)?p.a:p.b;
-      p.pause=p.talk=p.alarm=0;
+    if (flee) {
+      dest = dist(threat, p.a) > dist(threat, p.b) ? p.a : p.b;
+      p.pause = p.talk = p.alarm = 0;
     }
     const crossing = p.role === "cross";
     if (
@@ -427,6 +439,24 @@ export function advancePeople(
         p.role === "shop";
     const here = dist(p, dest);
     if (!flee && moving && here < 0.05) {
+      if (p.errand >= 0 && !p.pause && !reacting) {
+        const next = nextAisle(dest, p.errand, cars, local);
+        if (next) {
+          p.a = dest;
+          p.b = next;
+          p.back = false;
+          p.pause = 0.12;
+        } else {
+          p.errand = chooseErrand(p.id, ++b.goal, minute, weather);
+          p.pause = 1.2 + 3 * b.patience;
+        }
+        p.pace = 0;
+        continue;
+      }
+      if (p.errand >= 0) {
+        p.pace = 0;
+        continue;
+      }
       b.goal++;
       if (p.role === "shop" && !p.back) {
         const seller = all.find(
@@ -461,9 +491,9 @@ export function advancePeople(
       speed *= 1.1 + 0.11 * p.temperament;
     if (weather === "evening" && p.role === "walk") speed *= 0.93;
     if (p.attention > 0 && !p.talk) face = p.notice;
-    if(reacting && !crossing){
-      speed=flee && here>.08?3.3+1.6*b.fear:0;
-      face=speed?dest:threat;
+    if (reacting && !crossing) {
+      speed = flee && here > 0.08 ? 3.3 + 1.6 * b.fear : 0;
+      face = speed ? dest : threat;
     }
     if (range < 50) {
       for (const car of cars) {
@@ -498,7 +528,8 @@ export function advancePeople(
         )
           speed = 0;
     }
-    p.blocked = !reacting && moving && !speed && !p.pause && !p.talk ? p.blocked + dt : 0;
+    p.blocked =
+      !reacting && moving && !speed && !p.pause && !p.talk ? p.blocked + dt : 0;
     if (p.blocked > 2.6 && !crossing && !p.alarm) {
       p.back = !p.back;
       p.blocked = 0;

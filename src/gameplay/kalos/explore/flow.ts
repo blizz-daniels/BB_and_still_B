@@ -1,4 +1,5 @@
-import {mind,think} from "./minds";
+import { planTurn, onTurn, type Turn } from "./diversion";
+import { mind, think } from "./minds";
 import { networks, type XY } from "../roads.ts";
 import { points } from "../trip.ts";
 
@@ -301,9 +302,13 @@ function lane(dir: number, index: number) {
       }
     return {
       id,
-      brain: mind(100000+id, model===8 || id%4===0?"citizen":"ambient",true),
+      brain: mind(
+        100000 + id,
+        model === 8 || id % 4 === 0 ? "citizen" : "ambient",
+        true,
+      ),
       evacuated: -1,
-      destination: wrap(s+dir*(85+id%119)),
+      destination: wrap(s + dir * (85 + (id % 119))),
       arrival: 0,
       route: index,
       stopId: -1,
@@ -351,6 +356,7 @@ export function traffic(density: Density = "normal", index = 0) {
   const lanes = local ? [lane(1, index)] : [lane(1, index), lane(-1, index)],
     cars = lanes.flat();
   for (const c of cars) c.enabled = wanted(c, density);
+  let turning: { car: Driver; turn: Turn } | undefined;
   let time = 0,
     green = 1,
     walking = false;
@@ -398,7 +404,7 @@ export function traffic(density: Density = "normal", index = 0) {
           ) &&
           junctions.every((j) => Math.abs(delta(c.s - j)) > 35)
         ) {
-          if (!wanted(c, density) && c.evacuated<0) c.enabled = false;
+          if (!wanted(c, density) && c.evacuated < 0) c.enabled = false;
           // Only restore in a free gap. Queues may extend beyond the draw radius.
           else if (
             !c.enabled &&
@@ -417,6 +423,69 @@ export function traffic(density: Density = "normal", index = 0) {
           green = -1;
         if (Math.abs(delta(c.s - zebra)) < c.half + 3.6) clear = false;
       }
+    // At the two visits to the Court junction drivers can skip an obstructed
+    // arm, then loop back to the original destination. Reserve the junction
+    // for one turn, leaving buses on their advertised service.
+    if (!index && !turning && green >= 0 && obstacles.length) {
+      const entry = signals[green]!,
+        other = signals[1 - green]!;
+      for (const c of cars) {
+        const d = delta(entry - c.s) * c.dir;
+        if (!c.enabled || c.model === 8 || d < 7 || d > 8.5 || c.shift > 0.05)
+          continue;
+        const blocked = obstacles.some((o) => {
+          const x = o.x - c.x,
+            z = o.z - c.z,
+            along = x * c.dx + z * c.dz;
+          return (
+            o.halfLength &&
+            along > d + 11 &&
+            along < 34 &&
+            Math.abs(x * c.dz - z * c.dx) < o.radius + 1 &&
+            Math.hypot(o.vx ?? 0, o.vz ?? 0) < 0.3
+          );
+        });
+        if (!blocked) continue;
+        const exit = wrap(other + c.dir * 9),
+          to = pose(exit, c.dir);
+        if (
+          cars.some(
+            (q) =>
+              q !== c &&
+              q.enabled &&
+              (distance(q, to) < 13 ||
+                Math.abs(delta(q.s - entry)) < 10 + q.half),
+          )
+        )
+          continue;
+        const turn = planTurn(c, to, exit, obstacles);
+        if (turn) {
+          turning = { car: c, turn };
+          break;
+        }
+      }
+    }
+    if (turning) {
+      green = -1;
+      const { car: c, turn } = turning;
+      const u = Math.min(1, turn.progress + dt / 3.6);
+      const next = onTurn(turn, u);
+      const unsafe = obstacles.some(
+        (o) => distance(o, next) < (o.halfLength ?? o.radius) + c.half,
+      );
+      c.braking = unsafe;
+      c.speed = unsafe ? 0 : distance(c, next) / Math.max(0.001, dt);
+      if (!unsafe) {
+        c.travel += c.speed * dt;
+        Object.assign(c, next);
+        turn.progress = u;
+        if (u === 1) {
+          c.s = turn.exit;
+          lanes[c.dir === 1 ? 0 : 1]!.sort((a, b) => a.s - b.s);
+          turning = undefined;
+        }
+      }
+    }
     walking =
       request &&
       clear &&
@@ -426,28 +495,36 @@ export function traffic(density: Density = "normal", index = 0) {
       for (const [i, c] of lane.entries()) {
         const { dir, s, cruise } = c;
         if (!c.enabled) continue;
-        const b=c.brain;
-        think(b,dt,c.held>0.65 || c.evacuated>=0);
-        const urgent=b.action==="escape";
-        let target = cruise*(urgent?1.19:b.action==="yield"?0.54:1);
-        if(c.evacuated>=0 || b.action==="evacuate") target=0;
+        if (turning?.car === c) continue;
+        const b = c.brain;
+        const previousShift = c.shift;
+        think(b, dt, c.held > 0.65 || c.evacuated >= 0);
+        const urgent = b.action === "escape";
+        let target = cruise * (urgent ? 1.19 : b.action === "yield" ? 0.54 : 1);
+        if (c.evacuated >= 0 || b.action === "evacuate") target = 0;
         // Service calls use a clear kerb on the wide Grand Court straight.
         // Other trips proceed through their waypoint without stopping in lane.
-        const remaining=delta(c.destination-s)*dir;
-        const delivery=!index && c.model!==8 && b.tier==="citizen" &&
-          c.destination>100 && c.destination<185 && Math.abs(remaining)<23;
-        if(remaining<=.2 && remaining>-10 && !c.arrival){
+        const remaining = delta(c.destination - s) * dir;
+        const delivery =
+          !index &&
+          c.model !== 8 &&
+          b.tier === "citizen" &&
+          c.destination > 100 &&
+          c.destination < 185 &&
+          Math.abs(remaining) < 23;
+        if (remaining <= 0.2 && remaining > -10 && !c.arrival) {
           b.goal++;
-          c.arrival=delivery && !urgent && c.shift>2.4?1.5+2*b.patience:0;
-          c.destination=wrap(s+dir*(85+(c.id+37*b.goal)%119));
+          c.arrival =
+            delivery && !urgent && c.shift > 2.4 ? 1.5 + 2 * b.patience : 0;
+          c.destination = wrap(s + dir * (85 + ((c.id + 37 * b.goal) % 119)));
         }
-        if(c.arrival>0){
-          c.arrival=urgent?0:Math.max(0,c.arrival-dt);
-          target=0;
+        if (c.arrival > 0) {
+          c.arrival = urgent ? 0 : Math.max(0, c.arrival - dt);
+          target = 0;
         }
         const ahead = road[wrap(Math.round(s) + dir * 12)]!;
         if ((ahead.dx * c.dx + ahead.dz * c.dz) * dir < 0.94)
-          target = local ? 2.9 : 4.6;
+          target = Math.min(target, local ? 2.9 : 4.6);
         function brake(gap: number, speed = 0) {
           target = Math.min(
             target,
@@ -504,7 +581,14 @@ export function traffic(density: Density = "normal", index = 0) {
         // After a sustained obstruction, use the spare kerb lane only on
         // wide, straight stretches. Recheck the full passing corridor.
         const wide = index === 1 || (!index && s > 12 && s < 228);
-        if (c.model !== 8 && wide && (delivery || c.arrival>0 || c.held > (urgent?.35:1.8+2*b.patience) || c.passing > 0)) {
+        if (
+          c.model !== 8 &&
+          wide &&
+          (delivery ||
+            c.arrival > 0 ||
+            c.held > (urgent ? 0.35 : 1.8 + 2 * b.patience) ||
+            c.passing > 0)
+        ) {
           let blocked = false,
             clear = Math.abs(cross) > 27;
           for (const o of obstacles) {
@@ -522,9 +606,9 @@ export function traffic(density: Density = "normal", index = 0) {
             )
               blocked = true;
           }
-          if((delivery || c.arrival>0) && !urgent && clear) {
-            blocked=true;
-            if(delivery && remaining>0) brake(remaining);
+          if ((delivery || c.arrival > 0) && !urgent && clear) {
+            blocked = true;
+            if (delivery && remaining > 0) brake(remaining);
           }
           if (blocked && clear) c.passing = 1;
           if (!blocked) c.passing = 0;
@@ -558,9 +642,16 @@ export function traffic(density: Density = "normal", index = 0) {
               Math.max(0, (o.vx ?? 0) * c.dx + (o.vz ?? 0) * c.dz),
             );
         }
+        // A stopped or empty vehicle cannot slide into the adjacent lane.
+        if (c.evacuated >= 0) {
+          c.shift = previousShift;
+          c.speed = 0;
+          c.braking = true;
+          continue;
+        }
         c.held = target < 0.22 ? c.held + dt : 0;
         c.braking = target < c.speed - 0.12 || target < 0.4;
-        c.speed = Math.min(target, c.speed + dt * (urgent?3.6:2.35));
+        c.speed = Math.min(target, c.speed + dt * (urgent ? 3.6 : 2.35));
         c.travel += c.speed * dt;
         c.s = wrap(s + dir * c.speed * dt);
         Object.assign(c, pose(c.s, dir, (local ? 0 : 2.12) + c.shift));
