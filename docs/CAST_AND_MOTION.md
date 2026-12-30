@@ -1,5 +1,9 @@
 # Cast and movement in Kalagun
 
+## Phase 6 · Police interactions · 29 December 2026
+
+Phase 6 uses existing sources and procedural contact constraints on both Creator rigs. The three-second struggle does not resample recovery. The complete get-up plays on success. Wrist bands track actual joints through the booking fade and are disposed on transfer or reset. See [Police motion](POLICE_MOTION.md) for source IDs and test commands.
+
 ## Phase 5 · Weapons and equipment · 29 December 2026
 
 Roles 376 through 389 cover sidearm motion, long weapon strafes and retreat, low steps, aim, discharge and service. There are 113 active body roles, 30 layers and 12 cabin roles. The base GLB binary and all previous 40 supplement roles are unchanged. [Equipment motion](EQUIPMENT_MOTION.md) records the selection, contact solve and test route.

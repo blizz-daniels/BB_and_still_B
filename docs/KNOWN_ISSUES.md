@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Phase 6 · Police interactions · 29 December 2026
+
+Reggie is selected for the West Island replay in memory. The normal player still opens as Charles. The two-lead checks cover default outfits and a clear approach on level ground. Finger closure, fabric contact, steep inclines, tight corners and every approach angle are outside the contact tests. No physical phone or low-memory Windows test was run.
+
 ## Phase 5 · Weapons and equipment · 29 December 2026
 
 The default game hands have a fixed shape. A correct palm target does not ensure individual finger contact. Some bent elbow poses expose a small patch of skin through a sleeve. Clothing and the largest devices may intersect at extreme orientations. The tests cover both leads with default outfits. West Island starts as Charles. The second lead is a test substitution. The 4 GB Windows target, physical touch hardware and the full browser suite remain unverified.

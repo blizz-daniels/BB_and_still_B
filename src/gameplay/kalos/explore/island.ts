@@ -765,6 +765,10 @@ export function play(
     tactic: Tactic;
     sweep?: Planar;
   }[] = [];
+  // An officer just behind the player should not retract the camera
+  // inside the lead on release. Keep all scenery and vehicles solid.
+  const pursuing = (handle: number) => patrols.some(u => u.active &&
+    u.crew.officers.some(a => a.mode === "foot" && a.motor.body.handle === handle));
   const orders = new Map<ActiveCar, typeof parked>();
   let roads: PatrolRoads | undefined,
     plan = 0,
@@ -2969,7 +2973,7 @@ export function play(
       current?.frame.position ??
       (balance.active ? balance.feet : root.position)
     ).clone();
-    cameraDip = T.MathUtils.damp(cameraDip, balance.active || custody.paired ? 0.5 : 0, 5, dt);
+    cameraDip = T.MathUtils.damp(cameraDip, balance.active || custody.groundedPair ? 0.5 : 0, 5, dt);
     canvas.dataset.balance = balance.state;
     const { x, z } = target;
     if (target.y < -3) input.reset = true;
@@ -3028,10 +3032,10 @@ export function play(
       lastShadow.copy(target);
       nextShadow = clock + (grading ? 0.08 : 0.16);
     }
-    const standing = !meal && !custody.locked && !balance.active && !bus && !current &&
+    const standing = !meal && !custody.yielding && !custody.locked && !balance.active && !bus && !current &&
       !displacement && !lift.riding && !vault.active;
     const first=!!input.firstPerson && standing && !locals.dialogue && meeting.state==="none";
-    target.y += current ? 1.24 : custody.paired ? .65 : 1.29 - cameraDip;
+    target.y += current ? 1.24 : custody.groundedPair ? .65 : 1.29 - cameraDip;
 
     const high = target.y > grandY + guestY;
     const cabin = inside && Math.abs(x - grandX) < 1.84 && z < grandZ - 2.1;
@@ -3109,7 +3113,7 @@ export function play(
       !current && !custody.locked && gear.aim > 0.01
         ? 4.15 - gear.aim * 2.04
           : custody.locked && !venue
-            ? custody.paired ? 4.12 : 5
+            ? custody.groundedPair ? 4.12 : 5
             : bus
               ? 8.3
               : current
@@ -3124,9 +3128,9 @@ export function play(
                       : 4.15;
     cameraTurn = T.MathUtils.damp(
       cameraTurn,
-      custody.paired && custody.hold?.stage!=="Escape"
+      custody.groundedPair && custody.hold?.stage!=="Escape"
         ? pinTurn : locals.dialogue ? 0.41 : 0,
-      custody.paired ? 5.6 : locals.dialogue ? 5 : 4,
+      custody.groundedPair ? 5.6 : locals.dialogue ? 5 : 4,
       dt,
     );
     const cameraYaw =
@@ -3135,7 +3139,7 @@ export function play(
       cameraTurn;
     const dir = new T.Vector3(
       Math.sin(cameraYaw),
-      (custody.paired?.39:input.pitch) +
+      (custody.groundedPair?.39:input.pitch) +
         (bus?.speed !== undefined
           ? 0.31
           : current
@@ -3156,7 +3160,8 @@ export function play(
       dir.copy(line.look).negate();
     }
     const distanceToEye = first ? 0 : boom.reach(target, dir, distCam, dt,
-      !!(custody.locked || bus || balance.active || displacement),current?.motor.body);
+      !!(custody.locked || bus || balance.active || displacement),current?.motor.body,
+      standing && wanted.level > 0 ? pursuing : undefined);
     cam.position.copy(target).addScaledVector(dir,distanceToEye);
     if (cabin && (lift.riding || z < grandZ - 2.92)) {
       cam.position.x = T.MathUtils.clamp(

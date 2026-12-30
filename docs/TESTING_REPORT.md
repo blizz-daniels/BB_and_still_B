@@ -1,5 +1,9 @@
 # Testing report
 
+## Phase 6 · Police interactions · 29 December 2026
+
+The two builds, 440 unit tests, West Island combat browser spec and local player smoke passed. The new pair tests cover the two leads at 30, 60 and 120 updates per second. Eight mounted West Island runs cover a missed lunge, successful escape, timed-out ground hold and standing surrender for each lead. Fall and recovery occupied 38 and 105 frames at 30 fps. [Police motion](POLICE_MOTION.md) describes the replay, contact checks and scope. The full browser suite was not run.
+
 ## Phase 5 · Weapons and equipment · 29 December 2026
 
 TypeScript, production and offline builds, 433 unit tests, the West Island combat browser spec and the packaged player input check passed. The unit run used four workers and a 30 second timeout. The packaged smoke test covers guard, movement, crouch, first-person carbine, discharge, recharge, pistol and stow.

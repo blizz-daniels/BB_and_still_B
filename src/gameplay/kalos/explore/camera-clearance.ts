@@ -15,13 +15,15 @@ export function cameraBoom(physics: PhysicsWorld, camera: PerspectiveCamera) {
   const sphere = new R.Ball(nearRadius(camera));
   return {
     reset() { length = Infinity; lift = 0; },
-    reach(origin: Vector3, dir: Vector3, desired: number, dt: number, fixedOnly: boolean, car?: R.RigidBody) {
+    reach(origin: Vector3, dir: Vector3, desired: number, dt: number, fixedOnly: boolean, car?: R.RigidBody,
+      pursuing?: (handle: number) => boolean) {
       sphere.radius = nearRadius(camera);
       const flags = R.QueryFilterFlags.EXCLUDE_SENSORS |
         (fixedOnly ? R.QueryFilterFlags.ONLY_FIXED : 0);
       const sweep = () => physics.world.castShape(origin, identity, dir, sphere, 0, desired,
         true, flags, undefined, undefined, car ?? physics.primary.body,
-        car ? c => c.parent()?.handle !== physics.primary.body.handle : undefined);
+        car ? c => c.parent()?.handle !== physics.primary.body.handle :
+          pursuing ? c => !pursuing(c.parent()?.handle ?? -1) : undefined);
       let hit = sweep();
       // Look over close following traffic. Test the raised path too, since
       // there may be a canopy or tunnel directly above the chase camera.

@@ -1,5 +1,11 @@
 # Progress tracker
 
+## Phase 6 · Police interactions · 29 December 2026
+
+On-foot arrests now play through a standing surrender or a grounded restraint. The two leads were checked with the same officer controller, including a failed lunge and a successful escape. See [Police motion](POLICE_MOTION.md). Existing movement, restored parkour, combat, equipment and dining remain in place.
+
+Next is Phase 7, vehicles and everyday activities. Keep the earlier restaurant and café work. The wider review of 668 candidates and the goal of 500 approved motions remain open.
+
 ## Phase 5 · Weapons and equipment · 29 December 2026
 
 The owner's animation roadmap puts weapons and equipment in Phase 5. The early dining pass at e699945 belongs to Phase 7 and remains available. The player retains running, restored traversal, unarmed contact and dining. The 14 additional source roles and both lead rigs are documented in [Equipment motion](EQUIPMENT_MOTION.md).

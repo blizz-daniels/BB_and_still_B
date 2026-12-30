@@ -1,5 +1,9 @@
 # Decision log
 
+## Phase 6 · Police interactions · 29 December 2026
+
+Keep the matching Down and RecoverForward boundary. Use a live resistance layer during the contest to avoid repeatedly sampling the start of the recovery. Fit the officer's hands to the evaluated upper back, then to the wrists in sequence. Start HandsUp while the patrol closes and carry the same time into standing custody. See [Police motion](POLICE_MOTION.md).
+
 ## Phase 5 · Weapons and equipment · 29 December 2026
 
 Measure the grip at the centre of the Creator palm mesh. Keep the original arm and hand bone lengths. Use the evaluated shoulder and head for the stock, the actual camera eye for first-person aim and the original game clock for energy. K356 contributes the 0.83 s service section starting at key 20. Retain the source rate and drive the power cell from the same timer. Keep the lateral crouch clip while coming to a stop. Continue the owner's phase numbering from weapons rather than counting the early dining pass as Phase 5.

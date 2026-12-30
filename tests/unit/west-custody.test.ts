@@ -266,8 +266,19 @@ it.each([
   }
   for (let n = 0; n < 12 && !c.hold && !c.booking; n++)
     step(true, 0, false, path === "surrender");
-  if (path === "surrender") expect(c.stage).toBe("Busted");
-  else {
+  if (path === "surrender") {
+    expect(c.hold?.stage).toBe("Surrender");
+    const observed = new Set<string>();
+    for (let n = 0; n < 180 && c.hold; n++) {
+      observed.add(c.hold.stage);
+      expect(c.groundedPair).toBe(false);
+      step(true, 1);
+    }
+    expect([...observed]).toEqual(["Surrender", "Cuff"]);
+    expect(c.stage).toBe("Busted");
+    expect(c.paired).toBe(true);
+    expect(c.groundedPair).toBe(false);
+  } else {
     expect(c.hold?.stage).toBe("Lunge");
     expect(c.booking).toBe(false);
     const observed = new Set<string>();

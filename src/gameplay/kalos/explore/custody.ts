@@ -1,3 +1,5 @@
+import { handsUp } from "./restraint";
+import { PoseLayer } from "./pose";
 import { PursuitHold, type Effort } from "./struggle";
 import { Traversal } from "./traversal";
 import * as T from "three";
@@ -375,6 +377,8 @@ export class Custody {
   onFoot = false;
   near = false;
   yielding = false;
+  private yieldAge = 0;
+  private yieldPose = new PoseLayer();
   heading = 0;
   private moved = false;
   hold?: PursuitHold;
@@ -382,12 +386,16 @@ export class Custody {
   get paired() {
     return this.contest || !!this.restrained;
   }
+  get groundedPair() {
+    return this.paired && !(this.hold ?? this.restrained)?.standing;
+  }
   restorePair() {
+    this.yieldPose.restore();
     this.hold?.restore();
     this.restrained?.restore();
   }
   private releasePair() {
-    this.restrained?.restore();
+    this.restrained?.dispose();
     this.restrained = undefined;
   }
   grace = 0;
@@ -399,7 +407,7 @@ export class Custody {
     return this.stage !== "Free";
   }
   private endHold() {
-    this.hold?.restore();
+    this.hold?.dispose();
     this.hold = undefined;
   }
   constructor(
@@ -412,6 +420,8 @@ export class Custody {
     return this.booking || this.contest;
   }
   reset() {
+    this.yieldPose.restore();
+    this.yieldAge = 0;
     this.releasePair();
     this.endHold();
     this.grace = this.escapes = 0;
@@ -459,6 +469,8 @@ export class Custody {
     dodging = false,
   ) {
     this.grace = Math.max(0, this.grace - dt);
+    this.yieldAge = this.yielding ? this.yieldAge + dt : 0;
+    if (!foot || !this.law.level) this.yielding = false;
     if (!this.law.level) {
       this.endHold();
       this.grace = this.escapes = 0;
@@ -491,7 +503,8 @@ export class Custody {
         clear(a.pos, p);
       const result = h.step(dt, valid, effort);
       if (result) {
-        this.endHold();
+        if (result === "Busted") this.hold = undefined;
+        else this.endHold();
         this.grace = result === "Escape" ? 1.5 : 0.58;
         if (result === "Escape") this.escapes++;
         if (result === "Busted") {
@@ -587,7 +600,15 @@ export class Custody {
           v.motor.speed() < 0.65
         ) {
           if (this.yielding) {
-            this.bust();
+            if (!a.motor.isGrounded || Math.abs(q.y - p.y) > .43) {
+              a.step(dt);
+              continue;
+            }
+            this.hold = new PursuitHold(a, this.player.root, this.escapes, this.yieldAge);
+            this.heading = this.hold.yaw;
+            this.yielding = false;
+            a.speed = 0;
+            a.step(dt);
             return;
           }
           const aim = facing(q, p);
@@ -640,6 +661,7 @@ export class Custody {
     for (const u of units)
       for (const a of u.crew.officers)
         if (a.mode !== "ride" || u.v.frame.visible) a.draw(dt, terrain);
+    if (this.yielding && !this.hold) handsUp(this.player.root, this.yieldPose, this.yieldAge);
     (this.hold ?? this.restrained)?.draw();
   }
 }

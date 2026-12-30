@@ -62,3 +62,8 @@ export function gripDevice(root:Group,obj:Group,d:Device,ready:number,cell:Vecto
   obj.position.lerp(palmPoint(root,"R"),right);
   if(delta)hold(root,"L",l,delta.add(obj.position),left);
 }
+
+// Shared Creator hand contact, independent of equipment state.
+export function placePalm(root:Group, side:Side, goal:Vector3, weight:number) {
+  hold(root,side,arm(root,side),goal,weight);
+}
