@@ -1,3 +1,4 @@
+import {mind,think} from "./minds";
 import { networks, type XY } from "../roads.ts";
 import { points } from "../trip.ts";
 
@@ -300,6 +301,10 @@ function lane(dir: number, index: number) {
       }
     return {
       id,
+      brain: mind(100000+id, model===8 || id%4===0?"citizen":"ambient",true),
+      evacuated: -1,
+      destination: wrap(s+dir*(85+id%119)),
+      arrival: 0,
       route: index,
       stopId: -1,
       lastServed: -1,
@@ -393,7 +398,7 @@ export function traffic(density: Density = "normal", index = 0) {
           ) &&
           junctions.every((j) => Math.abs(delta(c.s - j)) > 35)
         ) {
-          if (!wanted(c, density)) c.enabled = false;
+          if (!wanted(c, density) && c.evacuated<0) c.enabled = false;
           // Only restore in a free gap. Queues may extend beyond the draw radius.
           else if (
             !c.enabled &&
@@ -421,7 +426,25 @@ export function traffic(density: Density = "normal", index = 0) {
       for (const [i, c] of lane.entries()) {
         const { dir, s, cruise } = c;
         if (!c.enabled) continue;
-        let target = cruise;
+        const b=c.brain;
+        think(b,dt,c.held>0.65 || c.evacuated>=0);
+        const urgent=b.action==="escape";
+        let target = cruise*(urgent?1.19:b.action==="yield"?0.54:1);
+        if(c.evacuated>=0 || b.action==="evacuate") target=0;
+        // Service calls use a clear kerb on the wide Grand Court straight.
+        // Other trips proceed through their waypoint without stopping in lane.
+        const remaining=delta(c.destination-s)*dir;
+        const delivery=!index && c.model!==8 && b.tier==="citizen" &&
+          c.destination>100 && c.destination<185 && Math.abs(remaining)<23;
+        if(remaining<=.2 && remaining>-10 && !c.arrival){
+          b.goal++;
+          c.arrival=delivery && !urgent && c.shift>2.4?1.5+2*b.patience:0;
+          c.destination=wrap(s+dir*(85+(c.id+37*b.goal)%119));
+        }
+        if(c.arrival>0){
+          c.arrival=urgent?0:Math.max(0,c.arrival-dt);
+          target=0;
+        }
         const ahead = road[wrap(Math.round(s) + dir * 12)]!;
         if ((ahead.dx * c.dx + ahead.dz * c.dz) * dir < 0.94)
           target = local ? 2.9 : 4.6;
@@ -481,7 +504,7 @@ export function traffic(density: Density = "normal", index = 0) {
         // After a sustained obstruction, use the spare kerb lane only on
         // wide, straight stretches. Recheck the full passing corridor.
         const wide = index === 1 || (!index && s > 12 && s < 228);
-        if (c.model !== 8 && wide && (c.held > 2.8 || c.passing > 0)) {
+        if (c.model !== 8 && wide && (delivery || c.arrival>0 || c.held > (urgent?.35:1.8+2*b.patience) || c.passing > 0)) {
           let blocked = false,
             clear = Math.abs(cross) > 27;
           for (const o of obstacles) {
@@ -498,6 +521,10 @@ export function traffic(density: Density = "normal", index = 0) {
               forward < 14
             )
               blocked = true;
+          }
+          if((delivery || c.arrival>0) && !urgent && clear) {
+            blocked=true;
+            if(delivery && remaining>0) brake(remaining);
           }
           if (blocked && clear) c.passing = 1;
           if (!blocked) c.passing = 0;
@@ -533,7 +560,7 @@ export function traffic(density: Density = "normal", index = 0) {
         }
         c.held = target < 0.22 ? c.held + dt : 0;
         c.braking = target < c.speed - 0.12 || target < 0.4;
-        c.speed = Math.min(target, c.speed + dt * 2.35);
+        c.speed = Math.min(target, c.speed + dt * (urgent?3.6:2.35));
         c.travel += c.speed * dt;
         c.s = wrap(s + dir * c.speed * dt);
         Object.assign(c, pose(c.s, dir, (local ? 0 : 2.12) + c.shift));
