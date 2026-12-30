@@ -10,6 +10,7 @@ import { neighbours } from "../../src/gameplay/kalagun/neighbours";
 import { perform } from "../../src/gameplay/kalagun/cast/performance";
 import {
   kalaMotion,
+  mixamoActive,
   cycles,
   accents,
 } from "../../src/gameplay/kalagun/cast/kalos-rig";
@@ -138,8 +139,8 @@ it("preserves the landing event and follows prop and wheel phases", () => {
 });
 
 it.each([
-  ["charles", ["272", "200", "237", "252"]],
-  ["reggie", ["298", "200", "230", "252"]],
+  ["charles", mixamoActive ? ["332", "334", "335", "337"] : ["272", "200", "237", "252"]],
+  ["reggie", mixamoActive ? ["333", "334", "336", "337"] : ["298", "200", "230", "252"]],
 ] as const)("matches %s's aligned GLB loops under live steering input", (lead, sources) => {
   const { root } = createLead(lead, defaultWardrobe[lead]);
   const actor = perform(root, 0);
@@ -153,5 +154,31 @@ it.each([
     }
   } finally {
     actor.dispose();
+  }
+});
+
+it("keeps new assignments aligned with the private supplement and the original role IDs", async () => {
+  const { default: selection } = await import("../../motion/mixamo.json");
+  const used = new Set();
+  for (const [role, [id, key, start, period]] of Object.entries(selection)) {
+    expect(typeof key).toBe("string");
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(id).toBeGreaterThan(330);
+    expect(used.has(id)).toBe(false);
+    used.add(id);
+    const clip = kalaMotion.body.clips[role]!;
+    expect(clip, role).toBeDefined();
+    if (!mixamoActive) {
+      expect(kalaMotion.sources[role]!.every(n => n <= 330)).toBe(true);
+      continue;
+    }
+    expect(kalaMotion.sources[role]).toEqual([id]);
+    expect(clip.length).toBeCloseTo(clip.frames / 30, 5);
+    const packed = atob(clip.keys);
+    expect(packed.length).toBe((clip.frames + 1) * 182);
+    if (period) {
+      expect(clip.frames, role).toBe(period);
+      expect(packed.slice(0, 182),role).toEqual(packed.slice(-182));
+    }
   }
 });

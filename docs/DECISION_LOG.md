@@ -1,5 +1,9 @@
 # Decision log
 
+## Separate private movement supplement · 29 December 2026
+
+Keep the original v2 catalogue intact. Pin 20 new assignments independently and let existing physics and the footfall clock govern travel and timing. The private source archive and comparison takes stay out of the player. Keep police and traversal timing until paired contacts and clearance pass.
+
 ## Motion ownership and police outcomes · 29 December 2026
 
 Use the existing gait clock with a reversible acting layer. Each fighter owns a separate pose layer and threat timer. The player's selected target can change without restarting the surrounding encounter. Free camera orbit leaves the weapon with the actor. A discharge waits for the body to face the shot.

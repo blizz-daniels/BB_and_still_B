@@ -1,3 +1,4 @@
+import "./check-mixamo.mjs";
 // Run in the game checkout. Git uses the developer's normal credential helper.
 // A build never sends private GitHub credentials to the game or a web page.
 import { execFileSync } from "node:child_process";

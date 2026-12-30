@@ -1,3 +1,4 @@
+import selection from "../../../../motion/mixamo.json";
 import { unzlibSync } from "three/addons/libs/fflate.module.js";
 import rig from "./kala-glb-v2.local.bin?url&inline";
 import {
@@ -105,8 +106,31 @@ export const accents = [
   "Climb",
   "Vault",
 ] as const;
+const overlays = import.meta.glob("./mixamo-v1.local.bin", {
+  query: "?url&inline", import: "default", eager: true,
+});
+const supplement = overlays["./mixamo-v1.local.bin"] as string | undefined;
+export const mixamoActive = !!supplement;
 function loadKala() {
   const result = unpack(rig);
+  if (supplement) {
+    const uri = supplement.slice(supplement.indexOf(",") + 1);
+    const raw = unzlibSync(Uint8Array.from(atob(uri), c => c.charCodeAt(0)));
+    type Extra = MotionPack["clips"][string] & { id: number };
+    const extra = JSON.parse(new TextDecoder().decode(raw)) as {
+      version: number; takes: Record<string, Extra>;
+    };
+    if (extra.version !== 1 || Object.keys(extra.takes).length !== Object.keys(selection).length)
+      throw Error("Invalid Mixamo revision");
+    for (const [role, [id]] of Object.entries(selection)) {
+      const take = extra.takes[role];
+      if (!take || typeof id !== "number" || take.id !== id || id <= 330 ||
+          !Object.hasOwn(result.body.clips, role))
+        throw Error("Mismatched private role " + role);
+      result.body.clips[role] = take;
+      result.sources[role] = [id];
+    }
+  }
   validatePack(result.body);
   validate(result.body, [
     ...cycles,

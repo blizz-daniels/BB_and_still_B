@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Mixamo trial limitations · 29 December 2026
+
+The 668 candidate fingerprints remain provisional. Five assigned slots were not observed in free roam. The dedicated Stop event is suppressed there by design. Browser timeouts, full original-asset comparison, lead-foot contact review and target hardware validation remain open. See [the review notes](MIXAMO_REVIEW.md).
+
 ## Animation review · 29 December 2026
 
 The tackle, pin, breakaway and wrist restraint use synchronized existing solo clips and arm targets. Contact can slide at an oblique catch or with different body proportions. The kick, one-hand speed vault, counters and close clinch are adapted actions. See [paired take specifications](ANIMATION_REVIEW.md). Hardware controller feel, physical Android performance and first-time player escape rates still need testing. The review film uses scripted inputs and a separate camera.

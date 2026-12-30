@@ -1,0 +1,22 @@
+{
+  "Idle": [331, "male-locomotion/idle", 0, 250],
+  "Stroll": [332, "male-locomotion/walking", 8, 31],
+  "QuickWalk": [333, "action-adventure/walking", 9, 31],
+  "Walk": [334, "jog-forward-125710901", 7, 25],
+  "Run": [335, "male-locomotion/standard-run", 7, 22],
+  "StreetRun": [336, "locomotion/running", 8, 21],
+  "Dash": [337, "sprint-121480902", 5, 16],
+  "StepL": [338, "male-locomotion/left-strafe-walking", 8, 31],
+  "StepR": [339, "male-locomotion/right-strafe-walking", 7, 31],
+  "StrafeL": [340, "male-locomotion/left-strafe", 7, 20],
+  "StrafeR": [341, "male-locomotion/right-strafe", 8, 20],
+  "Stop": [342, "action-adventure/run-to-stop", 0, 0],
+  "ArmedIdle": [343, "rifle-8-way-locomotion/idle", 0, 63],
+  "ArmedWalk": [344, "rifle-8-way-locomotion/walk-forward", 9, 30],
+  "ArmedRun": [345, "rifle-8-way-locomotion/run-forward", 6, 15],
+  "PistolRun": [346, "pistol-handgun-locomotion/pistol-run", 5, 15],
+  "ArmedDash": [347, "rifle-8-way-locomotion/sprint-forward", 5, 15],
+  "GunLeft": [348, "rifle-8-way-locomotion/walk-left", 8, 30],
+  "GunRight": [349, "rifle-8-way-locomotion/walk-right", 7, 30],
+  "GunBack": [350, "rifle-8-way-locomotion/walk-backward", 6, 30]
+}

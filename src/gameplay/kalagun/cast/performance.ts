@@ -163,6 +163,9 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
   // starts at the pose's current weight, even on a third input mid-blend.
   const playing = new Map<string, T.AnimationAction>();
   const goal = new Map<string, number>();
+  // Continue sampling the outgoing cycle at the same footfall phase while
+  // it fades. Freezing that leg during a gait change caused a double plant.
+  const offsets = new Map<string, number>();
   function blend(
     dt: number,
     name: string,
@@ -177,6 +180,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     if (cut || (!seatFade && seat && name !== previous)) {
       mixer.stopAllAction();
       playing.clear();
+      offsets.clear();
     }
     goal.clear();
     if (matched) {
@@ -242,6 +246,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       if (target === 0 && amount < 0.0005) {
         a.stop();
         playing.delete(key);
+        offsets.delete(key);
         continue;
       }
       if (amount > dominant) {
@@ -253,7 +258,9 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       a.setEffectiveWeight(amount);
       if (key.startsWith("Travel")) {
         a.setEffectiveTimeScale(0);
-        if (matched?.name === key) a.time = matched.time * a.getClip().duration;
+        if (matched?.name === key) offsets.set(key, matched.time - phase);
+        const time = T.MathUtils.euclideanModulo(phase + (offsets.get(key) ?? 0), 1);
+        a.time = time * a.getClip().duration;
       } else if (cycles.has(key) || key === "Carry" || key === "Formal") {
         a.setEffectiveTimeScale(0);
         a.time = (phase % 1) * a.getClip().duration;
@@ -411,10 +418,11 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       const active = velocity?.control && ground && !transient && !gesture;
       matched = undefined;
       if (active && gait) {
-        let bank = banks.get(walk);
+        const bankId = walk + "/" + jog + "/" + run;
+        let bank = banks.get(bankId);
         if (!bank) {
           bank = indexMotion(library, walk, jog, run);
-          banks.set(walk, bank);
+          banks.set(bankId, bank);
         }
         search ??= motionSearch(root, bank);
         matched = search.select(dt, velocity, phase);

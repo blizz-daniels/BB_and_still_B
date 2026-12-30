@@ -1,5 +1,9 @@
 # Progress tracker
 
+## First Mixamo movement build · 29 December 2026
+
+Reconciled 2,484 listing IDs and the contents of 38 packs. Integrated 20 private trial assignments, observed 15 across movement and equipped routes, and retained 101 previous roles. Tested three movement selections on Charles and Reggie. See [the review notes](MIXAMO_REVIEW.md) for evidence, remaining approvals and rollback.
+
 ## Stylized animation and pursuit review · 29 December 2026
 
 Updated the shared cast performance, street fighting, traversal, hit reactions, launcher grips and police handoff using the existing compiled motion set. Three friends are available at Grand Court in all density tiers. The new resident is appended to preserve IDs. The [animation review](ANIMATION_REVIEW.md) covers controls, scripted checks and the next asset delivery. The release branch and deployed game are unchanged.

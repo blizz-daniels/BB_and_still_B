@@ -27,6 +27,7 @@ export type Motion = Gait | Gesture;
 // Fold missing parents into their children so the smaller skeleton retains
 // the shoulder slope and chest twist of the actual performer.
 function decode(name: Motion) {
+  const fitted = kalaMotion.sources[name]![0]! > 330;
   const { keys, frames, length } = kalaMotion.body.clips[name]!;
   const bytes = new DataView(
     Uint8Array.from(atob(keys), (v) => v.charCodeAt(0)).buffer,
@@ -38,8 +39,11 @@ function decode(name: Motion) {
   const read = (f: number, k: number) =>
     bytes.getInt16(182 * f + 2 * k, true) / 20000;
   const values = new Float32Array((frames + 1) * 3);
+  // The smaller rig has no toe joints or foot-plant solver. Reduce the
+  // vertical travel of retargeted runs to keep the hips above bent knees.
+  const rise = fitted && (name === "Walk" || name === "Run") ? 0.31 : 1;
   for (let f = 0; f <= frames; f++)
-    values.set([read(f, 0), 0.91 + read(f, 1), read(f, 2)], f * 3);
+    values.set([read(f, 0), 0.91 + rise * read(f, 1), read(f, 2)], f * 3);
   const sample = (f: number, b: string) => {
     const k = 3 + boneNames.indexOf(b) * 4;
     if (k < 3) throw Error("Unbound motion joint " + b);
@@ -77,7 +81,7 @@ function decode(name: Motion) {
           q.multiply(
             new Quaternion().setFromAxisAngle(
               new Vector3(0, 0, 1),
-              bone.endsWith("R") ? 0.36 : -0.36,
+              (bone.endsWith("R") ? 1 : -1) * (fitted ? 0.62 : 0.36),
             ),
           );
         }

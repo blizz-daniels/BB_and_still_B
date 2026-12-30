@@ -1,3 +1,4 @@
+import { kalaMotion, mixamoActive } from "../../kalagun/cast/kalos-rig";
 import { sight } from "./perspective";
 import { localVelocity, type Travel } from "../../kalagun/cast/direction";
 import { accent } from "../../kalagun/cast/layers";
@@ -76,11 +77,16 @@ export class Arsenal {
       this.fade = 0;
     }
     this.fade = Math.min(1, this.fade + dt * 8);
-    this.stride = (this.stride + (dt * speed) / (speed > 2 ? 2.7 : 1.48)) % 1;
+    // Anchored weapon poses use the same support foot as the movement
+    // controller. Keep the independent clock for stationary preview rigs.
+    const phase = g.userData.stridePhase;
+    this.stride = mixamoActive && Number.isFinite(phase) && speed > 0.3
+      ? phase % 1
+      : (this.stride + (dt * speed) / (speed > 2 ? 2.7 : 1.48)) % 1;
     const body = this.layer.body;
     if (armed) {
       if (this.moving < 0.999)
-        body.sample(g, "ArmedIdle", (this.time / 9.27) % 1, w);
+        body.sample(g, "ArmedIdle", (this.time / kalaMotion.body.clips.ArmedIdle!.length) % 1, w);
       if (this.prior && this.fade < 1)
         body.sample(g, this.prior, this.stride, w * this.moving);
       body.sample(
