@@ -24,7 +24,7 @@ type Job =
   | "Clerk"
   | "Customer"
   | "Attendant";
-type Spot = Point & { job: Job; yaw: number; seat?: number; to?: Point };
+type Spot = Point & { job: Job; yaw: number; seat?: number; frameDepth?: number; to?: Point };
 const front = (j: Job) => j === "Reception" || j === "Host";
 export function occupants(room: Room, minute: number) {
   const plan: Spot[] = [];
@@ -35,7 +35,8 @@ export function occupants(room: Room, minute: number) {
     yaw = Math.PI,
     seat?: number,
     to?: Point,
-  ) => plan.push({ job, x, z, yaw, seat, to });
+    frameDepth?: number,
+  ) => plan.push({ job, x, z, yaw, seat, to, frameDepth });
   const daytime = minute >= 420 && minute < 1320;
   if (room === "gallery") {
     add("Attendant", -17, 0.33, -Math.PI / 2, undefined, { x: -4, z: 0.33 });
@@ -44,10 +45,10 @@ export function occupants(room: Room, minute: number) {
     for (const x of [9.35, 12.65]) add("Reception", x, 0.94);
     for (const x of [7.6, 12.65])
       add("Guest", x, 10.65, 0, undefined, { x, z: 3.59 });
-    add("Guest", -7.6, 3.98, Math.PI, 0.59);
-    add("Guest", -7.6, 7.62, 0, 0.59);
+    add("Guest", -7.6, 3.98, Math.PI, 0.595, undefined, 1);
+    add("Guest", -7.6, 7.62, 0, 0.595, undefined, 1);
     if (daytime) {
-      add("Guest", -12.6, 3.98, Math.PI, 0.59);
+      add("Guest", -12.6, 3.98, Math.PI, 0.595, undefined, 1);
       add("Guest", 15.65, 9.8, 0, undefined, { x: 15.65, z: 4.2 });
     }
   } else {
@@ -96,7 +97,7 @@ export function occupants(room: Room, minute: number) {
       room.kind === "Clubhouse"
     ) {
       for (const side of [-1, 1])
-        add(hospitality ? "Guest" : "Visitor", side * x, -0.46, Math.PI, 0.585);
+        add(hospitality ? "Guest" : "Visitor", side * x, -0.5, Math.PI, 0.585, undefined, 0.94);
     } else if (room.kind === "Salon") {
       add("Customer", x + 1, desk + 1.22, 0, 0.52);
     }
@@ -244,6 +245,11 @@ function cast(spot: Spot, id: number) {
   anim.reset();
   root.position.set(spot.x, 0.025, spot.z);
   root.rotation.y = spot.yaw;
+  // Only deep sofas need a forward correction. Measure the posed legs
+  // in room coordinates so both facing directions and rotated venues work.
+  const legs = spot.frameDepth
+    ? ["kneeL", "kneeR", "footL", "footR"].map(name => root.getObjectByName(name)!)
+    : [];
   const hip = root.getObjectByName("hipR")!,
     anchor = new T.Vector3();
   let phase = id * 1.719,
@@ -298,7 +304,26 @@ function cast(spot: Spot, id: number) {
       const handoff = this.asking && pause < 1.1 && !focus;
       if (spot.seat) {
         root.userData.motion = "Sit";
-        chairIdle(root,spot.seat,phase,speaking);
+        let targetHeight = spot.seat;
+        if (spot.frameDepth) {
+          // On tall cushions, reaching for the floor pulls thighs through
+          // the seat. Limit ankle drop to the shin's vertical reach.
+          const shin = legs[2]!.position.length();
+          targetHeight = Math.min(targetHeight,
+            Math.sqrt(Math.max(0, shin * shin - .035 ** 2)) + root.userData.fit.ankle - .103);
+        }
+        chairIdle(root, targetHeight, phase, speaking);
+        if (spot.frameDepth) {
+          const direction = -Math.cos(spot.yaw);
+          let reach = Infinity;
+          for (const joint of legs) {
+            root.parent!.worldToLocal(joint.getWorldPosition(anchor));
+            reach = Math.min(reach, direction * (anchor.z - pos.z));
+          }
+          // Leave room for calves and heels. Always offset from the fixed
+          // sofa centre, never from last frame's corrected position.
+          pos.z = spot.z + direction * Math.max(0, spot.frameDepth / 2 + .13 - reach);
+        }
         hip.getWorldPosition(anchor);
         pos.y += spot.seat + .103 - (anchor.y - root.parent!.position.y);
         return;
