@@ -35,6 +35,8 @@ window.start = async (mode) => {
     ["Roll",1.78,5.4,0,1],
   ];
   for (const [label,h,d,base,gain] of course) {
+    const stopOnLanding = mode.includes("-stop-");
+    if (stopOnLanding && !["Speed vault","Fence climb","Mantle"].includes(label)) continue;
     input.keys.clear();
     input.stick.forward = 0;
     vault.reset();
@@ -51,7 +53,8 @@ window.start = async (mode) => {
     input.stick.forward=gain;
     input.keys.add("ShiftLeft");
     let entered=false, after=0;
-    for(let i=0;i<240;i++){
+    for(let i=0;i<360;i++){
+      if (entered && stopOnLanding) input.stick.forward = 0;
       if (!drop && !entered && root.position.z-front < 1.08 && vault.plan(0,4)?.kind===label)
         input.jump=true;
       tick();
@@ -66,7 +69,7 @@ window.start = async (mode) => {
         phase:p?p.time/p.duration:null, take:root.userData.motionTake, seconds:root.userData.takeSeconds,
         pos:root.position.toArray(),orient:root.quaternion.toArray(),
         offset:joints[0].position.toArray(),pose:joints.flatMap(j=>j.quaternion.toArray())});
-      if (after>=(label==="Mantle"?31:41)) break;
+      if (after>=(label==="Mantle"?31:72)) break;
       if (!entered && i>131) break;
     }
     physics.world.removeRigidBody(barrier);

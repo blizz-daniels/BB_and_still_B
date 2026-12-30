@@ -2229,6 +2229,7 @@ export function play(
             Math.hypot(goal.x,goal.z)>.1 ? Math.atan2(-goal.x,-goal.z) : root.rotation.y,
           walkSpeed,
           motion.jump,
+          false, false, Math.hypot(goal.x,goal.z)>.3,
         );
       if (climbing) motion.jump = false;
       gear.tick(
@@ -2881,12 +2882,14 @@ export function play(
       // Visual recovery only. Combat, props and low poses have priority.
       control.hurt = gear.item || gear.low || life.props.held || input.firstPerson
         ? 0 : T.MathUtils.smoothstep(soreUntil - clock, 0, 1.35);
+      const dropETA = !lift.riding && lastGround >= 0 && clock-lastGround > .05
+        ? vault.dropETA() : undefined;
       animation.update(
         dt,
         walkSpeed,
         // A planned crossing owns vertical motion. Keep the gait underneath
         // it ready to resume instead of triggering an unrelated fall clip.
-        vault.active || lift.riding || physics.primary.isGrounded || clock - lastGround < 0.125,
+        vault.active || lift.riding || physics.primary.isGrounded || (dropETA===undefined && clock - lastGround < 0.125),
         reply > 0 && walkSpeed < 0.2 && meeting.state === "none"
           ? reach
             ? "Reach"
@@ -2894,7 +2897,7 @@ export function play(
           : undefined,
         walkSpeed > 0.3 && physics.primary.isGrounded ? feet.phase : undefined,
         false,
-        free ? { ...travel, control } : travel,
+        free ? { ...travel, control, dropETA } : { ...travel, dropETA },
       );
       animation.layer(
         dt,
@@ -2908,7 +2911,7 @@ export function play(
         ik.ground(() => grandY + hotel.car.position.y + 0.038, hotel.car);
       else if (!root.userData.stance && physics.primary.isGrounded && walkSpeed < 0.19)
         ik.ground(terrain);
-      else if (free && clock - lastGround < 0.125 && walkSpeed > 2.2)
+      else if (free && dropETA===undefined && clock - lastGround < 0.125 && walkSpeed > 2.2)
         ik.ground(terrain, undefined, true);
       life.props.pose(root, dt);
     }

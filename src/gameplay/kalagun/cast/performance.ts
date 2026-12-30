@@ -143,6 +143,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
   const run = reggie || resident ? "StreetRun" : "Run";
   root.userData.animationSet = "kala-glb-v2";
   let launch = 0;
+  let landingEntry = 0;
   const groundedReaction = () =>
     transient === "Down" ||
     transient === "Rise" ||
@@ -239,6 +240,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       if (target <= 0 || playing.has(key)) continue;
       const a = mixer.clipAction(library.get(key)!);
       const once =
+        key === "RunLanding" ||
         key === "Jump" ||
         key === "Start" ||
         key === transient ||
@@ -248,6 +250,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         .setEffectiveWeight(0)
         .play();
       a.clampWhenFinished = once;
+      if (key === "RunLanding") a.time = Math.max(0,landingEntry-dt);
       if (key === standing) a.time = start % a.getClip().duration;
       if (cyclic(key)) {
         const seed = matched?.name === key ? matched.time : phase;
@@ -372,7 +375,14 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       priorSpeed = speed;
       current = gaitFor(speed, ground);
       // The legacy Walk slot holds the jog. Stroll is the full walking stride.
+      // A ledge departure has no upward jump. Cue the reach for the
+      // ground from the predicted impact on frame ten. Never seek each tick.
+      const eta = velocity?.dropETA;
+      const dropping = !ground && eta !== undefined && library.has("FreeFall");
+      const reach = 10/41 * (library.get("RunLanding")?.duration ?? 0);
+      if (dropping) landingEntry = Math.max(0,reach-eta);
       const locomotion =
+        dropping ? (eta <= reach ? "RunLanding" : "FreeFall") :
         !ground && air > 0.33 && apex - root.position.y > 0.98
           ? apex - root.position.y > 2.25
             ? "AirDrop"

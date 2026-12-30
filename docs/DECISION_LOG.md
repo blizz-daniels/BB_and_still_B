@@ -1,5 +1,9 @@
 # Decision log
 
+## Running and complete landings · 29 December 2026
+
+Preserve the running takes’ torso and arm movement. Solve for support and clearance without straightening the spine on every step. Sample full traversal takes in chronological order at 1×. Use the player’s movement input before descent to choose an exit. Release the motor after compression and continue the recorded follow-through.
+
 ## Running and source timing · 29 December 2026
 
 Use original key times at 1× in future animation changes. Choose the gait and adapt step length to travel. Transitions can trim a take or blend into the next at native speed. Keep forward heading and upright walk and run starts. See [timing, measurements and replay](SOURCE_TIMING.md).

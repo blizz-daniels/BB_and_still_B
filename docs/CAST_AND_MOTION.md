@@ -1,5 +1,9 @@
 # Cast and movement in Kalagun
 
+## Running and complete landings · 29 December 2026
+
+Mixamo roles 360–364 add a paired lift, running landing, climb-to-stand, fall and stationary landing. Keep the knee free to flex on landing and extend on toe-off. The matched lift replaces the forward use of BoxPass because that performer turns back and drops into cover. See [running and recovery](FULL_MOTION.md).
+
 ## Running and source timing · 29 December 2026
 
 Each action advances by elapsed time, including during a crossfade. The base GLB duration index is independent of packed sample density. Blend the runner’s hip height through stance and flight, preserving natural knee flex and the Creator fit. See [timing, measurements and replay](SOURCE_TIMING.md).

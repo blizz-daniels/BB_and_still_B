@@ -1,5 +1,9 @@
 # Testing report
 
+## Running and complete landings · 29 December 2026
+
+The final npm run check passed type checking and 415 tests across 72 files. The initial run spanned a rebake and saw an older role count. Both builds succeeded. West Island combat passed and the keyboard/joystick test passed on an isolated rerun after a timeout. The offline player passed checks for idle, walking, jogging, sprinting, crouching and sneaking. Both leads passed six moving and three released-input trials each. Reviewed a 68.63-second replay at normal speed. See [the course notes](FULL_MOTION.md) for coverage and limits.
+
 ## Running and source timing · 29 December 2026
 
 TypeScript and both builds passed. The default check had one terrain test exceed five seconds under load. It passed separately and the full rerun with `npm test -- --maxWorkers=3 --testTimeout=15000` passed 412 tests across 72 files. The targeted West Island combat and movement direction Chromium tests passed. The final packaged player smoke test passed the idle, stroll, walk, dash, crouch and sneak sequence. The timing review checked both leads and all six traversals, plus three ground gaits. [Method and results](SOURCE_TIMING.md).

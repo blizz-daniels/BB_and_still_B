@@ -9,6 +9,7 @@ const V = T.Vector3,
 export type Travel = {
   x: number;
   z: number;
+  dropETA?: number;
   control?: { x: number; z: number; gaze: number; aim: number; hurt?: number };
   terrain?: (x: number, z: number, y: number) => number | undefined;
 };
@@ -235,9 +236,12 @@ export function directionalPose(root: T.Group) {
     const groundTime = Math.min(0.45 - 0.155*jog - 0.255*run, 0.548*rate/Math.max(mag,0.1));
     const beat = wrap(phase, 0.5);
     const flight = Math.sin(Math.PI * fade(beat,groundTime,0.5));
-    const height = -0.024 - 0.009*run + (0.047 + 0.026*run)*flight;
+    // The loaded leg flexes after contact and extends again on push-off.
+    // The capture already supplies lateral transfer and spine rotation.
+    const loadBeat = Math.sin(Math.PI * Math.min(1,beat/groundTime));
+    const height = -0.005 - (0.019 - 0.004*run)*loadBeat + (0.042 + 0.018*run)*flight;
     sway.position.y = T.MathUtils.lerp(sway.position.y, height * fit.leg/0.7564, running * weight);
-    sway.position.x *= 1 - 0.64 * weight;
+    sway.position.x *= 1 - 0.64 * weight * (1-running);
     pelvis.rotateY(yaw * weight);
     chest.rotateY(-yaw * 0.32 * weight);
     // Lean into acceleration and let the chest settle back while braking.
@@ -286,7 +290,9 @@ export function directionalPose(root: T.Group) {
       const foot = l.foot;
       const original = root.worldToLocal(foot.getWorldPosition(new V()));
       // Keep the distinctive captured heel recovery at speed going forward.
-      target.lerp(original, (1 - along) * lift * (0.12 + 0.70 * full) * (1 - 0.72 * upright));
+      const freeSwing = fade(p, support, support + 0.15) * (1 - fade(p, 0.78, 1));
+      const recovery = lift * (0.12 + 0.70 * full) * (1 - 0.72 * upright);
+      target.lerp(original, (1 - along) * T.MathUtils.lerp(recovery, freeSwing, running));
       // Preserve the heel recovery without pulling a low swing through the road.
       if (velocity.control) target.y = Math.max(target.y, fit.ankle + 0.036 * clearance);
       if (tracking && crossing > 0) {
@@ -357,14 +363,6 @@ export function directionalPose(root: T.Group) {
     // before solving either leg, including on uneven ground.
     load = Math.max(compression, load * Math.exp(-dt * 17));
     sway.position.y -= load * weight;
-    // Limit the total lean after retargeting, measured from hips to head.
-    if (running > 0) {
-      const up = head.getWorldPosition(new V()).sub(pelvis.getWorldPosition(new V()))
-        .applyQuaternion(rot.clone().invert());
-      const tilt = Math.atan2(-up.z, up.y);
-      const excess = T.MathUtils.clamp(tilt - (0.125 + 0.096*run), -0.1, 0.55);
-      get("lowerSpine").rotateX(excess * running * weight);
-    }
     for (const l of legs) {
       const { foot, goal:target, slope, lift, planted:contact } = l;
       const pole = new V(

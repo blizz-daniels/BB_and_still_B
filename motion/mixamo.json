@@ -27,5 +27,10 @@
   "WallDrive": [356, "sprint-to-wall-climb-121490901", 0, 0],
   "FeetFirst": [357, "running-slide-119710901", 0, 0],
   "ForwardRoll": [358, "sprinting-forward-roll-120430902", 0, 0],
-  "RollToRun": [359, "quick-roll-to-run-120430901", 0, 0]
+  "RollToRun": [359, "quick-roll-to-run-120430901", 0, 0],
+  "VaultLift": [360, "magic-locomotion/standing-jump-running", 0, 0],
+  "RunLanding": [361, "magic-locomotion/standing-jump-running-landing", 0, 0],
+  "TopOut": [362, "pro-magic/crouch-to-standing-idle", 0, 0],
+  "FreeFall": [363, "action-adventure/falling-idle", 0, 0],
+  "StandLanding": [364, "magic-locomotion/standing-land-to-standing-idle", 0, 0]
 }

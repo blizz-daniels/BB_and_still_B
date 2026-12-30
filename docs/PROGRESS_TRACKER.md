@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Running and complete landings · 29 December 2026
+
+Restored forward weight transfer in both lead runs. Added matched airborne and landing motions, a separate standing finish and a complete climb recovery. See [the review](FULL_MOTION.md) for source IDs, measured movement and reproduction instructions.
+
 ## Running and source timing · 29 December 2026
 
 Corrected the running posture on Charles and Reggie. The 130 active motion roles use source timing. Replayed three gaits and all six crossings on both rigs. See [timing, measurements and replay](SOURCE_TIMING.md).

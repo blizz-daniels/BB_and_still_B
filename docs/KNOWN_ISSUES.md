@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Running and complete landings · 29 December 2026
+
+On the moving test course the largest mesh overlap was 4.1 cm at the shoe during the approach to the drop. Shorter overlaps remain at the box and fence. Rig and surface fitting, mirroring and crossfades affect the final pose. Coverage is limited to default wardrobes and the tested approaches. West Island starts as Charles. Reggie was tested through the review harness.
+
 ## Running and source timing · 29 December 2026
 
 The source sprint is slightly faster than the prior sprint. Some reaction states last longer. The largest measured obstacle overlap was a brief 4.1 cm shoe intersection on the raised approach before a drop. Restoring source durations cannot replace key detail removed by the legacy bake. See [timing, measurements and replay](SOURCE_TIMING.md).
