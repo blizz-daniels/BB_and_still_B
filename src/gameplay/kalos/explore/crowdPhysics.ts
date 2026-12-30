@@ -28,7 +28,7 @@ export type Walker = {
 type Drift = { v: T.Vector3; lock: number; fall?: Balance };
 const distance = (a: Planar, b: Planar) => Math.sqrt((a.x - b.x) ** 2 + (a.z - b.z) ** 2);
 export function crowdPhysics(physics: PhysicsWorld, cast: Map<number, Actor>) {
-  const blows = new Map<number, Strike>();
+  const blows = new Map<number, { strike: Strike; delay: number }>();
   const contacts = new Contacts(),
     states = new Map<number, Drift>(),
     held = new Set<number>();
@@ -45,8 +45,8 @@ export function crowdPhysics(physics: PhysicsWorld, cast: Map<number, Actor>) {
   return {
     held,
     adjust: move,
-    strike(id: number, h: Strike) {
-      blows.set(id, h);
+    strike(id: number, strike: Strike, delay = 0) {
+      blows.set(id, { strike, delay });
     },
     states,
     reset() {
@@ -114,11 +114,16 @@ export function crowdPhysics(physics: PhysicsWorld, cast: Map<number, Actor>) {
             }
           }
         }
-        const strike = blows.get(p.id);
-        if (strike) hit(strike);
+        // Contact is confirmed once. Let the fist compress into the target
+        // before applying its impulse, even for a full knockdown.
+        const blow = blows.get(p.id);
+        if (blow && blow.delay <= 1e-7) hit(blow.strike);
         return { p, v, state, hit, m: 56 + (p.id % 29) };
       });
-      blows.clear();
+      for (const [id, blow] of blows) {
+        if (blow.delay <= 1e-7) blows.delete(id);
+        else blow.delay -= dt;
+      }
       function traffic(
         id: number,
         p: Planar,

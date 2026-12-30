@@ -1,5 +1,9 @@
 # Cast and movement in Kalagun
 
+## Breakaway and hitstop · 30 December 2026
+
+No change to GLB binaries, role IDs or bind poses. The two actors share the beginning of the breakaway. The patrol continues independently past the lead's return to locomotion. A contacted punch advances at 13 percent speed for 33 to 58 ms. A guard has a 17 ms beat. The time outside contact stays on the original clock. See [Breakaway and impact](IMPACT.md).
+
 ## Phase 6 · Police interactions · 29 December 2026
 
 Phase 6 uses existing sources and procedural contact constraints on both Creator rigs. The three-second struggle does not resample recovery. The complete get-up plays on success. Wrist bands track actual joints through the booking fade and are disposed on transfer or reset. See [Police motion](POLICE_MOTION.md) for source IDs and test commands.

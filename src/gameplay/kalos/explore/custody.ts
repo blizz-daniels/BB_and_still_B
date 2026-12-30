@@ -383,6 +383,14 @@ export class Custody {
   private moved = false;
   hold?: PursuitHold;
   private restrained?: PursuitHold;
+  private recovering?: PursuitHold;
+  get launch() {
+    return !!this.recovering?.launch;
+  }
+  private finishRecovery() {
+    this.recovering?.dispose();
+    this.recovering = undefined;
+  }
   get paired() {
     return this.contest || !!this.restrained;
   }
@@ -391,6 +399,7 @@ export class Custody {
   }
   restorePair() {
     this.yieldPose.restore();
+    this.recovering?.restore();
     this.hold?.restore();
     this.restrained?.restore();
   }
@@ -423,6 +432,7 @@ export class Custody {
     this.yieldPose.restore();
     this.yieldAge = 0;
     this.releasePair();
+    this.finishRecovery();
     this.endHold();
     this.grace = this.escapes = 0;
     this.stage = "Free";
@@ -432,6 +442,7 @@ export class Custody {
   }
   bust() {
     if (this.locked || !this.law.level) return;
+    this.finishRecovery();
     this.endHold();
     this.heading = this.player.root.rotation.y;
     this.stage = "Busted";
@@ -485,6 +496,9 @@ export class Custody {
     this.sight = Infinity;
     this.onFoot = this.near = false;
     const officers = units.flatMap((u) => u.crew.officers);
+    const recovery = this.recovering;
+    if (recovery && (!foot || !law.level || !officers.includes(recovery.officer) ||
+        recovery.officer.mode !== "foot" || !recovery.follow(dt))) this.finishRecovery();
     if (this.hold && !officers.includes(this.hold.officer)) {
       // An unloaded patrol must never be sampled through a disposed motor.
       this.endHold();
@@ -503,10 +517,13 @@ export class Custody {
         clear(a.pos, p);
       const result = h.step(dt, valid, effort);
       if (result) {
-        if (result === "Busted") this.hold = undefined;
+        if (result === "Busted" || result === "Escape") this.hold = undefined;
         else this.endHold();
         this.grace = result === "Escape" ? 1.5 : 0.58;
-        if (result === "Escape") this.escapes++;
+        if (result === "Escape") {
+          this.escapes++;
+          this.recovering = h;
+        }
         if (result === "Busted") {
           this.bust();
           // Carry the final restraint pose through the booking fade.
@@ -551,7 +568,7 @@ export class Custody {
         }
       }
       for (const a of u.crew.officers) {
-        if (this.hold?.officer === a) {
+        if (this.hold?.officer === a || this.recovering?.officer === a) {
           this.onFoot = true;
           this.sight = Math.min(this.sight, distance(a.pos, p));
           continue;
@@ -578,7 +595,7 @@ export class Custody {
         }
         this.onFoot = true;
         if (seen && d < 8) this.near = true;
-        if (seen && d < 8 && yieldNow) this.yielding = true;
+        if (seen && d < 8 && !this.recovering && yieldNow) this.yielding = true;
         if (
           seen &&
           d < (this.yielding ? 1.17 : 1.82) &&
@@ -662,6 +679,6 @@ export class Custody {
       for (const a of u.crew.officers)
         if (a.mode !== "ride" || u.v.frame.visible) a.draw(dt, terrain);
     if (this.yielding && !this.hold) handsUp(this.player.root, this.yieldPose, this.yieldAge);
-    (this.hold ?? this.restrained)?.draw();
+    (this.hold ?? this.restrained ?? this.recovering)?.draw();
   }
 }

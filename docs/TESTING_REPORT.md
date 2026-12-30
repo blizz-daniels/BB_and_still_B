@@ -1,5 +1,9 @@
 # Testing report
 
+## Breakaway and hitstop · 30 December 2026
+
+TypeScript, all 444 unit tests, production and player builds, the West Island combat browser spec and the packaged player smoke passed. The additional Web Audio test started five distinct impact voices and verified that all five finished. Two mounted escape and two combo runs verified visibility, separate recovery, direct movement, three strikes on one opponent, local hitstop and matching sound times for each lead. A 60 fps export contains 1,032 frames. The lunge was inspected against frames 25 and 26 from the previous take. In two more runs the default third-person camera kept each head in frame and each lead visible for all 214 samples. The full Playwright suite was not run. See [Breakaway and impact](IMPACT.md).
+
 ## Phase 6 · Police interactions · 29 December 2026
 
 The two builds, 440 unit tests, West Island combat browser spec and local player smoke passed. The new pair tests cover the two leads at 30, 60 and 120 updates per second. Eight mounted West Island runs cover a missed lunge, successful escape, timed-out ground hold and standing surrender for each lead. Fall and recovery occupied 38 and 105 frames at 30 fps. [Police motion](POLICE_MOTION.md) describes the replay, contact checks and scope. The full browser suite was not run.

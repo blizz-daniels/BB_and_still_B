@@ -137,5 +137,6 @@ it.each(["guard", "late", "heavy"])(
     tick(defense === "late" ? [] : ["KeyL"]);
     expect(fight.combo.move).not.toBe("Counter");
     expect(received.length).toBe(defense === "guard" ? 0 : 1);
+    expect(fight.hitstop).toBe(defense === "guard" ? .017 : defense === "heavy" ? .058 : .043);
   },
 );

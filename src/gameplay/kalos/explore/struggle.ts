@@ -1,4 +1,4 @@
-import { cycle, once, seconds } from "../../kalagun/cast/source-time";
+import { once, seconds } from "../../kalagun/cast/source-time";
 import * as T from "three";
 import type { Officer } from "./custody";
 import { PoseLayer } from "./pose";
@@ -15,6 +15,12 @@ export type GrappleStage =
   "Lunge" | "Miss" | "Tackle" | "Struggle" | "Escape" | "Restrain" | "Surrender" | "Cuff";
 const s = T.MathUtils.smoothstep;
 const V = T.Vector3;
+// RecoverForward reaches the driving foot at 2 seconds, then settles into
+// a standing hold. Keep the rise at 1x and blend its last push into locomotion.
+export const launchAt = 2;
+const toppleAt = .13;
+const fallenAt = toppleAt + .69 * seconds("Down");
+const pursuitAt = fallenAt + 2.22;
 const stopped = { x: 0, z: 0, jump: false };
 
 // All contest time is simulation time. A press on the last tick wins ties.
@@ -64,6 +70,23 @@ export class PursuitHold {
   private paired = false;
   readonly yaw: number;
   private speed: number;
+  touchedDown(dt: number) {
+    const landing = this.stage === "Tackle" ? .89 : this.stage === "Escape" ? .65 : -1;
+    return this.age >= landing && this.age - dt < landing;
+  }
+  get launch() {
+    return this.stage === "Escape" && this.age >= launchAt && this.age < launchAt + .54;
+  }
+  get lift() {
+    return this.stage === "Escape" ? s(this.age, 1.38, launchAt) : 0;
+  }
+  // The player can leave before the officer has found their feet.
+  follow(dt: number) {
+    this.age += dt;
+    if (this.age >= pursuitAt) return false;
+    this.officer.motor.prepareStep(dt, stopped);
+    return true;
+  }
   get held() {
     return this.stage !== "Lunge" && this.stage !== "Miss";
   }
@@ -130,7 +153,9 @@ export class PursuitHold {
       return;
     }
     a.speed = 0;
-    a.motor.prepareStep(dt, stopped);
+    const recoil = this.stage === "Escape" ? s(this.age, .08, .23) * (1 - s(this.age, .42, .75)) : 0;
+    a.motor.prepareStep(dt, { jump:false, x:this.direction.z * 1.19 * recoil,
+      z:-this.direction.x * 1.19 * recoil });
     if (this.stage === "Miss") return this.age >= 0.74 ? "Miss" : undefined;
     if (!valid || gap.length() > 1.46 || Math.abs(gap.y) > 0.48)
       return "Interrupted";
@@ -142,7 +167,10 @@ export class PursuitHold {
     else if (this.stage === "Struggle") {
       const result = this.effort.update(dt, input);
       if (result) this.enter(result);
-    } else if (this.stage === "Escape" && this.age >= seconds("RecoverForward")) return "Escape";
+    } else if (this.stage === "Escape" && this.age + 1e-7 >= launchAt) {
+      this.age = Math.max(launchAt, this.age);
+      return "Escape";
+    }
     else if (this.stage === "Restrain" && this.age >= 1.36) return "Busted";
   }
   draw() {
@@ -165,6 +193,15 @@ export class PursuitHold {
     this.playerStart.copy(g.position);
     this.officerStart.copy(a.position);
     this.paired = true;
+    if (this.stage === "Escape" && t >= launchAt) {
+      // Both motors are now independent. Never pull either actor back to
+      // the position at which they were paired.
+      if (t < launchAt + .41)
+        player.body.sample(g, "RecoverForward", once("RecoverForward", t),
+          1 - s(t, launchAt, launchAt + .41));
+      this.topple(a, t);
+      return;
+    }
     const pin = this.stage === "Restrain" || this.stage === "Cuff";
     const close = pin ? s(t, 0, .86) : 0;
     const axis = new V(0, 1, 0);
@@ -189,31 +226,32 @@ export class PursuitHold {
       const rising = this.stage === "Escape";
       const escape = rising ? once("RecoverForward", t) : 0;
       const plant = lunging ? s(t, 0, .18) : 1;
-      const release = rising ? 1 - s(t, .04, .53) : 1;
+      const release = rising ? 1 - s(t, .08, .32) : 1;
       const press = s(fall, .1, .79) * release;
       const pulse = Math.sin(this.effort.elapsed * 9.4);
       const effort = this.effort.progress / 100;
       const fight = s(this.effort.elapsed, 0, .19) * (1 - close) * release;
-      const roll = fight * (.48 + pulse * .38 + effort * .36);
+      const wrench = rising ? s(t, 0, .16) * (1 - s(t, .16, .48)) : 0;
+      const roll = fight * (.48 + pulse * .38 + effort * .36) + .88 * wrench;
       contact = plant * release;
       // Down rolls across the pursuing arm before settling onto the side.
       driveAcross = s(fall, 0, .17) * (1 - s(fall, .39, .61));
       if (!lunging) {
         // The last Down key and first RecoverForward key share a pose.
         // Keep it as the base for a live contest, never seek the get-up.
-        if (rising) player.body.sample(g, "RecoverForward", escape, 1 - s(escape, .89, 1));
+        if (rising) player.body.sample(g, "RecoverForward", escape);
         else player.body.sample(g, "Down", fall, s(fall, 0, .15));
         player.save(g, ["chest", "lowerSpine", "hipR", "kneeR"]);
         g.getObjectByName("lowerSpine")!.rotateY(.33 * roll);
         g.getObjectByName("chest")!.rotateZ(-.37 * roll);
         g.getObjectByName("hipR")!.rotateX(.61 * roll);
         g.getObjectByName("kneeR")!.rotateX(-.82 * roll);
-        this.playerOffset.copy(this.direction).multiplyScalar(.14 * s(fall, 0, .62) * (1 - escape));
+        this.playerOffset.copy(this.direction).multiplyScalar(.14 * s(fall, 0, .62) * (rising ? 1 - s(t, .45, 1.85) : 1));
         g.position.add(this.playerOffset);
         g.position.y += .043 * roll;
         const gap = this.yaw - g.rotation.y;
-        g.rotation.y += Math.atan2(Math.sin(gap), Math.cos(gap)) * s(fall, 0, .6) * (1 - escape);
-        align(-.37, -.14, -.89, s(fall, 0, .7) * (1 - s(escape, .06, .56)));
+        g.rotation.y += Math.atan2(Math.sin(gap), Math.cos(gap)) * s(fall, 0, .6) * (1 - this.lift);
+        align(-.37, -.14, -.89, s(fall, 0, .7) * (rising ? 1 - s(t, .13, .79) : 1));
       }
       a.position.add(new V(.145, -.07, -.16).applyAxisAngle(axis, this.yaw).multiplyScalar(driveAcross));
       cop.body.sample(a, "Shove", once("Shove", this.drive + this.contact, .11),
@@ -221,10 +259,15 @@ export class PursuitHold {
       cop.body.sample(a, "LowReady", once("LowReady", this.contact, .32),
         s(fall, .12, .78) * (1 - s(escape, .03, .26)));
       if (rising) {
-        cop.body.sample(a, "Stagger", once("Stagger", t),
-          s(t, .03, .33) * (1 - s(t, .54, .94)));
-        cop.body.sample(a, "FightGuard", cycle("FightGuard", t),
-          .72 * s(t, .57, 1.05) * (1 - s(escape, .8, 1)));
+        this.topple(a, t);
+        // Roll the upper arm free and press against the patrol's near
+        // shoulder before the officer loses balance. Release before landing.
+        if (wrench > 0) {
+          player.arms(g);
+          player.save(g, ["handR"]);
+          const shoulder = a.getObjectByName("shoulderR")!.getWorldPosition(new V());
+          placePalm(g, "R", shoulder, wrench);
+        }
       }
       const leap = lunging ? s(t, .06, .25) : 1 - s(fall, 0, .65);
       if (leap > 0) {
@@ -240,6 +283,7 @@ export class PursuitHold {
     }
     if (pin) (this.cuffs ??= new Restraint(g)).apply(g, player, this.standing, t);
     for (const side of ["R", "L"] as const) {
+      if (contact <= 0) break;
       const grip = g.getObjectByName("shoulder" + side)!.getWorldPosition(new V());
       const wrist = g.getObjectByName("hand" + side)!.getWorldPosition(new V());
       // Near shoulder and upper back support the weight before the wrists
@@ -253,6 +297,20 @@ export class PursuitHold {
       const delay = side === "R" ? 0 : .27;
       if (pin) grip.lerp(wrist, s(t, delay + .19, delay + .77));
       placePalm(a, side, grip, contact);
+    }
+  }
+  private topple(a: T.Group, t: number) {
+    // Enter the mirrored side fall at crouch height, keeping the officer
+    // on the opposite side of the player. The touching end keys match.
+    const turn = s(t, .09, .59) * (1 - s(t, fallenAt + 1.68, pursuitAt));
+    const gap = this.yaw + .82 - a.rotation.y;
+    a.rotation.y += Math.atan2(Math.sin(gap), Math.cos(gap)) * turn;
+    if (t < fallenAt) {
+      this.copPose.body.sample(a, "Down", once("Down", t - toppleAt, .31),
+        s(t, toppleAt, .43), true);
+    } else {
+      this.copPose.body.sample(a, "RecoverForward", once("RecoverForward", t - fallenAt),
+        1 - s(t, pursuitAt - .37, pursuitAt), true);
     }
   }
 }

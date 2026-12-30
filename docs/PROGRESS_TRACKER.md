@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Breakaway and hitstop · 30 December 2026
+
+Police and combat follow-up. The lead rolls the officer away, rises into locomotion and can run while the officer recovers separately. Pursuit visibility covers the lunge and exit. Confirmed punches have a local contact beat and dedicated audio. The regular game remains on Charles and the Reggie replay uses the second Creator rig. See [Breakaway and impact](IMPACT.md). Vehicles and everyday activities remain the next planned phase.
+
 ## Phase 6 · Police interactions · 29 December 2026
 
 On-foot arrests now play through a standing surrender or a grounded restraint. The two leads were checked with the same officer controller, including a failed lunge and a successful escape. See [Police motion](POLICE_MOTION.md). Existing movement, restored parkour, combat, equipment and dining remain in place.

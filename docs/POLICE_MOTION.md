@@ -13,7 +13,7 @@ Open Play Kalos. During a pursuit stand on clear level ground in sight of a unif
 | Pursuit and lunge | Officer motor, Shove 326 | Commit between 0.24 and 0.34 seconds when the distance, heading and ground checks pass. A dodge can lead to Stagger 181. |
 | Fall | Down 214 and LowReady 280 | Down runs for 1.267 seconds. The officer follows the roll and takes weight on the near shoulder and back. |
 | Ground struggle | Last fall pose with a procedural push, knee bend and opposing upper-body motion | One three-second input window. A hidden prompt suspends the contest. A last-tick win takes precedence. |
-| Escape | RecoverForward 162, Stagger 181, FightGuard 365 | Ease off the grip, play through 3.5 seconds of recovery and return control with escape grace. |
+| Escape | RecoverForward 162, mirrored Down 214 and mirrored RecoverForward 162 | The upper arm presses the officer away. The lead regains movement after two seconds as the officer gets up separately. See [Breakaway and impact](IMPACT.md). |
 | Voluntary surrender | HandsUp 175, existing on-foot approach | Raise hands during approach. Wait for a minimum 1.16 seconds of surrender and 0.48 seconds after arrival. Keep the camera upright. |
 | Restrain or Cuff | Sequential two-link reach on the current poses | Move one wrist first. Delay the second by 0.27 seconds. Close the bands separately and join only nearby wrists. Book after 1.36 seconds. |
 | Booking | Existing custody fade | Keep the paired pose until the screen goes black. Remove the temporary cuff geometry before transferring to the station. |
@@ -22,7 +22,7 @@ The lead's full-body GLB takes play at source speed. Entry trims select the sect
 
 ## Camera clearance
 
-On the old handoff the camera sphere hit the arresting officer directly behind the lead. When its boom shortened to less than the visibility threshold, the lead disappeared. The free camera now excludes pursuing foot officers from its sweep while wanted. Other moving obstacles, cars and fixed geometry remain in the sweep. The exit replay records the visibility flag through the transition back to running.
+On the old handoff the camera sphere hit the arresting officer directly behind the lead. When its boom shortened to less than the visibility threshold, the lead disappeared. Every on-foot camera sweep now excludes pursuing foot officers while wanted, including the approach and lunge. Other moving obstacles, cars and fixed geometry remain in the sweep. The exit replay records the visibility flag through the transition back to running.
 
 ## Verification
 

@@ -801,7 +801,7 @@ export function play(
       String(a.id),
     ),
     (a) => elevation(a.x, a.z),
-    cue => input.audio?.interact(cue),
+    cue => cue === "cloth" || cue === "land" ? input.audio?.interact(cue) : input.audio?.impact(cue),
   );
   const gear = new Arsenal(
     world,
@@ -1207,6 +1207,7 @@ export function play(
       !life.props.held;
     custody.tick(dt, patrols, vehicles, walking, !!input.surrender, clearView,
       input.struggle, fight.combo.evade>0 || keys.has(bindings.dodge)&&!fight.combo.last.has(bindings.dodge));
+    if (custody.hold?.touchedDown(dt)) input.audio?.impact("tumble");
     const struggle=custody.hold?.stage==="Struggle";
     if(input.struggle){
       input.struggle.taps=0;
@@ -1227,8 +1228,8 @@ export function play(
       // The touch stick unmounts during a tackle and may lose its pointerup.
       input.stick=undefined;
       // Preserve held directions across the pin and recovery. Discard all
-      // queued interactions, strikes and sprint before returning control.
-      for(const key of keys)if(!["KeyW","KeyA","KeyS","KeyD"].includes(key))keys.delete(key);
+      // queued interactions and strikes before returning control.
+      for(const key of keys)if(!["KeyW","KeyA","KeyS","KeyD","ShiftLeft","ShiftRight"].includes(key))keys.delete(key);
       input.action=input.passenger=input.rearPassenger=false;
       input.item=undefined;
       fight.reset();
@@ -2245,6 +2246,18 @@ export function play(
         keys.has("KeyC") || keys.has("AltLeft"),
         keys.has("ShiftLeft") || keys.has("ShiftRight"),
       );
+      // Carry the first push into a real collision-checked stride even
+      // when the player was tapping Break free with both hands off the stick.
+      if (custody.launch && !gear.item && !keys.has("KeyC") && !keys.has("AltLeft")) {
+        const length = Math.hypot(goal.x, goal.z);
+        if (length < .01) {
+          goal.x = -Math.sin(custody.heading) * 5.3;
+          goal.z = -Math.cos(custody.heading) * 5.3;
+        } else {
+          goal.x *= 5.3 / length;
+          goal.z *= 5.3 / length;
+        }
+      }
       // Walk the last half-step into reach. A movement command cancels the approach.
       if (greeting) {
         const dx = greeting.x - start.x,
@@ -2973,7 +2986,8 @@ export function play(
       current?.frame.position ??
       (balance.active ? balance.feet : root.position)
     ).clone();
-    cameraDip = T.MathUtils.damp(cameraDip, balance.active || custody.groundedPair ? 0.5 : 0, 5, dt);
+    const pinWeight = custody.groundedPair ? 1 - (custody.hold?.lift ?? 0) : 0;
+    cameraDip = T.MathUtils.damp(cameraDip, balance.active ? .5 : .5 * pinWeight, 5, dt);
     canvas.dataset.balance = balance.state;
     const { x, z } = target;
     if (target.y < -3) input.reset = true;
@@ -3035,7 +3049,7 @@ export function play(
     const standing = !meal && !custody.yielding && !custody.locked && !balance.active && !bus && !current &&
       !displacement && !lift.riding && !vault.active;
     const first=!!input.firstPerson && standing && !locals.dialogue && meeting.state==="none";
-    target.y += current ? 1.24 : custody.groundedPair ? .65 : 1.29 - cameraDip;
+    target.y += current ? 1.24 : T.MathUtils.lerp(1.29 - cameraDip, .65, pinWeight);
 
     const high = target.y > grandY + guestY;
     const cabin = inside && Math.abs(x - grandX) < 1.84 && z < grandZ - 2.1;
@@ -3128,8 +3142,8 @@ export function play(
                       : 4.15;
     cameraTurn = T.MathUtils.damp(
       cameraTurn,
-      custody.groundedPair && custody.hold?.stage!=="Escape"
-        ? pinTurn : locals.dialogue ? 0.41 : 0,
+      custody.groundedPair
+        ? pinTurn * pinWeight : locals.dialogue ? 0.41 : 0,
       custody.groundedPair ? 5.6 : locals.dialogue ? 5 : 4,
       dt,
     );
@@ -3139,7 +3153,7 @@ export function play(
       cameraTurn;
     const dir = new T.Vector3(
       Math.sin(cameraYaw),
-      (custody.groundedPair?.39:input.pitch) +
+      T.MathUtils.lerp(input.pitch, .39, pinWeight) +
         (bus?.speed !== undefined
           ? 0.31
           : current
@@ -3161,7 +3175,7 @@ export function play(
     }
     const distanceToEye = first ? 0 : boom.reach(target, dir, distCam, dt,
       !!(custody.locked || bus || balance.active || displacement),current?.motor.body,
-      standing && wanted.level > 0 ? pursuing : undefined);
+      !current && wanted.level > 0 ? pursuing : undefined);
     cam.position.copy(target).addScaledVector(dir,distanceToEye);
     if (cabin && (lift.riding || z < grandZ - 2.92)) {
       cam.position.x = T.MathUtils.clamp(

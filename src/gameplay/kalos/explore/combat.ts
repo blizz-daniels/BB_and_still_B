@@ -1,3 +1,4 @@
+import type { ImpactCue } from "../../../engine/tyron/impact-sound";
 import { Boxing, finishPunch, isPunch, kickPoint, punchPoint } from "./boxing";
 import { mixamoActive } from "../../kalagun/cast/kalos-rig";
 import { cycle, seconds } from "../../kalagun/cast/source-time";
@@ -89,6 +90,8 @@ export class Combination {
     this.buffer -= dt;
     this.evade -= dt;
     this.time += dt;
+    // Restore an already held guard on the exact end tick.
+    if (this.t >= 1) this.move = undefined;
     this.guard = keys.has("KeyL") && this.evade <= 0 && !this.move;
     this.energy = Math.min(1, this.energy + dt * (this.move ? 0.04 : 0.24));
     if (this.cool < 0) this.chain = 0;
@@ -117,7 +120,6 @@ export class Combination {
       this.queued = next;
       this.buffer = 0.44;
     }
-    if (this.t >= 1) this.move = undefined;
     if (
       !this.queued ||
       this.buffer <= 0 ||
@@ -325,6 +327,19 @@ export class Fight {
   layer = new PoseLayer();
   readonly rivals = new Map<number, Rival>();
   private elapsed = 0;
+  private impactLeft = 0;
+  private struck?: number;
+  get hitstop() { return this.impactLeft; }
+  private impact(id: number, cue: ImpactCue) {
+    // Simulate a yielding contact. Both poses advance slightly, while
+    // movement input and the rest of the street keep their normal clock.
+    const duration = cue === "guard" ? .017 : cue === "jab" ? .033 :
+      cue === "cross" ? .043 : .058;
+    this.impactLeft = duration;
+    this.struck = id;
+    this.sound?.(cue);
+    return duration;
+  }
   private pace = { x: 0, z: 0 };
   private target?: Resident;
   private last?: T.Vector3;
@@ -366,7 +381,7 @@ export class Fight {
     readonly clear: (a: T.Vector3, b: T.Vector3) => boolean,
     readonly report: (p: Resident) => void,
     readonly floor: (a: Resident) => number = () => 0,
-    private sound?: (cue: "land" | "cloth") => void,
+    private sound?: (cue: ImpactCue | "land" | "cloth") => void,
   ) {}
   restore() {
     this.layer.restore();
@@ -375,6 +390,8 @@ export class Fight {
   reset() {
     this.restore();
     this.rivals.clear();
+    this.impactLeft = 0;
+    this.struck = undefined;
     this.boxing.reset();
     this.target = this.opponent = undefined;
     this.combo = new Combination();
@@ -476,7 +493,11 @@ export class Fight {
     tool?: Move,
   ) {
     const c = this.combo;
-    this.elapsed += dt;
+    const contactTime = Math.min(dt, this.impactLeft);
+    this.impactLeft -= contactTime;
+    const motionDt = dt - .87 * contactTime;
+    const affected = this.struck;
+    this.elapsed += motionDt;
     this.armed = !!tool;
     this.duration -= dt;
     this.cooldown -= dt;
@@ -487,12 +508,15 @@ export class Fight {
     const sprint = keys.has("ShiftLeft") || keys.has("ShiftRight");
     const intent = Math.hypot(goal.x, goal.z);
     const heading = intent > 0.28 ? Math.atan2(-goal.x, -goal.z) : yaw;
-    const start = c.tick(dt, keys, speed, tool);
+    const start = c.tick(motionDt, keys, speed, tool);
     if (c.move && c.t > 0.76 && !this.landed && this.duration <= 0) {
       this.note("Miss");
       c.chain = 0;
     }
-    if (!start && sprint && intent > 0 && !c.move && !c.guard && c.evade <= 0) {
+    // The last 11% of a fitted punch has already blended back to guard.
+    // Let a sprint leave on that first free pose, including after hitstop.
+    const recovered = !c.move || (isPunch(c.move) && this.landed && c.t >= .89);
+    if (!start && sprint && intent > 0 && recovered && !c.guard && c.evade <= 0) {
       // Let the guard lower over the first running step without locking yaw.
       const release = this.guard * Math.exp(-dt * 17);
       if (this.engaged || this.attention > 0) this.reset();
@@ -559,7 +583,8 @@ export class Fight {
       }
       this.resolve(p, a);
     }
-    for (const r of this.rivals.values()) this.updateRival(r, dt, p, yaw);
+    for (const r of this.rivals.values())
+      this.updateRival(r, r.actor.id === affected ? motionDt : dt, p, yaw);
     const alert = this.warning || this.lull < 0.85;
     const pressure = c.guard
       ? 1
@@ -607,10 +632,12 @@ export class Fight {
       : m === "Hook" && c.chain >= 3
         ? Math.max(3.66, c.strength)
         : c.strength;
-    this.sound?.(block ? "cloth" : "land");
+    const delay = isPunch(m) ? this.impact(a.id, block ? "guard" :
+      m === "Jab" ? "jab" : m === "Cross" ? "cross" : "heavy") : 0;
+    if (!delay) this.sound?.(block ? "cloth" : "land");
     this.report(a);
     const v = target.sub(p).setY(0).normalize();
-    this.life.crowd.strike(a.id, { x: v.x, z: v.z, strength: force });
+    this.life.crowd.strike(a.id, { x: v.x, z: v.z, strength: force }, delay);
     this.note(
       block ? "Deflected" : force >= 3.55 ? "Knockdown" : m + " · contact",
     );
@@ -739,12 +766,12 @@ export class Fight {
         r.connected = true;
         if (c.evade > 0) this.note("Evaded");
         else if (c.guard && !r.heavy) {
-          this.sound?.("cloth");
+          this.impact(a.id, "guard");
           this.boxing.impact(this.elapsed,true);
           this.note("Blocked");
         } else {
           const v = p.clone().sub(base).setY(0).normalize();
-          this.sound?.("land");
+          this.impact(a.id, r.heavy ? "heavy" : "cross");
           this.hit({ x: v.x, z: v.z, strength: r.heavy ? 3.64 : 1.4 });
           if (!r.heavy && Math.abs(angle(facing(p,a)-yaw))<.84)
             this.boxing.impact(this.elapsed,false);

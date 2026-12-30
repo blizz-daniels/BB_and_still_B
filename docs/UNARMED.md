@@ -1,4 +1,6 @@
-# West Island unarmed combat · 29 December 2026
+# West Island unarmed combat
+
+The [30 December impact revision](IMPACT.md) adds short local hitstop and contact-specific audio to the punch timings below.
 
 This local phase uses the same West Island fight controller for both leads. The offline player starts as Charles. Reggie uses the same controller in the two-character review. The review inputs and sparring partner stay outside the game.
 

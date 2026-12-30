@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Breakaway and hitstop · 30 December 2026
+
+The two lead replays cover a clear rear approach and a close-range combination at the Grand. The current punch effects use original procedurally generated audio. No physical phone, crowded corner, steep stair or low-memory hardware test was performed. Static scenery and custom camera positions are used for recording. The player retains its normal camera and world rendering.
+
 ## Phase 6 · Police interactions · 29 December 2026
 
 Reggie is selected for the West Island replay in memory. The normal player still opens as Charles. The two-lead checks cover default outfits and a clear approach on level ground. Finger closure, fabric contact, steep inclines, tight corners and every approach angle are outside the contact tests. No physical phone or low-memory Windows test was run.

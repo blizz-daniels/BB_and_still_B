@@ -23,9 +23,14 @@ for (const filename of process.argv.slice(2)) {
     assert(Math.max(...heights)-Math.min(...heights)>.02);
   }
   if (route==="escape") {
-    assert.equal(frames("Escape").length,105);
+    assert.equal(frames("Escape").length,60);
+    assert(trace.every(f=>f.visible), filename+" vanished before or during the catch");
+    assert(Math.min(...frames("Escape").map(f=>f.copHead[1]))<.25);
     const release=stages.at(-1).i;
-    assert(trace.slice(release).every(f=>f.visible), filename+" hidden on release");
+    assert(trace[release].launch);
+    assert(trace[release].copHead[1] < .85);
+    assert(trace[release+9].lead[2] < trace[release].lead[2] - .35);
+    assert(trace.slice(release,release+20).every(f=>f.take!=="Idle"));
     assert(trace.at(-1).lead[2]<frames("Escape").at(-1).lead[2]-1);
   }
   if (route==="yield") {

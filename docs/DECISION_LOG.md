@@ -1,5 +1,9 @@
 # Decision log
 
+## Breakaway and hitstop · 30 December 2026
+
+Return steering on the loaded foot at two seconds of RecoverForward. Keep the source rate, remove the neutral hold and crossfade the final push against the actual moving gait. Carry the officer independently through a mirrored side fall and recovery. Apply punch hitstop locally, let the player queue a follow-up and hold the outgoing impulse until contact has registered. Keep global time and the camera running.
+
 ## Phase 6 · Police interactions · 29 December 2026
 
 Keep the matching Down and RecoverForward boundary. Use a live resistance layer during the contest to avoid repeatedly sampling the start of the recovery. Fit the officer's hands to the evaluated upper back, then to the wrists in sequence. Start HandsUp while the patrol closes and carry the same time into standing custody. See [Police motion](POLICE_MOTION.md).
