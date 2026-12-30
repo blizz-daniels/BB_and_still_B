@@ -1,5 +1,13 @@
 # Known issues and limits
 
+## 30 December 2026 · Connected local journeys
+
+Local trips can revisit a block when there is no matching alternative. The disconnected northern end of Bayside Drive has no mapped onward road, so through traffic uses Bridge Approach instead. Cross-route yielding is simulated near the player. Device performance still needs physical Android testing.
+
+## 30 December 2026 · West Island driving
+
+Cross-route choices are confined to the two surveyed connections. Traffic can wait behind a blocked exit. Touch emulation does not establish physical Android frame rates.
+
 ## 30 December 2026 · [Phase 8 · Animation integration](PHASE8.md)
 
 The full 2,887-phrase index ran locally. Direct site coverage is 37 terms across passes, leaving 2,850. The signed-in session had expired and the live browser could not display the WebGL preview. The private viewer has no prop or contact solver. A matched source has a plausible exit and still requires review in context. Windows at 4 GB remains untested.

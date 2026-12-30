@@ -1,5 +1,13 @@
 # Decision log
 
+## 30 December 2026 · Connected local journeys
+
+Build local circuits from connected road samples, excluding causeways, immediate reversals and the starting street on the return leg. Preserve driver identity when switching to another itinerary on a shared lane. Use a chord for lateral offset on bends to keep the inner lane moving forward.
+
+## 30 December 2026 · West Island driving
+
+Reserve both approaches while a driver crosses a connecting junction. Maintain the original driver and vehicle identity, then insert the vehicle in travel order on its new lane. Keep buses on service routes. Use distance to ease lateral steering so stopped cars cannot drift sideways.
+
 ## 30 December 2026 · Dedicated weapon swings and rear-view movement
 
 Use K427 for the bat and K476 for the baton. Derive the weapon track from the captured hands and share it with the contact simulation. Keep boxing and parkour controllers independent. Preserve the original Phase 8 private table and load the five newly selected takes from an optional private companion table. The new run is shared by both leads.

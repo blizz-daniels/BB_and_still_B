@@ -42,7 +42,7 @@ window.start = async (mode, width = "960", ...args) => {
     );
     const count = (action) =>
       active.filter((p) => p.brain.action === action).length;
-    if (!mode.startsWith("weather")) {
+    if (mode !== "junction" && !mode.startsWith("weather")) {
       ctx.fillStyle = "#071820e6";
       ctx.fillRect(24, 594, 795, 102);
       ctx.fillStyle = "#49e6b4";
@@ -112,6 +112,30 @@ window.start = async (mode, width = "960", ...args) => {
     for (let i = 0; i < n; i++) tick(false, 1000 / 30);
   }
   run(15);
+  if (mode === "junction") {
+    const x = 1087, z = 3742, y = elevation(x,z);
+    leave(new V(x+10,y+1.46,z+11));
+    window.camera = (cam) => {
+      cam.position.set(x+10,y+21,z+16);
+      cam.lookAt(x,y,z);
+      cam.far = 100;
+      cam.updateProjectionMatrix();
+    };
+    const inTurn = () => f.life.drivers.find(c=>c.changingRoad && Math.hypot(c.x-x,c.z-z)<16);
+    for(let i=0;i<900 && !inTurn();i++)run(1);
+    const car = inTurn();
+    if (!car) throw Error("No transfer observed");
+    console.log("Entering",car.id,car.route);
+    for(let i=0;i<60;i++){
+      run(2);
+      const show = !args.length || args.includes(String(i));
+      tick(show);
+      if(show) await snap("junction-"+i);
+    }
+    console.log("Leaving",car.id,car.route);
+    stop();
+    return;
+  }
   if (mode.startsWith("weather")) {
     input.weather = "storm";
     input.action = true;

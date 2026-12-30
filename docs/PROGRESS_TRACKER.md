@@ -1,5 +1,13 @@
 # Progress tracker
 
+## 30 December 2026 · Connected local journeys
+
+All 24 local services now follow connected roads around blocks in both directions. Local drivers can change their onward route at a waypoint when two trips share a lane and lead to different exits. The normal fleet still has 770 enabled vehicles.
+
+## 30 December 2026 · West Island driving
+
+West Island drivers anticipate bends, steer around stationary vehicles on wide roads and vary their U-turn radius. Two junctions allow transfers between the Grand, Club and Palm routes. The junction capture mode follows an unscripted transfer.
+
 ## 30 December 2026 · Dedicated weapon swings and rear-view movement
 
 [Weapon melee](WEAPON_MELEE.md) now uses separate two-handed and one-handed Mixamo performances. [Locomotion](WEST_ISLAND_LOCOMOTION.md) uses three replacement cycles. [Animation review](ANIMATION_REVIEW.md) separates the review and follow-up work by activity.

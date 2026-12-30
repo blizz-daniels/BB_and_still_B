@@ -1,3 +1,5 @@
+import {localTraffic} from "./local-traffic";
+import {junctionTraffic} from "./junction-traffic";
 import { perceive } from "./minds";
 import { fitShuttle, slide } from "./danfo";
 import { PoseLayer, reach, restHands } from "./pose";
@@ -214,6 +216,7 @@ export function streets(
   const bodies = new Map<number, RAPIER.RigidBody>();
   const rotation = new T.Quaternion(),
     up = new T.Vector3(0, 1, 0);
+  let junctions = junctionTraffic();
   let lines = motorRoutes.map((_, i) => traffic("normal", i)),
     fleet = lines.flatMap((l) => l.cars),
     wallet = trading(),
@@ -262,6 +265,7 @@ export function streets(
     away.clear();
     returned.clear();
     deferred.fill(0);
+    junctions = junctionTraffic();
     lines = motorRoutes.map((_, i) => traffic(density, i));
     fleet = lines.flatMap((l) => l.cars);
     wallet = trading();
@@ -533,7 +537,9 @@ export function streets(
           z: p.z,
           radius: crowd.states.get(p.id)?.fall?.active ? 0.81 : 0.34,
         });
+    localTraffic(lines,fleet,focus);
     const holds = giveWay(lines);
+    junctions(lines, holds, obstacles, dt);
     for (const [index, line] of lines.entries()) {
       const local = index >= routes.length;
       const distant =
@@ -641,19 +647,19 @@ export function streets(
       const { pose } = motorRoutes[c.route]!;
       const front = pose(c.s + 2 * c.dir, c.dir),
         back = pose(c.s - 2 * c.dir, c.dir);
-      const steer = front.yaw - back.yaw;
+      const steer = Math.max(-0.64, Math.min(0.64, c.steering));
       root.rotation.set(
         -Math.atan(
           (elevation(front.x, front.z) - elevation(back.x, back.z)) / 4,
         ),
         c.yaw,
-        0,
+        -steer * Math.min(0.09, c.speed * 0.013),
         "YXZ",
       );
       for (const w of wheels) {
         if (w.end === 1)
           w.mount.rotation.y =
-            0.62 * Math.atan2(Math.sin(steer), Math.cos(steer));
+            steer;
         w.wheel.rotation.x = c.travel / w.radius;
       }
       if (m.driver) m.driver.visible = c.evacuated < 0;

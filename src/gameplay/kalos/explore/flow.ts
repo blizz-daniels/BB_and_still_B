@@ -1,3 +1,4 @@
+import { onward } from "./onward";
 import { planTurn, onTurn, type Turn } from "./diversion";
 import { mind, think } from "./minds";
 import { networks, type XY } from "../roads.ts";
@@ -63,9 +64,9 @@ function route(name: string, loop: Place[], local = false) {
       return mix(a, b, (d - base) / distance(a, b));
     });
     // Round turn-ins before offsetting lanes so opposing cars never cut across each other.
-    for (let pass = 0; pass < (local ? 1 : 3); pass++)
+    for (const span of local ? [5, 4, 3, 2, 1, 5] : [4, 4, 4])
       v = v.map((p, i) =>
-        mix(p, mix(v[wrap(i - 4)]!, v[wrap(i + 4)]!, 0.5), 0.5),
+        mix(p, mix(v[wrap(i - span)]!, v[wrap(i + span)]!, 0.5), 0.5),
       );
     return v.map((p, i) => {
       const a = v[wrap(i - 1)]!,
@@ -75,21 +76,41 @@ function route(name: string, loop: Place[], local = false) {
     });
   }
   const road = survey();
-  function pose(s: number, dir = 1, side = local ? 0 : 2.12) {
+  // Offset the lane using the chord around the corner. A unit normal can
+  // flip the inner wheel path backwards at a tight apex.
+  const offsets = local
+    ? road.map((_, i) => {
+        const a = road[wrap(i - 9)]!,
+          b = road[wrap(i + 9)]!;
+        return { dx: (b.x - a.x) / 18, dz: (b.z - a.z) / 18 };
+      })
+    : road;
+  function pose(s: number, dir = 1, side = 2.12) {
     const i = Math.floor(s),
       a = road[wrap(i)]!,
       b = road[wrap(i + 1)]!,
       t = s - i;
     const dx = dir * (a.dx + (b.dx - a.dx) * t),
       dz = dir * (a.dz + (b.dz - a.dz) * t);
+    const u = offsets[wrap(i)]!,
+      v = offsets[wrap(i + 1)]!;
     return {
-      x: a.x + (b.x - a.x) * t - dz * side,
-      z: a.z + (b.z - a.z) * t + dx * side,
+      x: a.x + (b.x - a.x) * t - dir * (u.dz + (v.dz - u.dz) * t) * side,
+      z: a.z + (b.z - a.z) * t + dir * (u.dx + (v.dx - u.dx) * t) * side,
       dx,
       dz,
       yaw: Math.atan2(dx, dz),
     };
   }
+  // Sample curvature once per metre, shared by every driver.
+  const bend = road.map((_, i) => {
+    const a = road[wrap(i - 2)]!,
+      b = road[wrap(i + 2)]!;
+    return (
+      Math.atan2(a.dz * b.dx - a.dx * b.dz, a.dx * b.dx + a.dz * b.dz) /
+      Math.max(1, distance(a, b))
+    );
+  });
   function nearest(x: number, z: number) {
     let best = Infinity,
       at = 0;
@@ -102,7 +123,7 @@ function route(name: string, loop: Place[], local = false) {
     }
     return at;
   }
-  return { name, road, circuit, wrap, delta, pose, nearest };
+  return { name, bend, road, circuit, wrap, delta, pose, nearest };
 }
 export const routes = [
   route("Grand", loop),
@@ -129,31 +150,14 @@ export const routes = [
     ...street("Lagoon Gardens", [1087, 3742], [1131, 3520]),
   ]),
 ];
-// Local taxis and deliveries turn around within their own streets. Leave the
-// through junctions to the four scheduled lines. Both legs are one continuous
-// lane, so a car changing direction keeps its identity and following gap.
+// Preserve the district's existing population budget independently of trip length.
+const localSlots = [
+  10, 5, 11, 12, 15, 4, 6, 5, 6, 8, 15, 8, 13, 7, 4, 7, 7, 10, 6, 12, 15, 15, 9,
+  9,
+];
 function localRun(name: string, from: XY, to: XY) {
-  const spine = street(name, from, to).slice(4, -4);
-  const loop: Place[] = [];
-  for (const leg of [spine, [...spine].reverse()]) {
-    for (let i = 0; i < leg.length; i++) {
-      const a = leg[Math.max(0, i - 1)]!,
-        b = leg[Math.min(i + 1, leg.length - 1)]!,
-        p = leg[i]!;
-      const yaw = Math.atan2(b.x - a.x, b.z - a.z);
-      const last = i === leg.length - 1;
-      const width =
-        2.1 + 1.25 * Math.max(0, 1 - Math.min(i, leg.length - 1 - i) / 3);
-      for (let j = 0; j < (last ? 10 : 1); j++) {
-        const angle = yaw - (Math.PI * j) / 10;
-        loop.push({
-          x: p.x - width * Math.cos(angle),
-          z: p.z + width * Math.sin(angle),
-        });
-      }
-    }
-  }
-  return route(name, loop, true);
+  const seed = street(name, from, to).map(({ x, z }): XY => [x, z]);
+  return route(name, onward([...seed, to]), true);
 }
 export const motorRoutes = [
   ...routes,
@@ -176,7 +180,7 @@ export const motorRoutes = [
   localRun("South Quay", [947, 4738], [1160, 4710]),
   localRun("Palm Walk", [719, 4666], [849, 4924]),
   localRun("Court Avenue", [947, 4738], [1070, 4880]),
-  localRun("Bayside Drive", [1320, 4136], [1172, 4414]),
+  localRun("Bridge Approach", [1480, 4170], [1480, 4300]),
   localRun("Bayside Drive", [1172, 4414], [947, 4738]),
   localRun("Poolside Mews", [804, 4004], [1170, 3905]),
   localRun("Cove Lane", [585, 4090], [804, 4004]),
@@ -283,14 +287,25 @@ export function nextStop(index: number, s: number) {
 function lane(dir: number, index: number) {
   const { wrap, delta, pose, circuit } = motorRoutes[index]!;
   const local = index >= routes.length;
-  const count = index === 0 ? 96 : Math.round(circuit / (local ? 48 : 34));
+  const slots = localSlots[index - routes.length] ?? 0;
+  const count = local
+    ? dir === 1
+      ? Math.ceil(slots / 2)
+      : Math.floor(slots / 2)
+    : index === 0
+      ? 96
+      : Math.round(circuit / 34);
   return Array.from({ length: count }, (_, i) => {
-    const id = index * 1000 + i + (dir < 0 ? count : 0),
+    const id =
+        index * 1000 +
+        i +
+        (dir < 0 ? (local ? Math.ceil(slots / 2) : count) : 0),
       model = local
         ? [9, 1, 13, 2, 4][(i + index) % 5]!
         : models[(i + (dir < 0 ? 0 : 5)) % models.length]!;
     let s = wrap(
-      ((i + 0.12 * Math.sin(i * 9)) * circuit) / count + (dir > 0 ? 11 : 18),
+      ((i + 0.12 * Math.sin(i * 9)) * circuit) / count +
+        (local ? (0.23 * circuit) / count : dir > 0 ? 11 : 18),
     );
     if (!index && Math.abs(delta(s - signals[0]!)) < 11)
       s = wrap(signals[0]! + Math.sign(delta(s - signals[0]!)) * 15);
@@ -330,6 +345,12 @@ function lane(dir: number, index: number) {
       enabled: true,
       claimed: false,
       shift: 0,
+      steering: 0,
+      changingRoad: false,
+      plannedGoal: 0,
+      trafficLimit: Infinity,
+      lateralRate: 0,
+      lineOffset: 0,
       dwell: 0,
       served: false,
       travel: 0,
@@ -348,12 +369,12 @@ function wanted(c: Driver, d: Density) {
   );
 }
 export function traffic(density: Density = "normal", index = 0) {
-  const { wrap, delta, pose, road } = motorRoutes[index]!;
+  const { wrap, delta, pose, bend, road } = motorRoutes[index]!;
   const local = index >= routes.length;
   const zebra = crosswalks[index] ?? 0;
   const bays = stops.filter((b) => b.route === index);
   const junctions = index ? [] : signals;
-  const lanes = local ? [lane(1, index)] : [lane(1, index), lane(-1, index)],
+  const lanes = [lane(1, index), lane(-1, index)],
     cars = lanes.flat();
   for (const c of cars) c.enabled = wanted(c, density);
   let turning: { car: Driver; turn: Turn } | undefined;
@@ -392,6 +413,7 @@ export function traffic(density: Density = "normal", index = 0) {
             b = lane[(i + right) % lane.length]!;
           c.s = wrap(a.s + (wrap(b.s - a.s) * left) / (left + right));
           c.speed = Math.min(a.speed, b.speed);
+          c.shift = c.lateralRate = c.lineOffset = c.steering = c.passing = 0;
           Object.assign(c, pose(c.s, c.dir));
         }
         if (
@@ -477,6 +499,11 @@ export function traffic(density: Density = "normal", index = 0) {
       c.speed = unsafe ? 0 : distance(c, next) / Math.max(0.001, dt);
       if (!unsafe) {
         c.travel += c.speed * dt;
+        const angle = next.yaw - c.yaw;
+        c.steering = Math.atan(
+          (2.6 * Math.atan2(Math.sin(angle), Math.cos(angle))) /
+            Math.max(0.01, distance(c, next)),
+        );
         Object.assign(c, next);
         turn.progress = u;
         if (u === 1) {
@@ -495,7 +522,7 @@ export function traffic(density: Density = "normal", index = 0) {
       for (const [i, c] of lane.entries()) {
         const { dir, s, cruise } = c;
         if (!c.enabled) continue;
-        if (turning?.car === c) continue;
+        if (turning?.car === c || c.changingRoad) continue;
         const b = c.brain;
         const previousShift = c.shift;
         think(b, dt, c.held > 0.65 || c.evacuated >= 0);
@@ -522,9 +549,16 @@ export function traffic(density: Density = "normal", index = 0) {
           c.arrival = urgent ? 0 : Math.max(0, c.arrival - dt);
           target = 0;
         }
-        const ahead = road[wrap(Math.round(s) + dir * 12)]!;
-        if ((ahead.dx * c.dx + ahead.dz * c.dz) * dir < 0.94)
-          target = Math.min(target, local ? 2.9 : 4.6);
+        // Preview braking distance and carry speed through broad curves.
+        const station = Math.round(s);
+        for (let d = 0; d <= 21; d += 3) {
+          const k = Math.abs(bend[wrap(station + dir * d)]!);
+          if (k < 0.016) continue;
+          const limit = Math.sqrt(
+            (2.6 + 1.1 * (1 - b.patience)) / k + 5 * Math.max(0, d - 2),
+          );
+          target = Math.min(target, Math.max(c.speed - 3.8 * dt, limit));
+        }
         function brake(gap: number, speed = 0) {
           target = Math.min(
             target,
@@ -587,7 +621,8 @@ export function traffic(density: Density = "normal", index = 0) {
           (delivery ||
             c.arrival > 0 ||
             c.held > (urgent ? 0.35 : 1.8 + 2 * b.patience) ||
-            c.passing > 0)
+            c.passing > 0 ||
+            obstacles.length > 0)
         ) {
           let blocked = false,
             clear = Math.abs(cross) > 27;
@@ -602,7 +637,7 @@ export function traffic(density: Density = "normal", index = 0) {
               o.halfLength &&
               Math.abs(side) < 1.38 &&
               Math.hypot(o.vx ?? 0, o.vz ?? 0) < 0.2 &&
-              forward < 14
+              forward < 19
             )
               blocked = true;
           }
@@ -612,12 +647,10 @@ export function traffic(density: Density = "normal", index = 0) {
           }
           if (blocked && clear) c.passing = 1;
           if (!blocked) c.passing = 0;
-          c.shift += Math.max(
-            -1.4 * dt,
-            Math.min(1.4 * dt, 3.08 * c.passing - c.shift),
-          );
-          if (c.shift > 0.05) target = Math.min(3.5, target);
-        } else if (c.model !== 8) c.shift = Math.max(0, c.shift - dt);
+          if (!clear) c.passing = 0;
+          if (c.passing || c.shift > 0.05)
+            target = Math.min(target, Math.max(4, c.speed - 3 * dt));
+        } else c.passing = 0;
         for (const o of obstacles) {
           const x = o.x - c.x,
             z = o.z - c.z;
@@ -649,16 +682,60 @@ export function traffic(density: Density = "normal", index = 0) {
           c.braking = true;
           continue;
         }
+        target = Math.min(target, c.trafficLimit);
         c.held = target < 0.22 ? c.held + dt : 0;
         c.braking = target < c.speed - 0.12 || target < 0.4;
         c.speed = Math.min(target, c.speed + dt * (urgent ? 3.6 : 2.35));
-        c.travel += c.speed * dt;
-        c.s = wrap(s + dir * c.speed * dt);
-        Object.assign(c, pose(c.s, dir, (local ? 0 : 2.12) + c.shift));
+        const step = c.speed * dt;
+        if (!step) {
+          c.shift = previousShift;
+          c.steering *= Math.exp(-4 * dt);
+          continue;
+        }
+        if (c.model !== 8) {
+          // Critically damped steering in distance, so a stopped car never strafes.
+          const goal = 3.08 * c.passing;
+          const h = Math.min(1, step / 2.4),
+            decay = Math.exp(-h),
+            error = c.shift - goal;
+          const change = (c.lateralRate + error) * h;
+          c.shift = goal + (error + change) * decay;
+          c.lateralRate = (c.lateralRate - change) * decay;
+        }
+        c.s = wrap(s + dir * step);
+        // Vary the radius through a bend without weaving along straights.
+        const curve = bend[wrap(station + dir * 3)]! * dir;
+        const apex =
+          c.model === 8 || c.passing
+            ? 0
+            : -Math.tanh(curve * 9) * (0.32 - 0.52 * b.patience);
+        c.lineOffset += (apex - c.lineOffset) * (1 - Math.exp(-step / 2.6));
+        const next = pose(c.s, dir, 2.12 + c.shift + c.lineOffset);
+        const course = Math.atan2(next.x - c.x, next.z - c.z);
+        const angle = course - c.yaw;
+        const turn =
+          Math.atan2(Math.sin(angle), Math.cos(angle)) *
+          (1 - Math.exp(-step / 0.85));
+        c.travel += distance(c, next);
+        Object.assign(c, next, { yaw: c.yaw + turn });
+        c.steering +=
+          (Math.atan((2.6 * turn) / step) - c.steering) *
+          (1 - Math.exp(-10 * dt));
       }
   }
   return {
     cars,
+    remove(c: Driver) {
+      const lane = lanes[c.dir === 1 ? 0 : 1]!;
+      lane.splice(lane.indexOf(c), 1);
+      cars.splice(cars.indexOf(c), 1);
+    },
+    join(c: Driver) {
+      const lane = lanes[c.dir === 1 ? 0 : 1]!;
+      lane.push(c);
+      lane.sort((a, b) => a.s - b.s);
+      cars.push(c);
+    },
     update,
     get green() {
       return green;
