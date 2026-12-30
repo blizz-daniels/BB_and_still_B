@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Punch weight and contact · 29 December 2026
+
+Reworked the moving guard and the full jab, cross and hook for both leads. The advancing steps use the existing player controller. The impacts are checked against both a moving practice partner and a West Island resident. See [unarmed combat](UNARMED.md) for the tests and contact measurements.
+
 ## Unarmed combat · 29 December 2026
 
 Added nine fitted fighting takes to the West Island controller. Charles and Reggie share the guard, timed combination, running strike, body punch, blocks, counters and frontal reaction. The moving guard leaves the steps with locomotion. See [the combat review](UNARMED.md) for assignments and test commands. The local player keeps the restored parkour and revised running.

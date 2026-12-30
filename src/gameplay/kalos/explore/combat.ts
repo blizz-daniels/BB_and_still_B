@@ -1,4 +1,4 @@
-import { Boxing, isPunch, kickPoint, punchPoint } from "./boxing";
+import { Boxing, finishPunch, isPunch, kickPoint, punchPoint } from "./boxing";
 import { mixamoActive } from "../../kalagun/cast/kalos-rig";
 import { cycle, seconds } from "../../kalagun/cast/source-time";
 import { localVelocity, type Travel } from "../../kalagun/cast/direction";
@@ -539,7 +539,20 @@ export class Fight {
     if (c.move && this.target && this.available(this.target)) {
       const a = this.target,
         d = distance(a, p);
-      if (c.t < 0.35 && d > 1.01 && this.clear(p, this.base(a))) {
+      if (mixamoActive && !tool && isPunch(c.move)) {
+        // Follow the recovering opponent with a short, collision-resolved
+        // step. Stop driving before contact and allow a genuine escape.
+        const front = facing(p,a);
+        const delta = angle(front-this.yaw);
+        if (c.t<.44 && Math.abs(delta)<.62)
+          this.yaw += T.MathUtils.clamp(delta,-dt*6,dt*6);
+        const gain = s(c.t,0,.12)*(1-s(c.t,.28,.46));
+        if (gain>0 && d>.89 && d<1.48 && Math.abs(delta)<.65 && this.clear(p,this.base(a))) {
+          const k=Math.min(1.82,(d-.89)*12)*gain;
+          goal.x+=((a.x-p.x)/d)*k;
+          goal.z+=((a.z-p.z)/d)*k;
+        }
+      } else if (c.t < 0.35 && d > 1.01 && this.clear(p, this.base(a))) {
         const k = Math.min(2.7, (d - 1) * 8);
         goal.x += ((a.x - p.x) / d) * k;
         goal.z += ((a.z - p.z) / d) * k;
@@ -580,7 +593,8 @@ export class Fight {
         prev,
         point,
         target,
-        ["Baton", "Pulse", "Swing"].includes(m) ? 0.46 : 0.42,
+        mixamoActive && isPunch(m) ? .245 :
+          ["Baton", "Pulse", "Swing"].includes(m) ? 0.46 : 0.42,
       )
     )
       return;
@@ -636,6 +650,8 @@ export class Fight {
     const winding = r.beat >= 0;
     a.yaw +=
       angle((winding ? r.facing : toward) - a.yaw) * Math.min(1, dt * 12);
+    // Don't add an AI retreat on top of the crowd impact impulse.
+    const recovering = mixamoActive && r.boxing?.responding(this.elapsed);
     const waitForOpening = !winding && (r.wait > 0.4 || this.cooldown > 0.23);
     const reach = waitForOpening ? 1.34 + 0.16 * (a.id % 3) : 0.93;
     const forward = T.MathUtils.clamp(
@@ -658,7 +674,7 @@ export class Fight {
             ((1.04 - gap) * 4) / gap,
           );
       }
-    if (winding && r.beat > 0.46) v.setScalar(0);
+    if (recovering || (winding && r.beat > 0.46)) v.setScalar(0);
     this.life.crowd.adjust(a, v, dt);
     r.pace = { x: v.x, z: v.z };
     r.boxing?.move(dt,v.length(),winding);
@@ -780,6 +796,7 @@ export class Fight {
         r.boxing.draw(enemy,r.layer,this.elapsed,r.guard,parried ? "Cross" : strike,
           parried ? follow : Math.max(0,r.beat),
           r.heavy ? 1.46 : 1.08,0,0,false,1);
+        if (strike) finishPunch(enemy,strike,r.beat,false,g,c.guard && !r.heavy);
         if (parried && c.move==="Counter" && r.actor===this.target) {
           // Guide the incoming wrist along the outer edge of the cover.
           const side = this.leftCounter ? 1 : -1;
@@ -801,6 +818,11 @@ export class Fight {
         false,
         r.heavy ? 1.46 : 1.08,
       );
+    }
+    if (captured && isPunch(c.move)) {
+      const target=this.target && this.life.actorFor?.(this.target);
+      const cover=this.target && this.rivals.get(this.target.id)?.guard;
+      finishPunch(g,c.move,c.t,this.leftCounter,target,c.move!=="Counter" && (cover??0)>.77);
     }
   }
 }

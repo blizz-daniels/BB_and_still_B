@@ -1,5 +1,9 @@
 # Decision log
 
+## Punch weight and contact · 29 December 2026
+
+The earlier guard held both wrists at fixed body coordinates. The next punch could pass a generous collision check without visually reaching a recoiling opponent. Carry the hands with the chest, use separate foot placements and heel pivots, tighten the sweep and fit final extension to both posed characters. Keep an escape possible between punches.
+
 ## Unarmed combat · 29 December 2026
 
 Reserve slots 365–373 for the saved boxing set. Align the six punches to measured contact keys, preserve the source clock and allow the controller to interrupt recovery. Cancel damage when a parry succeeds and finish the visible deflection separately. Keep the current grapple. The two tested double-leg pairs can enter a grab but lose wrist contact during a sustained pin.

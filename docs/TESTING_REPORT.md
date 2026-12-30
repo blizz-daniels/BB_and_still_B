@@ -1,5 +1,11 @@
 # Testing report
 
+## Punch weight and contact · 29 December 2026
+
+Type checking, production and offline builds, the West Island combat browser test and the packaged startup and guard checks passed. An initial terrain test exceeded its five-second timeout during concurrent work. A full rerun with four workers and a 30-second timeout passed all 425 tests. RingStep tests cover 30, 60 and 120 Hz, release and repositioning.
+
+Both leads completed 14 combat drills each. The moving combo produced three distinct events at ticks 56, 78 and 103. The retreat drill produced just the jab. In the two filmed combos the smaller of the two toe displacements never exceeded 3.5 mm in a 60 Hz tick during the chain. Both feet advanced. A separate mounted West Island test confirmed all three contacts with a reacting resident for each lead. The earlier Charles hook registered at a 61 cm wrist-to-head-centre separation. The revised distance was 23 cm. See [the contact study](UNARMED.md) for the separate fist and mesh checks.
+
 ## Unarmed combat · 29 December 2026
 
 Type checking and all 421 unit tests passed. Both Vite builds passed. The West Island combat browser test initially expected the previous Check pose after stowing equipment. The updated test passed against the built game and verifies FightGuard 365 when installed. An offline player smoke test reached guard and returned to idle, walk, sprint and low movement. The 24 controlled trials passed, including parry clearance, distinct strikes, guard, misses and the front kick. At 60 Hz the return landed 14 ticks after the parry cue. The two wrist gaps reached 9.3 and 9.4 cm. Across 864 pace samples the maximum pose or position difference from db10f6e was below 4e-12. All twelve route captures matched their prior traversal phases and take timing.

@@ -1,6 +1,7 @@
 import { MathUtils, Quaternion, Vector3 as V, type Group } from "three";
 import { cycle, interval, once, seconds } from "../../kalagun/cast/source-time";
 import type { RigFit } from "../../kalagun/cast/stance";
+import { RingStep } from "./ring-step";
 import { solve } from "./contact";
 import { reach, type PoseLayer } from "./pose";
 
@@ -27,7 +28,7 @@ export function isPunch(m?: string): m is Punch {
 export function punchSample(m: Punch, t: number, window: number, left = false) {
   const [name,key,mirror] = punches[m];
   const age = interval(name,0,key) + (t-.48)*window;
-  const weight = ease(t,0,.18) * ease(age,0,.075) * (1-ease(t,.68,1));
+  const weight = ease(t,0,.18) * ease(age,0,.075) * (1-ease(t,.61,.89));
   return { name, phase:once(name,age), weight, mirror:mirror && !(m==="Counter" && left) };
 }
 
@@ -38,7 +39,7 @@ export function punchPoint(m: Punch, t: number) {
   const hit = ease(t,.24,.48) * (1-ease(t,.5,.78));
   const arc = m==="Hook" ? .47*(ease(t,.28,.60)-.59) : 0;
   const y = m==="Heavy" ? 1.07 : m==="Hook" ? 1.32 : 1.40;
-  return new V(side*(.19-.15*hit)+arc, lerp(1.33,y,hit), -.32-.53*hit);
+  return new V(side*(.19-.15*hit)+arc, lerp(1.33,y,hit), -.32-.57*hit);
 }
 
 export function kickPoint(t: number) {
@@ -52,6 +53,11 @@ type Response = { name: "CoverHit" | "HeadRecoil"; start: number };
 export class Boxing {
   private response?: Response;
   private step = 0;
+  private feet = new RingStep();
+  private last = -1;
+  private entered = -1;
+  private angles = new Map<string,Quaternion>();
+  private offset = new V();
 
   impact(elapsed: number, blocked: boolean) {
     this.response = { name:blocked ? "CoverHit" : "HeadRecoil", start:elapsed };
@@ -59,13 +65,15 @@ export class Boxing {
   reset() {
     this.response = undefined;
     this.step = 0;
+    this.feet.clear();
+    this.last = -1;
   }
   responding(elapsed: number) {
     return !!this.response && elapsed-this.response.start < .68;
   }
   move(dt: number, speed: number, interrupt = false) {
     if (interrupt) this.response = undefined;
-    this.step = MathUtils.damp(this.step,ease(speed,.12,.61),19,dt);
+    this.step = MathUtils.damp(this.step,ease(speed,1.92,2.72),19,dt);
   }
   draw(g: Group, layer: PoseLayer, elapsed: number, guard: number,
       move: string | undefined, t: number, window: number, load: number,
@@ -77,13 +85,15 @@ export class Boxing {
     const response = this.response;
     const age = response ? elapsed-response.start : 0;
     const reacting = !!response && !move && evade<=0 && age<.68;
-    const pressure = Math.max(ease(guard,0,.50),reacting ? 1-ease(age,.34,.68) : 0);
+    if(this.last<0 || elapsed-this.last>.14) this.entered=elapsed;
+    const onset=ease(elapsed-this.entered+.016,0,move ? .19 : .27);
+    const pressure = Math.max(ease(guard,0,.58),reacting ? 1-ease(age,.34,.68) : 0)*onset;
     const planted = 1-this.step;
     if (pressure<=0) return;
     body.sample(g,"FightGuard",cycle("FightGuard",elapsed),pressure,false,planted);
-    const cover = ease(guard,.71,.97);
+    const cover = ease(guard,.68,.99)*onset*onset;
     const drive = isPunch(move) ? punchSample(move,t,window,leftCounter) : undefined;
-    const strike = drive?.weight ?? 0;
+    const strike = (drive?.weight ?? 0)*ease(elapsed-this.entered+.016,0,.145);
     const chest = bone("chest");
     if (drive && strike>0) {
       body.sample(g,drive.name,drive.phase,strike,drive.mirror,planted);
@@ -97,7 +107,7 @@ export class Boxing {
       const w = ease(age,0,.07)*(1-ease(age,.34,.68));
       // The full block is a deep backward sway. Keep the guard between
       // the face and the incoming hand, and let the chest take the load.
-      body.sample(g,response.name,once(response.name,age),w*(block ? .38 : .72),false,planted);
+      body.sample(g,response.name,once(response.name,age),w*(block ? .38 : .64),false,planted);
     }
     const kick = move==="Kick" ? ease(t,0,.28)*(1-ease(t,.69,1)) : 0;
     const dodge = Math.sin(Math.PI*clamp(evade/.42,0,1));
@@ -111,36 +121,76 @@ export class Boxing {
     sway.position.x += .045*slip*dodge-.105*kick;
     sway.position.z -= .15*kick;
     sway.position.y += .037*kick;
+    // Push from the rear leg, rotate through the hips, then unwind through
+    // the ribs. The hook transfers weight back across the lead foot.
+    const punch = isPunch(move);
+    const leadHand = move==="Counter" ? leftCounter : move==="Jab" || move==="Hook" || move==="Rush";
+    const turn = leadHand ? -1 : 1;
+    const weight = (a:number,b:number,c:number,d:number) =>
+      punch ? ease(t,a,b)*(1-ease(t,c,d)) : 0;
+    const loadUp=weight(0,.17,.18,.36);
+    const hips=weight(.11,.40,.49,.89);
+    const driveOut=weight(.16,.46,.53,.92);
+    const twist=move==="Hook" ? .28 : move==="Cross" || move==="Heavy" ? .21 : .13;
+    const intensity=move==="Jab" ? .72 : 1;
+    const pelvis=bone("pelvis");
+    pelvis.rotateY(turn*twist*(hips-.43*loadUp));
+    chest.rotateY(turn*.11*(driveOut-.55*loadUp));
+    chest.rotateX(-.10*driveOut);
+    bone("neck").rotateY(-turn*.16*driveOut);
+    sway.position.z+=.033*loadUp-.129*driveOut*intensity;
+    sway.position.x+=turn*(.044*loadUp-.055*hips);
+    sway.position.y+=.025*driveOut-.029*loadUp;
+    // Keep the torso and arm chain continuous when the input buffer takes
+    // the outgoing punch straight into the next wind-up.
+    const dt=elapsed-this.last;
+    const retain=this.last>=0 && dt>0 && dt<.12 ? Math.exp(-dt*22) : 0;
+    this.last=elapsed;
+    for(const n of ["pelvis","lowerSpine","spine","chest","neck","head",
+      "clavicleL","clavicleR","shoulderL","shoulderR","elbowL","elbowR","handL","handR"]) {
+      const q=bone(n).quaternion;
+      const old=this.angles.get(n);
+      if(old) old.copy(q.slerp(old,retain));
+      else this.angles.set(n,q.clone());
+    }
+    this.offset.copy(sway.position.lerp(this.offset,Math.sqrt(retain)));
     const frame = g.getWorldQuaternion(new Quaternion());
+    const entry=move==="Jab" || move==="Rush" ? .10*weight(.01,.25,.58,.95) : 0;
+    const marks=this.feet.sample(g,elapsed,fit.ankle,entry,planted>.48 && pressure>.40);
+    const head=bone("head").getWorldPosition(new V());
+    const torso=chest.getWorldQuaternion(new Quaternion());
     for (const side of ["L","R"]) {
       const sign = side==="R" ? 1 : -1;
       const lead = side==="L";
-      const block = Math.max(cover*(1-strike),lead!==leftCounter ? deflect : 0);
-      if (block>0)
-        reach(g,side,g.localToWorld(new V((.148-.064*deflect)*sign,1.465,(lead?-.353:-.294)-.11*deflect)),block*.95);
+      // Carry the guard with the ribcage and jaw. The non-striking arm
+      // stays near the face while the punching shoulder moves through.
+      const shield=lead!==leftCounter ? deflect : 0;
+      const guardWeight=Math.max(cover*(1-strike),lead!==leadHand ? strike*.74 : 0);
+      if (guardWeight>0) {
+        const target=new V(.14*sign,.02,lead?-.235:-.19).applyQuaternion(torso).add(head);
+        reach(g,side,target,.84*guardWeight);
+      }
+      if (shield>0) reach(g,side,g.localToWorld(new V(.082*sign,1.405,-.46)),shield);
       if (move==="Push") {
         const extension = ease(t,.21,.48)*(1-ease(t,.54,.84));
         reach(g,side,g.localToWorld(new V(.165*sign,1.32,-.78)),extension*.69);
       }
-      if (isPunch(move)) {
-        const active = move==="Counter" ? leftCounter : move==="Jab" || move==="Hook" || move==="Rush";
-        if (active===lead) {
-          const p=punchPoint(move,t);
-          if (move==="Counter" && leftCounter) p.x *= -1;
-          const contact = ease(t,.32,.47)*(1-ease(t,.51,.64));
-          reach(g,side,g.localToWorld(p),contact*.62);
-        }
-      }
-      // Keep the lead foot under the guard. While walking or slipping,
-      // the live locomotion layer supplies the moving support instead.
+      // Pivot around the ball of the pressing foot as the heel rises.
       const foot = bone("foot"+side);
       const orientation = foot.getWorldQuaternion(new Quaternion());
       const ankle = local("foot"+side);
-      const pos = new V(lead?-.15:.13,fit.ankle,lead?-.20:.24);
+      const pos = marks[lead?0:1]!;
       const leg = Math.max(planted*pressure,lead ? 0 : kick);
       if (!lead && kick>0) pos.lerp(kickPoint(t),kick);
-      const pivot = lead ? -.23-.40*kick : .34-.19*strike;
+      const pivotWeight=hips*(lead ? (move==="Hook" ? 1 : 0) : (leadHand ? .38 : 1));
+      const pivot = lead ? -.23-.40*kick+.42*pivotWeight : .34-.53*pivotWeight;
       const turn = new Quaternion().setFromAxisAngle(new V(0,1,0),pivot);
+      if (pivotWeight>0) {
+        const toe=new V(0,-fit.ankle,-.135);
+        const start=toe.clone().applyAxisAngle(new V(0,1,0),lead?-.23:.34);
+        turn.multiply(new Quaternion().setFromAxisAngle(new V(1,0,0),-.39*pivotWeight));
+        pos.add(start.sub(toe.applyQuaternion(turn)));
+      }
       if (!lead && kick>0) turn.multiply(new Quaternion().setFromAxisAngle(new V(1,0,0),.48*kick));
       const pole = new V(sign*.19,.15,-1).applyQuaternion(frame);
       solve(bone("hip"+side),bone("knee"+side),foot,
@@ -149,4 +199,47 @@ export class Boxing {
       foot.quaternion.copy(foot.parent!.getWorldQuaternion(new Quaternion()).invert().multiply(shoe));
     }
   }
+}
+
+// Both rigs have finished posing here. Aim at the visible chin or ribs,
+// including the target's recoil and height, with a two-link reach limit.
+export function finishPunch(g: Group, m: Punch, t: number, left: boolean, target?: Group, covered=false) {
+  const w=ease(t,.21,.44)*(1-ease(t,.51,.74));
+  if(w<=0) return;
+  const lead=m==="Counter" ? left : m==="Jab" || m==="Hook" || m==="Rush";
+  const side=lead ? "L" : "R";
+  const bone=(n:string)=>g.getObjectByName(n+side)!;
+  const shoulder=bone("shoulder").getWorldPosition(new V());
+  const mark=target?.getObjectByName(covered ? (lead?"handR":"handL") : m==="Heavy"?"chest":"head");
+  const goal=punchPoint(m,t);
+  if (m==="Counter" && left) goal.x*=-1;
+  g.localToWorld(goal);
+  let impact: V | undefined;
+  if(mark && target?.visible) {
+    const point=mark.getWorldPosition(new V());
+    point.y-=covered ? 0 : m==="Heavy" ? .03 : .026;
+    const aim=g.worldToLocal(point.clone());
+    if(aim.z<-.25 && Math.abs(aim.x)<.53 && aim.z> -1.37) {
+      const direction=point.clone().sub(shoulder).normalize();
+      const arc=m==="Hook" ? MathUtils.clamp((t-.48)*1.08,-.2,.2) : 0;
+      impact=point.clone();
+      const palm=bone("hand").position.length()*.55;
+      point.addScaledVector(direction,-(palm+(covered ? .053 : .079)));
+      point.add(new V(arc,0,0).applyQuaternion(g.getWorldQuaternion(new Quaternion())));
+      goal.lerp(point,ease(t,.26,.43)*(1-ease(t,.54,.70)));
+    }
+  }
+  reach(g,side,goal,w);
+  // The Creator palm runs down the forearm in bind space.
+  const hand=bone("hand");
+  const axis=hand.position.clone().setZ(0).normalize().applyQuaternion(hand.getWorldQuaternion(new Quaternion()));
+  const forward=hand.getWorldPosition(new V()).sub(bone("elbow").getWorldPosition(new V())).normalize();
+  if(impact) {
+    const aim=impact.sub(hand.getWorldPosition(new V())).normalize();
+    forward.lerp(aim,ease(t,.32,.44)*(1-ease(t,.51,.65))).normalize();
+  }
+  const frame=hand.parent!.getWorldQuaternion(new Quaternion());
+  const align=new Quaternion().setFromUnitVectors(axis,forward);
+  const correction=new Quaternion().slerp(align,w);
+  hand.quaternion.premultiply(frame.clone().invert().multiply(correction).multiply(frame));
 }

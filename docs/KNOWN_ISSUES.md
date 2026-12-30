@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Punch weight and contact · 29 December 2026
+
+The simulation uses swept contact volumes and limits the final visual adjustment by arm length. Verification covers both leads, a retreat and a live resident. Other angles, terrain and costumes can still leave gaps or clipping. The film is a practice render with limited knockback. The game keeps collision response and full knockdowns. West Island starts as Charles.
+
 ## Unarmed combat · 29 December 2026
 
 The controlled fight review uses fixed marks and practice flinches. Moving targets, different clothing and oblique angles can leave hand gaps or mesh overlap. The offline West Island entry still starts as Charles. Reggie uses the separate fixture. Existing physical falls and grapple remain. Dedicated uppercut, guard-break and clinch captures are outstanding. No 4 GB Windows hardware run or deployment was made.

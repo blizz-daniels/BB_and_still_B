@@ -1,5 +1,9 @@
 # Cast and movement in Kalagun
 
+## Punch weight and contact · 29 December 2026
+
+Both leads use the same nine fighting takes and source clocks as 6c52233. Added planted steps, hip and rib rotation, heel pivots, torso-relative cover, knuckle alignment and recovery. No rebake, rig or wardrobe change was needed.
+
 ## Unarmed combat · 29 December 2026
 
 The local build now exposes 97 body, 30 action and 12 cabin roles. The base GLB table and all 29 preceding supplemental takes match db10f6e. See [West Island unarmed combat](UNARMED.md) for the nine new fitted sources, contact keys and controlled review. The existing wardrobe and skeleton are unchanged.
