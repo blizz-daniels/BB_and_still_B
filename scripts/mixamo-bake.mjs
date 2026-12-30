@@ -25,9 +25,14 @@ for (const [role,[id,key,start,period]] of Object.entries(settings)){
     const r=rows[j];
     const xz=k=>r.root[k]-M.lerp(rows[0].root[k],rows.at(-1).root[k],j/src.frames);
     const floor=-Math.min(...r.soles.map(f=>f[1]));
-    const height=role==="Idle"?floor:Math.max(floor,r.root[1]-.89);
+    // Low traversal takes keep their captured hip drop. The lowest shoe
+    // is airborne through a shoulder roll and cannot define its floor.
+    const low = ["FeetFirst","ForwardRoll","RollToRun"].includes(role);
+    if (id >= 354 && src.delta[2] >= -1)
+      throw Error("Expected forward travel along local -Z for "+key);
+    const height=low ? r.root[1]-.89 : role==="Idle"?floor:Math.max(floor,r.root[1]-.89);
     const rot=r.rot.map(q=>new Q().fromArray(q));
-    const p=[M.clamp(xz(0)*.75,-.05,.05),M.clamp(height,-.22,.075),M.clamp(xz(2)*.3,-.04,.04)];
+    const p=[M.clamp(xz(0)*.75,-.05,.05),M.clamp(height,low ? -.81 : -.22,.075),M.clamp(xz(2)*.3,-.04,.04)];
     aligned.push({p,rot});
   }
   if(looping){

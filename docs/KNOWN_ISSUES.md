@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Parkour and traversal · 29 December 2026
+
+Some short hand and footwear overlaps remain, up to 3 cm against the review boxes. The review swaps Reggie into the West Island controller in memory. The regular player starts as Charles. Oblique entries and moving surfaces need further coverage. See [the course and checks](PARKOUR.md).
+
 ## Upright walk · 29 December 2026
 
 The matched replay covers a level route. Steep stairs, unusual footwear combinations and physical low-end Windows hardware need separate review. Reggie is a harness substitution for the West Island film. The audit measures the shared skeletal fit and does not certify every animation on every generated character.

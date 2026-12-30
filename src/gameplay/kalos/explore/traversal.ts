@@ -5,6 +5,8 @@ import {
   type CharacterMotor,
   characterFootOffset as feet,
 } from "../../../engine/physics/physics-world";
+import { parkour } from "./parkour";
+import { mixamoActive } from "../../kalagun/cast/kalos-rig";
 import { PoseLayer, reach } from "./pose";
 const V = T.Vector3,
   down = new V(0, -1, 0),
@@ -16,7 +18,7 @@ type Kind =
   | "Mantle"
   | "Slide"
   | "Roll";
-type Route = {
+export type Route = {
   kind: Kind;
   from: T.Vector3;
   to: T.Vector3;
@@ -142,7 +144,7 @@ export class Traversal {
         dir,
         time: 0,
         peak: from.y,
-        duration: roll ? 0.72 : 0.83,
+        duration: roll ? 0.99 : 1.08,
       };
     }
     if (
@@ -176,12 +178,15 @@ export class Traversal {
     )
       return;
     let to: T.Vector3 | undefined;
+    let additional = 0;
     for (let depth = 0.66; depth <= 2.75; depth += 0.19) {
       const far = landing(d + depth, height + 0.28);
       if (far && far.y < from.y + 0.3) {
         to = far;
-        break;
-      }
+        // The standing capsule clears before the trailing shoe does.
+        // Prefer another 38 cm of contiguous landing when available.
+        if (++additional >= 3) break;
+      } else if (to) break;
     }
     const onTop = !to;
     to ??= landing(d + 0.55, height + 0.28);
@@ -255,24 +260,27 @@ export class Traversal {
     p.time += dt;
     const t = Math.min(1, p.time / p.duration);
     const q = p.from.clone();
-    if (["Slide", "Roll"].includes(p.kind)) q.lerp(p.to, smooth(t, 0, 1));
+    if (["Slide", "Roll"].includes(p.kind)) {
+      // Retain forward momentum on entry and exit. The roll travels
+      // fastest over the shoulder, while the slide loses speed gradually.
+      const u = p.kind === "Roll" ? 0.64*t + 0.36*smooth(t,0.18,0.74)
+        : t + 0.15*t*(1-t);
+      q.lerp(p.to, u);
+    }
     else {
-      const ledge = p.kind === "Mantle";
-      const base = p.edge.clone().addScaledVector(p.dir, -0.5);
-      const hangY = Math.max(p.from.y, p.edge.y + feet - 1.78);
-      q.lerp(base, smooth(t, 0, ledge ? 0.25 : 0.17)).lerp(
-        p.to,
-        smooth(t, ledge ? 0.51 : 0.26, 0.86),
-      );
-      q.y = ledge
-        ? T.MathUtils.lerp(p.from.y, hangY, smooth(t, 0, 0.25))
-        : p.from.y;
-      q.y = T.MathUtils.lerp(
-        q.y,
-        p.peak,
-        smooth(t, ledge ? 0.25 : 0, ledge ? 0.56 : 0.36),
-      );
-      q.y = T.MathUtils.lerp(q.y, p.to.y, smooth(t, 0.76, 1));
+      const wall = p.kind === "Mantle" || p.kind === "Fence climb";
+      // Clamp the approach to the remaining distance. An actor starting
+      // close to the wall must never walk backwards to a fixed run-up.
+      const distance = Math.max(0,p.edge.clone().sub(p.from).dot(p.dir));
+      const approach = Math.max(0,distance - (wall ? 0.50 : 0.46));
+      const span = p.to.clone().sub(p.from).dot(p.dir);
+      const advance = approach * smooth(t,0,wall ? 0.26 : 0.24)
+        + (span-approach)*smooth(t,wall ? 0.50 : 0.22,wall ? (p.kind === "Mantle" ? 0.94 : 0.85) : 0.86);
+      q.addScaledVector(p.dir,advance);
+      const hangY = Math.max(p.from.y, p.edge.y + feet - 1.64);
+      q.y = wall ? T.MathUtils.lerp(p.from.y,hangY,smooth(t,0,0.23)) : p.from.y;
+      q.y = T.MathUtils.lerp(q.y,p.peak,smooth(t,wall ? 0.23 : 0,wall ? 0.54 : 0.34));
+      q.y = T.MathUtils.lerp(q.y,p.to.y,smooth(t,wall ? 0.82 : 0.73,1));
     }
     // Recheck the occupied volume each fixed tick. Slides and rolls deliberately
     // pass under low beams, so use a compact body until the standing landing.
@@ -343,8 +351,12 @@ export class Traversal {
       slide = p.kind === "Slide";
     const pose = this.layer.body;
     g.rotation.set(0, Math.atan2(-p.dir.x, -p.dir.z), 0, "YXZ");
+    if (mixamoActive) {
+      parkour(g, p, this.layer);
+      return;
+    }
     if (roll || slide) {
-      if (roll) pose.sample(g, p.dir.x >= 0 ? "RollRight" : "RollLeft", t, w);
+      if (roll) pose.sample(g, g.userData.assetId === "CHR-REGGIE-001" ? "RollLeft" : "RollRight", t, w);
       else pose.sample(g, "LowReady", 0.35 + 0.3 * t, w);
       return;
     }

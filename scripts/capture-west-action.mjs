@@ -53,7 +53,7 @@ const out = await build({
   build: {
     write: false,
     lib: {
-      entry: mode.includes("-study") ? "scripts/phase2-review.js" : mode.startsWith("stride-") ? "scripts/stride-review.js" : mode.startsWith("review-") ? "scripts/west-animation-review.js" : mode.startsWith("emp") ? "scripts/west-emp.js" : mode.startsWith("six") ? "scripts/west-six-film.js" : mode.startsWith("motion") ? "scripts/west-motion-film.js" : mode.startsWith("actions")
+      entry: mode.endsWith("-traversal") ? "scripts/parkour-review.js" : mode.includes("-study") ? "scripts/phase2-review.js" : mode.startsWith("stride-") ? "scripts/stride-review.js" : mode.startsWith("review-") ? "scripts/west-animation-review.js" : mode.startsWith("emp") ? "scripts/west-emp.js" : mode.startsWith("six") ? "scripts/west-six-film.js" : mode.startsWith("motion") ? "scripts/west-motion-film.js" : mode.startsWith("actions")
         ? "scripts/west-field-fixture.js"
         : "scripts/west-arrest-fixture.js",
       formats: ["iife"],

@@ -1,5 +1,9 @@
 # Decision log
 
+## Parkour and traversal · 29 December 2026
+
+Use forward source playback, keep heading aligned with the collision route and clamp close takeoffs. Select the roll by lead. Exit the box take before its turn. Preserve the upright walk calibration and the existing safety response for blocked landings. See [the course and checks](PARKOUR.md).
+
 ## Upright walk · 29 December 2026
 
 Use each Creator build’s bind dimensions in the shared stance and stride controller. Keep lead presets, meshes and movement speeds. Apply stronger launch compression only when the intended speed calls for it. [Comparison](UPRIGHT_WALK.md).

@@ -1,5 +1,9 @@
 # Cast and movement in Kalagun
 
+## Parkour and traversal · 29 December 2026
+
+Private takes 354–359 drive six obstacle actions. Preserve the per-lead Creator fit and the upright walking start. A forward move must face along the route through takeoff and release. Keep the animation clock advancing during the crossing. See [the course and checks](PARKOUR.md).
+
 ## Upright walk · 29 December 2026
 
 The walking controller reads the fitted foot spacing and ankle height from the generated skeleton. See [Creator comparison and first-step measurements](UPRIGHT_WALK.md).

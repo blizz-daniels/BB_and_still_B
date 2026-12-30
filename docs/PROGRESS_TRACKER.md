@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Parkour and traversal · 29 December 2026
+
+Added the step, speed vault, fence climb, mantle, running slide and landing roll to both lead rigs. All 12 straight approaches completed with forward travel through recovery. The private supplement contains 29 roles. See [the course and checks](PARKOUR.md).
+
 ## Upright walk · 29 December 2026
 
 Corrected the low walk start for Charles and Reggie. Matched each resting foot to its Creator skeleton, kept the supporting shoe down during push-off and tested the same West Island course. See [upright walk](UPRIGHT_WALK.md).

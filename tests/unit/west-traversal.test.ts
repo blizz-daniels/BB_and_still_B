@@ -1,3 +1,7 @@
+import { createLead } from "../../src/gameplay/kalagun/cast/model";
+import { defaultWardrobe } from "../../src/gameplay/characters/wardrobe-schema";
+import { mixamoActive } from "../../src/gameplay/kalagun/cast/kalos-rig";
+import { characterFootOffset } from "../../src/engine/physics/physics-world";
 import {
   bayX,
   forecourt,
@@ -149,3 +153,74 @@ it("crouches without moving the feet, staying low until there is headroom", () =
   expect(body.crouch(false)).toBe(false);
   w.dispose();
 });
+
+it.each(["charles", "reggie"] as const)(
+  "%s keeps the rig aligned with forward travel from entry to release",
+  (lead) => {
+    const { root } = createLead(lead, defaultWardrobe[lead]);
+    for (const [height, depth, base, label, take] of [
+      [0.54, 0.47, 0, "Step over", "RunningLeap"],
+      [0.98, 0.32, 0, "Speed vault", "BoxPass"],
+      [1.58, 0.19, 0, "Fence climb", "WallDrive"],
+      [1.78, 4.2, 0, "Mantle", "WallDrive"],
+      [0.46, 0.24, 1.16, "Slide", "FeetFirst"],
+      [0.2, 0.1, 3, "Roll", lead === "charles" ? "ForwardRoll" : "RollToRun"],
+    ] as const) {
+      const a = course(height, depth, base);
+      const route = a.plan(0, 4, label === "Roll")!;
+      expect(route?.kind).toBe(label);
+      a.start(route);
+      const takes = new Set<string>();
+      let prior = route.from.clone();
+      for (let i = 0; i < 140 && a.active; i++) {
+        a.layer.restore();
+        a.tick(1 / 60, 0, 4, false);
+        const current = new Vector3().copy(a.motor.body.translation());
+        expect(current.clone().sub(prior).dot(route.dir)).toBeGreaterThanOrEqual(-1e-5);
+        prior = current;
+        root.position.copy(current).y -= characterFootOffset;
+        a.draw(root);
+        root.updateMatrixWorld(true);
+        const forward = new Vector3(0, 0, -1).applyQuaternion(root.quaternion);
+        expect(forward.dot(route.dir)).toBeGreaterThan(0.9999);
+        expect(root.getObjectByName("head")!.matrixWorld.elements.every(Number.isFinite)).toBe(true);
+        takes.add(root.userData.motionTake);
+      }
+      if (mixamoActive) expect(takes.has(take)).toBe(true);
+      expect(a.active).toBe(false);
+      expect(prior.distanceTo(route.to)).toBeLessThan(0.001);
+      expect(a.motor.body.isEnabled()).toBe(true);
+      a.layer.restore();
+      a.physics.dispose();
+    }
+  },
+);
+
+it.each([0, Math.PI / 2, Math.PI, -Math.PI / 2])(
+  "never backs up to vault from a close approach at yaw %s",
+  (yaw) => {
+    const w = new PhysicsWorld({ x: 0, y: 0.86, z: 0 });
+    const q = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw);
+    w.addBox({ x: 0, y: -0.1, z: 0 }, { x: 20, y: 0.2, z: 20 }, q);
+    w.addBox(new Vector3(0, 0.45, -0.48).applyQuaternion(q), { x: 5, y: 0.9, z: 0.2 }, q);
+    for (let i = 0; i < 25; i++) w.step(1 / 60, { x: 0, z: 0, jump: false });
+    const a = new Traversal(w);
+    const route = a.plan(yaw, 4)!;
+    expect(route?.kind).toBe("Speed vault");
+    const { root } = createLead("charles", defaultWardrobe.charles);
+    let last = route.from.dot(route.dir);
+    a.start(route);
+    for (let n = 0; n < 120 && a.active; n++) {
+      a.layer.restore();
+      a.tick(1 / 60, yaw, 4, false);
+      root.position.copy(a.motor.body.translation()).y -= characterFootOffset;
+      a.draw(root);
+      const progress = root.position.dot(route.dir);
+      expect(progress).toBeGreaterThanOrEqual(last - 1e-5);
+      expect(new Vector3(0, 0, -1).applyQuaternion(root.quaternion).dot(route.dir)).toBeGreaterThan(0.9999);
+      last = progress;
+    }
+    expect(last).toBeCloseTo(route.to.dot(route.dir), 3);
+    w.dispose();
+  },
+);

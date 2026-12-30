@@ -1,5 +1,9 @@
 # Testing report
 
+## Parkour and traversal · 29 December 2026
+
+TypeScript and 407 unit tests in 71 files passed. Both builds succeeded. The targeted West Island direction and combat Chromium tests passed. The packaged player went through idle, stroll, walk, sprint, idle, crouch, sneak and idle without a page error. All 12 recorded routes completed, with no reversal along the course. Close vaults were tested from four headings. The fitted motion table rebuilt byte for byte. See [review methods and remaining contact limits](PARKOUR.md). Physical device testing and the rest of the browser suite remain open.
+
 ## Upright walking · 29 December 2026
 
 TypeScript and all 401 unit tests passed in 71 files. Both builds succeeded. The two targeted Chromium tests for West Island directions and combat passed. The packaged offline player smoke test went through Idle, Stroll, Walk, Dash, Idle, LowReady, Sneak and Idle without page errors. The Creator audit passed all 174 cases. [Measurements and replay](UPRIGHT_WALK.md) cover the initial steps of both leads. Physical Windows and mobile devices and the remaining browser tests were outside this check.

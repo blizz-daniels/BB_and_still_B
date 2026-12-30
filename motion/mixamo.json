@@ -21,5 +21,11 @@
   "GunBack": [350, "rifle-8-way-locomotion/walk-backward", 6, 30],
   "HurtIdle": [351, "male-injured/injured-idle", 0, 280],
   "HurtWalk": [352, "male-injured/injured-walk", 27, 49],
-  "HurtRun": [353, "male-injured/injured-run", 3, 19]
+  "HurtRun": [353, "male-injured/injured-run", 3, 19],
+  "RunningLeap": [354, "pro-melee-axe/unarmed-jump-running", 0, 0],
+  "BoxPass": [355, "vault-over-box-135690901-rechecked", 0, 0],
+  "WallDrive": [356, "sprint-to-wall-climb-121490901", 0, 0],
+  "FeetFirst": [357, "running-slide-119710901", 0, 0],
+  "ForwardRoll": [358, "sprinting-forward-roll-120430902", 0, 0],
+  "RollToRun": [359, "quick-roll-to-run-120430901", 0, 0]
 }

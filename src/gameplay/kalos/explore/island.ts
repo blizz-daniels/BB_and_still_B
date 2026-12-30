@@ -2864,7 +2864,7 @@ export function play(
         !custody.locked &&
         !lift.riding &&
         !vault.active;
-      if (!free && !vault.active) {
+      if (!free && !vault.active && vault.cooldown <= 0) {
         const targetYaw = custody.locked
           ? custody.heading
           : input.firstPerson ? yaw : speaker
@@ -2883,7 +2883,9 @@ export function play(
       animation.update(
         dt,
         walkSpeed,
-        lift.riding || physics.primary.isGrounded || clock - lastGround < 0.125,
+        // A planned crossing owns vertical motion. Keep the gait underneath
+        // it ready to resume instead of triggering an unrelated fall clip.
+        vault.active || lift.riding || physics.primary.isGrounded || clock - lastGround < 0.125,
         reply > 0 && walkSpeed < 0.2 && meeting.state === "none"
           ? reach
             ? "Reach"
@@ -2905,6 +2907,8 @@ export function play(
         ik.ground(() => grandY + hotel.car.position.y + 0.038, hotel.car);
       else if (!root.userData.stance && physics.primary.isGrounded && walkSpeed < 0.19)
         ik.ground(terrain);
+      else if (free && clock - lastGround < 0.125 && walkSpeed > 2.2)
+        ik.ground(terrain, undefined, true);
       life.props.pose(root, dt);
     }
     custody.draw(dt, patrols, terrain);
