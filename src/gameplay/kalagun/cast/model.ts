@@ -244,6 +244,14 @@ export function createSkin(p: Recipe, name: string) {
   body.boundingSphere.radius += 0.8;
   body.castShadow = true;
   root.userData.rig = p.fingerRig ? "KoK-22 + hands" : "KoK-22";
+  // Creator joints are in metres above the sole plane. Cache these before
+  // animation, with the same 180-degree yaw used for the mesh and skeleton.
+  const ankle = model.joints.find(j => j.name === "RightFoot")!.pos;
+  const hip = model.joints.find(j => j.name === "RightUpLeg")!.pos;
+  root.userData.fit = {
+    ankle: ankle[1], stance: Math.abs(ankle[0]), hip: Math.abs(hip[0]),
+    leg: hip[1] - ankle[1],
+  };
   root.userData.characterSource = "KoK Character Creator";
   return {
     root,

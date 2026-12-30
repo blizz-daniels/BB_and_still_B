@@ -1,5 +1,9 @@
 # Cast and movement in Kalagun
 
+## Upright walk · 29 December 2026
+
+The walking controller reads the fitted foot spacing and ankle height from the generated skeleton. See [Creator comparison and first-step measurements](UPRIGHT_WALK.md).
+
 **Current build** · See [GLB source and setup](KALA_MOTION.md) and [vehicle timing](SEAT_MOTION.md). The earlier development notes below record previous releases.
 
 ## Eight directions and gait timing · 27 December 2026

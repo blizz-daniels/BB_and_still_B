@@ -1,5 +1,9 @@
 # Decision log
 
+## Upright walk · 29 December 2026
+
+Use each Creator build’s bind dimensions in the shared stance and stride controller. Keep lead presets, meshes and movement speeds. Apply stronger launch compression only when the intended speed calls for it. [Comparison](UPRIGHT_WALK.md).
+
 ## Phase 2 foot placement and recovery · 29 December 2026
 
 Keep physics and input timings intact. Drive slow steps, sound and locomotion with a common cadence. Preserve world targets through unarmed crouch. Apply 351–353 during temporary recovery with the existing impact system. Use the prior pack when the private supplement is absent. The harness can change the lead and inject an impact without exposing those controls in the game. See [the movement review](PHASE2_MOVEMENT.md).

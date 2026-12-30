@@ -6,7 +6,9 @@ const { clamp, damp, smoothstep } = MathUtils;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const V = Vector3,
   Q = Quaternion;
+export type RigFit = { ankle: number; stance: number; hip: number; leg: number };
 export function stance(root: Group) {
+  const fit: RigFit = root.userData.fit;
   const get = (name: string) => root.getObjectByName(name)!;
   const sway = get("sway"),
     chest = get("chest"),
@@ -97,9 +99,10 @@ export function stance(root: Group) {
     grade = damp(grade, clamp(slope, -0.35, 0.35), 9, dt);
     const free = 1 - 0.8 * ctrl.aim;
     const run = smoothstep(forward, 2.3, 5.2);
+    const effort = smoothstep(desired, 1.4, 2.35);
     pitch = damp(
       pitch,
-      clamp(-0.008 * accel - 0.075 * run - 0.36 * grade, -0.21, 0.16) * free,
+      clamp(-0.008 * accel * (accel > 0 ? 0.2 + 0.8 * effort : 1) - 0.075 * run - 0.36 * grade, -0.21, 0.16) * free,
       12,
       dt,
     );
@@ -112,7 +115,7 @@ export function stance(root: Group) {
     gaze = damp(gaze, clamp(ctrl.gaze * 0.94, -0.66, 0.66) * free, 16, dt);
     // Follow the actual change of heading, including an interrupted pivot.
     // At launch move off the supporting leg, then unwind into the first stride.
-    const drive = smoothstep(accel, 2, 12) * (1 - smoothstep(speed, 0.8, 2.5));
+    const drive = effort * smoothstep(accel, 2, 12) * (1 - smoothstep(speed, 0.8, 2.5));
     push = damp(push, drive * free, drive > push ? 24 : 9, dt);
     curve = damp(curve, clamp(turn / 9, -1, 1) * free, 17, dt);
     sway.position.y -= 0.032 * push + 0.029 * Math.abs(curve);
@@ -172,7 +175,7 @@ export function stance(root: Group) {
             l.anchor
               .copy(p)
               .add(
-                target.set(l.sign * 0.125, 0.094, 0).applyQuaternion(heading),
+                target.set(l.sign * fit.stance, fit.ankle, 0).applyQuaternion(heading),
               );
         }
       }
@@ -203,7 +206,7 @@ export function stance(root: Group) {
       for (const l of legs) {
         if (l.sign === stepping) {
           target
-            .set(l.sign * 0.135, 0, 0.027 * l.sign)
+            .set(l.sign * (fit.stance + 0.01), 0, 0.027 * l.sign)
             .applyQuaternion(heading)
             .add(p);
           l.anchor.lerpVectors(l.start, target, t);
@@ -212,9 +215,9 @@ export function stance(root: Group) {
         const floor = v.terrain?.(l.anchor.x, l.anchor.z, p.y + 0.06);
         const dy = clamp((floor ?? p.y) - p.y, -0.14, 0.16);
         low = Math.min(dy, low);
-        l.anchor.y = p.y + dy + 0.094;
+        l.anchor.y = p.y + dy + fit.ankle;
       }
-      drop = damp(drop, low - 0.025, 18, dt);
+      drop = damp(drop, low - 0.007 - sway.position.y * 0.8, 18, dt);
       sway.position.y += drop * settle;
       if (stepping) sway.position.x -= 0.027 * lift * stepping;
       for (const l of legs) {

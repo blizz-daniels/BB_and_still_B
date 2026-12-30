@@ -49,6 +49,7 @@ window.start = async (mode) => {
   };
   const foot = side => root.getObjectByName("foot" + side).getWorldPosition(pos).toArray();
   for (const [label, length, forward, modifier, right = 0] of path) {
+    if (mode.endsWith("walk") && label==="Jog") break;
     if (label==="Restart") {
       // Move away from the kerb for the free-turn test. Warm up the new stance.
       leave(new Vector3(912.5, elevation(928, 4088) + 1.03, 4126));
@@ -69,7 +70,7 @@ window.start = async (mode) => {
         heading:root.rotation.y, support:d.support, turn:d.turnStep, low:window.refs.gear.crouch,
         orient:root.quaternion.toArray(), offset:joints[0].position.toArray(),
         pelvis:joints[1].position.toArray(), pose:joints.flatMap(j=>j.quaternion.toArray()),
-        sole:["L","R"].map(side=>root.getObjectByName("foot"+side).localToWorld(pos.set(0,-0.094,-0.06)).toArray())});
+        sole:["L","R"].map(side=>root.getObjectByName("foot"+side).localToWorld(pos.set(0,-root.userData.fit.ankle,-0.06)).toArray())});
       if (i === 10) console.log(JSON.stringify(trace.at(-1)));
       if (!draw) continue;
       await fetch("http://local/" + String(frame).padStart(4,"0") + ".jpg", {

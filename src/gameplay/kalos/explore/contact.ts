@@ -40,7 +40,7 @@ export function contacts(root: T.Group) {
           p = pos(foot),
           y = height(p.x, p.z, p.y);
         if (y === undefined) continue;
-        const correction = y + 0.087 - p.y;
+        const correction = y + root.userData.fit.ankle * root.scale.y - p.y;
         if (correction < -0.055 || correction > 0.2) continue;
         begin();
         p.y += correction;

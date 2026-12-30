@@ -1,5 +1,9 @@
 # Testing report
 
+## Upright walking · 29 December 2026
+
+TypeScript and all 401 unit tests passed in 71 files. Both builds succeeded. The two targeted Chromium tests for West Island directions and combat passed. The packaged offline player smoke test went through Idle, Stroll, Walk, Dash, Idle, LowReady, Sneak and Idle without page errors. The Creator audit passed all 174 cases. [Measurements and replay](UPRIGHT_WALK.md) cover the initial steps of both leads. Physical Windows and mobile devices and the remaining browser tests were outside this check.
+
 ## Animation and pursuit review · 29 December 2026
 
 Implementation a5a1627 was checked with the existing private compiled poses. `npm run check` passed 393 tests in 71 files, including the final interrupted-hold and second-officer cases. Both the player and development builds passed. No raw source clips, fitted motion table, generated game bundle or record of a player save is included in this branch.

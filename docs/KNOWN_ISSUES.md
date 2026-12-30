@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Upright walk · 29 December 2026
+
+The matched replay covers a level route. Steep stairs, unusual footwear combinations and physical low-end Windows hardware need separate review. Reggie is a harness substitution for the West Island film. The audit measures the shared skeletal fit and does not certify every animation on every generated character.
+
 ## Phase 2 review items · 29 December 2026
 
 The sharp cut retains up to 1.16 cm of measured drift in one early-contact frame. The new post-impact gait has a small drift increase over the ordinary walk. Check feel, stair edges, uneven slopes and physical low-end Windows hardware. Reggie on West Island is a harness substitution. One sprint-stop capture is occluded. See [the movement review](PHASE2_MOVEMENT.md).

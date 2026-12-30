@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Upright walk · 29 December 2026
+
+Corrected the low walk start for Charles and Reggie. Matched each resting foot to its Creator skeleton, kept the supporting shoe down during push-off and tested the same West Island course. See [upright walk](UPRIGHT_WALK.md).
+
 ## Phase 2 movement playtest · 29 December 2026
 
 Replayed 19 cues on both lead rigs with unchanged player trajectories. Corrected slow steps, steering and low-pose contacts. Added three recovery roles and differentiated the arm drive. The two targeted browser tests passed. Verified the offline player from Play Kalos through a crouch walk. Review [the measured results](PHASE2_MOVEMENT.md) before traversal work.
