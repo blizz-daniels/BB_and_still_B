@@ -26,9 +26,10 @@ export function adapt(clip: T.AnimationClip) {
   const result = source.clone();
   if (calibration) {
     result.name = clip.name;
-    for (const track of result.tracks)
-      track.scale(clip.duration / result.duration);
-    result.duration = clip.duration;
+    // The calibration is shorter than Talk. Trim the body instead of
+    // speeding it up to fit the hand exercise.
+    result.duration = Math.min(result.duration, clip.duration);
+    result.trim();
   }
   for (const track of clip.tracks)
     if (/[123][LR]\.quaternion$/.test(track.name))
@@ -163,9 +164,10 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
   // starts at the pose's current weight, even on a third input mid-blend.
   const playing = new Map<string, T.AnimationAction>();
   const goal = new Map<string, number>();
-  // Continue sampling the outgoing cycle at the same footfall phase while
-  // it fades. Freezing that leg during a gait change caused a double plant.
-  const offsets = new Map<string, number>();
+  // The contact clock seeds a new cycle. After entry every action,
+  // including outgoing actions, has its own 1x clock.
+  const cyclic = (name: string) => name.startsWith("Travel") || cycles.has(name) ||
+    ["HurtWalk","HurtRun","Carry","Formal"].includes(name);
   function blend(
     dt: number,
     name: string,
@@ -181,7 +183,6 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     if (cut || (!seatFade && seat && name !== previous)) {
       mixer.stopAllAction();
       playing.clear();
-      offsets.clear();
     }
     goal.clear();
     if (matched) {
@@ -190,7 +191,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       goal.set(standing, 1 - move);
     } else if (gait) {
       // Weight the measured local velocity, including inertia after key-up.
-      // Use the same footfall phase for diagonals and for every speed tier.
+      // Seed new directions and speed tiers on the same supporting foot.
       const { smoothstep: ramp } = T.MathUtils;
       const w = gaitWeights(speed);
       const moving = ramp(speed, 0.05, 0.73);
@@ -212,7 +213,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       goal.set(lateral < 0 ? "StepL" : "StepR", moving * side * (1 - fast));
       goal.set(lateral < 0 ? "StrafeL" : "StrafeR", moving * side * fast);
     } else goal.set(name === idle ? standing : name, 1);
-    // Keep both gaits on the gameplay clock through a hit and its recovery.
+    // Crossfade the injury layer without stretching either gait.
     // The original pack remains playable without the private hurt takes.
     if (hurt > 0 && library.has("HurtIdle")) {
       const moving = T.MathUtils.smoothstep(speed, 0.12, 0.64);
@@ -248,37 +249,35 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         .play();
       a.clampWhenFinished = once;
       if (key === standing) a.time = start % a.getClip().duration;
+      if (cyclic(key)) {
+        const seed = matched?.name === key ? matched.time : phase;
+        a.time = T.MathUtils.euclideanModulo(seed * a.getClip().duration - dt, a.getClip().duration);
+      }
       playing.set(key, a);
     }
     let dominant = -1;
+    let selected: T.AnimationAction | undefined;
     for (const [key, a] of playing) {
       const target = goal.get(key) ?? 0;
       const amount = T.MathUtils.lerp(a.weight, target, alpha);
       if (target === 0 && amount < 0.0005) {
         a.stop();
         playing.delete(key);
-        offsets.delete(key);
         continue;
       }
       if (amount > dominant) {
         dominant = amount;
+        selected = a;
         const take = key.startsWith("Travel") ? key.slice(6) : key;
         root.userData.motionTake = take;
         root.userData.motionSource = kalaMotion.sources[take]?.join("+");
       }
       a.setEffectiveWeight(amount);
-      if (key.startsWith("Travel")) {
-        a.setEffectiveTimeScale(0);
-        if (matched?.name === key) offsets.set(key, matched.time - phase);
-        const time = T.MathUtils.euclideanModulo(phase + (offsets.get(key) ?? 0), 1);
-        a.time = time * a.getClip().duration;
-      } else if (cycles.has(key) || key === "HurtWalk" || key === "HurtRun" || key === "Carry" || key === "Formal") {
-        a.setEffectiveTimeScale(0);
-        a.time = (phase % 1) * a.getClip().duration;
-      } else a.setEffectiveTimeScale(1);
+      a.setEffectiveTimeScale(1);
     }
     root.userData.motion = name === "SoftLand" ? "Land" : name;
     mixer.update(dt);
+    root.userData.takeSeconds = selected?.time;
   }
   return {
     get recovering() {
@@ -406,11 +405,11 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
           : accelerating && speed < 1.7
             ? 0.36
             : Math.max(0, launch - dt);
-      if (gait || name === "Carry") {
+      if (gait || name === "Carry" || name === "Formal") {
         if (contact !== undefined && contact >= 0) {
           if (contact + 0.5 < phase % 1) phase += 1;
           phase = (Math.floor(phase) + contact) % 3;
-        } else phase = (phase + dt * strideRate(speed)) % 3;
+        } else phase = (phase + dt * strideRate(speed, reggie)) % 3;
       }
       // Legacy scenes supply a signed axis. Free roam supplies world velocity
       // and uses the continuous eight-way pose correction below.
@@ -439,6 +438,10 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         matched = search.select(dt, velocity, phase);
       } else search?.reset();
       const hurt = active ? T.MathUtils.clamp(velocity.control?.hurt ?? 0, 0, 1) : 0;
+      const cadence = name === "Carry" || name === "Formal" ? name :
+        hurt > 0.5 && library.has("HurtWalk") ? (speed > 1.85 ? "HurtRun" : "HurtWalk") :
+        matched?.name.slice(6);
+      root.userData.cadenceTake = cadence;
       blend(dt, take, gait, speed, reverse, false, side, hurt);
       if (active) {
         inertia ??= inertialPose(root);

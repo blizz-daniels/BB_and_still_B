@@ -1,3 +1,4 @@
+import { seconds } from "../kalagun/cast/source-time";
 import * as T from "three";
 import type { PhysicsWorld } from "../../engine/physics/physics-world";
 import { characterFootOffset } from "../../engine/physics/physics-world";
@@ -54,7 +55,7 @@ export class Balance {
       this.fall === "Down" || this.fall === "ShotFall"
         ? "RecoverForward"
         : "Rise";
-    this.duration = this.fall.startsWith("Knock") ? 0.72 : hard ? 0.84 : 0.67;
+    this.duration = seconds(this.fall);
     this.pause = hard ? 0.92 : 0.32;
     this.age = 0;
     this.from.copy(this.root.position);
@@ -129,23 +130,19 @@ export class Balance {
       }
     }
     if (this.state === "recover") {
-      const f = this.age / (this.rise === "Rise" ? 1.27 : 1.52);
+      const f = this.age / seconds(this.rise);
       if (f >= 1) {
         this.reset();
         return;
       }
       if (f < 0.17) this.pose.sample(this.root, this.fall, 1);
-      const push = 0.27 * ease(f, 0, 0.33) + 0.73 * ease(f, 0.33, 1);
+      const push = f;
       this.pose.sample(this.root, this.rise, push, ease(f, 0, 0.17));
     } else {
       this.pose.sample(
         this.root,
         this.fall,
-        this.state === "grounded"
-          ? 1
-          : 0.19 * ease(t, 0, 0.27) +
-              0.57 * ease(t, 0.27, 0.69) +
-              0.24 * ease(t, 0.69, 1),
+        this.state === "grounded" ? 1 : t,
         this.state === "grounded" ? 1 : ease(t, 0, 0.14),
       );
     }

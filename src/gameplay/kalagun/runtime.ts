@@ -438,7 +438,7 @@ export function play(
     if (!boarded && speed > 0.3 && party.activeMotor.isGrounded) {
       const gait = strideGait(speed);
       const reference = gait === "sprint" ? 5.3 : gait === "walk" ? 1.5 : 2.7;
-      const foot = clock.advance(gait, dt, speed / reference, strideRate(speed));
+      const foot = clock.advance(gait, dt, speed / reference, strideRate(speed, d.active === "reggie"));
       if (foot) sound.footstep(foot, groundAt(p));
     } else clock.stop();
   }

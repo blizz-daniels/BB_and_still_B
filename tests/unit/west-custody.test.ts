@@ -271,7 +271,7 @@ it.each([
     expect(c.hold?.stage).toBe("Lunge");
     expect(c.booking).toBe(false);
     const observed = new Set<string>();
-    for (let n = 0; n < 350 && c.hold; n++) {
+    for (let n = 0; n < 480 && c.hold; n++) {
       const stage = c.hold.stage;
       observed.add(stage);
       expect(c.hold.officer).toBe(a);

@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Running and source timing · 29 December 2026
+
+The source sprint is slightly faster than the prior sprint. Some reaction states last longer. The largest measured obstacle overlap was a brief 4.1 cm shoe intersection on the raised approach before a drop. Restoring source durations cannot replace key detail removed by the legacy bake. See [timing, measurements and replay](SOURCE_TIMING.md).
+
 ## Parkour and traversal · 29 December 2026
 
 Some short hand and footwear overlaps remain, up to 3 cm against the review boxes. The review swaps Reggie into the West Island controller in memory. The regular player starts as Charles. Oblique entries and moving surfaces need further coverage. See [the course and checks](PARKOUR.md).

@@ -1,3 +1,5 @@
+import { travelSeconds } from "./carTake";
+import { once, seconds } from "../../kalagun/cast/source-time";
 import { accent } from "../../kalagun/cast/layers";
 import * as T from "three";
 import { solve } from "./contact";
@@ -22,25 +24,16 @@ export function takeoverPhase(t: number) {
     pull: s(t, 1.97, 2.61),
     stagger: span(2.24, 2.74, 2.84, 3.55),
 
-    // Normalized exit time, held for the shared arm contact.
-    source:
-      0.0724 * s(t, 0.44, 1.06) +
-      0.2207 * s(t, 0.99, 1.7) +
-      0.2259 * s(t, 1.66, 2.54) +
-      0.481 * s(t, 2.46, releaseAt),
+    // Start the exit late enough to end on release without retiming it.
+    source: T.MathUtils.clamp(1 - (releaseAt - t) / travelSeconds, 0, 1),
   };
 }
 export function sharedDoor(normal: number, progress: number) {
   return progress < 0.5 ? 1 : normal;
 }
-// Skip the second reach for a closed handle. Preserve the slower seat
-// pivot and final pull on the interior grip.
+// The door is already open. Skip the reach and play the rest in real time.
 export function entryTime(elapsed: number, duration: number) {
-  const cut = duration * 0.335;
-  const quick = Math.min(0.68, cut);
-  return elapsed < quick
-    ? (elapsed * cut) / quick
-    : cut + (elapsed - quick) * 1.17;
+  return elapsed + Math.min(duration, seconds("OpenL"));
 }
 
 function joints(root: T.Group) {
@@ -171,7 +164,7 @@ export function pairedMotion(
         driver,
         other.overlay,
         "Displaced",
-        (t - 0.37) / 3.26,
+        once("Displaced",t-0.37),
         s(t, 0.47, 1.3) * (1 - s(t, 2.9, 3.62)) * 0.86,
         true,
       );
@@ -220,7 +213,7 @@ export function pairedMotion(
         charles,
         lead.overlay,
         "Latch",
-        t / 1.26,
+        once("Latch",t),
         latch * s(t, 0, 0.24),
         true,
       );
@@ -228,7 +221,7 @@ export function pairedMotion(
         charles,
         lead.overlay,
         "PullDriver",
-        (t - 1.05) / 2.27,
+        once("PullDriver",t-1.05),
         (1 - latch) * (1 - s(t, 3.02, releaseAt)),
         true,
       );
@@ -315,7 +308,7 @@ export function advanceExchange(
 ) {
   const duration = state.pair ? releaseAt : fallback;
   if (state.time >= duration) return "finished";
-  state.time = Math.min(duration, state.time + (state.pair ? 1 : 1.36) * dt);
+  state.time = Math.min(duration, state.time + dt);
   if (down || speed > 1.2) state.interrupted = true;
   if (state.time < duration) {
     if (state.pair && !state.interrupted && !approach(state.time)) state.interrupted = true;

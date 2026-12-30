@@ -56,7 +56,10 @@ for (const [role,[id,key,start,period]] of Object.entries(settings)){
     if(sample.length!==91||!sample.every(Number.isFinite))throw Error("Invalid row");
     sample.forEach((v,k)=>bytes.writeInt16LE(Math.round(v*20000),(i*91+k)*2));
   }
-  takes[role]={id,frames:n,length:n/30,keys:bytes.toString("base64")};
+  // Retain the time span of the selected intervals, even for a resampled take.
+  const length=meta.length*n/src.frames;
+  if(!Number.isFinite(length)||length<=0) throw Error("Missing duration "+key);
+  takes[role]={id,frames:n,length,keys:bytes.toString("base64")};
   roll.push({role,id,key,start,period,source:src.sha256,fingerprint:src.fingerprint});
 }
 const binary=deflateSync(Buffer.from(JSON.stringify({version:1,takes})),{level:9});

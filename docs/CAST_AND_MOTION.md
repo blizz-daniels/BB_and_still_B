@@ -1,5 +1,9 @@
 # Cast and movement in Kalagun
 
+## Running and source timing · 29 December 2026
+
+Each action advances by elapsed time, including during a crossfade. The base GLB duration index is independent of packed sample density. Blend the runner’s hip height through stance and flight, preserving natural knee flex and the Creator fit. See [timing, measurements and replay](SOURCE_TIMING.md).
+
 ## Parkour and traversal · 29 December 2026
 
 Private takes 354–359 drive six obstacle actions. Preserve the per-lead Creator fit and the upright walking start. A forward move must face along the route through takeoff and release. Keep the animation clock advancing during the crossing. See [the course and checks](PARKOUR.md).

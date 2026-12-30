@@ -56,6 +56,7 @@ export class FullPose {
       bone.quaternion.slerp(q, weight);
     }
     if (weight >= 0.5) {
+      root.userData.takeSeconds = phase * bodyTake(name).duration;
       root.userData.motionTake = name;
       root.userData.motionSource = kalaMotion.sources[name]!.join("+");
     }

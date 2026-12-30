@@ -79,6 +79,7 @@ export function layers(root: T.Group, seed: number) {
   const last = joints.map(() => new T.Quaternion());
   const q = new T.Quaternion(),
     offset = new T.Quaternion();
+  let section: ActionName | Accent | undefined, sectionAge = 0;
   let applied = false,
     previous: ActionName | undefined,
     age = 0,
@@ -91,7 +92,7 @@ export function layers(root: T.Group, seed: number) {
     restore,
     reset() {
       restore();
-      previous = undefined;
+      previous = section = undefined;
       age = weight = 0;
     },
     update(dt: number, name?: ActionName, phase?: number, mirror = false) {
@@ -112,12 +113,17 @@ export function layers(root: T.Group, seed: number) {
       if (name === "Call" && phase !== undefined) {
         if (phase < 0.2) {
           take = "PhoneIn";
-          phase *= 5;
         } else if (phase > 0.8) {
           take = "PhoneOut";
-          phase = (phase - 0.8) * 5;
         } else phase = undefined;
       }
+      if (section !== take) {
+        sectionAge = 0;
+        section = take;
+      }
+      sectionAge += dt;
+      if (take === "PhoneIn" || take === "PhoneOut")
+        phase = sectionAge / library.get(take)!.length;
       if (
         phase === undefined &&
         take &&

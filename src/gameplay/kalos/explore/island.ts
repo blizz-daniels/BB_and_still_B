@@ -423,6 +423,7 @@ export function play(
     animation = perform(root, 0, seatFade),
     driverTake = carTake(root),
     ik = contacts(root);
+  vault.reggie = root.userData.assetId === "CHR-REGGIE-001";
   root.rotation.y = Math.PI;
   const showArms = armView(lead.body);
   const meeting = encounters(world, root);
@@ -2477,7 +2478,7 @@ export function play(
         gait,
         dt,
         walkSpeed / (gait === "sprint" ? 5.3 : gait === "walk" ? 1.5 : 2.7),
-        strideRate(walkSpeed),
+        strideRate(walkSpeed, root.userData.assetId === "CHR-REGGIE-001", root.userData.cadenceTake),
       );
       if (hit) input.audio?.footstep(hit, ground(foot()));
     } else feet.stop(walking && physics.primary.isGrounded && steering);

@@ -1,5 +1,9 @@
 # Testing report
 
+## Running and source timing · 29 December 2026
+
+TypeScript and both builds passed. The default check had one terrain test exceed five seconds under load. It passed separately and the full rerun with `npm test -- --maxWorkers=3 --testTimeout=15000` passed 412 tests across 72 files. The targeted West Island combat and movement direction Chromium tests passed. The final packaged player smoke test passed the idle, stroll, walk, dash, crouch and sneak sequence. The timing review checked both leads and all six traversals, plus three ground gaits. [Method and results](SOURCE_TIMING.md).
+
 ## Parkour and traversal · 29 December 2026
 
 TypeScript and 407 unit tests in 71 files passed. Both builds succeeded. The targeted West Island direction and combat Chromium tests passed. The packaged player went through idle, stroll, walk, sprint, idle, crouch, sneak and idle without a page error. All 12 recorded routes completed, with no reversal along the course. Close vaults were tested from four headings. The fitted motion table rebuilt byte for byte. See [review methods and remaining contact limits](PARKOUR.md). Physical device testing and the rest of the browser suite remain open.

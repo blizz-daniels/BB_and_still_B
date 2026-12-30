@@ -83,9 +83,10 @@ it("samples the same stride as the audio clock and leaves room for running fligh
   for (const speed of [2.7, 5.3]) {
     a.update(0.28, speed, true, undefined, 0);
     expect(rig.position("footL").z).toBeLessThan(rig.position("footR").z);
-    a.update(0.02, speed, true, undefined, 0.32);
+    const duration = sharedLocomotion[speed === 2.7 ? "Walk" : "Run"].duration;
+    a.update(duration * 0.32, speed, true, undefined, 0.32);
     expect(rig.root.position.y).toBeGreaterThan(0.87);
-    a.update(0.05, speed, true, undefined, 0.5);
+    a.update(duration * 0.18, speed, true, undefined, 0.5);
     expect(rig.position("footL").z).toBeGreaterThan(rig.position("footR").z);
   }
   a.dispose();
@@ -166,5 +167,9 @@ it("exports the GLB body and the 30 studio finger channels together", () => {
     expect(exported.tracks).toHaveLength(53);
     expect(exported.tracks[0]!.name).toBe("sway.position");
     expect(exported.validate()).toBe(true);
+    if (clip === handArticulation) {
+      expect(exported.tracks[0]!.times[1]).toBeCloseTo(1 / 24, 5);
+      expect(exported.duration).toBeCloseTo(3.2);
+    }
   }
 });

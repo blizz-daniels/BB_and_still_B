@@ -63,7 +63,7 @@ window.start = async (mode) => {
       if(entered && !p) after++;
       if(i%40===0) console.log(label,i,root.position.toArray(),vault.hint,physics.primary.landingSpeed);
       trace.push({label,h,d,base,front,x,ground,i,after,active:vault.label,
-        phase:p?p.time/p.duration:null, take:root.userData.motionTake,
+        phase:p?p.time/p.duration:null, take:root.userData.motionTake, seconds:root.userData.takeSeconds,
         pos:root.position.toArray(),orient:root.quaternion.toArray(),
         offset:joints[0].position.toArray(),pose:joints.flatMap(j=>j.quaternion.toArray())});
       if (after>=(label==="Mantle"?31:41)) break;

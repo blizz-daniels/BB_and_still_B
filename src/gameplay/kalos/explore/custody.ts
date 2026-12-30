@@ -264,7 +264,7 @@ export class Officer {
     if (this.mode !== "foot") {
       this.seat.sample(
         dt,
-        this.mode === "ride" ? 1 : Math.min(1, this.time / 3.55),
+        this.mode === "ride" ? 1 : Math.min(1, Math.max(0, this.time - (3.55 - travelSeconds) / 2) / travelSeconds),
         this.mode === "out",
         this.mode === "in" ? wrap(this.yaw - vehicleYaw(this.v.motor.body)) : 0,
       );

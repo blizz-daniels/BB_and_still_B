@@ -1,4 +1,5 @@
-import { kalaMotion, mixamoActive } from "../../kalagun/cast/kalos-rig";
+import { cycle, seconds } from "../../kalagun/cast/source-time";
+import { kalaMotion } from "../../kalagun/cast/kalos-rig";
 import { solve } from "../../characters/two-link";
 import { sight } from "./perspective";
 import { localVelocity, type Travel } from "../../kalagun/cast/direction";
@@ -42,7 +43,7 @@ export class Arsenal {
   get drop() {
     return this.crouch * (0.55 - 0.26 * this.moving);
   }
-  private stride = 0;
+
   private gait = "";
   private prior = "";
   private fade = 0;
@@ -78,22 +79,18 @@ export class Arsenal {
       this.fade = 0;
     }
     this.fade = Math.min(1, this.fade + dt * 8);
-    // Anchored weapon poses use the same support foot as the movement
-    // controller. Keep the independent clock for stationary preview rigs.
+    // A fading weapon take must keep its own original cadence.
     const phase = g.userData.stridePhase;
-    this.stride = mixamoActive && Number.isFinite(phase) && speed > 0.3
-      ? phase % 1
-      : (this.stride + (dt * speed) / (speed > 2 ? 2.7 : 1.48)) % 1;
     const body = this.layer.body;
     if (armed) {
       if (this.moving < 0.999)
         body.sample(g, "ArmedIdle", (this.time / kalaMotion.body.clips.ArmedIdle!.length) % 1, w);
       if (this.prior && this.fade < 1)
-        body.sample(g, this.prior, this.stride, w * this.moving);
+        body.sample(g, this.prior, cycle(this.prior,this.time), w * this.moving);
       body.sample(
         g,
         role,
-        this.stride,
+        cycle(role,this.time),
         w * this.moving * (this.prior ? this.fade : 1),
       );
     }
@@ -113,13 +110,13 @@ export class Arsenal {
       body.sample(
         g,
         "LowReady",
-        0.13 + 0.7 * ((this.time / 18) % 1),
+        0.13 + 0.7 * ((this.time / (seconds("LowReady") * 0.7)) % 1),
         this.crouch,
       );
       const low = forward < -0.1 ? "LowBack" : armed ? "LowAdvance" : "Sneak";
-      body.sample(g, low, this.stride, this.crouch * this.moving);
+      body.sample(g, low, cycle(low,this.time), this.crouch * this.moving);
       if (side && armed)
-        body.sample(g, role, this.stride, this.crouch * this.moving * 0.22);
+        body.sample(g, role, cycle(role,this.time), this.crouch * this.moving * 0.22);
       if (contacts) {
         // Narrow the height gap between the held crouch and the sneak cycle.
         // FullPose already saves these joints and restores them on release.
@@ -555,7 +552,7 @@ export class Arsenal {
       this.layer.body.sample(
         g,
         this.low ? "StrikeLow" : "StrikeStock",
-        t,
+        0.5 + (c.time - 0.275) / seconds(this.low ? "StrikeLow" : "StrikeStock"),
         s(t, 0, 0.16) * (1 - s(t, 0.74, 1)),
       );
     this.layer.arms(g);
@@ -564,7 +561,7 @@ export class Arsenal {
         g,
         this.layer.saved,
         "Aim",
-        (this.time % 7.8) / 7.8,
+        cycle("Aim",this.time),
         w * raise * 0.57,
       );
     if(!d.melee&&!stock){
@@ -740,7 +737,7 @@ export class Arsenal {
   reset() {
     this.layer.restore();
     this.low = false;
-    this.crouch = this.moving = this.stride = 0;
+    this.crouch = this.moving = 0;
     this.prior = this.gait = "";
     this.bolts.length = this.mist.length = 0;
     this.fx.forEach((f) => this.remove(f));

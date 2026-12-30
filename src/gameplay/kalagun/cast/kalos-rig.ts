@@ -1,3 +1,4 @@
+import sourceTicks from "../../../../motion/glb-ticks.json";
 import selection from "../../../../motion/mixamo.json";
 import { unzlibSync } from "three/addons/libs/fflate.module.js";
 import rig from "./kala-glb-v2.local.bin?url&inline";
@@ -28,12 +29,22 @@ function unpack(uri: string) {
   const layers: MotionPack = { version, bones: sourceJoints, clips: {} };
   const input = new DataView(raw.buffer, raw.byteOffset, raw.length);
   let pos = end + 1;
-  for (const [name, frames, length, channels, kind, ids] of entries) {
+  for (const [name, frames, , channels, kind, ids] of entries) {
     if (
       !ids.length ||
       ids.some((id) => !Number.isInteger(id) || id < 1 || id > 330)
     )
       throw Error("Invalid GLB source");
+    // The immutable v2 table stores a retimed duration for some takes.
+    // Read the authored timeline independently of its resampled key count.
+    // Secondary arm references are concurrent. Jump and ClearEdge are edits
+    // with consecutive sources, so their durations add.
+    const timeline = name === "Jump" || name === "ClearEdge" ? ids : ids.slice(0, 1);
+    const length = timeline.reduce((total, id) => {
+      const ticks = (sourceTicks as Record<string, number>)[id];
+      if (!ticks) throw Error("Unknown GLB timeline " + id);
+      return total + ticks / 60;
+    }, 0);
     sources[name] = ids;
     const bytes = new Uint8Array((frames + 1) * 182);
     const out = new DataView(bytes.buffer);

@@ -21,6 +21,11 @@ if (
   throw Error("Unexpected GLB inventory");
 const manifest = JSON.parse(manifestBytes);
 const clips = sourceClips(dir, manifest);
+const sourceTicks = JSON.parse(readFileSync("motion/glb-ticks.json","utf8"));
+for (const [id, ticks] of Object.entries(sourceTicks)) {
+  if (clips.get(Number(id))?.duration !== ticks)
+    throw Error("Unexpected source duration for " + id);
+}
 const basis = new Q();
 const axis = new V(1, 0, 0);
 const parent = new Map([
@@ -152,6 +157,9 @@ function bake(name, ids, opts = {}) {
   ids = [ids].flat();
   const durations = ids.map((i) => clips.get(i).duration);
   const ticks = durations.reduce((a, b) => a + b);
+  // Preserve the pinned v2 storage layout. Its legacy length field sets
+  // sample density only. kalos-rig reads source time from glb-ticks.json.
+  for (const id of ids) if (!sourceTicks[id]) throw Error("Unindexed GLB " + id);
   const length = opts.duration ?? ticks / 60;
   const frames = Math.max(2, Math.round(length * (opts.fps ?? 60)));
   function get(u) {

@@ -1,3 +1,4 @@
+import { seconds } from "./source-time";
 import * as T from "three";
 import { stance, type RigFit } from "./stance";
 import { solve } from "../../characters/two-link";
@@ -36,16 +37,11 @@ export function gaitWeights(speed: number) {
     run = fade(speed, 3.12, 4.92);
   return { walk: 1 - jog, jog: jog - run, run };
 }
-export function strideRate(speed: number) {
-  const g = gaitWeights(speed);
-  // At small analog inputs shorten the step instead of stretching one
-  // captured walk across several seconds. The same rate drives foot audio.
-  if (speed > 0 && speed < 1.2)
-    return Math.max(speed / 1.5525, Math.min(speed * 2.4, 0.48 + speed * 0.19));
-  return (
-    speed *
-    (g.walk / (1.5 * 1.035) + g.jog / (2.7 * 0.68) + g.run / (5.3 * 0.59))
-  );
+export function strideRate(speed: number, reggie = false, take?: string) {
+  if (speed <= 0) return 0;
+  const role = take ?? (speed < 1.88 ? (reggie ? "QuickWalk" : "Stroll")
+    : speed < 3.35 ? "Walk" : speed < 4.83 ? (reggie ? "StreetRun" : "Run") : "Dash");
+  return 1 / seconds(role);
 }
 export function directionalPose(root: T.Group) {
   const posture = stance(root);
@@ -71,6 +67,7 @@ export function directionalPose(root: T.Group) {
     toeOff: false,
   }));
   const joints = [
+    get("lowerSpine"),
     pelvis,
     chest,
     head,
@@ -222,8 +219,9 @@ export function directionalPose(root: T.Group) {
     // Match the support leg at mid-stance. With a longer step the pelvis
     // follows a shallow arc down toward double support. The reach pass below
     // handles the remaining difference from the actual world-space plant.
+    const rate = strideRate(mag, root.userData.assetId === "CHR-REGGIE-001", root.userData.cadenceTake);
     const upright = (1 - jog - run) * (1 - along) * (1 - (velocity.control?.hurt ?? 0));
-    const halfStep = Math.min(0.274, mag * 0.225 / Math.max(0.3, strideRate(mag)));
+    const halfStep = Math.min(0.274, mag * 0.225 / Math.max(0.3, rate));
     const arc = halfStep ** 2 / (2 * fit.leg);
     const bend = 0.0045 + arc * fade(firstStep, 0, 0.11) *
       (0.07 + 0.82 * Math.cos(2 * Math.PI * (phase + 0.045)) ** 2);
@@ -231,11 +229,19 @@ export function directionalPose(root: T.Group) {
       sway.position.y - weight * (0.023 + side * 0.052 + run * 0.012),
       -bend, upright * (velocity.control ? 1 : weight),
     );
+    // Running uses a short support phase and a flight phase. Apply one
+    // hip-height curve in rig space, never a second squat on the source hips.
+    const running = fade(mag, 1.42, 2.32) * (1 - along) * (1 - (input?.hurt ?? 0));
+    const groundTime = Math.min(0.45 - 0.155*jog - 0.255*run, 0.548*rate/Math.max(mag,0.1));
+    const beat = wrap(phase, 0.5);
+    const flight = Math.sin(Math.PI * fade(beat,groundTime,0.5));
+    const height = -0.024 - 0.009*run + (0.047 + 0.026*run)*flight;
+    sway.position.y = T.MathUtils.lerp(sway.position.y, height * fit.leg/0.7564, running * weight);
     sway.position.x *= 1 - 0.64 * weight;
     pelvis.rotateY(yaw * weight);
     chest.rotateY(-yaw * 0.32 * weight);
     // Lean into acceleration and let the chest settle back while braking.
-    pitch = damp(pitch, T.MathUtils.clamp((v.forward - forward) * 0.18 * (1 - 0.85 * upright) + run * 0.075, -0.13, 0.16), 12, dt);
+    pitch = damp(pitch, T.MathUtils.clamp((v.forward - forward) * 0.18 * (1 - 0.85 * upright) + run * 0.012, -0.13, 0.16), 12, dt);
     chest.rotateX(-pitch * weight);
     head.rotateX(pitch * 0.55 * weight);
     chest.rotateZ(-lean * weight);
@@ -246,7 +252,7 @@ export function directionalPose(root: T.Group) {
     if (!stationary) posture.apply(dt, velocity, phase);
     // Two-dimensional step path. During stance, relative travel cancels
     // actual motion. During swing the recovering foot passes the support leg.
-    const period = 1 / Math.max(0.30, strideRate(mag));
+    const period = 1 / Math.max(0.30, rate);
     // Narrow the shuffle and flex at double support. A full sagittal
     // stride rotated through 90 degrees would outrun the hip's reach.
     const reach = Math.min(
@@ -351,6 +357,14 @@ export function directionalPose(root: T.Group) {
     // before solving either leg, including on uneven ground.
     load = Math.max(compression, load * Math.exp(-dt * 17));
     sway.position.y -= load * weight;
+    // Limit the total lean after retargeting, measured from hips to head.
+    if (running > 0) {
+      const up = head.getWorldPosition(new V()).sub(pelvis.getWorldPosition(new V()))
+        .applyQuaternion(rot.clone().invert());
+      const tilt = Math.atan2(-up.z, up.y);
+      const excess = T.MathUtils.clamp(tilt - (0.125 + 0.096*run), -0.1, 0.55);
+      get("lowerSpine").rotateX(excess * running * weight);
+    }
     for (const l of legs) {
       const { foot, goal:target, slope, lift, planted:contact } = l;
       const pole = new V(

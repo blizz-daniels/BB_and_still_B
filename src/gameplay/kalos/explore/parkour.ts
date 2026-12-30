@@ -1,3 +1,4 @@
+import { seconds, interval, once } from "../../kalagun/cast/source-time";
 import { type BufferGeometry, type SkinnedMesh, Group, MathUtils, Quaternion, Vector3 as V } from "three";
 import type { Route } from "./traversal";
 import { PoseLayer, reach } from "./pose";
@@ -6,6 +7,39 @@ import { characterFootOffset as feet } from "../../../engine/physics/physics-wor
 import type { RigFit } from "../../kalagun/cast/stance";
 
 const { smoothstep: ease, lerp, clamp } = MathUtils;
+
+// Durations come from retained source intervals. Approach and landing
+// distances are planned separately. Overlapping takes both run at 1x.
+export function routeSeconds(kind: Route["kind"], reggie = false) {
+  if (kind === "Slide") return seconds("FeetFirst");
+  if (kind === "Roll") return seconds(reggie ? "RollToRun" : "ForwardRoll");
+  if (kind === "Step over") return interval("RunningLeap", 7, 40);
+  if (kind === "Speed vault")
+    return interval("BoxPass", 6, 26) + interval("RunningLeap", 24, 40);
+  return interval("WallDrive", 8, 37) + interval("RunningLeap", 24, 40);
+}
+
+export function routeSamples(kind: Route["kind"], elapsed: number, reggie: boolean) {
+  if (kind === "Slide" || kind === "Roll") {
+    const name = kind === "Slide" ? "FeetFirst" : reggie ? "RollToRun" : "ForwardRoll";
+    return [{ name, phase: once(name,elapsed), weight: 1, mirror: false }];
+  }
+  if (kind === "Step over")
+    return [{name:"RunningLeap", phase:once("RunningLeap",elapsed,7/42,40/42), weight:1, mirror:reggie}];
+  const box = kind === "Speed vault";
+  const name = box ? "BoxPass" : "WallDrive";
+  const entry = box ? 6 : 8, cut = box ? 26 : 37, end = box ? 32 : 51;
+  const first = interval(name, entry, cut);
+  const last = interval(name, entry, end);
+  const count = box ? 106 : 54;
+  const samples = [];
+  if (elapsed < last)
+    samples.push({ name, phase:once(name,elapsed,entry/count,end/count), weight:1, mirror:box ? !reggie : reggie });
+  if (elapsed >= first)
+    samples.push({ name:"RunningLeap", phase:once("RunningLeap",elapsed-first,24/42,40/42),
+      weight:ease(elapsed, first, last), mirror:reggie });
+  return samples;
+}
 
 // Only the collision route translates the player. Each take is sampled in
 // increasing frame order. The body offset is relative to the current surface.
@@ -18,13 +52,9 @@ export function parkour(g: Group, p: Route, layer: PoseLayer) {
   const sway = bone("sway"), fit: RigFit = g.userData.fit;
   const reggie = g.userData.assetId === "CHR-REGGIE-001";
   const body = layer.body;
-  const slide = p.kind === "Slide";
-  if (slide || p.kind === "Roll") {
-    const name = slide ? "FeetFirst" : reggie ? "RollToRun" : "ForwardRoll";
-    // Reach the low part of the slide before the head meets the beam.
-    const phase = slide ? (t < 0.26 ? t * 1.12 :
-      t < 0.63 ? lerp(0.2912, 0.49, (t-0.26)/0.37) : lerp(0.49, 1, (t-0.63)/0.37)) : t;
-    body.sample(g, name, phase, w);
+  for (const sample of routeSamples(p.kind,p.time,reggie))
+    body.sample(g,sample.name,sample.phase,w*sample.weight,sample.mirror);
+  if (p.kind === "Slide" || p.kind === "Roll") {
     sway.position.y *= lerp(1, fit.leg / 0.7564, w);
     // During inversion it is the back or shoulder, not a shoe, that
     // supports the character. Account for the Creator's head volume too.
@@ -55,10 +85,6 @@ export function parkour(g: Group, p: Route, layer: PoseLayer) {
   let y = lerp(ground, finish, landing) + stand - landingBend;
   if (wall) {
     // Enter with an overhead catch, pull to the wrists, tuck, then step up.
-    const frame = t < 0.31 ? lerp(8, 20, t/0.31) :
-      t < 0.65 ? lerp(20, 39, (t-0.31)/0.34) : lerp(39, 51, (t-0.65)/0.35);
-    body.sample(g, "WallDrive", frame/54, w, reggie);
-    body.sample(g, "RunningLeap", lerp(24, 40, ease(t,0.63,1))/42, w*ease(t,0.62,0.87), reggie);
     const grab = edge - 0.52;
     const pull = lerp(grab, edge + 0.58, ease(t,0.29,0.69));
     const exit = finish + stand - landingBend;
@@ -67,11 +93,9 @@ export function parkour(g: Group, p: Route, layer: PoseLayer) {
   } else if (box) {
     // The box source turns around after frame 32. Exit on the forward
     // landing of the running jump before that turn can enter the pose.
-    body.sample(g, "BoxPass", lerp(6,32,clamp(t/0.75,0,1))/106, w, !reggie);
-    body.sample(g, "RunningLeap", lerp(24,40,ease(t,0.58,1))/42, w*ease(t,0.55,0.8), reggie);
     y = lerp(y, edge + 0.49, rise * (1-ease(t,0.56,0.90)));
   } else {
-    body.sample(g, "RunningLeap", lerp(7,40,t)/42, w, reggie);
+
     y += (height * 0.71 + 0.055) * Math.sin(Math.PI * ease(t,0.025,0.91));
   }
   sway.position.y = lerp(sway.position.y, y - g.position.y - stand, w);

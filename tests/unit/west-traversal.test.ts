@@ -167,6 +167,7 @@ it.each(["charles", "reggie"] as const)(
       [0.2, 0.1, 3, "Roll", lead === "charles" ? "ForwardRoll" : "RollToRun"],
     ] as const) {
       const a = course(height, depth, base);
+      a.reggie = lead === "reggie";
       const route = a.plan(0, 4, label === "Roll")!;
       expect(route?.kind).toBe(label);
       a.start(route);

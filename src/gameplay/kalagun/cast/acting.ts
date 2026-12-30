@@ -65,7 +65,7 @@ export function acting(root: T.Group, seed: number, reggie: boolean) {
       // Charles braces with a lower chest. Reggie has a shorter shoulder
       // return and a higher arm carriage even when they share a sprint take.
       const arm = (reggie ? 0.105 : 0.045) * jog * Math.cos(beat - 0.21);
-      const lean = style * ((reggie ? 0.042 : 0.082) * jog + 0.095 * sprint - 0.135 * brake);
+      const lean = style * ((reggie ? 0.018 : 0.03) * jog + 0.02 * sprint - 0.135 * brake);
       chest.rotateX(-lean + 0.018 * breath - 0.018 * walk * Math.cos(beat * 2));
       chest.rotateY(twist + 0.055 * glance);
       chest.rotateZ(0.03 * rest * Math.sin(time * 0.88) + 0.035 * drive * walk);

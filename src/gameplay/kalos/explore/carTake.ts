@@ -54,7 +54,7 @@ export function doorTravel(
   const { open, enter, shut, exit: out, close } = group;
   if (openCab) {
     const clip = exit ? out : enter;
-    const u = T.MathUtils.clamp((t - 0.14) / 0.7, 0, 1);
+    const u = T.MathUtils.clamp((time - (travelSeconds - clip.ticks / 60) / 2) * 60 / clip.ticks, 0, 1);
     return {
       t,
       door: 0,
@@ -68,9 +68,11 @@ export function doorTravel(
   }
   const entryTicks = open.ticks + enter.ticks + shut.ticks;
   const exitTicks = out.ticks + close.ticks;
-  const clock = exit
-    ? T.MathUtils.clamp((t - 0.064) / 0.82, 0, 1) * exitTicks
-    : t * entryTicks;
+  // A shorter passenger or exit sequence has a lead-in and settle
+  // inside the shared car reservation. Preserve every authored interval.
+  const ticks = exit ? exitTicks : entryTicks;
+  const lead = (travelSeconds * 60 - ticks) * (exit ? 0.32 : 0.5);
+  const clock = T.MathUtils.clamp(time * 60 - lead, 0, ticks);
   const clip = exit
     ? clock < out.ticks
       ? out

@@ -167,7 +167,7 @@ it("keeps new assignments aligned with the private supplement and the original r
     expect(used.has(id)).toBe(false);
     used.add(id);
     const clip = kalaMotion.body.clips[role]!;
-    if (!mixamoActive && role.startsWith("Hurt")) {
+    if (!mixamoActive && (role.startsWith("Hurt") || Number(id) >= 354)) {
       expect(clip).toBeUndefined();
       continue;
     }

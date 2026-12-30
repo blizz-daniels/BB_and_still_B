@@ -1,5 +1,9 @@
 # Decision log
 
+## Running and source timing · 29 December 2026
+
+Use original key times at 1× in future animation changes. Choose the gait and adapt step length to travel. Transitions can trim a take or blend into the next at native speed. Keep forward heading and upright walk and run starts. See [timing, measurements and replay](SOURCE_TIMING.md).
+
 ## Parkour and traversal · 29 December 2026
 
 Use forward source playback, keep heading aligned with the collision route and clamp close takeoffs. Select the roll by lead. Exit the box take before its turn. Preserve the upright walk calibration and the existing safety response for blocked landings. See [the course and checks](PARKOUR.md).

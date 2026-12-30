@@ -1,3 +1,4 @@
+import { once, seconds } from "../../kalagun/cast/source-time";
 import * as T from "three";
 import type { Officer } from "./custody";
 import { PoseLayer, reach } from "./pose";
@@ -116,11 +117,11 @@ export class PursuitHold {
     if (this.stage === "Miss") return this.age >= 0.74 ? "Miss" : undefined;
     if (!valid || gap.length() > 1.46 || Math.abs(gap.y) > 0.48)
       return "Interrupted";
-    if (this.stage === "Tackle" && this.age >= 0.64) this.enter("Struggle");
+    if (this.stage === "Tackle" && this.age >= seconds("Down")) this.enter("Struggle");
     else if (this.stage === "Struggle") {
       const result = this.effort.update(dt, input);
       if (result) this.enter(result);
-    } else if (this.stage === "Escape" && this.age >= 0.88) return "Escape";
+    } else if (this.stage === "Escape" && this.age >= seconds("RecoverForward")) return "Escape";
     else if (this.stage === "Restrain" && this.age >= 0.82) return "Busted";
   }
   draw() {
@@ -133,15 +134,15 @@ export class PursuitHold {
       cop.body.sample(
         a,
         "Stagger",
-        Math.min(1, t / 0.74),
+        once("Stagger",t),
         1 - s(t, 0.49, 0.74),
       );
       return;
     }
     const lunging = this.stage === "Lunge";
     const fall =
-      this.stage === "Tackle" ? Math.min(1, t / 0.64) : lunging ? 0 : 1;
-    const escape = this.stage === "Escape" ? s(t, 0, 0.88) : 0;
+      this.stage === "Tackle" ? once("Down",t) : lunging ? 0 : 1;
+    const escape = this.stage === "Escape" ? once("RecoverForward", t) : 0;
     const pin = this.stage === "Restrain" ? s(t, 0, 0.71) : 0;
     const effort = (this.effort.progress / 100) * (1 - pin);
     const pulse = Math.sin(this.effort.elapsed * 11.7) * 0.5 + 0.5;
@@ -153,7 +154,7 @@ export class PursuitHold {
     this.officerStart.copy(a.position);
     this.paired = true;
     if (!lunging) {
-      const down = fall < 1 ? s(fall, 0, 1) : 1;
+      const down = fall;
       const rise = (0.055 + 0.08 * pulse + 0.17 * effort) * (1 - pin);
       player.body.sample(
         g,
@@ -165,7 +166,7 @@ export class PursuitHold {
         player.body.sample(
           g,
           "RecoverForward",
-          T.MathUtils.lerp(rise, 1, escape),
+          this.stage === "Escape" ? escape : rise,
           s(fall, 0.85, 1) * (1 - s(escape, 0.82, 1)),
         );
       const chest = g.getObjectByName("chest")!;
@@ -196,20 +197,20 @@ export class PursuitHold {
     cop.body.sample(
       a,
       "Shove",
-      0.11 + 0.22 * plant,
+      once("Shove", lunging ? t : t + 0.24, 0.11),
       plant * (1 - s(fall, 0.24, 0.82)),
     );
     cop.body.sample(
       a,
       "LowReady",
-      0.32 + 0.09 * pulse,
+      once("LowReady",t,0.32),
       s(fall, 0.12, 0.8) * (1 - s(escape, 0.22, 0.96)),
     );
     if (escape > 0)
       cop.body.sample(
         a,
         "Stagger",
-        escape,
+        once("Stagger",t),
         s(escape, 0, 0.27) * (1 - s(escape, 0.76, 1)),
       );
     // The drive starts with one planted foot. Tuck the other leg through

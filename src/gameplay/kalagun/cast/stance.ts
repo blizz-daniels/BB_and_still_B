@@ -102,7 +102,7 @@ export function stance(root: Group) {
     const effort = smoothstep(desired, 1.4, 2.35);
     pitch = damp(
       pitch,
-      clamp(-0.008 * accel * (accel > 0 ? 0.2 + 0.8 * effort : 1) - 0.075 * run - 0.36 * grade, -0.21, 0.16) * free,
+      clamp(-0.008 * accel * (accel > 0 ? 0.2 + 0.8 * effort : 1) - 0.025 * run - 0.36 * grade, -0.21, 0.16) * free,
       12,
       dt,
     );
@@ -118,11 +118,11 @@ export function stance(root: Group) {
     const drive = effort * smoothstep(accel, 2, 12) * (1 - smoothstep(speed, 0.8, 2.5));
     push = damp(push, drive * free, drive > push ? 24 : 9, dt);
     curve = damp(curve, clamp(turn / 9, -1, 1) * free, 17, dt);
-    sway.position.y -= 0.032 * push + 0.029 * Math.abs(curve);
+    sway.position.y -= 0.006 * push + 0.029 * Math.abs(curve);
     sway.position.x -= 0.028 * curve;
     pelvis.rotateY(-0.078 * curve);
     chest.rotateY(0.115 * curve);
-    chest.rotateX(pitch - 0.061 * push);
+    chest.rotateX(pitch - 0.022 * push);
     chest.rotateZ(bank);
     // Let the gaze anticipate a turn without winding up the torso.
     head.rotateX(-pitch * 0.52);

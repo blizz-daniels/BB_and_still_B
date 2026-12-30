@@ -125,7 +125,6 @@ export function animateProtagonist(
   const actions = new Map<Motion, AnimationAction>();
   let current: Gait = "Idle";
   let active: Motion | undefined;
-  let phase = 0;
 
   function play(name: Motion, instant = false) {
     let action = actions.get(name);
@@ -157,7 +156,7 @@ export function animateProtagonist(
     },
     reset() {
       current = "Idle";
-      phase = 0;
+
       play("Idle", true);
       mixer.update(0);
     },
@@ -170,21 +169,17 @@ export function animateProtagonist(
     ) {
       current = gaitFor(speed, grounded);
       const name = gesture ?? current;
+      const entering = active !== name;
       const action = play(name);
-      if (name === "Walk" || name === "Run" || name === "Carry") {
+      // A touchdown may seed a new loop. Subsequent contact hints must
+      // never skip frames or stretch a clip already playing.
+      if (entering && contactPhase !== undefined && contactPhase >= 0 &&
+          (name === "Walk" || name === "Run" || name === "Carry" || name === "Stroll")) {
         const duration = library[name].duration;
-        const reference = name === "Run" ? 5.3 : name === "Carry" ? 1.52 : 2.7;
-        phase =
-          contactPhase ??
-          (phase + (seconds * speed) / (reference * duration)) % 1;
-        action.setEffectiveTimeScale(0);
-        action.time = phase * duration;
-      } else if (name === "Stroll" || name === "Formal") {
-        action.setEffectiveTimeScale(Math.max(0.3, speed / 0.88));
-      } else {
-        phase = 0;
-        action.setEffectiveTimeScale(1);
+        const start = contactPhase * duration - seconds;
+        action.time = ((start % duration) + duration) % duration;
       }
+      action.setEffectiveTimeScale(1);
       mixer.update(seconds);
     },
     dispose() {

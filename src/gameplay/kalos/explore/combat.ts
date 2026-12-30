@@ -1,3 +1,4 @@
+import { cycle, seconds } from "../../kalagun/cast/source-time";
 import { localVelocity, type Travel } from "../../kalagun/cast/direction";
 import { catalogue } from "./equipment";
 import { bindings } from "./bindings";
@@ -185,8 +186,9 @@ function pose(
   evade = 0,
   load = 0,
   pace?: Travel,
-  idlePhase = 0,
+  elapsed = 0,
   leftCounter = false,
+  window = m ? attacks[m][0] as number : 0,
 ) {
   const hit = extension(t),
     wind = s(t, 0, 0.19) * (1 - s(t, 0.19, 0.4)) + load;
@@ -206,11 +208,11 @@ function pose(
       : local.forward < 0
         ? "BoxBack"
         : "BoxForward";
-  const stride = g.userData.stridePhase ?? 0;
+
   layer.body.sample(
     g,
     stance,
-    moving ? stride % 1 : idlePhase,
+    cycle(stance,elapsed),
     guard * (1 - evade),
   );
   if (guard > 0.7) layer.body.sample(g, "Check", 0.56, s(guard, 0.7, 1) * 0.86);
@@ -231,9 +233,9 @@ function pose(
         : both
           ? 0.32
           : 0.39;
-  // Map the GLB hand's measured maximum extension to the swept contact frame.
-  const phase =
-    t < 0.48 ? (t * peak) / 0.48 : peak + ((t - 0.48) * (1 - peak)) / 0.52;
+  // Cut a real-time window around contact, keeping input buffering,
+  // impact simulation and enemy wind-up on their own gameplay clocks.
+  const phase = strike ? peak + (t - 0.48) * window / seconds(strike) : 0;
   if (strike)
     layer.body.sample(
       g,
@@ -311,7 +313,7 @@ export class Fight {
   combo = new Combination();
   layer = new PoseLayer();
   readonly rivals = new Map<number, Rival>();
-  private idlePhase = 0;
+  private elapsed = 0;
   private pace = { x: 0, z: 0 };
   private target?: Resident;
   private last?: T.Vector3;
@@ -461,7 +463,7 @@ export class Fight {
     tool?: Move,
   ) {
     const c = this.combo;
-    this.idlePhase = (this.idlePhase + dt / 5.966667) % 1;
+    this.elapsed += dt;
     this.duration -= dt;
     this.cooldown -= dt;
     this.attention = Math.max(0, this.attention - dt);
@@ -535,7 +537,7 @@ export class Fight {
       : this.attention > 0
         ? alert
           ? 0.69
-          : 0.47 + 0.053 * Math.sin(this.idlePhase * 12)
+          : 0.47 + 0.053 * Math.sin(cycle("BoxIdle",this.elapsed) * 12)
         : 0;
     this.guard = T.MathUtils.damp(
       this.guard,
@@ -727,7 +729,7 @@ export class Fight {
         c.evade > 0 ? Math.sin((Math.PI * c.evade) / 0.42) : 0,
         c.charge,
         this.pace,
-        this.idlePhase,
+        this.elapsed,
         this.leftCounter,
       );
     attach?.();
@@ -746,7 +748,9 @@ export class Fight {
         0,
         0,
         r.pace,
-        (this.idlePhase + r.actor.id * 0.17) % 1,
+        this.elapsed + r.actor.id * 0.17,
+        false,
+        r.heavy ? 1.46 : 1.08,
       );
     }
   }

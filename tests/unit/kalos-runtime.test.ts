@@ -58,6 +58,11 @@ for (const lead of ["charles", "reggie"] as const) {
       expect(sample(0)).toBe("FallForward");
       expect(actor.recovering).toBe(true);
       for (let i = 0; i < 75; i++) actor.update(1 / 60, 0, true);
+      expect(root.userData.motion).toBe("FallForward");
+      const duration = kalaMotion.body.clips.FallForward!.length;
+      expect(duration).toBeCloseTo(124 / 60);
+      for (let i = 91; i < Math.ceil(duration * 60) + 6; i++)
+        actor.update(1 / 60, 0, true);
       expect(root.userData.motion).toBe("Rise");
       expect(body.position.y).toBeLessThan(-0.35);
       for (let i = 0; i < 360; i++) actor.update(1 / 60, 0, true);

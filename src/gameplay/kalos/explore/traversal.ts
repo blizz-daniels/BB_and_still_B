@@ -1,3 +1,4 @@
+import { once, seconds } from "../../kalagun/cast/source-time";
 import * as T from "three";
 import R from "@dimforge/rapier3d-compat";
 import {
@@ -5,7 +6,7 @@ import {
   type CharacterMotor,
   characterFootOffset as feet,
 } from "../../../engine/physics/physics-world";
-import { parkour } from "./parkour";
+import { parkour, routeSeconds } from "./parkour";
 import { mixamoActive } from "../../kalagun/cast/kalos-rig";
 import { PoseLayer, reach } from "./pose";
 const V = T.Vector3,
@@ -30,6 +31,7 @@ export type Route = {
   runUp?:number;
 };
 export class Traversal {
+  reggie = false;
   route?: Route;
   layer = new PoseLayer();
   stamina = 1;
@@ -144,7 +146,8 @@ export class Traversal {
         dir,
         time: 0,
         peak: from.y,
-        duration: roll ? 0.99 : 1.08,
+        duration: mixamoActive ? routeSeconds(roll ? "Roll" : "Slide", this.reggie)
+          : roll ? seconds(this.reggie ? "RollLeft" : "RollRight") : 1.08,
       };
     }
     if (
@@ -215,7 +218,7 @@ export class Traversal {
       peak,
       time: 0,
       runUp:smooth(speed,.5,3.75),
-      duration: Math.max(
+      duration: mixamoActive ? routeSeconds(kind) : Math.max(
         0.52,
         0.51 + height * 0.46 + span * 0.066 - Math.min(speed,5) * 0.044,
       ),
@@ -357,7 +360,7 @@ export class Traversal {
     }
     if (roll || slide) {
       if (roll) pose.sample(g, g.userData.assetId === "CHR-REGGIE-001" ? "RollLeft" : "RollRight", t, w);
-      else pose.sample(g, "LowReady", 0.35 + 0.3 * t, w);
+      else pose.sample(g, "LowReady", once("LowReady",p.time,0.35), w);
       return;
     }
     const tall = p.kind === "Mantle" || p.kind === "Fence climb";
@@ -365,7 +368,7 @@ export class Traversal {
     const fast=p.runUp??0;
     if(small){
       // Drive a single knee up and let the trailing foot clear the lip.
-      pose.sample(g,"ClearEdge",.07+.85*smooth(t,0,1),w*(.62+.22*fast));
+      pose.sample(g,"ClearEdge",once("ClearEdge",p.time,.07),w*(.62+.22*fast));
       const knee=w*Math.sin(Math.PI*t);
       g.getObjectByName("chest")!.rotateX(-.12*knee);
       g.getObjectByName("shoulderL")!.rotateX(.37*knee);
@@ -373,15 +376,15 @@ export class Traversal {
       return;
     }
     const rise = tall ? 0.24 : 0.22-.10*fast;
-    if (t < rise + 0.09) pose.sample(g, "TakeEdge", t / rise, w);
+    if (t < rise + 0.09) pose.sample(g, "TakeEdge", once("TakeEdge",p.time), w);
     if (t > rise) {
       const phase=(t-rise)/(1-rise);
       const weight=w*smooth(t,rise,rise+.09);
       if(tall){
-        pose.sample(g,"Ascend",Math.min(1,phase*1.32),weight);
-        pose.sample(g,"ClearEdge",.45+.55*smooth(phase,.57,1),weight*smooth(phase,.55,.77));
+        pose.sample(g,"Ascend",once("Ascend",p.time-rise*p.duration),weight);
+        pose.sample(g,"ClearEdge",once("ClearEdge",p.time-(rise+(1-rise)*.55)*p.duration,.45),weight*smooth(phase,.55,.77));
       } else {
-        pose.sample(g,"ClearEdge",phase,weight);
+        pose.sample(g,"ClearEdge",once("ClearEdge",p.time-rise*p.duration),weight);
         g.getObjectByName("chest")!.rotateZ(.34*fast*w);
         g.getObjectByName("hipL")!.rotateZ(-.38*fast*w);
         g.getObjectByName("shoulderL")!.rotateZ(-.72*fast*w);

@@ -27,7 +27,10 @@ window.start = async (mode) => {
   setYaw(0);
   leave(new Vector3(912.5, elevation(928, 4088) + 1.03, 4129));
   for (let n = 0; n < 60; n++) tick();
-  const path = [
+  const path = mode.endsWith("pace") ? [
+    ["Idle",36,0],["Jog",144,1],["Run",144,0.81,"ShiftLeft"],
+    ["Sprint",144,1,"ShiftLeft"],["Brake",48,0],
+  ] : [
     ["Idle", 42, 0], ["Short steps", 144, 0.22], ["Walk", 144, 1, "AltLeft"],
     ["Jog", 132, 1], ["Run", 96, 0.81, "ShiftLeft"], ["Sprint", 108, 1, "ShiftLeft"],
     ["Brake", 72, 0], ["Restart", 57, 1], ["45", 72, 1, "", 1],
@@ -66,7 +69,7 @@ window.start = async (mode) => {
       tick(draw);
       const d = root.userData;
       trace.push({frame, label, lead:d.assetId, take:d.motionTake, source:d.motionSource,
-        phase:d.stridePhase, pos:root.position.toArray(), left:foot("L"), right:foot("R"),
+        seconds:d.takeSeconds, phase:d.stridePhase, pos:root.position.toArray(), left:foot("L"), right:foot("R"),
         heading:root.rotation.y, support:d.support, turn:d.turnStep, low:window.refs.gear.crouch,
         orient:root.quaternion.toArray(), offset:joints[0].position.toArray(),
         pelvis:joints[1].position.toArray(), pose:joints.flatMap(j=>j.quaternion.toArray()),
