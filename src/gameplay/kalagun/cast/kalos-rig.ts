@@ -6,7 +6,7 @@ import {
   sourceJoints,
   validate,
   actions,
-  validatePack,
+  requiredTakes,
   type MotionPack,
 } from "./motion-pack";
 
@@ -142,8 +142,8 @@ function loadKala() {
       result.sources[role] = [id];
     }
   }
-  validatePack(result.body);
   validate(result.body, [
+    ...requiredTakes,
     ...cycles,
     "Sit",
     "Carry",

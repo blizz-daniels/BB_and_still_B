@@ -47,6 +47,24 @@ window.start=async mode=>{
    if(probe.includes(i))console.log(i,shot,data.take,hud?.action,JSON.stringify(data).slice(105,250));
    if(draw)await fetch("http://local/"+String(i).padStart(4,"0")+".jpg",{method:"POST",body:await new Promise(r=>canvas.toBlob(r,"image/jpeg",.95))});
  };
+ if(part==="route"){
+   stand(new V(912.5,elevation(928,4088),4129),0);
+   // One continuous input stream. Keep the cameras inside the parking strip.
+   for(let i=0;i<186;i++){
+     const [segment,z,x,d,lens]=i<65 ? ["Walk",4127.56,3.85,-.96,38]
+       : i<103 ? ["Jog",4124.09,3.25,.6,48]
+       : i<130 ? ["Sprint",4119.82,3.29,-.26,52]
+       : ["Brake",4114.83,5.5,-1.02,38];
+     camera(segment,new V(912.5,1.48,z),new V(912.5+x,1.81,z+d),[],lens);
+     input.keys.clear();
+     if(i>=9 && i<155)input.keys.add("KeyW");
+     if(i<51)input.keys.add("AltLeft");
+     if(i>=93)input.keys.add("ShiftLeft");
+     await frame(i,[1,27,49,71,92,107,119,136,151,169,185],()=>({
+       seconds:g.userData.takeSeconds,phase:g.userData.stridePhase,source:g.userData.motionSource,
+       feet:["L","R"].map(side=>at(g,"foot"+side).toArray())}));
+   }
+ }
  if(part==="food"||part==="extra"||part==="all"){
    const v=places.find(p=>p.kind==="Restaurant"),seat=tableOne(v);
    const place=(x,z)=>{

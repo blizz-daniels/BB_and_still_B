@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## 30 December 2026 · [Phase 8 · Animation integration](PHASE8.md)
+
+The full 2,887-phrase index ran locally. Direct site coverage is 37 terms across passes, leaving 2,850. The signed-in session had expired and the live browser could not display the WebGL preview. The private viewer has no prop or contact solver. A matched source has a plausible exit and still requires review in context. Windows at 4 GB remains untested.
+
 ## 30 December 2026 · [West Island routines](ROUTINES.md)
 
 The phone is a call gesture only. The sliding danfo door is fitted to the West Island route model. Other vehicles retain their own doors. The comparison is edited from single-player replays. Hardware frame rate and every possible curb or outfit have not been tested.

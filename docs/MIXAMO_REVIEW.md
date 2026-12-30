@@ -1,5 +1,9 @@
 # Mixamo movement review · 29 December 2026
 
+## 30 December 2026 · [Phase 8 · Animation integration](PHASE8.md)
+
+The private inventory now has a separate two-lead review viewer. It checks 668 fitted motions and 1,915 overlap candidates. 506 have a close exit. The table below describes the earlier 20-role trial. The current build has 54 Mixamo assignments within 155 active roles.
+
 ## Local review build
 
 Use the local branch `animation/mixamo-full-pass` based on `07fb454`. The original checkout, pinned Character Creator snapshot, game settings, equipment events, world simulation, control speeds and save format are unchanged. No push or deployment was made.

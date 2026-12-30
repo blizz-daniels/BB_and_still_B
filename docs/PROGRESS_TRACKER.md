@@ -1,5 +1,9 @@
 # Progress tracker
 
+## 30 December 2026 · [Phase 8 · Animation integration](PHASE8.md)
+
+Phase 8 uses first-use track construction, adds both-rig transition checks and keeps the existing 155 game roles. The private viewer provides 668 editable review choices, including 506 with a close technical pairing. The next work is live catalogue follow-up, context-specific replacement decisions and testing on low-memory Windows hardware.
+
 ## 30 December 2026 · [West Island routines](ROUTINES.md)
 
 Phase 7 adds playable Reggie in West Island, independent saves, fitted steering, danfo boarding and exit, a handset gesture and a timed market exchange. The J combination now varies shoulder drive and jaw targets. The earlier running, parkour, equipment and custody changes remain in place.

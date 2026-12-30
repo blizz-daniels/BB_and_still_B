@@ -1,5 +1,9 @@
 # Decision log
 
+## 30 December 2026 · [Phase 8 · Animation integration](PHASE8.md)
+
+Keep the player and private collection separate. Construct body and overlay tracks when requested and cache them across actors. Let the matching system retain its travel copies. Preserve timing, save keys and source selections. Require a contextual review before installing any suggested pair.
+
 ## 30 December 2026 · [West Island routines](ROUTINES.md)
 
 Use each Creator rig for reach and each vehicle for grip and door coordinates. Keep the same gameplay clocks on both leads. Preserve the original Charles save and scope Reggie to his own slot. Source motion tables stay unchanged.

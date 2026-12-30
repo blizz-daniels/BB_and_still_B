@@ -1,5 +1,11 @@
 # Testing report
 
+## 30 December 2026 · [Phase 8 · Animation integration](PHASE8.md)
+
+Both TypeScript builds passed. In a concurrent npm run check, one existing island-life test exceeded its five-second timeout. The entire suite passed with two workers and 90-second test and hook timeouts, covering 455 tests in 79 suites. The two selected West Island start, phone and seat browser cases passed in Chromium with the lightweight renderer. The offline player smoke test passed. The WebGL review app passed lookup, pairing, seeking, mobile-width layout, save and export checks. The source sample digest matched the Phase 7 baseline. Both lead routes changed states at frames 0, 10, 54, 96, 99, 156, 159 and 163 with the same 16.529 m of forward travel. The comparison MP4 passed 4,144 decoded frame checks with synchronized audio.
+
+The full Phase 8 integration script completed for both leads in Chromium. It checked source timing in jog, run and sprint, six forward traversal and recovery sequences per actor, 311 equipment steps per actor, the three combat contacts, police release through sprint, vehicle and passenger motion, the danfo, handset, greeting, market and dining. The maximum source-clock relative error in the tested stretches was below 0.000001. The sprint after breaking free began at frame 174 on both actors. No hidden lead frames occurred in the paired escape, combat, car or street traces. This is selected path coverage. It does not represent an exhaustive test of all state combinations.
+
 ## 30 December 2026 · [Vehicles and everyday activities](ROUTINES.md)
 
 - Both TypeScript checks and Vite builds completed. All 452 tests across 78 suites passed with two workers and extended timeouts after concurrent capture caused timeouts on the default run.

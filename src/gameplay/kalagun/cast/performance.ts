@@ -21,7 +21,7 @@ export function adapt(clip: T.AnimationClip) {
   // The studio calibration pass tests the 30 extra finger joints. Keep
   // its curl tracks on top of a GLB pose instead of loading a second rig.
   const calibration = clip.name === "Hand articulation";
-  const source = library.get(calibration ? "Talk" : clip.name);
+  const source = lookup.get(calibration ? "Talk" : clip.name);
   if (!source) throw Error("Unknown GLB motion " + clip.name);
   const result = source.clone();
   if (calibration) {
@@ -36,10 +36,17 @@ export function adapt(clip: T.AnimationClip) {
       result.tracks.push(track.clone());
   return result;
 }
-{
-  for (const [name, { length, frames, keys }] of Object.entries(
-    kalaMotion.body.clips,
-  )) {
+// Keep the original role index available for fallback checks. Build Three
+// tracks only when a role first participates in a pose or a motion bank.
+const lookup = {
+  set: library.set.bind(library),
+  has(name: string) {
+    return library.has(name) || Object.hasOwn(kalaMotion.body.clips, name);
+  },
+  get(name: string) {
+    const cached = library.get(name);
+    if (cached || !lookup.has(name)) return cached;
+    const { length, frames, keys } = kalaMotion.body.clips[name]!;
     const data = new DataView(
       Uint8Array.from(atob(keys), (c) => c.charCodeAt(0)).buffer,
     );
@@ -78,10 +85,11 @@ export function adapt(clip: T.AnimationClip) {
         ),
       ]),
     );
-  }
-}
+    return library.get(name);
+  },
+};
 export function bodyTake(name: string) {
-  const clip = library.get(name);
+  const clip = lookup.get(name);
   if (!clip) throw Error("Unknown body take " + name);
   return clip;
 }
@@ -128,7 +136,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     cooldown = 0,
     air = 0,
     apex = root.position.y;
-  const idle = start > 1 && library.has("Breathe") ? "Breathe" : "Idle";
+  const idle = start > 1 && lookup.has("Breathe") ? "Breathe" : "Idle";
   const reggie = root.userData.assetId === "CHR-REGGIE-001";
   const actingLayer = acting(root,start,reggie);
   const resident = start > 0 && !root.userData.assetId;
@@ -149,7 +157,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     transient === "FallForward" ||
     transient === "RecoverForward";
   function react(name: Reaction) {
-    if (!library.has(name)) return;
+    if (!lookup.has(name)) return;
     if (groundedReaction()) return;
     if (
       (cooldown > 0 || transient) &&
@@ -157,7 +165,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     )
       return;
     transient = name;
-    remaining = library.get(name)!.duration;
+    remaining = lookup.get(name)!.duration;
     cooldown = remaining + 0.18;
   }
   // All fading actions keep advancing on one clock. Reversing a fade
@@ -215,7 +223,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     } else goal.set(name === idle ? standing : name, 1);
     // Crossfade the injury layer without stretching either gait.
     // The original pack remains playable without the private hurt takes.
-    if (hurt > 0 && library.has("HurtIdle")) {
+    if (hurt > 0 && lookup.has("HurtIdle")) {
       const moving = T.MathUtils.smoothstep(speed, 0.12, 0.64);
       const run = T.MathUtils.smoothstep(speed, 1.45, 2.25);
       for (const [key, weight] of goal) goal.set(key, weight * (1 - hurt));
@@ -237,7 +245,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     const alpha = playing.size && fade ? 1 - Math.exp((-3.8 * dt) / fade) : 1;
     for (const [key, target] of goal) {
       if (target <= 0 || playing.has(key)) continue;
-      const a = mixer.clipAction(library.get(key)!);
+      const a = mixer.clipAction(lookup.get(key)!);
       const once =
         key === "Jump" ||
         key === "Start" ||
@@ -431,7 +439,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         const bankId = walk + "/" + jog + "/" + run;
         let bank = banks.get(bankId);
         if (!bank) {
-          bank = indexMotion(library, walk, jog, run);
+          bank = indexMotion(lookup, walk, jog, run);
           banks.set(bankId, bank);
         }
         search ??= motionSearch(root, bank);
@@ -439,7 +447,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       } else search?.reset();
       const hurt = active ? T.MathUtils.clamp(velocity.control?.hurt ?? 0, 0, 1) : 0;
       const cadence = name === "Carry" || name === "Formal" ? name :
-        hurt > 0.5 && library.has("HurtWalk") ? (speed > 1.85 ? "HurtRun" : "HurtWalk") :
+        hurt > 0.5 && lookup.has("HurtWalk") ? (speed > 1.85 ? "HurtRun" : "HurtWalk") :
         matched?.name.slice(6);
       root.userData.cadenceTake = cadence;
       blend(dt, take, gait, speed, reverse, false, side, hurt);

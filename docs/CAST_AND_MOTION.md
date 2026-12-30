@@ -1,5 +1,9 @@
 # Cast and movement in Kalagun
 
+## 30 December 2026 · [Phase 8 · Animation integration](PHASE8.md)
+
+The same source digest and movement roles remain active for Charles and Reggie. Motion tracks are shared on demand. The separate review viewer can audition complete fitted takes and their closest tested exits. See the Phase 8 list for details.
+
 ## 30 December 2026 · [West Island routines](ROUTINES.md)
 
 West Island offers both leads. Choose Play Kalos for Charles or Explore as Reggie in the paused Capital drives menu. The handset, steering, passenger, market and punch poses use the live Creator skeletons.
