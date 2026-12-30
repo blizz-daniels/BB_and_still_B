@@ -1,0 +1,2 @@
+# West Island street intelligence
+1. Baseline at 4b8bd8e. Grand Court movement fixture took 0.905 ms/tick on this host for population movement and one road only. Traffic already handles lights, merges and passing. Preserve collision, boarding, crosswalk and density invariants. Test individual responses, recovery, continuity and rendering.
