@@ -4,6 +4,7 @@ import { createLead } from "../../src/gameplay/kalagun/cast/model";
 import { defaultWardrobe } from "../../src/gameplay/characters/wardrobe-schema";
 import { creatorRig } from "../../src/gameplay/kalos/models/creator";
 import { encounters } from "../../src/gameplay/kalos/explore/encounters";
+import { localLanes, publicSpaces, infillLots } from "../../src/gameplay/kalos/explore/parcelPlan";
 import { population } from "../../src/gameplay/kalos/explore/publicLife";
 
 function faces(root: T.Group) {
@@ -119,9 +120,11 @@ it("transfers a paid parcel, follows the walking hand and stows it in a vehicle"
 });
 it("keeps both hotel riders available in all three density tiers", () => {
   const people = population();
-  expect(
-    [0, 1, 2].map((tier) => people.filter((p) => p.tier <= tier).length),
-  ).toEqual([543, 1912, 2611]);
+  const additions=localLanes.length*2+publicSpaces.length+infillLots.length;
+  expect([0,1,2].map(tier=>people.filter(p=>p.tier<=tier).length))
+    .toEqual([543,1912+additions,2611+additions]);
+  expect([0,1,2].map(tier=>people.slice(0,2611).filter(p=>p.tier<=tier).length))
+    .toEqual([543,1912,2611]);
   const queue = people.filter(
     (p) => p.role === "wait" && Math.hypot(p.x - 935, p.z - 4119) < 3,
   );

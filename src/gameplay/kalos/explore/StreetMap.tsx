@@ -1,3 +1,4 @@
+import { allParcels, allBays, grandParcel, publicSpaces, woodlands } from "./parcelPlan";
 import { useLayoutEffect, useRef } from "react";
 import { roads, greens } from "../../../world/kalagun";
 import type { XY } from "../roads";
@@ -102,6 +103,19 @@ function paint(
       c.fill();
     }
   }
+  if(!market){
+    c.fillStyle="#3f7350";
+    for(const a of woodlands){const p=a.rect;c.save();c.translate(p.x,p.z);c.rotate(-p.r);c.fillRect(-p.w/2,-p.d/2,p.w,p.d);c.restore();}
+    for(const a of publicSpaces){
+      const p=a.rect;
+      c.save();c.translate(p.x,p.z);c.rotate(-p.r);
+      c.fillStyle=a.kind==="court"||a.kind==="sports"?"#4d7972":a.kind==="fountain"?"#81a69a":"#52784f";
+      c.fillRect(-p.w/2,-p.d/2,p.w,p.d);
+      c.strokeStyle="#8da28b";c.lineWidth=.35;c.strokeRect(-p.w/2,-p.d/2,p.w,p.d);
+      c.restore();
+      c.save();c.translate(a.path.x,a.path.z);c.rotate(-a.path.r);c.fillStyle="#89927b";c.fillRect(-a.path.w/2,-a.path.d/2,a.path.w,a.path.d);c.restore();
+    }
+  }
   for (const [extra, color] of [
     [4.3, "#536862"],
     [2.8, "#83938a"],
@@ -123,9 +137,14 @@ function paint(
   if (!market) {
     c.fillStyle = "#405158";
     c.fillRect(grandX - 30.5, grandZ + 13.5, 61, 35);
-    c.fillStyle = "#869386";
-    for (let i = -9; i <= 9; i++)
-      if (Math.abs(i) > 1) c.fillRect(grandX + i * 3, grandZ + 39, 0.15, 5);
+    if(k>.22){
+      const extent=Math.hypot(w,h/tilt)/k*.65;
+      for(const a of allParcels){if(Math.abs(a.plot.x-x)>extent||Math.abs(a.plot.z-z)>extent)continue;
+        c.save();c.translate(a.plot.x,a.plot.z);c.rotate(-a.plot.r);c.fillStyle="#416158";c.fillRect(-a.plot.w/2,-a.plot.d/2,a.plot.w,a.plot.d);
+        if(a.fenced){c.strokeStyle="#93a68f";c.lineWidth=.48;c.beginPath();c.moveTo(-a.gate/2,a.plot.d/2);c.lineTo(-a.plot.w/2,a.plot.d/2);c.lineTo(-a.plot.w/2,-a.plot.d/2);c.lineTo(a.plot.w/2,-a.plot.d/2);c.lineTo(a.plot.w/2,a.plot.d/2);c.lineTo(a.gate/2,a.plot.d/2);c.stroke();}c.restore();}
+      c.strokeStyle="#93a68f";c.lineWidth=.65;c.strokeRect(grandX-grandParcel.half,grandZ+grandParcel.rear,grandParcel.half*2,grandParcel.front-grandParcel.rear);
+      if(k>.55)for(const b of allBays){if(Math.abs(b.x-x)>extent||Math.abs(b.z-z)>extent)continue;c.save();c.translate(b.x,b.z);c.rotate(-b.yaw);c.strokeStyle="#c3bda1";c.lineWidth=.24;c.strokeRect(-b.width/2,-b.length/2,b.width,b.length);c.restore();}
+    }
   }
   c.restore();
   const polygon = (points: XY[], color: string, edge?: string) => {

@@ -1,6 +1,7 @@
 import { routine } from "./routines";
 import { atErrand, chooseErrand, nextAisle } from "./grandWalk";
 import { mind, think } from "./minds";
+import { publicSpaces, localLanes, worldPoint } from "./parcelPlan";
 import { places, address } from "./places";
 import { networks } from "../roads.ts";
 import { blocksRoad } from "../blocks.ts";
@@ -302,11 +303,11 @@ export function population() {
 
   // Visitors approach a window and stop to read the menu, collect a
   // delivery or make a call. Keep the door and the road clear.
-  for (const v of places) {
+  for (const v of places.filter(v=>!v.code.startsWith("WI-H-"))) {
     const side = v.seed % 2 ? 1 : -1;
     const front = (x: number, z: number) => address(v, side * x, v.l / 2 + z);
     const clear = (q: Place) => !blocksRoad(q.x, q.z, 0.55);
-    const a = front(v.w * 0.39, 3.6),
+    const a = v.parcel?.fenced && v.parcel.front-v.l/2>8 ? address(v,0,v.parcel.front+.65) : front(v.w * 0.39, 3.6),
       b = front(2.25, 1.4);
     if (clear(a) && clear(b) && clear(front(v.w * 0.195 + 1.125, 2.5))) {
       const delivery = v.seed % 5 === 0;
@@ -359,6 +360,23 @@ export function population() {
   // encounter reachable in ordinary play without involving the taxi queue.
   add("chat", p(936.48, 4115.48), p(936.65, 4114.15));
   all.at(-1)!.line = "We’re catching up before heading down to the water.";
+  for(const l of localLanes) {
+    for(const side of [-1,1]){
+      const a=worldPoint({...l.anchor,r:l.r},side*4.05,14), b=worldPoint({...l.anchor,r:l.r},side*4.05,l.length-9);
+      add("walk",a,b,(all.length%7)/8,1);
+      Object.assign(all.at(-1)!,{street:l.name,line:"I live down this lane."});
+    }
+  }
+  for(const s of publicSpaces) {
+    const a=worldPoint(s.rect,0,s.rect.d/2-1.1),b=worldPoint(s.rect,0,s.rect.d/2-4.6);
+    add("walk",a,b,(s.seed%7)/8,1);
+    Object.assign(all.at(-1)!,{street:s.name,line:"It’s nice to take a break here."});
+  }
+  for(const v of places.filter(v=>v.code.startsWith("WI-H-"))) {
+    const a=address(v,0,v.parcel!.front+.6),b=address(v,0,v.l/2+1.8);
+    add("walk",a,b,(v.seed%7)/8,1);
+    Object.assign(all.at(-1)!,{street:v.name,line:"I’m heading home."});
+  }
   return all;
 }
 export function closest(all: Resident[], foot: Place) {

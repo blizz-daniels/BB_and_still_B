@@ -56,6 +56,7 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
       { add } = b,
       { w, l, r, floor, accent, h } = p,
       f = l / 2;
+    const residence=p.code.startsWith("WI-H-");
     b.set(p.x, p.z, r, false, floor);
     windows.set(p.x, p.z, r, false, floor);
     add(0, -0.88, 0, w, 1.76, l, "#9c8d78");
@@ -66,10 +67,18 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
       const span = w / 2 - 1.34,
         c = s * (1.34 + span / 2);
       add(c, 1.55, f - 0.08, span, 3.1, 0.16, p.paint);
-      add(c, 1.55, f + 0.015, span - 0.65, 1.99, 0.08, "#385b67");
-      for (let j = 0; j < 5; j++)
-        add(c + ((j - 2) * span) / 5, 1.55, f + 0.09, 0.09, 2.08, 0.17, steel);
-      if (p.kind !== "fire") {
+      if(residence){
+        add(c,1.76,f+.07,2.35,1.55,.14,ivory);
+        add(c,1.76,f+.16,2.06,1.28,.09,"#365669");
+        add(c,1.76,f+.23,.075,1.35,.07,ivory);
+        add(c,1.76,f+.23,2.1,.07,.07,ivory);
+        add(c,1.04,f+.2,2.5,.13,.45,accent);
+      }else{
+        add(c, 1.55, f + 0.015, span - 0.65, 1.99, 0.08, "#385b67");
+        for (let j = 0; j < 5; j++)
+          add(c + ((j - 2) * span) / 5, 1.55, f + 0.09, 0.09, 2.08, 0.17, steel);
+      }
+      if (p.kind !== "fire" && !residence) {
         // Backlit clerestory panels remain readable from the road.
         windows.add(c, 2.29, f + 0.07, span - 0.82, 0.34, 0.038, "#425966");
         for (const offset of [-1, 1])
@@ -95,7 +104,22 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
       add(0, (h + 3.31) / 2, 0, w, h - 3.31, l, p.paint);
       const cols = Math.floor(w / 3);
       for (let y = 4.98; y < h; y += 3.3) {
-        add(0, y, 0, w + 0.12, 1.56, l + 0.12, "#345564");
+        if(residence){
+          for(let i=0;i<cols;i++){
+            const dx=w*((i+.5)/cols-.5);
+            add(dx,y,f+.08,1.85,1.58,.12,ivory);
+            windows.add(dx,y,f+.17,1.64,1.34,.09,"#415f6a");
+            add(dx,y,f+.24,.08,1.38,.08,ivory);
+            add(dx,y-.85,f+.26,2.12,.14,.55,accent);
+          }
+          for(const side of [-1,1]){
+            const x=w*.25*side;
+            add(x,y-.86,f+.64,2.9,.19,1.43,ivory);
+            add(x,y-.43,f+1.26,2.9,.09,.11,accent);
+            for(let k=-3;k<=3;k++)add(x+k*.42,y-.64,f+1.26,.045,.47,.052,steel);
+            add(x,y+.84,f+.44,2.95,.13,1.04,accent);
+          }
+        }else add(0, y, 0, w + 0.12, 1.56, l + 0.12, "#345564");
         add(0, y - 0.86, 0, w + 0.48, 0.16, l + 0.48, ivory);
         for (let i = 0; i < cols; i++) {
           const dx = w * ((i + 0.5) / cols - 0.5);

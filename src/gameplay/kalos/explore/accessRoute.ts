@@ -1,3 +1,5 @@
+import { grandParcel, worldPoint, publicSpaces } from "./parcelPlan";
+import { navigatorFor } from "./navigation";
 import { graph, distance } from "./patrol";
 import { address, directory, type Point } from "./places";
 import { stops } from "./flow";
@@ -5,6 +7,8 @@ import { westShore } from "../roads";
 
 export const destinations = [
   ...directory,
+  ...publicSpaces.map(s=>({code:s.code,name:s.name,category:s.kind==="sports"||s.kind==="court"?"Sports":"Parks & gardens",door:s.door})),
+  {code:"grand",category:"Landmarks",name:"Kalos Grand",door:worldPoint(grandParcel,0,13)},
   ...stops.map(s => ({code:"stop-"+s.id, category:"Bus stops", name:s.name+" stop", door:{x:s.x,z:s.z}})),
 ];
 export type Guide = { points: Point[]; metres: number; driving: boolean };
@@ -23,6 +27,7 @@ export function navigation(clear: Clear) {
   const open = new Set(nodes);
   for (const n of nodes) n.edges = n.edges.filter(e => open.has(e));
   let last: {start:Point; id:string; drive:boolean; guide?:Guide} | undefined;
+  let fallback:{id:string;drive:boolean;route:ReturnType<typeof navigatorFor>}|undefined;
   const nearby = (p:Point) => nodes.filter(n=>Math.abs(n.x-p.x)<85 && distance(n,p)<85)
     .sort((a,b)=>distance(a,p)-distance(b,p));
   function plan(start:Point, id:string, drive:boolean): Guide | undefined {
@@ -36,12 +41,24 @@ export function navigation(clear: Clear) {
     });
     if (!drive && distance(start,end)<35 && clear(start,end,false)) return finish([start,end]);
     const building = directory.find(p=>p.code===id);
-    const porch = building
-      ? address(building,0,building.l/2+5.65) : end;
+    const park=publicSpaces.find(s=>s.code===id);
+    const porch = park?park.connector:building
+      ? address(building,0,building.parcel?.fenced?building.parcel.front+1.0:building.l/2+5.65) : id==="grand"?worldPoint(grandParcel,0,grandParcel.front+1):end;
+    // For surveyed rear sites the open gate and path are guaranteed by the
+    // layout. A closed interior door/temporary ray contact must not erase the
+    // player's entire road route; the final marker stays at the entrance.
+    const surveyed=id.startsWith("WI-H-")||!!park;
+    function surveyedRoute(): Guide|undefined {
+      if(!surveyed)return;
+      if(!fallback||fallback.id!==id||fallback.drive!==drive)
+        fallback={id,drive,route:navigatorFor(false,drive?porch:end!)};
+      const route=fallback.route(start);
+      return route?finish(route.points):undefined;
+    }
     const target = nearby(porch).find(n=>clear(n,porch,false));
-    if (porch !== end && !clear(porch,end,false)) return;
+    if (porch !== end && !clear(porch,end,false)) return surveyedRoute();
     const first = nearby(start).find(n=>clear(start,n,drive));
-    if (!first || !target) return;
+    if (!first || !target) return surveyedRoute();
     // Retry after removing obstructed links, testing only the selected route.
     const blocked = new Set<string>();
     const edge = (a:Point,b:Point)=>[a.x,a.z,b.x,b.z].join("/");
@@ -57,7 +74,7 @@ export function navigation(clear: Clear) {
           n.cost=cost; n.next=a; queue.push(n);
         }
       }
-      if (!Number.isFinite(first.cost)) return;
+      if (!Number.isFinite(first.cost)) return surveyedRoute();
       const route: Point[] = [start,first];
       for(let a=first;a.next;a=a.next) {
         if (!clear(a,a.next,drive)) {
@@ -71,6 +88,7 @@ export function navigation(clear: Clear) {
         return finish(route);
       }
     }
+    return surveyedRoute();
   }
   return (start:Point,id:string,drive:boolean) => {
     if (last && last.id===id && last.drive===drive && distance(start,last.start)<5) return last.guide;

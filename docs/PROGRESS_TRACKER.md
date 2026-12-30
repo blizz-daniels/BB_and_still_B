@@ -526,3 +526,15 @@ For free running the 22 mapped rotations match the original standard run, runnin
 
 ### Native walking and jogging
 Verified the two character walking FBXs and the forward jog against their recorded checksums. Retained source rotations, hip sway and timing for all six locomotion roles. Movement below 1.05 m/s retains the assisted step and stop solver. The source test checks all 22 joints and the captured translation residual at every frame for Charles and Reggie. All 50 focused checks passed. Hosted builds retrieve both compiled Mixamo tables from private Blob by SHA-256 and fail closed when the pinned data is missing. Raw exports stay out of the game repository.
+
+## West Island compounds · 30 December 2026
+
+See [survey, implementation, validation and limits](WEST_COMPOUNDS.md).
+
+## West Island rear-land infill · 30 December 2026
+
+See [neighbourhood survey, connected roads and public spaces](WEST_INFILL.md).
+
+## West Island basketball and tree planting
+
+See [sports sites, canopy constraints and review procedure](WEST_INFILL.md#west-island-basketball-and-tree-planting).

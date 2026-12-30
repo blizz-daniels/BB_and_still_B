@@ -1,3 +1,4 @@
+import { inLandscape } from "./explore/parcelPlan";
 import { streetBox, type StreetBox } from "./collision";
 import {exterior} from './models/facades';
 import {buildBoat,vessels} from './models/marine';
@@ -295,7 +296,7 @@ function streetChunk(id: number,upper:boolean,interactive=false) {
         for (let j = 0; j < 3; j++)
           add(x - side * (.21 + rand() * .61), .061, rand() * 4 - 2, .09, .011, .18, j === 1 ? '#bb8041' : '#dacaaa', cube, rand() * 4);
         if(!upper && (!inOld(s)||s%36===2) && s % 12 === 2 && s > 22 && Math.abs(total - s) > 24)
-          plant(b,x+side*4.7,side*.79,.77+rand()*.55,s<marks[2]!||rand()>.64);
+          {const scale=.77+rand()*.55,palm=s<marks[2]!||rand()>.64;const dx=x+side*4.7,dz=side*.79,a=p.part.yaw;if(!interactive||!inLandscape({x:p.x+Math.cos(a)*dx+Math.sin(a)*dz,z:p.z-Math.sin(a)*dx+Math.cos(a)*dz},1.1))plant(b,dx,dz,scale,palm);}
         if(upper&&s%24===2&&s>22&&s<total-79&&Math.abs(s-gate)>36&&Math.abs(s-stadium)>170){
           if(!inOld(s)) floweringTree(b,x+side*4.85,side*.6,.84+rand()*.38,Math.floor(s/48)%3);
           else plant(b,x+side*4.7,side*.79,.8+rand()*.45,rand()>.64);
@@ -382,7 +383,7 @@ function streetChunk(id: number,upper:boolean,interactive=false) {
     }
   }
   for(const {s,side,x,z} of upper?hillStalls:stalls){
-      if(inApron(x,z,2))continue;
+      if(inApron(x,z,2)||(interactive&&inLandscape({x,z},2)))continue;
       if(s<start||s>=end)continue;
       place(s,side*(sample(s).part.width/2+5),-side*Math.PI/2);
       const tint=side>0?'#c24323':'#0c706b';
@@ -426,12 +427,12 @@ export function createStreet(scene: T.Scene,island=false) {
   // Close the small wedge between Marina Drive and the hotel pickup tangent.
   set(928,4144,0,true);add(0,-.058,0,5,.144,13.8,asphalt);
   // Keep trees and the Grand gardens off the surrounding public floors and ramps.
-  const clear=(x:number,z:number)=>!island||!lots.some(p=>{
+  const clear=(x:number,z:number)=>!island||(!inLandscape({x,z},1.2)&&!lots.some(p=>{
     const a=x-p.x,b=z-p.z;
     if(Math.abs(a)>32||Math.abs(b)>32)return false;
     const u=Math.abs(a*Math.cos(p.r)-b*Math.sin(p.r)),v=a*Math.sin(p.r)+b*Math.cos(p.r);
     return (u<p.w/2+1.5&&Math.abs(v)<p.l/2+1.5)||(u<2.8&&v>0&&v<p.l/2+6);
-  });
+  }));
   // Palm Circus, yacht berths and the working waterfront.
   set(880,3368,0);add(0,0,0,51,.55,51,'#648744',disc);
   for(let j=0;j<7;j++)plant(b,14*Math.cos(j*.9),14*Math.sin(j*.9),1.5,true);
@@ -511,9 +512,9 @@ export function createStreet(scene: T.Scene,island=false) {
        const off=(road.w*.5+2.55)*sign;
        if(blocksRoad(x+Math.cos(a)*off,z-Math.sin(a)*off,1.6))continue;
        q.add((road.w*.5-.21)*sign,.017,0,.095,.03,Math.hypot(x-u,z-v)+.03,'#dfd1ac');
-       if(j%5===0)plant(q,off,0,1.28,j%3===0);
+       if(j%5===0){const x0=(u+x)/2+Math.cos(a)*off,z0=(v+z)/2-Math.sin(a)*off;if(!island||!inLandscape({x:x0,z:z0},1.1))plant(q,off,0,1.28,j%3===0);}
        else if(j%8===2){
-        if(island){anchor(q,off,sign,6.55);continue;}
+        if(island){if(!inLandscape({x:(u+x)/2+Math.cos(a)*off,z:(v+z)/2-Math.sin(a)*off},.5))anchor(q,off,sign,6.55);continue;}
         q.add(off,3.15,0,.13,6.55,.13,'#333f40',pole,0,0,streetBox('metal',.13,6.55,.13));
         q.add(off-sign*.71,6.24,0,1.55,.12,.17,'#344246');
         q.add(off-sign*1.25,6.15,0,.79,.11,.32,ivory);
@@ -605,7 +606,7 @@ export function createStreet(scene: T.Scene,island=false) {
     add(1+i*3.35,.046,33,.09,.018,6.1,'#f5e6c6');
     if(i<6)add(2.65+i*3.35,.046,30,3.36,.018,.11,'#f5e6c6');
   }
-  for (let x of [-23, -14, 14, 23]) {
+  if(!island)for (let x of [-23, -14, 14, 23]) {
     if(!clear(928+x,4112))continue;
     plant(b, x, 24, 1.4, true);
     add(x, .27, 24, 4, .53, 4, ivory, disc);

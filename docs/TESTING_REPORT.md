@@ -507,3 +507,15 @@ The occupied approach used to move Charles and check path obstruction in frame()
 - west-custody.test.ts covers blocked paths, movement, falls, surrender through reception at a staged station, and booking through release with and without bond. The fixture places the cruiser at the station and starts the officer in the vehicle. It does not exercise autonomous route finding or a full police chase.
 
 The Phase 01 full two-worker browser pass took 17.5 minutes. 48 passed, 3 failed and the optional seat case skipped. The Estates service list, Free Drive startup and Kalagun 4174 switch passed after rebuilding and running playwright test --workers=1 --last-failed. Estates now requires iframe list attachment before counting. The other two reran unchanged. The initial run used bad6c71 builds, the new takeover fixture and rebuilt retries covered 1a8c34c.
+
+## West Island compounds · 30 December 2026
+
+See [survey tests and real renderer evidence](WEST_COMPOUNDS.md). Full E2E and physical-device benchmarks are outstanding.
+
+## West Island rear-land infill · 30 December 2026
+
+See [survey tests, GPS and real renderer evidence](WEST_INFILL.md).
+
+## West Island basketball and tree planting
+
+See [sports sites, canopy constraints and review procedure](WEST_INFILL.md#west-island-basketball-and-tree-planting).

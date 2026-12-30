@@ -442,3 +442,15 @@ See [implementation, coverage and limits](CITIZENS.md) for the local West Island
 ## West Island storm · 30 December 2026
 
 See [weather, handling, tests and limitations](WEST_STORM.md).
+
+## West Island compounds · 30 December 2026
+
+Use stable original plot codes; choose safe setbacks and parking deterministically, keep emergency exits open and leave constrained lots intact. Grand has a controlled barrier while ordinary compounds have open gates. See [WEST_COMPOUNDS](WEST_COMPOUNDS.md).
+
+## West Island rear-land infill · 30 December 2026
+
+Preserve the 600 original addresses; add deterministic low-rise residences, short local closes with safe links where surveyed, accessible gardens and coherent residual green belts. Existing transit stays on existing routes. See [WEST_INFILL](WEST_INFILL.md).
+
+## West Island basketball and tree planting
+
+See [sports sites, canopy constraints and review procedure](WEST_INFILL.md#west-island-basketball-and-tree-planting).

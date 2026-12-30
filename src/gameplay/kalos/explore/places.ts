@@ -2,6 +2,7 @@ import { stationAt } from "../../../world/emergency";
 import { lots, type Lot } from "../blocks";
 import { capitalTypes } from "../capital-types";
 import { elevation } from "../roads";
+import { parcelAt, stableCode, infillLots, infillNames } from "./parcelPlan";
 
 export type Point = { x: number; z: number };
 export function address(p: Lot, x = 0, z = 0) {
@@ -39,13 +40,15 @@ const meals: Record<string, [string, number]> = {
   Buka: ["Amala & ewedu", 200],
   "Grill house": ["Suya", 180],
 };
-function venue(p: Lot) {
+function venue(original: Lot) {
+  const parcel=parcelAt(original);
+  const p=parcel?.building ?? original;
   const { family, use } = capitalTypes[p.id]!,
     emergency = stationAt(p.x, p.z);
   const kind = emergency?.kind ?? use;
   const category = emergency ? "Emergency" : family;
-  const seed = Math.round(p.x * 27 + p.z * 43);
-  const name = emergency?.name ?? brands[seed % brands.length] + " " + use;
+  const seed = Math.round(original.x * 27 + original.z * 43);
+  const name = emergency?.name ?? infillNames.get(original) ?? brands[seed % brands.length] + " " + use;
   const accent = emergency
     ? {
         police: "#18446c",
@@ -67,7 +70,8 @@ function venue(p: Lot) {
   return {
     ...p,
     seed,
-    code: "WI-" + Math.round(p.x) + "-" + Math.round(p.z),
+    code: parcel?.key ?? stableCode(original),
+    parcel,
     door,
     kind,
     category,
@@ -78,7 +82,7 @@ function venue(p: Lot) {
   };
 }
 export type Venue = ReturnType<typeof venue>;
-export const places = lots.filter((l) => l.x < 1710).map(venue);
+export const places = [...lots.filter((l) => l.x < 1710), ...infillLots].map(venue);
 export const stations = places.filter((p) => p.category === "Emergency");
 export const directory = [
   ...stations,

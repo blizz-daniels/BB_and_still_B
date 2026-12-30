@@ -1,3 +1,6 @@
+import { compoundWorld } from "./parcelRender";
+import { allBays, parcelSurface, localLanes, localLinks, publicSpaces } from "./parcelPlan";
+import { parked as parkedShell } from "../models/creator";
 import {climate,advanceWeather,type Forecast} from "./climate";
 import {weatherFX} from "./weatherFX";
 import {rememberWitnesses,relationships,recall} from "./routines";
@@ -368,6 +371,8 @@ export function play(
     if(o instanceof T.Mesh && o.userData.ground && o.userData.surface==="asphalt" && o.material instanceof T.MeshLambertMaterial)
       roadPaint.set(o.material,o.material.color.clone());
   });
+  const compounds=compoundWorld(exterior,physics);
+  compounds.update(spawn(),!!input.highGraphics);
   hotelBay(exterior,physics);
   expressStop(exterior, westStop, elevation(928, 4088), false);
   const rooms = interiors(exterior, physics);
@@ -538,7 +543,8 @@ export function play(
           ((z < 1000 ? roadSurface({ x, z }) : blocksRoad(x, z, 0.25))
             ? "asphalt"
             : "grass");
-        return { surface, wetness: surface==="grass"?weather.rain:weather.water };
+        const contact=surface==="grass" && parcelSurface({x,z}) ? "asphalt" : surface;
+        return { surface:contact, wetness: contact==="grass"?weather.rain:weather.water };
       },
     );
     const rig = creatorRig(n, paint, !!gl, undefined, true),
@@ -684,6 +690,41 @@ export function play(
       "WI-P" + i,
     ),
   );
+  type LotCar = { initial: (typeof parking)[number]; row: (typeof parking)[number]; id:string; active?: (typeof vehicles)[number]; shell?: T.Mesh; condition?: ReturnType<typeof freshCondition>; wrecked?:boolean };
+  const lotColors=["#cbd0d1","#414d5c","#1b3444","#933b35","#a89b80"];
+  const lotCars: LotCar[]=allBays.filter(b=>b.occupied && !parking.some(row=>Math.hypot(row[1]-b.x,row[2]-b.z)<5.2)).map((b,i)=>{
+    const row:(typeof parking)[number]=[[1,2,3,4,5][i%5]!,b.x,b.z,lotColors[Math.floor(i/5)%lotColors.length]!,b.yaw,b.kind==="hotel"?elevation(928,4088)+.035:elevation(b.x,b.z)-.13];
+    return {id:"WI-Y-"+b.id,row,initial:[...row]};
+  });
+  const lotShells=new T.Group();exterior.add(lotShells);
+  let parkingFocus={x:Infinity,z:Infinity};
+  function resetLotParking(){
+    for(const c of lotCars){c.shell?.removeFromParent();c.shell=undefined;c.active=undefined;c.row=[...c.initial];c.condition=undefined;c.wrecked=undefined;}
+    parkingFocus={x:Infinity,z:Infinity};
+  }
+  function streamParking(p:{x:number;z:number},force=false){
+    if(!force&&Math.hypot(p.x-parkingFocus.x,p.z-parkingFocus.z)<9)return;
+    parkingFocus={x:p.x,z:p.z};
+    for(const c of lotCars){
+      const at=c.active?.motor.body.translation()??{x:c.row[1],z:c.row[2]},d=Math.hypot(at.x-p.x,at.z-p.z);
+      if(c.active && d>113 && c.active!==current && !c.active.taken && c.active.motor.speed()<.35 && !gear.emp.has(c.active)){
+        const v=c.active;
+        c.row=[c.row[0],v.frame.position.x,v.frame.position.z,c.row[3],vehicleYaw(v.motor.body),v.frame.position.y];c.condition=v.condition;c.wrecked=v.wrecked;
+        vehicles.splice(vehicles.indexOf(v),1);removeExtra(v);c.active=undefined;
+      }
+      if(!c.active&&d<74){
+        c.shell?.removeFromParent();c.shell=undefined;
+        const v=spawnVehicle(c.row,"private",c.id);
+        if(c.condition)v.condition=c.condition;
+        if(c.wrecked)v.wrecked=true;
+        c.active=v;vehicles.push(v);
+      }else if(!c.active&&d<190&&!c.shell){
+        const mesh=parkedShell(c.row[0],c.row[3]);delete mesh.userData.creatorId;
+        mesh.position.set(c.row[1],c.row[5],c.row[2]);mesh.rotation.y=c.row[4]+Math.PI;mesh.castShadow=false;
+        lotShells.add(mesh);c.shell=mesh;
+      }else if(c.shell&&d>220){c.shell.removeFromParent();c.shell=undefined;}
+    }
+  }
   const balance = new Balance(physics, root);
   physics.primary.yieldToCars();
   const life = streets(exterior, physics, gl ? paintCar : undefined);
@@ -885,6 +926,7 @@ export function play(
   }
   function removeExtra(v: ActiveCar) {
     v.motor.dispose();
+    for(const o of v.brakes.children)if(o instanceof T.Mesh){o.geometry.dispose();(o.material as T.Material).dispose();}
     world.remove(v.frame);
     v.frame.traverse((o) => {
       if (o instanceof T.InstancedMesh) o.dispose();
@@ -2408,6 +2450,8 @@ export function play(
       gear.fire(new T.Vector3(start.x, start.y - characterFootOffset, start.z),
         yaw, input.pitch, walkSpeed,!!input.firstPerson,root.rotation.y,root);
     }
+    const parkingAt=current?.motor.body.translation() ?? start;
+    if(!market)streamParking(parkingAt);
     for (const v of vehicles) {
       v.motor.prepare(
         dt,
@@ -2773,6 +2817,8 @@ export function play(
           : spawn(),
       );
       for (const extra of vehicles.splice(parking.length)) removeExtra(extra);
+      resetLotParking();
+      compounds.update(spawn(),!!grading);
       root.rotation.y = yaw = Math.PI;
       animation.reset();
       input.stick = undefined;
@@ -2835,6 +2881,7 @@ export function play(
       seen.add(venue.code);
       say("Discovered · " + venue.name);
     }
+    if(!market){const at=current?.motor.body.translation()??foot();compounds.update(at,!!grading);compounds.tickGate(at,dt,cycle.night>.33,life.drivers.filter(c=>c.enabled));}
     simulation.advance(dt, step);
     for (const v of vehicles) {
       const { motor, rig } = v;
@@ -3380,6 +3427,8 @@ export function play(
               road = r.name;
             }
           }
+      if(!market) for(const l of [...localLanes,...localLinks]) for(const p of l.points){const a=Math.hypot(x-p.x,z-p.z);if(a<d){d=a;road=l.name;}}
+      if(!market) for(const s of publicSpaces) if(Math.hypot(x-s.rect.x,z-s.rect.z)<10)road=s.name;
       if (Math.abs(x - 928) < 32 && Math.abs(z - 4119) < 24)
         road = "Kalos Grand";
       const destination = lift.prompt();
@@ -3687,11 +3736,7 @@ export function play(
                                       platform(trafficCar.model).drive.name
                                     : nearest
                                       ? nearest.data.name
-                                      : "Cars at Kalos Grand · " +
-                                        Math.round(
-                                          Math.hypot(928 - x, 4121 - z),
-                                        ) +
-                                        " m",
+                                      : "Check marked parking bays and roadside spaces",
       });
     }
   }
@@ -3723,7 +3768,7 @@ export function play(
     if (!physics.canPlaceCharacter(point, physics.primary))
       throw Error("Saved spot blocked. Move the obstruction and try again.");
     data.pin = data.pin.replace(/^stop-/, "bus-");
-    const ids = new Set(places.map(p => p.code));
+    const ids = new Set([...places.map(p => p.code),...publicSpaces.map(s=>s.code)]);
     if (data.seen.some(id => !ids.has(id)) || (data.pin && !addresses[0]!.some(p=>p.code===data.pin)))
       throw Error("Saved location missing. Current session unchanged.");
     if (data.car) {
@@ -3771,6 +3816,7 @@ export function play(
     closeMeal();
     locals.dispose();
     rooms.dispose();
+    compounds.dispose();
     canvas.removeEventListener("inspect-citizens",inspectResidents);
     life.dispose();
     shuttle.clear();

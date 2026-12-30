@@ -1,3 +1,4 @@
+import { localLanes, localLinks } from "./parcelPlan";
 import { networks } from "../roads";
 import { points } from "../trip";
 import type { Point } from "./places";
@@ -26,6 +27,7 @@ export function graph() {
   }
   for (const r of networks)
     if (r.district === "west" && !r.exit) add(r.v.map(([x, z]) => ({ x, z })));
+  for(const l of [...localLanes,...localLinks])add(l.points);
   add(points.filter((p) => p.x < 1660));
   return Array.from(nodes.values());
 }

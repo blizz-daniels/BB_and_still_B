@@ -9,10 +9,11 @@ import {
   places,
   stations,
 } from "../../src/gameplay/kalos/explore/places";
+import { infillLots } from "../../src/gameplay/kalos/explore/parcelPlan";
 import { trading } from "../../src/gameplay/kalos/explore/economy";
 import { elevation } from "../../src/gameplay/kalos/roads";
 it("keeps the West directory, the three stations and every food counter addressable", () => {
-  expect(new Set(directory.map((p) => p.code)).size).toBe(600);
+  expect(new Set(directory.map((p) => p.code)).size).toBe(600+infillLots.length);
   expect(stations.map((p) => p.kind).sort()).toEqual([
     "fire",
     "hospital",

@@ -269,3 +269,15 @@ See [implementation, coverage and limits](CITIZENS.md) for the local West Island
 ## West Island storm · 30 December 2026
 
 See [weather, handling, tests and limitations](WEST_STORM.md).
+
+## West Island compounds · 30 December 2026
+
+Await physical Android/PC performance measurements and autonomous NPC vehicle parking/retrieval. Eleven constrained lots retain original access. See [WEST_COMPOUNDS](WEST_COMPOUNDS.md).
+
+## West Island rear-land infill · 30 December 2026
+
+Private upper-floor apartment rooms, active playground/sports mechanics, civilian vehicle journeys through new closes and physical-device performance benchmarks remain outstanding; see [WEST_INFILL](WEST_INFILL.md).
+
+## West Island basketball and tree planting
+
+See [sports sites, canopy constraints and review procedure](WEST_INFILL.md#west-island-basketball-and-tree-planting).

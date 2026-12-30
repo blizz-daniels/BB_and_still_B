@@ -1,3 +1,4 @@
+import { contains, gatePoint, parcelForPoint, propertyByKey, grandParcel, worldPoint, localLanes, localLinks, publicSpaces } from "./parcelPlan";
 import {
   districtBounds,
   roads,
@@ -97,6 +98,7 @@ export const marketBlocks: Site[] = [
 ];
 export const westPoints = [
   hotel.address,
+  ...publicSpaces.map(s=>landmark(s.code,s.name,s.door,s.kind==="sports"||s.kind==="court"?"Sports":"Parks & gardens")),
   landmark("west-express", "Kalagun express", westStop),
   ...stops.map((s) =>
     landmark("bus-" + s.id, s.name + " stop", s, "Bus stops"),
@@ -136,6 +138,7 @@ export function playable(p: Point, market: boolean) {
 export const westRoads = networks
   .filter((r) => r.district === "west")
   .map((r) => ({ points: r.v, width: r.w }));
+westRoads.push(...[...localLanes,...localLinks].map(l=>({width:l.width,points:l.points.map(p=>[p.x,p.z] as XY)})));
 westRoads.push({
   width: 14,
   points: segments
@@ -365,7 +368,11 @@ export function navigatorFor(market: boolean, door: Point) {
   const sites = market ? marketBlocks : westBlocks;
   const g = cache.get(market) ?? graph(market);
   cache.set(market, g);
-  const target = snap(door, g.edges, sites);
+  const targetSite = market ? undefined : sites.find(s=>range(s.address.door,door)<.05);
+  const targetParcel=targetSite ? propertyByKey.get(targetSite.address.code) : undefined;
+  const targetPark=!market?publicSpaces.find(s=>range(s.door,door)<.05):undefined;
+  const targetGate=targetPark?targetPark.connector:targetParcel?.fenced ? gatePoint(targetParcel) : targetSite && targetSite.address.code==='grand'?worldPoint(grandParcel,0,grandParcel.front+1):door;
+  const target = snap(targetGate, g.edges, sites);
   const tree = target && solve(g.nodes, target);
   let road: number | undefined;
   return (origin: Point): Trip | undefined => {
@@ -381,20 +388,25 @@ export function navigatorFor(market: boolean, door: Point) {
         Math.abs(dx * s + dz * c) < b.d / 2 - 0.15
       );
     });
+    const sourceParcel=!market?parcelForPoint(origin):undefined;
     const exit = inside?.address.door ?? origin;
-    if (range(exit, door) < (market ? 15 : 22) && clear(exit, door, sites))
+    const withinGrand=!market&&contains({...worldPoint(grandParcel,0,(grandParcel.front+grandParcel.rear)/2),r:0,w:grandParcel.half*2,d:grandParcel.front-grandParcel.rear},origin);
+    const exitGate=sourceParcel && sourceParcel!==targetParcel ? gatePoint(sourceParcel):withinGrand&&targetSite?.address.code!=="grand"?worldPoint(grandParcel,0,grandParcel.front+1):exit;
+    const entryPoints=exitGate!==exit?[origin,...(inside?[exit]:[]),exitGate]:inside?[origin,exit]:[origin];
+    const endPoints=targetGate!==door?[targetGate,door]:[door];
+    if (exitGate===exit && (targetGate===door || sourceParcel===targetParcel) && range(exit, door) < (market ? 15 : 22) && clear(exit, door, sites))
       return describe(inside ? [origin, exit, door] : [origin, door], 0, 0);
     if (!tree || !target) return;
-    const start = snap(exit, g.edges, sites, road);
+    const start = snap(exitGate, g.edges, sites, road);
     if (!start) return;
     road = start.edge.road;
     if (
       direct <= start.distance + target.distance + 2 &&
       clear(origin, door, sites) &&
-      !inside
+      !inside && exitGate===exit && targetGate===door
     )
       return describe([origin, door], 0, 0);
-    const points = inside ? [origin, exit, start.point] : [origin, start.point];
+    const points = [...entryPoints,start.point];
     if (start.edge !== target.edge) {
       const cost = (v: Node) => tree.costs[v.id]! + range(start.point, v);
       let n: Node | undefined =
@@ -405,8 +417,8 @@ export function navigatorFor(market: boolean, door: Point) {
         n = tree.next[n.id];
       }
     }
-    points.push(target.point, door);
-    const result = describe(points, inside ? 2 : 1, points.length - 2);
+    points.push(target.point,...endPoints);
+    const result = describe(points, entryPoints.length, points.length - 2);
     if (inside) result.instruction = "Exit building";
     return result;
   };
