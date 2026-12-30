@@ -463,6 +463,12 @@ it.each(["charles", "reggie"] as const)("keeps both of %s's palms on the bat thr
       const support = bat.localToWorld(g.item!.support!.clone());
       expect(palmPoint(root,"R").distanceTo(bat.position)).toBeLessThan(.002);
       expect(palmPoint(root,"L").distanceTo(support)).toBeLessThan(.002);
+      const shaft=support.clone().sub(bat.position).normalize();
+      for(const side of ["R","L"]){
+        const knuckles=new T.Vector3(0,0,1).applyQuaternion(
+          root.getObjectByName("hand"+side)!.getWorldQuaternion(new T.Quaternion()));
+        expect(knuckles.dot(shaft)).toBeGreaterThan(.999);
+      }
       if (g.fight.combo.active) {
         contacts++;
         expect(bat.localToWorld(g.item!.muzzle.clone()).x).toBeGreaterThan(.58);

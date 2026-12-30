@@ -1,5 +1,6 @@
 import {localTraffic} from "./local-traffic";
 import {junctionTraffic} from "./junction-traffic";
+import { fromExport, type VehicleSpec } from "../../vehicles/handling";
 import { perceive } from "./minds";
 import { fitShuttle, slide } from "./danfo";
 import { PoseLayer, reach, restHands } from "./pose";
@@ -210,8 +211,7 @@ export function streets(
   const shuttles=new Map<number, ReturnType<typeof creatorRig>>();
   const models = new Map<string, ReturnType<typeof vehicle>[]>(),
     cast = new Map<number, ReturnType<typeof actor>>();
-  // Only the immediate neighbourhood needs physics. Never teleport a live
-  // kinematic body across the map when changing a district or resetting.
+  // Only the immediate neighbourhood needs physics.
   const crowd = crowdPhysics(physics, cast);
   const bodies = new Map<number, RAPIER.RigidBody>();
   const rotation = new T.Quaternion(),
@@ -274,8 +274,9 @@ export function streets(
   }
   function nearby(
     id: number,
-    p: Place,
+    p: Driver,
     focus: Place,
+    dt: number,
     y: number,
     yaw: number,
     model: number,
@@ -292,7 +293,11 @@ export function streets(
     rotation.setFromAxisAngle(up, yaw);
     if (!body) {
       body = physics.world.createRigidBody(
-        RAPIER.RigidBodyDesc.kinematicPositionBased()
+        RAPIER.RigidBodyDesc.dynamic()
+          .enabledTranslations(true,false,true)
+          .enabledRotations(false,true,false)
+          .setCcdEnabled(true)
+          .setLinvel(p.dx*p.speed,0,p.dz*p.speed)
           .setTranslation(p.x, y, p.z)
           .setRotation(rotation),
       );
@@ -302,13 +307,34 @@ export function streets(
           m.width * 0.48,
           m.height * 0.4,
           m.length * 0.49,
-        ).setSolverGroups(0x0004fff7),
+        ).setMass(fromExport(m.drive as VehicleSpec).mass)
+          .setFriction(.38).setRestitution(.12).setSolverGroups(0x0004fff7),
         body,
       );
       bodies.set(id, body);
     }
-    body.setNextKinematicTranslation(pos);
-    body.setNextKinematicRotation(rotation);
+    // Keep the road height, but let Rapier own horizontal motion and yaw.
+    // A bounded tyre force lets momentum survive the next driver update.
+    const at=body.translation(), velocity=body.linvel(), q=body.rotation();
+    const heading=2*Math.atan2(q.y,q.w);
+    const error=Math.atan2(Math.sin(yaw-heading),Math.cos(yaw-heading));
+    const dx=pos.x-at.x, dz=pos.z-at.z;
+    const along=dx*p.dx+dz*p.dz;
+    const route=motorRoutes[p.route]!;
+    // Advance the lane cursor when shunted, so a rear-ended driver
+    // doesn't reverse back into the vehicle behind it.
+    if(Math.abs(along)>.45 && Math.abs(error)<.65)
+      p.s=route.wrap(p.s-p.dir*along);
+    const lateral=T.MathUtils.clamp((dz*p.dx-dx*p.dz)*1.35,-2.6,2.6);
+    const change=new T.Vector2(p.dx*p.speed-p.dz*lateral-velocity.x,
+      p.dz*p.speed+p.dx*lateral-velocity.z).clampLength(0,dt*7.5);
+    const spin=body.angvel().y;
+    body.setTranslation({x:at.x,y,z:at.z},true);
+    body.setLinvel({x:velocity.x+change.x,y:0,z:velocity.z+change.y},true);
+    body.setAngvel({x:0,y:spin+T.MathUtils.clamp(error*4-spin,-dt*5,dt*5),z:0},true);
+    p.x=at.x;
+    p.z=at.z;
+    p.yaw=heading;
   }
   const ground = (c: Driver) =>
     elevation(c.x, c.z) + (!c.route && c.s < 275 ? surface(c.s) : 0.03);
@@ -571,6 +597,7 @@ export function streets(
           c.id,
           c,
           focus,
+          dt,
           ground(c) + platform(c.model).height * 0.54,
           c.yaw,
           c.model,

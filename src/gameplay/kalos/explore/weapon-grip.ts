@@ -1,4 +1,4 @@
-import {Group, MathUtils, Object3D, Quaternion, Vector3} from "three";
+import {Group, Matrix4, MathUtils, Object3D, Quaternion, Vector3} from "three";
 import {solve} from "./contact";
 import type {Device} from "./equipment";
 
@@ -45,7 +45,7 @@ export const gripBones = ["L","R"].flatMap(side =>
   ["thumb","index","middle","ring","pinky"].flatMap(name =>
     [1,2,3].map(i=>name+i+side)));
 
-function closeHand(wrist:Object3D, side:Side, w:number, melee:boolean) {
+export function closeHand(wrist:Object3D, side:Side, w:number, melee:boolean) {
   const sign=side==="R"?-1:1;
   for(const joint of wrist.children){
     if(!joint.name.endsWith("1"+side))continue;
@@ -78,6 +78,36 @@ export function gripDevice(root:Group,obj:Group,d:Device,ready:number,cell:Vecto
     obj.position.sub(a).clampLength(0,r.span).add(a);
   }
   obj.position.lerp(base,1-left);
+  if(d.kind==="swing" && support && delta){
+    // Solve the wrists behind the grip, aligning the row of knuckles
+    // with the bat. A point-only solve leaves the shaft free to swivel.
+    const shaft=delta.clone().normalize();
+    const orient=(chain:ReturnType<typeof arm>,target:Vector3)=>{
+      const reach=target.clone().sub(at(chain.shoulder)).normalize();
+      const across=new V().crossVectors(shaft,reach).normalize();
+      if(across.lengthSq()<1e-6)return obj.quaternion.clone();
+      const along=new V().crossVectors(across,shaft);
+      return new Q().setFromRotationMatrix(new Matrix4().makeBasis(across,along.negate(),shaft));
+    };
+    const qr=orient(r,obj.position), ql=orient(l,obj.position.clone().add(delta));
+    const dr=r.palm.clone().applyQuaternion(qr), dl=l.palm.clone().applyQuaternion(ql);
+    const cr=a.clone().add(dr), cl=b.clone().add(dl);
+    for(let pass=0;pass<8;pass++){
+      if(left>0)obj.position.sub(cl).clampLength(0,l.upper+l.fore-.002).add(cl);
+      obj.position.sub(cr).clampLength(0,r.upper+r.fore-.002).add(cr);
+    }
+    const seat=(chain:ReturnType<typeof arm>,q:Quaternion,goal:Vector3,w:number,sign:number)=>{
+      solve(chain.shoulder,chain.elbow,chain.wrist,goal,
+        new V(sign*.56,-1,.24).applyQuaternion(root.getWorldQuaternion(new Q())),w);
+      chain.wrist.quaternion.slerp(chain.elbow.getWorldQuaternion(new Q()).invert().multiply(q),w);
+    };
+    seat(r,qr,obj.position.clone().sub(dr),right,1);
+    obj.position.lerp(palmPoint(root,"R"),right);
+    seat(l,ql,obj.position.clone().add(delta).sub(dl),left,-1);
+    closeHand(r.wrist,"R",right,true);
+    closeHand(l.wrist,"L",left,true);
+    return;
+  }
   hold(root,"R",r,obj.position,right);
   obj.position.lerp(palmPoint(root,"R"),right);
   if(delta)hold(root,"L",l,delta.add(obj.position),left);

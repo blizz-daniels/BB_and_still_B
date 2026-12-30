@@ -80,13 +80,18 @@ for(const id of ids){
     ride.clear();anim.dispose();
   });
   it(id+" puts the phone at the ear, stows it on release and cancels on conflict",()=>{
-    const g=createLead(id,defaultWardrobe[id]).root;
+    const g=createLead(id,defaultWardrobe[id],true).root;
     const phone=new Handset(g),anim=perform(g,0,.46);
     const phases=new Set();
     for(let i=0;i<300;i++){
       phone.restore();const t=phone.step(1/60,i<129,true);
       anim.update(1/60,0,true);anim.layer(1/60,t===undefined?undefined:"Call",t);phone.draw();
       phases.add(g.userData.motionLayer);
+      if(phone.prop.visible){
+        const hand=g.getObjectByName("handR")!;
+        expect(phone.prop.parent).toBe(hand);
+        expect(hand.worldToLocal(phone.prop.getWorldPosition(new V())).distanceTo(hand.userData.palm)).toBeLessThan(.025);
+      }
       if(i===125){
         expect(phone.prop.visible).toBe(true);
         expect(phone.prop.getWorldPosition(new V()).distanceTo(at(g,"head"))).toBeLessThan(.19);
