@@ -462,3 +462,7 @@ Preserve the 600 original addresses; add deterministic low-rise residences, shor
 ## West Island basketball and tree planting
 
 See [sports sites, canopy constraints and review procedure](WEST_INFILL.md#west-island-basketball-and-tree-planting).
+
+## 30 December 2026 · Navigation and controls
+
+The public launch menu exposes one playable entry. Direct historical routes remain available to the developer. Use F2 to hide information while leaving H for grapple or horn and C for crouch. Preserve the independent pause affordance on touch. Store preferences and per-state pad geometry separately from character checkpoints. Keep the projection and hit testing aligned, and use the same shoulder side for both rendering and device fire.

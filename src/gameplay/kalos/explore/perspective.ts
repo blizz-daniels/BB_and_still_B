@@ -10,6 +10,7 @@ export function sight(
   aim: number,
   drop: number,
   blocked: (o: T.Vector3, v: T.Vector3, d: number) => boolean,
+  shoulder = 1,
 ) {
   const frame = new T.Quaternion().setFromAxisAngle(
     new T.Vector3(0, 1, 0),
@@ -20,7 +21,7 @@ export function sight(
   const offset = (
     first
       ? new T.Vector3(0, 0, 0.025)
-      : new T.Vector3(0.59, 0.24, 0).multiplyScalar(aim)
+      : new T.Vector3(0.59*shoulder, 0.24, 0).multiplyScalar(aim)
   ).applyQuaternion(frame);
   if (
     offset.lengthSq() > 0.00001 &&

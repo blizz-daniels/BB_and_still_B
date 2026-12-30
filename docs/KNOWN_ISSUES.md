@@ -289,3 +289,7 @@ Private upper-floor apartment rooms, active playground/sports mechanics, civilia
 ## West Island basketball and tree planting
 
 See [sports sites, canopy constraints and review procedure](WEST_INFILL.md#west-island-basketball-and-tree-planting).
+
+## 30 December 2026 · Interface preview
+
+Hardware performance and gyroscope behaviour still need physical Android testing. Driver and hood framing depend on the vehicle model. The UI reports actual vehicle condition and device charge. There are no separate player health, armour and stamina readings in the West Island display contract. Existing dialogue choices remain available in immersive mode. Older browser specs for legacy menu links and Play Kalos need migration. Only the interface-tour browser spec is targeted for this review.

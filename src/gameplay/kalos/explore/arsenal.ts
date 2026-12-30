@@ -27,6 +27,7 @@ type Effect = {
 };
 type Vehicle = { frame: T.Group };
 export class Arsenal {
+  shoulder=1;
   selected = -1;
   pending = -1;
   ready = 0;
@@ -758,7 +759,7 @@ export class Arsenal {
       first,
       aim,
       this.drop,
-      (a, b, d) => this.ray(a, b, d) !== undefined,
+      (a, b, d) => this.ray(a, b, d) !== undefined, this.shoulder,
     );
     const aimPoint = this.target(eye, look, d.range);
     const grip = rig && !first && d.support

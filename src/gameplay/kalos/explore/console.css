@@ -1,0 +1,279 @@
+.westPlay {
+  --gold: #ffca78;
+  --glass: #101a21dc;
+  --radar: calc(clamp(112px, min(21vw, 30vh), 180px) * var(--rs));
+}
+.westPlay.contrast {
+  --glass: #06090b;
+  --gold: #ffe385;
+}
+.westPlay header[hidden],
+.westPlay aside:empty,
+.westPlay aside[hidden],
+.westPlay header div[hidden] {
+  display: none;
+}
+.westPlay :is(header, aside, .streetRadar, .koPrompt) {
+  opacity: var(--alpha);
+}
+.westPlay header,
+.westPlay .koPrompt {
+  scale: var(--ui);
+  transform-origin: top left;
+}
+.westPlay header div,
+.westPlay aside,
+.westPlay header button,
+.westPlay .koPrompt,
+.westPlay .koRestore {
+  background: var(--glass);
+  border-radius: 9px;
+}
+.westPlay header div {
+  border-left: 3px solid var(--gold);
+}
+.westPlay header strong,
+.westPlay aside strong {
+  font-size: calc(16px * var(--text));
+  letter-spacing: -0.02em;
+}
+.westPlay aside {
+  min-height: 0;
+  bottom: 4%;
+  transform: translateX(-50%) scale(var(--ui));
+  padding: 7px 12px;
+}
+.westPlay aside span,
+.westPlay .westChat p {
+  font-size: calc(12px * var(--text));
+}
+.westPlay .koRestore {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  opacity: 0.55;
+  min-width: 48px;
+}
+.westPlay .koPrompt {
+  position: absolute;
+  right: 4%;
+  bottom: 5%;
+  padding: 8px 16px 8px 8px;
+  transform-origin: bottom right;
+}
+.koPrompt b {
+  background: var(--gold);
+  color: #142127;
+  padding: 6px 10px;
+  margin-right: 6px;
+  border-radius: 5px;
+}
+.koPad {
+  position: absolute;
+  inset: env(safe-area-inset-top) max(8px, env(safe-area-inset-right))
+    max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+.koPad.editing {
+  background: #08111896;
+  z-index: 40;
+  pointer-events: auto;
+}
+.westPlay button.koKey {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  border-radius: 100px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  line-height: 1;
+  font-size: 10px;
+  letter-spacing: 0.01em;
+  padding: 0;
+  background: #111c26ad;
+  box-shadow:
+    0 2px 7px #0003,
+    inset 0 0 0 3px #1116;
+  border: 1.5px solid #fffc;
+  color: white;
+  text-shadow: 0 1px 2px black;
+}
+.koKey svg {
+  width: 46%;
+  height: auto;
+  max-height: 30px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  fill: none;
+}
+.westPlay .koKey:is(.Gas, .Hit, .Action) {
+  border-color: var(--gold);
+  color: #ffe2ac;
+  background: #22190bd9;
+}
+.westPlay .koKey:is(:active, .chosen) {
+  background: #b66e19;
+  color: white;
+  border-color: white;
+}
+.westPlay .koKey.Stick {
+  background: #12202c55;
+  border: 2px solid #fff9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.koKey.Stick i {
+  width: 46%;
+  height: 46%;
+  position: absolute;
+  left: calc(27% + var(--x, 0%));
+  top: calc(27% + var(--y, 0%));
+  background: #ffffffa1;
+  border: 2px solid white;
+  border-radius: 100%;
+  box-sizing: border-box;
+  box-shadow: 0 0 14px #0004;
+}
+.koEdit,
+.koExtra {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  background: #0e181ff5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px;
+  border-radius: 12px;
+  width: max-content;
+  max-width: 98%;
+  z-index: 4;
+}
+.koEdit input {
+  width: 70px;
+  display: block;
+}
+.koEdit select,
+.koEdit button,
+.koExtra button {
+  font-size: 12px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  min-height: 38px;
+}
+.koExtra {
+  bottom: 20%;
+  width: 32%;
+}
+.westPlay .streetPause article {
+  background: linear-gradient(150deg, #1d2b32, #10151b 62%);
+  padding: 16px 5% 44px;
+  overflow: auto;
+  display: block;
+  color: #e8ebec;
+  font-size: calc(14px * var(--text));
+}
+.westPlay .streetPause article small {
+  color: var(--gold);
+  letter-spacing: 0.09em;
+  font-size: 10px;
+}
+.westPlay .streetPause h2 {
+  margin: 4px 0 14px;
+  color: white;
+}
+.westPlay .streetPause article button {
+  border-radius: 7px;
+  touch-action: pan-y;
+}
+.koNav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.westPlay .koNav button {
+  min-width: 0;
+  padding: 3px;
+  font-size: 12px;
+  background: #fff1;
+  border: none;
+  min-height: 38px;
+}
+.westPlay .koNav button[aria-pressed="true"],
+.westPlay button.koResume {
+  background: var(--gold);
+  color: #182027;
+}
+.westPlay .koResume {
+  width: 100%;
+  margin: 0 0 12px;
+}
+.westPlay .streetPause .koRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid #fff2;
+  background: none;
+  margin: 0;
+  gap: 6px;
+  font-size: inherit;
+}
+.koRow input {
+  accent-color: var(--gold);
+  margin-left: auto;
+  max-width: 42%;
+}
+.koRow input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+}
+.koRow output,
+.koRow b {
+  color: var(--gold);
+}
+.westPlay .streetPause .koRow select {
+  max-width: 50%;
+  width: auto;
+}
+.koSearch {
+  width: 100%;
+  background: #060c1299;
+  color: white;
+  border: 1px solid #fff3;
+  padding: 12px;
+  border-radius: 7px;
+  margin-bottom: 6px;
+}
+.westPlay :focus-visible {
+  outline: 2px solid var(--gold);
+}
+@media (max-height: 480px) {
+  .westPlay .streetPause article {
+    padding: 10px 12px 32px;
+  }
+  .westPlay .streetPause h2 {
+    font-size: 19px;
+    margin-bottom: 7px;
+  }
+  .westPlay .koNav button {
+    font-size: 11px;
+    min-height: 34px;
+  }
+  .westPlay .koKey:not(.Stick):not([aria-label="Steer"]) {
+    max-width: 16vh;
+    max-height: 16vh;
+  }
+}

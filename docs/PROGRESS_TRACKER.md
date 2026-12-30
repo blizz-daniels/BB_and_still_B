@@ -546,3 +546,7 @@ See [neighbourhood survey, connected roads and public spaces](WEST_INFILL.md).
 ## West Island basketball and tree planting
 
 See [sports sites, canopy constraints and review procedure](WEST_INFILL.md#west-island-basketball-and-tree-planting).
+
+## 30 December 2026 · Interface review
+
+The public Start Game action opens West Island through #play. Camera, PC, touch, HUD, map directory and layout changes live in the shared free-roam screen. The existing sunset backdrop, isometric map projection, routes, save files, locomotion, traffic, buildings and native motion tables remain in place. The player package can be built with npm run build:player using the usual verified motion files.

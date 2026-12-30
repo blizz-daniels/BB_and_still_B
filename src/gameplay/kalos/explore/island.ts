@@ -146,7 +146,12 @@ export type RadarPose = {
   speed: number;
   market: boolean;
 };
+import {defaults, type Preferences} from "./preferences";
 export type Controls = {
+  prefs?: Preferences;
+  steer?:number;
+  rearView?:boolean;
+  lastLook?:number;
   lead?: "charles" | "reggie";
   pin?: string;
   needsBearing?: boolean;
@@ -182,6 +187,9 @@ export type Controls = {
   paused: boolean;
 };
 export type Display = {
+  ride?:boolean;
+  panelHealth?:number;
+  direction?:string;
   market: boolean;
   device?: string;
   ranged?: boolean;
@@ -1550,6 +1558,7 @@ export function play(
     return planner(current?.frame.position ?? foot(),id,!!current);
   };
   const simulation = new FixedStep();
+  let zoomArm=4.15, rearAngle=0;
   let yaw = Math.PI,
     clock = 0,
     last = performance.now(),
@@ -2195,12 +2204,14 @@ export function play(
       if (life.props.held) say("Place the item first");
       else interact();
     }
+    if(input.look)input.lastLook=performance.now();
     yaw += input.look;
     input.look = 0;
   }
   function step(dt: number) {
     clock += dt;
     minute = advanceClock(minute, dt);
+    gear.shoulder=input.prefs?.shoulder?-1:1;
     consumeInput();
     if(meal){
       meal.time+=dt;
@@ -2467,7 +2478,7 @@ export function play(
                   -1,
                   Math.min(
                     1,
-                    strafe +
+                    strafe + (input.steer??0) +
                       Number(keys.has("ArrowRight")) -
                       Number(keys.has("ArrowLeft")),
                   ),
@@ -2983,7 +2994,9 @@ export function play(
       const handling = current.motor.telemetry;
       const lead = reduced || boarding ? 0 : cornerLead(handling);
       const follow = 9.8 - 4 * Math.min(1, Math.abs(handling.slip) * 2);
-      yaw += wrap(a + lead - yaw) * (1 - Math.exp(-dt * follow));
+      const pref=input.prefs??defaults;
+      if(pref.recenter && performance.now()-(input.lastLook??-Infinity)>pref.delay*100)
+        yaw += wrap(a + lead - yaw) * (1 - Math.exp(-dt * follow*pref.follow/8));
       const { driverSeat: cabin, rim } = current.rig;
       const steer = current.motor.telemetry.wheels[0]?.steer ?? 0;
       if (rim) rim.rotation.z = -T.MathUtils.clamp(steer * 1.55, -0.68, 0.68);
@@ -3229,9 +3242,11 @@ export function play(
       6,
       dt,
     );
+    const pref=input.prefs??defaults;
+    const run=current||inside||venue||pref.reduced?0:T.MathUtils.smoothstep(walkSpeed,1,5.3);
     const newFov = T.MathUtils.damp(
       cam.fov,
-      first ? 74-gear.aim*18 : 57 + pace * 8 - gear.aim * 9 + (fight.rivals.size>1?8:0),
+      first ? 74-gear.aim*18 : pref.fov + (pref.reduced?0:pace * 8) + run*5 - gear.aim * 9 + (fight.rivals.size>1?8:0),
       5,
       dt,
     );
@@ -3263,8 +3278,10 @@ export function play(
       custody.groundedPair ? 5.6 : locals.dialogue ? 5 : 4,
       dt,
     );
+    const rear=current && (keys.has("Backquote") || input.rearView || (pref.reverse && current.motor.telemetry.gear<0 && !keys.has("KeyW")));
+    rearAngle=T.MathUtils.damp(rearAngle,rear?Math.PI:0,12,dt);
     const cameraYaw =
-      yaw +
+      yaw + rearAngle +
       (shared !== undefined ? 0.85 : 1.27) * orbit +
       cameraTurn;
     const dir = new T.Vector3(
@@ -3285,11 +3302,14 @@ export function play(
     ).normalize();
     if(standing && !locals.dialogue && !first){
       const line=sight(root.position,yaw,input.pitch,first,gear.aim,gear.drop,
-        (a,b,d)=>physics.firstFixedHit(a,b,d)!==undefined);
+        (a,b,d)=>physics.firstFixedHit(a,b,d)!==undefined,gear.shoulder);
       target.copy(line.eye);
       dir.copy(line.look).negate();
     }
-    const distanceToEye = first ? 0 : boom.reach(target, dir, distCam, dt,
+    const desired=current ? distCam+Math.max(0,current.data.dimensions.length-4.6)*.5+(Math.min(pref.view,2)-1)*2.05*(1-orbit)*(1-approach) :
+      inside||venue||bus||custody.locked||gear.aim>.01 ? distCam : distCam*pref.distance/100+run*.7;
+    zoomArm=T.MathUtils.damp(zoomArm,desired,10,dt);
+    const distanceToEye = first ? 0 : boom.reach(target, dir, zoomArm, dt,
       !!(custody.locked || bus || balance.active || displacement),current?.motor.body,
       !current && wanted.level > 0 ? pursuing : undefined);
     cam.position.copy(target).addScaledVector(dir,distanceToEye);
@@ -3325,7 +3345,7 @@ export function play(
     if(first){
       root.visible=true;
       const {eye,look}=sight(root.position,yaw,input.pitch,true,gear.aim,gear.drop,
-        (a,b,d)=>physics.firstFixedHit(a,b,d)!==undefined);
+        (a,b,d)=>physics.firstFixedHit(a,b,d)!==undefined,gear.shoulder);
       cam.position.copy(eye);
       target.copy(eye).add(look);
     }
@@ -3337,6 +3357,16 @@ export function play(
       cam.position.lerp(meal.anchor.localToWorld(new T.Vector3(1.73,cafe?1.59:1.46,-1.32)),w);
       target.lerp(centre,w);
       root.visible=true;
+    }
+    // Anchor cabin views to the same seat transform used by the boarding animation.
+    if(current && !handover() && pref.view>=3 && !rear && current.rig.driverSeat){
+      const dims=current.data.dimensions,driver=pref.view===4;
+      const seat=current.rig.driverSeat.hip;
+      const point=driver?new T.Vector3(seat.x,Math.min(dims.height-.18,seat.y+.69),seat.z-.13):
+        new T.Vector3(0,dims.height*.83,-dims.length*.30);
+      cam.position.copy(current.frame.localToWorld(point));
+      target.copy(cam.position).sub(new T.Vector3(Math.sin(yaw),input.pitch-.02,Math.cos(yaw)));
+      root.visible=!driver;
     }
     cam.lookAt(target);
     canvas.dataset.meal=meal?.label??"";
@@ -3538,6 +3568,9 @@ export function play(
       canvas.dataset.venue = venue?.code ?? "";
       canvas.dataset.visited = String(seen.size);
       hud({
+        ride:!!bus,
+        direction:current?(current.motor.telemetry.gear<0?"R":"D"+current.motor.telemetry.gear):undefined,
+        panelHealth:current?Math.round(100*(1-current.condition.parts.body)):undefined,
         traverse:
           !current && !custody.locked ? vault.label : undefined,
         device:

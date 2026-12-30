@@ -13,7 +13,7 @@ import kalaLion from "../assets/kala-state-lion.svg";
 import { recordStartupTiming } from "../engine/core/performance";
 
 type SettingsService = ReturnType<typeof createSettingsService>;
-type PanelName = "settings" | "credits";
+type PanelName = "controls" | "settings" | "credits";
 
 const marks = {
   play: "M6 3v18l15-9Z",
@@ -323,27 +323,12 @@ export function MainMenu({
         <nav ref={links} className="menu-navigation" aria-label="Main menu">
           <a className="menu-row play-link" href="#play">
             <Icon name="play" />
-            Play Kalos
+            START GAME
             <Icon name="next" />
-          </a>
-          <a className="menu-row" href="#kalagun">
-            <Icon name="market" />
-            Kalagun <small>Road 8 market</small>
-          </a>
-          <a className="menu-row" href="#drive">
-            <Icon name="car" />
-            Free Drive
-          </a>
-          <a className="menu-row" href="#west-island">
-            <Icon name="road" />
-            Capital drives
-          </a>
-          <a className="menu-row" href="#kalagos">
-            <Icon name="city" />
-            Explore Kalagos
           </a>
         </nav>
         <div className="menu-options">
+          <button onClick={()=>setPanel("controls")}><Icon name="view"/>Controls</button>
           <button type="button" onClick={() => setPanel("settings")}>
             <Icon name="settings" />
             Settings
@@ -354,21 +339,6 @@ export function MainMenu({
           </button>
         </div>
       </section>
-      {import.meta.env.MODE !== "player" && (
-        <section
-          className="studio-menu"
-          aria-labelledby="studio-label"
-          inert={cinema}
-          aria-hidden={cinema}
-        >
-          <h2 id="studio-label">Development tools</h2>
-          <a href="#assets">Asset Library</a>
-          <a href="#world">World Editor</a>
-          <a href="#sandbox">Development Sandbox</a>
-          <a href="#characters">Charles &amp; Reggie</a>
-          <span>Development build · Kalos Capital</span>
-        </section>
-      )}
       <footer className="menu-place" aria-hidden={cinema}>
         <img src={kalaLion} width="26" height="26" alt="" />
         Kalos Capital
@@ -376,6 +346,11 @@ export function MainMenu({
         <Icon name="sun" />
         17:32
       </footer>
+      {panel==="controls" && <Modal title="Controls" close={closePanel}>
+        <h3>On foot</h3><p>WASD move · Shift sprint · Space jump · F interact · J strike · L guard · V equipment · C crouch</p>
+        <h3>Driving</h3><p>W/S drive or reverse · A/D steer · Space brake · Shift slide · B camera · Hold G for rear view</p>
+        <h3>Touch</h3><p>Drag the stick to move and swipe the street to look. Tap the radar or press M to edit layouts, keys and HUD.</p>
+      </Modal>}
       {panel === "settings" && (
         <SettingsPanel service={settingsService} close={closePanel} />
       )}

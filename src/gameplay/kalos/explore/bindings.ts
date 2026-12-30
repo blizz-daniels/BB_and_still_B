@@ -20,7 +20,7 @@ export function movementCode(code: string) {
 }
 
 export function releaseInput(c: Controls) {
-  c.keys.clear();
+  c.keys.clear(); c.steer=0; c.rearView=false; c.look=0;
   if (c.struggle) {
     c.struggle.taps = 0;
     c.struggle.held = false;

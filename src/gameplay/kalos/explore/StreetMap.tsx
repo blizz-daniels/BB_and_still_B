@@ -65,7 +65,7 @@ function paint(
   const { x, z } = large ? view : pose;
   const { trip } = props;
   hits.length = 0;
-  const angle = large ? azimuth : heading;
+  const angle = large ? azimuth : props.controls.prefs?.rotate===false ? 0 : heading;
   const k = w / span,
     cos = Math.cos(angle),
     sin = Math.sin(angle);
