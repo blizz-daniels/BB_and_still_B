@@ -1,3 +1,4 @@
+import {mind,think} from "./minds";
 import { places, address } from "./places";
 import { networks } from "../roads.ts";
 import { blocksRoad } from "../blocks.ts";
@@ -77,6 +78,8 @@ export function resident(
   );
   return {
     id,
+    brain: mind(id, role==="door"||role==="sell"?"significant":
+      role==="shop"||role==="wait"||id%3===0?"citizen":"ambient"),
     role,
     a,
     b,
@@ -399,7 +402,16 @@ export function advancePeople(
     p.pause = Math.max(0, p.pause - dt);
     p.attention = Math.max(0, p.attention - dt);
     p.alarm = Math.max(0, p.alarm - dt);
-    const dest = p.back ? p.a : p.b;
+    const b=p.brain;
+    think(b,dt);
+    const threat=b.memories[0];
+    const reacting=!!threat && b.action!=="routine" && b.action!=="recover";
+    const flee=reacting && b.action==="escape" && p.role!=="cross";
+    let dest = p.back ? p.a : p.b;
+    if(flee) {
+      dest=dist(threat,p.a)>dist(threat,p.b)?p.a:p.b;
+      p.pause=p.talk=p.alarm=0;
+    }
     const crossing = p.role === "cross";
     if (
       crossing &&
@@ -414,7 +426,8 @@ export function advancePeople(
         p.role === "porter" ||
         p.role === "shop";
     const here = dist(p, dest);
-    if (moving && here < 0.05) {
+    if (!flee && moving && here < 0.05) {
+      b.goal++;
       if (p.role === "shop" && !p.back) {
         const seller = all.find(
           (o) => o.market === p.market && o.role === "sell",
@@ -448,6 +461,10 @@ export function advancePeople(
       speed *= 1.1 + 0.11 * p.temperament;
     if (weather === "evening" && p.role === "walk") speed *= 0.93;
     if (p.attention > 0 && !p.talk) face = p.notice;
+    if(reacting && !crossing){
+      speed=flee && here>.08?3.3+1.6*b.fear:0;
+      face=speed?dest:threat;
+    }
     if (range < 50) {
       for (const car of cars) {
         const d = dist(car, p),
@@ -481,7 +498,7 @@ export function advancePeople(
         )
           speed = 0;
     }
-    p.blocked = moving && !speed && !p.pause && !p.talk ? p.blocked + dt : 0;
+    p.blocked = !reacting && moving && !speed && !p.pause && !p.talk ? p.blocked + dt : 0;
     if (p.blocked > 2.6 && !crossing && !p.alarm) {
       p.back = !p.back;
       p.blocked = 0;

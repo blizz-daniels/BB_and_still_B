@@ -3501,6 +3501,7 @@ export function play(
       writeIsland(store, { version: 1, actor: "charles", x,y,z,yaw, minute,
         car: {id:"WI-P0", x:at.x,y:at.y,z:at.z,yaw:vehicleYaw(body),condition:personal.condition},
         rain: input.weather === "rain", seen: [...seen], pin: input.pin ?? "",
+        contacts: Object.fromEntries(life.people.filter(p=>p.brain.tier==="significant").map(p=>[p.name,p.visits])),
         wallet: life.wallet.snapshot() });
       return "West Island saved · " + skyState(minute).label;
     }
@@ -3537,6 +3538,8 @@ export function play(
     minute = data.minute;
     input.setMinute = undefined;
     life.wallet.restore(data.wallet);
+    for(const p of life.people) if(p.brain.tier==="significant")
+      p.visits=Number(data.contacts?.[p.name]??0);
     yaw = data.yaw;
     leave(point);
     animation.reset();

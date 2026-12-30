@@ -3,6 +3,7 @@ import { markets, policeBond } from "./economy";
 
 export type IslandSave = {
   version: 1;
+  contacts?: Record<string,number>;
   car?: {id: "WI-P0"; x: number; y: number; z: number; yaw: number; condition: Condition};
   actor: "charles";
   x: number; y: number; z: number; yaw: number;
@@ -22,6 +23,7 @@ function valid(s: IslandSave) {
       c.x < 150 || c.x > 1720 || c.y < -1 || c.y > 80 || c.z < 2800 || c.z > 5100 ||
       !impactZones.every(k => fraction(c.condition.panels[k])) ||
       !vehicleComponents.every(k => fraction(c.condition.parts[k])))) return false;
+  if(s.contacts && !Object.values(s.contacts).every(v=>Number.isSafeInteger(v)&&v>=0)) return false;
   return s.version === 1 && s.actor === "charles" &&
     [s.x,s.y,s.z,s.yaw,s.minute].every(Number.isFinite) &&
     s.x > 150 && s.x < 1720 && s.z > 2800 && s.z < 5100 && s.y > -1 && s.y < 80 &&
