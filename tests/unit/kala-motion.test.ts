@@ -39,7 +39,7 @@ it("selects the requested build and leaves the physics transform under game cont
 
 it("closes every baked cycle and restores all action masks", () => {
   const { body, layers } = kalaMotion!;
-  expect(Object.keys(body.clips)).toHaveLength(mixamoActive ? 97 : 79);
+  expect(Object.keys(body.clips)).toHaveLength(mixamoActive ? 99 : 79);
   expect(Object.keys(layers.clips)).toHaveLength(30);
   for (const key of cycles) {
     const raw = atob(body.clips[key]!.keys);

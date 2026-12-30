@@ -1,5 +1,13 @@
 # Testing report
 
+## Dining on West Island · 29 December 2026
+
+The TypeScript checks, production build, offline player build and 428 unit tests passed. The unit run used three workers and a 30 second timeout. The West Island combat browser spec passed, as did the offline package check covering guard, gait changes and crouch. The full browser suite was not run.
+
+Ten dining trials sampled 2,948 poses at 30 Hz across two leads and five venue types. Checked finite rotations, seat height, grip error below 2 cm, 8 mm lip marker clearance, release positions and source time. A sparse sampling test exposed a stale spoon transform after a time jump. The revised pose function reconstructs the props for each sample.
+
+In two mounted restaurant sessions the wallet paid ₦350 once, the plate consumed one order and the player moved 0.76 m after the meal. Both leads repeated the unarmed drills and registered a jab, cross and hook on a West Island resident. The base GLB table and 38 previous supplement roles matched the punch checkpoint. See [Dining](DINING.md) for reproduction and scope.
+
 ## Punch weight and contact · 29 December 2026
 
 Type checking, production and offline builds, the West Island combat browser test and the packaged startup and guard checks passed. An initial terrain test exceeded its five-second timeout during concurrent work. A full rerun with four workers and a 30-second timeout passed all 425 tests. RingStep tests cover 30, 60 and 120 Hz, release and repositioning.

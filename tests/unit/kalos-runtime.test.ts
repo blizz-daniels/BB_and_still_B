@@ -7,10 +7,10 @@ import { validatePack } from "../../src/gameplay/kalagun/cast/motion-pack";
 
 it("validates the mandatory body, cabin and action libraries", () => {
   validatePack(kalaMotion.body);
-  expect(Object.keys(kalaMotion.body.clips)).toHaveLength(mixamoActive ? 97 : 79);
+  expect(Object.keys(kalaMotion.body.clips)).toHaveLength(mixamoActive ? 99 : 79);
   expect(Object.keys(kalaMotion.layers.clips)).toHaveLength(30);
   expect(Object.keys(kalaMotion.cabin.clips)).toHaveLength(12);
-  expect(Object.keys(kalaMotion.sources)).toHaveLength(mixamoActive ? 139 : 121);
+  expect(Object.keys(kalaMotion.sources)).toHaveLength(mixamoActive ? 141 : 121);
   for (const name of Object.keys(kalaMotion.body.clips))
     expect(kalaMotion.sources[name]!.length).toBeGreaterThan(0);
 });

@@ -49,7 +49,11 @@ window.start = async (mode) => {
     input.keys.clear();
     if(i>6&&i<31)input.keys.add("KeyL");
     if([44,63,87].includes(i))input.keys.add("KeyJ");
-    tick();
+    const draw=[56,78,103].includes(i);
+    tick(draw);
+    if(draw)await fetch("http://local/strike-"+i+".jpg",{
+      method:"POST",body:await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.94)),
+    });
     const b=life.actorFor(target);
     trace.push({i,move:fight.combo.move,t:fight.combo.t,a:sample(root),b:b&&sample(b),label:fight.label});
     if(i%15===0)console.log(i,fight.label,Math.hypot(target.x-root.position.x,target.z-root.position.z));

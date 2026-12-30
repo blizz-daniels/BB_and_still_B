@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Dining on West Island · 29 December 2026
+
+The fifth animation pass connects existing West Island food orders to Table 1. Both leads completed the meal and returned to control in the restaurant test. The player still starts as Charles. See [Dining](DINING.md) for the controls and review cases.
+
 ## Punch weight and contact · 29 December 2026
 
 Reworked the moving guard and the full jab, cross and hook for both leads. The advancing steps use the existing player controller. The impacts are checked against both a moving practice partner and a West Island resident. See [unarmed combat](UNARMED.md) for the tests and contact measurements.

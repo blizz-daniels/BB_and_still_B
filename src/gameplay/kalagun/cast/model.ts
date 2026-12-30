@@ -252,6 +252,14 @@ export function createSkin(p: Recipe, name: string) {
     ankle: ankle[1], stance: Math.abs(ankle[0]), hip: Math.abs(hip[0]),
     leg: hip[1] - ankle[1],
   };
+  // Bind-space attachment on the mouth seam. Respect face shape, height
+  // and beard variations instead of assuming a fixed distance to the chin.
+  const lips = model.parts.filter(part=>/^Mouth (seam|1|-1)$/.test(part.name)).flatMap(part=>part.vs);
+  if (lips.length) {
+    const [hx,hy,hz]=model.joints[5]!.pos;
+    const y=lips.reduce((sum,v)=>sum+v[1],0)/lips.length;
+    root.userData.lips = new T.Vector3(hx,y-hy,hz-Math.max(...lips.map(v=>v[2])));
+  }
   root.userData.characterSource = "KoK Character Creator";
   return {
     root,

@@ -36,5 +36,7 @@
   "LongJab": [370, "lead-jab-110470906/lead_jab-110470906", 0, 0],
   "ReturnPunch": [371, "lead-jab-110470907-rechecked/lead_jab-110470907_rechecked", 0, 0],
   "CoverHit": [372, "center-block-110530903/center_block-110530903", 0, 0],
-  "HeadRecoil": [373, "head-hit-116910909/head_hit-116910909", 0, 0]
+  "HeadRecoil": [373, "head-hit-116910909/head_hit-116910909", 0, 0],
+  "DineSeated": [374, "sitting-drinking-120890901-rechecked", 0, 0],
+  "DineStanding": [375, "drinking-101330902-rechecked", 0, 0]
 }

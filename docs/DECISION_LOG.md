@@ -1,5 +1,9 @@
 # Decision log
 
+## Dining on West Island · 29 December 2026
+
+Reserve the open aisle chair instead of displacing a guest. Use the basket as the source of truth. Consume a matching purchase once on starting a meal and include zobo with the restaurant plate. Keep the contact animation local to that table and the physics controller in the aisle. Preserve all earlier motion assignments.
+
 ## Punch weight and contact · 29 December 2026
 
 The earlier guard held both wrists at fixed body coordinates. The next punch could pass a generous collision check without visually reaching a recoiling opponent. Carry the hands with the chest, use separate foot placements and heel pivots, tighten the sweep and fit final extension to both posed characters. Keep an escape possible between punches.

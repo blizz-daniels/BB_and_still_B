@@ -1,5 +1,9 @@
 # Cast and movement in Kalagun
 
+## Dining on West Island · 29 December 2026
+
+The two new selections bring the active count to 141 roles. K667 supplies the seated entry and sip. K668 supplies the standing cafe drink. Each lead carries a mouth attachment calculated from the head mesh. Hand and spoon bites, the wipe, grip placement and chair clearance are authored in [Dining](DINING.md).
+
 ## Punch weight and contact · 29 December 2026
 
 Both leads use the same nine fighting takes and source clocks as 6c52233. Added planted steps, hip and rib rotation, heel pivots, torso-relative cover, knuckle alignment and recovery. No rebake, rig or wardrobe change was needed.

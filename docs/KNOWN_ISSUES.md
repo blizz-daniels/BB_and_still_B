@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Dining on West Island · 29 December 2026
+
+Table 1 is the only player dining spot per food venue. The scripted chair motion is visual. Its collider stays fixed and the player capsule remains in the aisle. Hands and lips use contact markers with no articulated chewing or independent fingers. Both leads were exercised in the restaurant using scripted placement. Other meals were checked in the rig fixture. Physical touch hardware, Windows on 4 GB and navigating every venue from the hotel remain untested. In the street camera the attacker can obscure the punch at close range.
+
 ## Punch weight and contact · 29 December 2026
 
 The simulation uses swept contact volumes and limits the final visual adjustment by arm length. Verification covers both leads, a retreat and a live resident. Other angles, terrain and costumes can still leave gaps or clipping. The film is a practice render with limited knockback. The game keeps collision response and full knockdowns. West Island starts as Charles.

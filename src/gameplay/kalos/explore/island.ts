@@ -38,6 +38,7 @@ import { advanceClock, skyState, cityLights } from "./daylight";
 import { accessAction, type Authority } from "./access";
 import { addresses } from "./navigation";
 import { stations, address, places } from "./places";
+import { atTable, takeSeat, type Dining } from "./dining";
 import { interiors } from "./interiors";
 import { atCounter, visit, range, type Venue } from "./places";
 import RAPIER from "@dimforge/rapier3d-compat";
@@ -376,6 +377,25 @@ export function play(
   const rooms = interiors(exterior, physics);
   const locals = venueLife(world);
   let venue: Venue | undefined;
+  let meal: Dining | undefined;
+  function closeMeal(){
+    if(!meal) return;
+    meal.dispose();
+    meal=undefined;
+    boom.reset();
+    nextHud=0;
+  }
+  const tableGuide = "Table 1 · left as you enter, beside the aisle chair";
+  function foodReady(v?:Venue){
+    return !!v?.sale && v.category==="Food" && life.wallet.basket.includes(v.sale[0]);
+  }
+  function order(v:Venue){
+    if(!v.sale)return visit(v);
+    const result=life.wallet.order(...v.sale);
+    if(result==="Not enough cash")return result;
+    input.audio?.interact("cash");
+    return v.category==="Food" ? result+" · "+tableGuide : result;
+  }
   const seen = new Set<string>();
   const hotel = grand(world, physics),
     lift = passengerLift(hotel, physics);
@@ -1827,6 +1847,23 @@ export function play(
       nextHud = 0;
       return;
     }
+    if (venue && atTable(venue,foot())) {
+      if(!foodReady(venue))return say("Order at the counter first");
+      if(gear.item || fight.engaged || !physics.primary.isGrounded)
+        return say("Stow equipment and stop beside the chair");
+      const start=foot();
+      start.y-=characterFootOffset;
+      meal=takeSeat(venue,start,root.rotation.y,wallet.basket);
+      if(meal){
+        meal.chair=exterior.getObjectByName(venue.code)?.getObjectByName("Dining chair");
+        world.add(meal.anchor);
+        reply=0;
+        fight.reset();
+        stopTravel();
+        nextHud=until=0;
+      }
+      return;
+    }
     if (locals.available) {
       locals.begin();
       const speaker = locals.speaker;
@@ -1853,7 +1890,7 @@ export function play(
             : "Marine patrol · No reports on file",
         );
       }
-      return say(venue.sale ? wallet.order(...venue.sale) : visit(venue));
+      return say(order(venue));
     }
     if (!nearest && trafficCar) {
       const c = trafficCar,
@@ -2043,6 +2080,13 @@ export function play(
     }
   }
   function consumeInput() {
+    if(meal){
+      if(input.action && meal.time>.5)closeMeal();
+      input.action=input.horn=input.passenger=input.rearPassenger=input.jump=false;
+      input.look=0;
+      input.item=undefined;
+      return;
+    }
     nearest = undefined;
     const at = foot();
     let dist = 3.85;
@@ -2107,6 +2151,10 @@ export function play(
     clock += dt;
     minute = advanceClock(minute, dt);
     consumeInput();
+    if(meal){
+      meal.time+=dt;
+      if(meal.done || custody.locked || balance.active || !venue)closeMeal();
+    }
     const passengerBoarding = passenger?.state === "boarding";
     const rearBoarding = rearPassenger?.state === "boarding";
     if (rearPassenger?.update(dt)) {
@@ -2169,8 +2217,9 @@ export function play(
       bus ?? current?.motor.body.translation() ?? start,
       current?.motor.speed() ?? walkSpeed,
     );
-    if (lift.riding || displacement || wanted.custody) motion.jump = false;
+    if (meal || lift.riding || displacement || wanted.custody) motion.jump = false;
     if (
+      !meal &&
       !current &&
       !displacement &&
       !lift.riding &&
@@ -2564,6 +2613,8 @@ export function play(
           ? "evening"
           : "day";
 
+    meal?.restore();
+    if(input.reset || input.suite || input.destination)closeMeal();
     custody.restorePair();
     life.props.clearPose();
     meeting.restore();
@@ -2669,7 +2720,7 @@ export function play(
       venue ?? building.near,
       !!venue || inHotel(visitor),
       minute,
-      !keys.has("KeyJ") &&
+      !meal && !keys.has("KeyJ") &&
         !keys.has("KeyZ") &&
         !current &&
         !lift.riding &&
@@ -2688,12 +2739,7 @@ export function play(
       input.choice = undefined;
       locals.choose(
         n,
-        (p) => {
-          if (!p.sale) return visit(p);
-          const result = life.wallet.order(...p.sale);
-          if (result !== "Not enough cash") input.audio?.interact("cash");
-          return result;
-        },
+        order,
         input.pinFood,
       );
       nextHud = 0;
@@ -2787,7 +2833,11 @@ export function play(
       if (!lift.riding) ik.releasePlatform();
     }
     const bus = life.wallet.ride;
-    if (bus) {
+    if(meal){
+      animation.update(dt,0,true);
+      animation.layer(dt,undefined);
+      meal.pose(root);
+    } else if (bus) {
       yaw += wrap(bus.yaw + Math.PI - yaw) * (1 - Math.exp(-dt * 4.5));
       root.position.set(
         bus.x - 0.43 * bus.dz - 0.5 * bus.dx,
@@ -2977,7 +3027,7 @@ export function play(
       lastShadow.copy(target);
       nextShadow = clock + (grading ? 0.08 : 0.16);
     }
-    const standing = !custody.locked && !balance.active && !bus && !current &&
+    const standing = !meal && !custody.locked && !balance.active && !bus && !current &&
       !displacement && !lift.riding && !vault.active;
     const first=!!input.firstPerson && standing && !locals.dialogue && meeting.state==="none";
     target.y += current ? 1.24 : custody.paired ? .65 : 1.29 - cameraDip;
@@ -3143,7 +3193,17 @@ export function play(
       cam.position.copy(eye);
       target.copy(eye).add(look);
     }
+    if(meal){
+      const t=meal.time, end=meal.times.duration;
+      const w=T.MathUtils.smoothstep(t,0,.84)*(1-T.MathUtils.smoothstep(t,end-.8,end));
+      const cafe=meal.kind==="Cafe";
+      const centre=meal.anchor.localToWorld(new T.Vector3(cafe ? .48:0,cafe?1.17:1.02,-.22));
+      cam.position.lerp(meal.anchor.localToWorld(new T.Vector3(1.73,cafe?1.59:1.46,-1.32)),w);
+      target.lerp(centre,w);
+      root.visible=true;
+    }
     cam.lookAt(target);
+    canvas.dataset.meal=meal?.label??"";
     canvas.dataset.view=first?"first":"third";
     canvas.dataset.energy=String(gear.energy);
     canvas.dataset.crouch=String(gear.low);
@@ -3425,7 +3485,9 @@ export function play(
                 : undefined
             : undefined,
         dialogue: locals.dialogue,
-        action: custody.locked
+        action: meal ? "Finish" : venue && atTable(venue,foot()) && !locals.dialogue
+          ? foodReady(venue) ? venue.kind==="Cafe" ? "Drink" : "Eat" : "Table 1"
+          : custody.locked
           ? custody.hold?.stage ?? custody.stage
           : bus
             ? wallet.requested
@@ -3475,8 +3537,9 @@ export function play(
                                       ? "Greet"
                                       : "Find car"),
         speed: current || bus ? km + " km/h" : "On foot",
-        hint:
-          until > clock
+        hint: meal ? meal.label : venue && foodReady(venue) && !locals.dialogue && until<=clock
+          ? atTable(venue,foot()) ? "Table 1 · "+venue.sale![0] : tableGuide
+          : until > clock
                 ? alert
                 : nearExpress()
                   ? market
@@ -3612,6 +3675,7 @@ export function play(
     wanted.reset();
     balance.reset();
     life.crowd.reset();
+    closeMeal();
     locals.dispose();
     rooms.dispose();
     life.dispose();

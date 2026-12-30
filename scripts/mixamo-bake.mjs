@@ -32,6 +32,8 @@ for (const [role,[id,key,start,period]] of Object.entries(settings)){
       throw Error("Expected forward travel along local -Z for "+key);
     const height=id>=365 ? floor : low ? r.root[1]-.89 : role==="Idle"?floor:Math.max(floor,r.root[1]-.89);
     const rot=r.rot.map(q=>new Q().fromArray(q));
+    // The capture turns through half a turn before sitting. Work in the chair frame.
+    if (role==="DineSeated") rot[0].premultiply(new Q(0,1,0,0));
     const p=[M.clamp(xz(0)*.75,-.05,.05),M.clamp(height,low ? -.81 : -.22,.075),M.clamp(xz(2)*.3,-.04,.04)];
     aligned.push({p,rot});
   }
