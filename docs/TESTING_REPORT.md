@@ -1,5 +1,9 @@
 # Testing report
 
+## Unarmed combat · 29 December 2026
+
+Type checking and all 421 unit tests passed. Both Vite builds passed. The West Island combat browser test initially expected the previous Check pose after stowing equipment. The updated test passed against the built game and verifies FightGuard 365 when installed. An offline player smoke test reached guard and returned to idle, walk, sprint and low movement. The 24 controlled trials passed, including parry clearance, distinct strikes, guard, misses and the front kick. At 60 Hz the return landed 14 ticks after the parry cue. The two wrist gaps reached 9.3 and 9.4 cm. Across 864 pace samples the maximum pose or position difference from db10f6e was below 4e-12. All twelve route captures matched their prior traversal phases and take timing.
+
 ## Restored parkour · 29 December 2026
 
 Type checking and all 414 tests passed with npm run check. The offline player build passed the movement smoke test. Recorded three gaits and six obstacle courses per lead with default outfits on the West Island fixture. Across 864 jog, run and sprint ticks the maximum absolute difference from 7519180 in the recorded pose, offset, position and heading components was below 1e-8. All 12 active traversal sequences matched the role choices and source times from 63326d1. No root moved backward during the straight-ahead trials. No change to save data. The test course uses temporary obstacles and the Reggie substitution is limited to the harness.

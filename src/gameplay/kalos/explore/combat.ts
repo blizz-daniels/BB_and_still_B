@@ -1,3 +1,5 @@
+import { Boxing, isPunch, kickPoint, punchPoint } from "./boxing";
+import { mixamoActive } from "../../kalagun/cast/kalos-rig";
 import { cycle, seconds } from "../../kalagun/cast/source-time";
 import { localVelocity, type Travel } from "../../kalagun/cast/direction";
 import { catalogue } from "./equipment";
@@ -68,6 +70,8 @@ export class Combination {
     return this.move ? this.time / attacks[this.move][0] : 0;
   }
   get active() {
+    if (mixamoActive && (isPunch(this.move) || this.move==="Kick"))
+      return this.t >= .445 && this.t <= .59;
     return this.t >= 0.28 && this.t <= 0.76;
   }
   get strength() {
@@ -144,6 +148,8 @@ export class Combination {
 const extension = (t: number) => s(t, 0.22, 0.465) * (1 - s(t, 0.55, 0.93));
 const vertical = new V(0, 1, 0);
 function contact(m: Move, t: number) {
+  if (mixamoActive && isPunch(m)) return punchPoint(m,t);
+  if (mixamoActive && m==="Kick") return kickPoint(t);
   const hit = extension(t);
   const tool = m === "Swing" ? 0 : m === "Baton" ? 1 : m === "Pulse" ? 2 : -1;
   if (tool >= 0) {
@@ -299,8 +305,10 @@ function pose(
 type Rival = {
   actor: Resident;
   layer: PoseLayer;
+  boxing: Boxing;
   wait: number;
   beat: number;
+  deflected?: number;
   heavy: boolean;
   connected: boolean;
   round: number;
@@ -311,6 +319,9 @@ type Rival = {
 };
 export class Fight {
   combo = new Combination();
+  private readonly boxing = new Boxing();
+  private slip = 1;
+  private armed = false;
   layer = new PoseLayer();
   readonly rivals = new Map<number, Rival>();
   private elapsed = 0;
@@ -364,6 +375,7 @@ export class Fight {
   reset() {
     this.restore();
     this.rivals.clear();
+    this.boxing.reset();
     this.target = this.opponent = undefined;
     this.combo = new Combination();
     this.last = undefined;
@@ -395,6 +407,7 @@ export class Fight {
     this.rivals.set(a.id, {
       actor: a,
       layer: new PoseLayer(),
+      boxing: new Boxing(),
       wait: 1.18 + 0.29 * this.rivals.size,
       beat: -1,
       heavy: false,
@@ -464,6 +477,7 @@ export class Fight {
   ) {
     const c = this.combo;
     this.elapsed += dt;
+    this.armed = !!tool;
     this.duration -= dt;
     this.cooldown -= dt;
     this.attention = Math.max(0, this.attention - dt);
@@ -516,10 +530,12 @@ export class Fight {
     }
     if (c.evade > 0) {
       const dodge = intent > 0.28 ? heading : yaw - Math.PI / 2;
+      this.slip = Math.sin(yaw-dodge)>=0 ? 1 : -1;
       const k = 4.7 * Math.sin((Math.PI * c.evade) / 0.42);
       goal.x = -Math.sin(dodge) * k;
       goal.z = -Math.cos(dodge) * k;
     }
+    this.boxing.move(dt,speed,!!c.move || c.evade>0);
     if (c.move && this.target && this.available(this.target)) {
       const a = this.target,
         d = distance(a, p);
@@ -589,9 +605,12 @@ export class Fight {
       else a.alarm = 2.5;
       this.react(a, p);
     } else if (!block) {
+      rival.deflected = undefined;
       rival.beat = -1;
       rival.wait = 0.82;
     }
+    if (isPunch(m) && m!=="Heavy" && force<3.55)
+      this.rivals.get(a.id)?.boxing?.impact(this.elapsed,!!block);
   }
   private updateRival(r: Rival, dt: number, p: T.Vector3, yaw: number) {
     const a = r.actor,
@@ -642,6 +661,7 @@ export class Fight {
     if (winding && r.beat > 0.46) v.setScalar(0);
     this.life.crowd.adjust(a, v, dt);
     r.pace = { x: v.x, z: v.z };
+    r.boxing?.move(dt,v.length(),winding);
     r.guard = T.MathUtils.damp(
       r.guard,
       !winding && r.round % 3 === 1 && r.wait > 0.76 ? 0.95 : 0.63,
@@ -682,8 +702,13 @@ export class Fight {
         this.yaw = facing(p, a);
         this.landed = false;
         this.last = undefined;
+        // The parry consumes the hit. Let the incoming fist finish its
+        // arc into the cover until the return interrupts it.
+        if (mixamoActive && !this.armed)
+          r.deflected = this.elapsed - r.beat * duration;
         r.beat = -1;
         r.wait = 1.35;
+        this.sound?.("cloth");
         this.note("Counter");
         this.warning = "";
         return;
@@ -699,11 +724,14 @@ export class Fight {
         if (c.evade > 0) this.note("Evaded");
         else if (c.guard && !r.heavy) {
           this.sound?.("cloth");
+          this.boxing.impact(this.elapsed,true);
           this.note("Blocked");
         } else {
           const v = p.clone().sub(base).setY(0).normalize();
           this.sound?.("land");
           this.hit({ x: v.x, z: v.z, strength: r.heavy ? 3.64 : 1.4 });
+          if (!r.heavy && Math.abs(angle(facing(p,a)-yaw))<.84)
+            this.boxing.impact(this.elapsed,false);
           this.hurt = 0.29;
           this.note("Hit");
           c.move = c.queued = undefined;
@@ -718,8 +746,14 @@ export class Fight {
   }
   draw(g: T.Group, attach?: () => T.Vector3 | undefined) {
     const c = this.combo;
-    if (this.guard < 0.002 && !c.move && !this.engaged) return;
-    if (this.hurt <= 0)
+    const captured = mixamoActive && !this.armed && c.move!=="Grapple" &&
+      (!c.move || isPunch(c.move) || c.move==="Kick" || c.move==="Push");
+    const reacting = captured && this.boxing.responding(this.elapsed);
+    if (this.guard < 0.002 && !c.move && !this.engaged && !reacting) return;
+    if (captured && (this.hurt<=0 || reacting))
+      this.boxing.draw(g,this.layer,this.elapsed,this.guard,c.move,c.t,
+        c.move ? attacks[c.move][0] : 0,c.charge,c.evade,this.leftCounter,this.slip);
+    else if (this.hurt <= 0)
       pose(
         g,
         this.layer,
@@ -736,9 +770,24 @@ export class Fight {
     for (const r of this.rivals.values()) {
       const enemy = this.life.actorFor(r.actor),
         state = this.life.crowd.states.get(r.actor.id);
-      if (!enemy?.visible || state?.fall?.active || state?.lock || r.unseen > 0)
+      if (!enemy?.visible || state?.fall?.active || r.unseen > 0 ||
+          (state?.lock && !(mixamoActive && r.boxing?.responding(this.elapsed))))
         continue;
       const strike = r.beat < 0 ? undefined : r.heavy ? "Heavy" : "Cross";
+      if (mixamoActive && r.boxing) {
+        const follow = r.deflected === undefined ? 1 : (this.elapsed-r.deflected)/1.08;
+        const parried = !strike && follow<1;
+        r.boxing.draw(enemy,r.layer,this.elapsed,r.guard,parried ? "Cross" : strike,
+          parried ? follow : Math.max(0,r.beat),
+          r.heavy ? 1.46 : 1.08,0,0,false,1);
+        if (parried && c.move==="Counter" && r.actor===this.target) {
+          // Guide the incoming wrist along the outer edge of the cover.
+          const side = this.leftCounter ? 1 : -1;
+          const deflection = g.localToWorld(new V(side*.20,1.39,-.49));
+          reach(enemy,"R",deflection,s(follow,.31,.42)*(1-s(follow,.54,.7)));
+        }
+        continue;
+      }
       pose(
         enemy,
         r.layer,

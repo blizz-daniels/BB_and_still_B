@@ -1,5 +1,9 @@
 # Cast and movement in Kalagun
 
+## Unarmed combat · 29 December 2026
+
+The local build now exposes 97 body, 30 action and 12 cabin roles. The base GLB table and all 29 preceding supplemental takes match db10f6e. See [West Island unarmed combat](UNARMED.md) for the nine new fitted sources, contact keys and controlled review. The existing wardrobe and skeleton are unchanged.
+
 ## Restored parkour · 29 December 2026
 
 Use the original BoxPass, WallDrive and RunningLeap sequences and the earlier slide and roll takes at 1×. Roles 360–364 have been removed from the active supplement. Preserve the forward torso lean and knee response for both lead runs. [The timing notes](SOURCE_TIMING.md) describe the active parkour intervals.

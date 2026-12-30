@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Unarmed combat · 29 December 2026
+
+The controlled fight review uses fixed marks and practice flinches. Moving targets, different clothing and oblique angles can leave hand gaps or mesh overlap. The offline West Island entry still starts as Charles. Reggie uses the separate fixture. Existing physical falls and grapple remain. Dedicated uppercut, guard-break and clinch captures are outstanding. No 4 GB Windows hardware run or deployment was made.
+
 ## Restored parkour · 29 December 2026
 
 The earlier parkour timings return with this selection. The old drop can hold a pose briefly, and the old mantle blends back to locomotion without a separate stand-up. The player starts as Charles on West Island. The test harness can also exercise Reggie.

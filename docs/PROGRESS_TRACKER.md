@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Unarmed combat · 29 December 2026
+
+Added nine fitted fighting takes to the West Island controller. Charles and Reggie share the guard, timed combination, running strike, body punch, blocks, counters and frontal reaction. The moving guard leaves the steps with locomotion. See [the combat review](UNARMED.md) for assignments and test commands. The local player keeps the restored parkour and revised running.
+
 ## Restored parkour · 29 December 2026
 
 Restored the six parkour routes and prior landings from 63326d1 for Charles and Reggie at the director’s request. Retained the running posture, arm motion, hip transfer and knee response from 7519180. The installed table is back to 130 roles.

@@ -27,5 +27,14 @@
   "WallDrive": [356, "sprint-to-wall-climb-121490901", 0, 0],
   "FeetFirst": [357, "running-slide-119710901", 0, 0],
   "ForwardRoll": [358, "sprinting-forward-roll-120430902", 0, 0],
-  "RollToRun": [359, "quick-roll-to-run-120430901", 0, 0]
+  "RollToRun": [359, "quick-roll-to-run-120430901", 0, 0],
+  "FightGuard": [365, "idle-110400902/idle-110400902", 0, 66],
+  "LeadJab": [366, "lead-jab-110470905-rechecked/lead_jab-110470905_rechecked", 0, 0],
+  "RearCross": [367, "jab-cross-110440906/jab_cross-110440906", 0, 0],
+  "LeadHook": [368, "hook-110460907/hook-110460907", 0, 0],
+  "BodyBlow": [369, "lead-jab-110470904/lead_jab-110470904", 0, 0],
+  "LongJab": [370, "lead-jab-110470906/lead_jab-110470906", 0, 0],
+  "ReturnPunch": [371, "lead-jab-110470907-rechecked/lead_jab-110470907_rechecked", 0, 0],
+  "CoverHit": [372, "center-block-110530903/center_block-110530903", 0, 0],
+  "HeadRecoil": [373, "head-hit-116910909/head_hit-116910909", 0, 0]
 }
