@@ -199,3 +199,24 @@ it("uses the full entry and exit motion on a keke without reaching for a missing
       ).toBeLessThan(0.02);
   }
 });
+
+it.each(["charles","reggie"] as const)(
+  "keeps %s's hands below the shoulders from the duck through the door pull", id => {
+    const {frame,rig,c} = fixture(1);
+    const root = createLead(id, defaultWardrobe[id]).root;
+    frame.add(root);
+    const take = carTake(root);
+    const {door,angle} = rig.doors.find(d=>d.door.name==="door_front_left")!;
+    const outside = new V(1.74,0,c.hip.z+.59);
+    const height = (n: string) => root.getObjectByName(n)!.getWorldPosition(new V()).y;
+    for (let i=0; i<=travelSeconds*60; i++) {
+      take.restore();
+      const phase = doorTravel(i/60,false);
+      door.rotation.y = phase.door * T.MathUtils.degToRad(angle);
+      take.apply(frame,c,c.hip,door,i/60,false,outside,0,1/60,true,0,false,false,rig.rim);
+      if (phase.clip === phase.group.enter || phase.clip === phase.group.shut)
+        for (const side of ["L","R"])
+          expect(height("hand"+side)).toBeLessThan(height("shoulder"+side));
+    }
+  },
+);

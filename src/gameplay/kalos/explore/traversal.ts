@@ -1,3 +1,4 @@
+import { once, seconds } from "../../kalagun/cast/source-time";
 import * as T from "three";
 import R from "@dimforge/rapier3d-compat";
 import {
@@ -5,6 +6,8 @@ import {
   type CharacterMotor,
   characterFootOffset as feet,
 } from "../../../engine/physics/physics-world";
+import { parkour, routeSeconds } from "./parkour";
+import { mixamoActive } from "../../kalagun/cast/kalos-rig";
 import { PoseLayer, reach } from "./pose";
 const V = T.Vector3,
   down = new V(0, -1, 0),
@@ -16,7 +19,7 @@ type Kind =
   | "Mantle"
   | "Slide"
   | "Roll";
-type Route = {
+export type Route = {
   kind: Kind;
   from: T.Vector3;
   to: T.Vector3;
@@ -25,8 +28,10 @@ type Route = {
   time: number;
   peak: number;
   duration: number;
+  runUp?:number;
 };
 export class Traversal {
+  reggie = false;
   route?: Route;
   layer = new PoseLayer();
   stamina = 1;
@@ -141,7 +146,8 @@ export class Traversal {
         dir,
         time: 0,
         peak: from.y,
-        duration: roll ? 0.72 : 0.83,
+        duration: mixamoActive ? routeSeconds(roll ? "Roll" : "Slide", this.reggie)
+          : roll ? seconds(this.reggie ? "RollLeft" : "RollRight") : 1.08,
       };
     }
     if (
@@ -175,12 +181,15 @@ export class Traversal {
     )
       return;
     let to: T.Vector3 | undefined;
+    let additional = 0;
     for (let depth = 0.66; depth <= 2.75; depth += 0.19) {
       const far = landing(d + depth, height + 0.28);
       if (far && far.y < from.y + 0.3) {
         to = far;
-        break;
-      }
+        // The standing capsule clears before the trailing shoe does.
+        // Prefer another 38 cm of contiguous landing when available.
+        if (++additional >= 3) break;
+      } else if (to) break;
     }
     const onTop = !to;
     to ??= landing(d + 0.55, height + 0.28);
@@ -208,9 +217,10 @@ export class Traversal {
       edge,
       peak,
       time: 0,
-      duration: Math.max(
-        0.58,
-        0.48 + height * 0.46 + span * 0.066 - speed * 0.038,
+      runUp:smooth(speed,.5,3.75),
+      duration: mixamoActive ? routeSeconds(kind) : Math.max(
+        0.52,
+        0.51 + height * 0.46 + span * 0.066 - Math.min(speed,5) * 0.044,
       ),
     };
   }
@@ -253,24 +263,32 @@ export class Traversal {
     p.time += dt;
     const t = Math.min(1, p.time / p.duration);
     const q = p.from.clone();
-    if (["Slide", "Roll"].includes(p.kind)) q.lerp(p.to, smooth(t, 0, 1));
+    if (["Slide", "Roll"].includes(p.kind)) {
+      // Retain forward momentum on entry and exit. The roll travels
+      // fastest over the shoulder, while the slide loses speed gradually.
+      const u = p.kind === "Roll" ? 0.64*t + 0.36*smooth(t,0.18,0.74)
+        : t + 0.15*t*(1-t);
+      q.lerp(p.to, u);
+    }
     else {
-      const ledge = p.kind === "Mantle";
-      const base = p.edge.clone().addScaledVector(p.dir, -0.5);
-      const hangY = Math.max(p.from.y, p.edge.y + feet - 1.78);
-      q.lerp(base, smooth(t, 0, ledge ? 0.25 : 0.17)).lerp(
-        p.to,
-        smooth(t, ledge ? 0.51 : 0.26, 0.86),
-      );
-      q.y = ledge
-        ? T.MathUtils.lerp(p.from.y, hangY, smooth(t, 0, 0.25))
-        : p.from.y;
-      q.y = T.MathUtils.lerp(
-        q.y,
-        p.peak,
-        smooth(t, ledge ? 0.25 : 0, ledge ? 0.56 : 0.36),
-      );
-      q.y = T.MathUtils.lerp(q.y, p.to.y, smooth(t, 0.76, 1));
+      const wall = p.kind === "Mantle" || p.kind === "Fence climb";
+      // Clamp the approach to the remaining distance. An actor starting
+      // close to the wall must never walk backwards to a fixed run-up.
+      const distance = Math.max(0,p.edge.clone().sub(p.from).dot(p.dir));
+      const approach = Math.max(0,distance - (wall ? 0.50 : 0.46));
+      const span = p.to.clone().sub(p.from).dot(p.dir);
+      // Reserve part of the measured landing for the first stride. The old
+      // curve reached its endpoint up to 15% early and held the capsule still.
+      // Keep the same endpoints and lip clearance, including close approaches.
+      const landing = Math.min(0.32, (span - approach) * 0.28);
+      const advance = approach * smooth(t,0,wall ? 0.26 : 0.24)
+        + (span-approach-landing)*smooth(t,wall ? 0.50 : 0.22,wall ? (p.kind === "Mantle" ? 0.94 : 0.85) : 0.86)
+        + landing * t ** 10;
+      q.addScaledVector(p.dir,advance);
+      const hangY = Math.max(p.from.y, p.edge.y + feet - 1.64);
+      q.y = wall ? T.MathUtils.lerp(p.from.y,hangY,smooth(t,0,0.23)) : p.from.y;
+      q.y = T.MathUtils.lerp(q.y,p.peak,smooth(t,wall ? 0.23 : 0,wall ? 0.54 : 0.34));
+      q.y = T.MathUtils.lerp(q.y,p.to.y,smooth(t,wall ? 0.82 : 0.73,1));
     }
     // Recheck the occupied volume each fixed tick. Slides and rolls deliberately
     // pass under low beams, so use a compact body until the standing landing.
@@ -341,27 +359,45 @@ export class Traversal {
       slide = p.kind === "Slide";
     const pose = this.layer.body;
     g.rotation.set(0, Math.atan2(-p.dir.x, -p.dir.z), 0, "YXZ");
+    if (mixamoActive) {
+      parkour(g, p, this.layer);
+      return;
+    }
     if (roll || slide) {
-      if (roll) pose.sample(g, p.dir.x >= 0 ? "RollRight" : "RollLeft", t, w);
-      else pose.sample(g, "LowReady", 0.35 + 0.3 * t, w);
+      if (roll) pose.sample(g, g.userData.assetId === "CHR-REGGIE-001" ? "RollLeft" : "RollRight", t, w);
+      else pose.sample(g, "LowReady", once("LowReady",p.time,0.35), w);
       return;
     }
     const tall = p.kind === "Mantle" || p.kind === "Fence climb";
     const small = p.kind === "Step over";
-    const rise = tall ? 0.24 : 0.16;
-    if (t < rise + 0.09) pose.sample(g, "TakeEdge", t / rise, w);
-    if (t > rise)
-      pose.sample(
-        g,
-        tall ? "Ascend" : "ClearEdge",
-        (t - rise) / (1 - rise),
-        w * smooth(t, rise, rise + 0.09),
-      );
+    const fast=p.runUp??0;
+    if(small){
+      // Drive a single knee up and let the trailing foot clear the lip.
+      pose.sample(g,"ClearEdge",once("ClearEdge",p.time,.07),w*(.62+.22*fast));
+      const knee=w*Math.sin(Math.PI*t);
+      g.getObjectByName("chest")!.rotateX(-.12*knee);
+      g.getObjectByName("shoulderL")!.rotateX(.37*knee);
+      g.getObjectByName("shoulderR")!.rotateX(-.37*knee);
+      return;
+    }
+    const rise = tall ? 0.24 : 0.22-.10*fast;
+    if (t < rise + 0.09) pose.sample(g, "TakeEdge", once("TakeEdge",p.time), w);
+    if (t > rise) {
+      const phase=(t-rise)/(1-rise);
+      const weight=w*smooth(t,rise,rise+.09);
+      if(tall){
+        pose.sample(g,"Ascend",once("Ascend",p.time-rise*p.duration),weight);
+        pose.sample(g,"ClearEdge",once("ClearEdge",p.time-(rise+(1-rise)*.55)*p.duration,.45),weight*smooth(phase,.55,.77));
+      } else {
+        pose.sample(g,"ClearEdge",once("ClearEdge",p.time-rise*p.duration),weight);
+        g.getObjectByName("chest")!.rotateZ(.34*fast*w);
+        g.getObjectByName("hipL")!.rotateZ(-.38*fast*w);
+        g.getObjectByName("shoulderL")!.rotateZ(-.72*fast*w);
+      }
+    }
     // Root travel belongs to the measured capsule route. Only hands go
     // to the actual edge and release before the feet swing past the lip.
-    const contact = small
-      ? 0
-      : smooth(t, 0.1, 0.23) *
+    const contact = smooth(t, 0.08, 0.22) *
         (1 - smooth(t, tall ? 0.46 : 0.31, tall ? 0.62 : 0.5));
     if (contact > 0) {
       this.layer.arms(g);
@@ -369,7 +405,7 @@ export class Traversal {
         const hand = p.edge
           .clone()
           .addScaledVector(new V(-p.dir.z, 0, p.dir.x), i ? 0.24 : -0.24);
-        reach(g, side, hand, contact);
+        reach(g, side, hand, contact*(tall||i?1:1-fast));
       }
     }
   }

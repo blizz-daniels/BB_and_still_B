@@ -79,7 +79,7 @@ export function rideAlong(
       const path = doorTravel(elapsed, !!exit, false);
       door.rotation.y = path.door * T.MathUtils.degToRad(angle);
       anim.update(dt, 0, true, path.inside > 0.4 ? "Sit" : undefined);
-      anim.layer(dt, path.grip > 0.05 ? "Rider" : undefined, undefined, true);
+      anim.layer(dt, undefined);
       const hip =
         offset && cabin.back
           ? cabin.back

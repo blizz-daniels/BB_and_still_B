@@ -1,5 +1,57 @@
 # Cast and movement in Kalagun
 
+## 30 December 2026 · [Phase 8 · Animation integration](PHASE8.md)
+
+The same source digest and movement roles remain active for Charles and Reggie. Motion tracks are shared on demand. The separate review viewer can audition complete fitted takes and their closest tested exits. See the Phase 8 list for details.
+
+## 30 December 2026 · [West Island routines](ROUTINES.md)
+
+West Island offers both leads. Choose Play Kalos for Charles or Explore as Reggie in the paused Capital drives menu. The handset, steering, passenger, market and punch poses use the live Creator skeletons.
+
+## Breakaway and hitstop · 30 December 2026
+
+No change to GLB binaries, role IDs or bind poses. The two actors share the beginning of the breakaway. The patrol continues independently past the lead's return to locomotion. A contacted punch advances at 13 percent speed for 33 to 58 ms. A guard has a 17 ms beat. The time outside contact stays on the original clock. See [Breakaway and impact](IMPACT.md).
+
+## Phase 6 · Police interactions · 29 December 2026
+
+Phase 6 uses existing sources and procedural contact constraints on both Creator rigs. The three-second struggle does not resample recovery. The complete get-up plays on success. Wrist bands track actual joints through the booking fade and are disposed on transfer or reset. See [Police motion](POLICE_MOTION.md) for source IDs and test commands.
+
+## Phase 5 · Weapons and equipment · 29 December 2026
+
+Roles 376 through 389 cover sidearm motion, long weapon strafes and retreat, low steps, aim, discharge and service. There are 113 active body roles, 30 layers and 12 cabin roles. The base GLB binary and all previous 40 supplement roles are unchanged. [Equipment motion](EQUIPMENT_MOTION.md) records the selection, contact solve and test route.
+
+## Dining on West Island · 29 December 2026
+
+The two new selections bring the active count to 141 roles. K667 supplies the seated entry and sip. K668 supplies the standing cafe drink. Each lead carries a mouth attachment calculated from the head mesh. Hand and spoon bites, the wipe, grip placement and chair clearance are authored in [Dining](DINING.md).
+
+## Punch weight and contact · 29 December 2026
+
+Both leads use the same nine fighting takes and source clocks as 6c52233. Added planted steps, hip and rib rotation, heel pivots, torso-relative cover, knuckle alignment and recovery. No rebake, rig or wardrobe change was needed.
+
+## Unarmed combat · 29 December 2026
+
+The local build now exposes 97 body, 30 action and 12 cabin roles. The base GLB table and all 29 preceding supplemental takes match db10f6e. See [West Island unarmed combat](UNARMED.md) for the nine new fitted sources, contact keys and controlled review. The existing wardrobe and skeleton are unchanged.
+
+## Restored parkour · 29 December 2026
+
+Use the original BoxPass, WallDrive and RunningLeap sequences and the earlier slide and roll takes at 1×. Roles 360–364 have been removed from the active supplement. Preserve the forward torso lean and knee response for both lead runs. [The timing notes](SOURCE_TIMING.md) describe the active parkour intervals.
+
+## Running and complete landings · 29 December 2026
+
+Mixamo roles 360–364 add a paired lift, running landing, climb-to-stand, fall and stationary landing. Keep the knee free to flex on landing and extend on toe-off. The matched lift replaces the forward use of BoxPass because that performer turns back and drops into cover. See [running and recovery](FULL_MOTION.md).
+
+## Running and source timing · 29 December 2026
+
+Each action advances by elapsed time, including during a crossfade. The base GLB duration index is independent of packed sample density. Blend the runner’s hip height through stance and flight, preserving natural knee flex and the Creator fit. See [timing, measurements and replay](SOURCE_TIMING.md).
+
+## Parkour and traversal · 29 December 2026
+
+Private takes 354–359 drive six obstacle actions. Preserve the per-lead Creator fit and the upright walking start. A forward move must face along the route through takeoff and release. Keep the animation clock advancing during the crossing. See [the course and checks](PARKOUR.md).
+
+## Upright walk · 29 December 2026
+
+The walking controller reads the fitted foot spacing and ankle height from the generated skeleton. See [Creator comparison and first-step measurements](UPRIGHT_WALK.md).
+
 **Current build** · See [GLB source and setup](KALA_MOTION.md) and [vehicle timing](SEAT_MOTION.md). The earlier development notes below record previous releases.
 
 ## Eight directions and gait timing · 27 December 2026

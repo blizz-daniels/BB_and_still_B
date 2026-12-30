@@ -27,6 +27,7 @@ export type Motion = Gait | Gesture;
 // Fold missing parents into their children so the smaller skeleton retains
 // the shoulder slope and chest twist of the actual performer.
 function decode(name: Motion) {
+  const fitted = kalaMotion.sources[name]![0]! > 330;
   const { keys, frames, length } = kalaMotion.body.clips[name]!;
   const bytes = new DataView(
     Uint8Array.from(atob(keys), (v) => v.charCodeAt(0)).buffer,
@@ -38,8 +39,11 @@ function decode(name: Motion) {
   const read = (f: number, k: number) =>
     bytes.getInt16(182 * f + 2 * k, true) / 20000;
   const values = new Float32Array((frames + 1) * 3);
+  // The smaller rig has no toe joints or foot-plant solver. Reduce the
+  // vertical travel of retargeted runs to keep the hips above bent knees.
+  const rise = fitted && (name === "Walk" || name === "Run") ? 0.31 : 1;
   for (let f = 0; f <= frames; f++)
-    values.set([read(f, 0), 0.91 + read(f, 1), read(f, 2)], f * 3);
+    values.set([read(f, 0), 0.91 + rise * read(f, 1), read(f, 2)], f * 3);
   const sample = (f: number, b: string) => {
     const k = 3 + boneNames.indexOf(b) * 4;
     if (k < 3) throw Error("Unbound motion joint " + b);
@@ -77,7 +81,7 @@ function decode(name: Motion) {
           q.multiply(
             new Quaternion().setFromAxisAngle(
               new Vector3(0, 0, 1),
-              bone.endsWith("R") ? 0.36 : -0.36,
+              (bone.endsWith("R") ? 1 : -1) * (fitted ? 0.62 : 0.36),
             ),
           );
         }
@@ -121,7 +125,6 @@ export function animateProtagonist(
   const actions = new Map<Motion, AnimationAction>();
   let current: Gait = "Idle";
   let active: Motion | undefined;
-  let phase = 0;
 
   function play(name: Motion, instant = false) {
     let action = actions.get(name);
@@ -153,7 +156,7 @@ export function animateProtagonist(
     },
     reset() {
       current = "Idle";
-      phase = 0;
+
       play("Idle", true);
       mixer.update(0);
     },
@@ -166,21 +169,17 @@ export function animateProtagonist(
     ) {
       current = gaitFor(speed, grounded);
       const name = gesture ?? current;
+      const entering = active !== name;
       const action = play(name);
-      if (name === "Walk" || name === "Run" || name === "Carry") {
+      // A touchdown may seed a new loop. Subsequent contact hints must
+      // never skip frames or stretch a clip already playing.
+      if (entering && contactPhase !== undefined && contactPhase >= 0 &&
+          (name === "Walk" || name === "Run" || name === "Carry" || name === "Stroll")) {
         const duration = library[name].duration;
-        const reference = name === "Run" ? 5.3 : name === "Carry" ? 1.52 : 2.7;
-        phase =
-          contactPhase ??
-          (phase + (seconds * speed) / (reference * duration)) % 1;
-        action.setEffectiveTimeScale(0);
-        action.time = phase * duration;
-      } else if (name === "Stroll" || name === "Formal") {
-        action.setEffectiveTimeScale(Math.max(0.3, speed / 0.88));
-      } else {
-        phase = 0;
-        action.setEffectiveTimeScale(1);
+        const start = contactPhase * duration - seconds;
+        action.time = ((start % duration) + duration) % duration;
       }
+      action.setEffectiveTimeScale(1);
       mixer.update(seconds);
     },
     dispose() {

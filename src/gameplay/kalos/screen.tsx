@@ -216,6 +216,7 @@ const Portside=lazy(()=>import('./portside/Portside'));
 const West=lazy(()=>import('./explore/West'));
 export default function KalosCapital({ freeRoam = false, market = false, park = false }: { freeRoam?: boolean; market?: boolean; park?: boolean }){
  const [west,setWest]=useState(freeRoam);
+ const [lead,setLead]=useState<"charles"|"reggie">("charles");
   const [port,setPort]=useState(false);
   const [owu,setOwu]=useState(false);
   const [civic,setCivic]=useState(false);
@@ -223,7 +224,7 @@ export default function KalosCapital({ freeRoam = false, market = false, park = 
   const [estates,setEstates]=useState(false);
   const [express,setExpress]=useState(false);
   if(west)return <Suspense fallback={<button onClick={()=>setWest(false)}>Opening West Island… Back</button>}>
-    <West market={market} back={()=>{ if (freeRoam) location.hash = "#west-island"; else setWest(false); }}/>
+    <West lead={lead} market={market} back={()=>{ if (freeRoam) location.hash = "#west-island"; else setWest(false); }}/>
   </Suspense>;
   if(express)return <Suspense fallback={<button onClick={()=>setExpress(false)}>Opening Kalagun Expressway… Back</button>}>
     <Express back={()=>setExpress(false)}/>
@@ -244,10 +245,10 @@ export default function KalosCapital({ freeRoam = false, market = false, park = 
   if(port)return <Suspense fallback={<button onClick={()=>setPort(false)}>Opening Portside… Back</button>}>
     <Portside back={()=>setPort(false)}/>
   </Suspense>;
-  return <CapitalRide park={park} explore={()=>setWest(true)} openExpress={()=>setExpress(true)} openEstates={()=>setEstates(true)} openFinance={()=>setFinance(true)} openCivic={()=>setCivic(true)} openOwu={()=>setOwu(true)} openPort={()=>setPort(true)}/>;
+  return <CapitalRide park={park} explore={actor=>{setLead(actor);setWest(true)}} openExpress={()=>setExpress(true)} openEstates={()=>setEstates(true)} openFinance={()=>setFinance(true)} openCivic={()=>setCivic(true)} openOwu={()=>setOwu(true)} openPort={()=>setPort(true)}/>;
 }
 
-function CapitalRide({park,explore,openExpress,openPort,openOwu,openCivic,openFinance,openEstates}:{park:boolean;explore:()=>void;openExpress:()=>void;openEstates:()=>void;openFinance:()=>void;openCivic:()=>void;openPort:()=>void;openOwu:()=>void}){
+function CapitalRide({park,explore,openExpress,openPort,openOwu,openCivic,openFinance,openEstates}:{park:boolean;explore:(actor:"charles"|"reggie")=>void;openExpress:()=>void;openEstates:()=>void;openFinance:()=>void;openCivic:()=>void;openPort:()=>void;openOwu:()=>void}){
   const canvas=useRef<HTMLCanvasElement>(null),info=useRef<HTMLDivElement>(null);
   const control=useRef({pause:true,view:0,jump:(park ? "park" : null) as Stop|null,index:21,pace:1});
   const dialog=useRef<HTMLDialogElement>(null);
@@ -320,7 +321,8 @@ function CapitalRide({park,explore,openExpress,openPort,openOwu,openCivic,openFi
         </select>
       </label>
       {paused&&<>
-        <button onClick={explore}>Explore West Island</button>
+        <button onClick={()=>explore("charles")}>Explore West Island</button>
+        <button onClick={()=>explore("reggie")}>Explore as Reggie</button>
         <button disabled={failed} onClick={()=>go(tour?'hotel':'park',false)}>Restart</button>
         <button onClick={()=>openMap(true)}>Street guide</button>
         {!tour && <button onClick={() => { location.hash = "#kalagun"; }}>Explore Kalagun</button>}

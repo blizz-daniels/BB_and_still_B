@@ -71,3 +71,18 @@ it("looks above following traffic without colliding with its own vehicle",()=>{
   expect(direction.y).toBeGreaterThan(0.62);
   physics.dispose();
 });
+it("keeps the lead visible past a pursuing officer while respecting the wall behind them", () => {
+  const eye = new Vector3(0,1,0), dir = new Vector3(0,0,1);
+  const physics = new PhysicsWorld(eye);
+  const boom = cameraBoom(physics,new PerspectiveCamera(57,2,.09,185));
+  const officer = physics.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0,1,.72));
+  physics.world.createCollider(R.ColliderDesc.capsule(.6,.29),officer);
+  physics.addBox({x:0,y:1,z:2.5},{x:4,y:4,z:.2},q);
+  physics.world.step();
+  expect(boom.reach(eye,dir,4,1/60,false)).toBeLessThan(.69);
+  boom.reset();
+  const reach = boom.reach(eye,dir,4,1/60,false,undefined,h=>h===officer.handle);
+  expect(reach).toBeGreaterThan(2);
+  expect(reach).toBeLessThan(2.5);
+  physics.dispose();
+});

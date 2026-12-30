@@ -244,6 +244,35 @@ export function createSkin(p: Recipe, name: string) {
   body.boundingSphere.radius += 0.8;
   body.castShadow = true;
   root.userData.rig = p.fingerRig ? "KoK-22 + hands" : "KoK-22";
+  // Creator joints are in metres above the sole plane. Cache these before
+  // animation, with the same 180-degree yaw used for the mesh and skeleton.
+  const ankle = model.joints.find(j => j.name === "RightFoot")!.pos;
+  const hip = model.joints.find(j => j.name === "RightUpLeg")!.pos;
+  root.userData.fit = {
+    ankle: ankle[1], stance: Math.abs(ankle[0]), hip: Math.abs(hip[0]),
+    leg: hip[1] - ankle[1],
+  };
+  // Bind-space attachment on the mouth seam. Respect face shape, height
+  // and beard variations instead of assuming a fixed distance to the chin.
+  const lips = model.parts.filter(part=>/^Mouth (seam|1|-1)$/.test(part.name)).flatMap(part=>part.vs);
+  if (lips.length) {
+    const [hx,hy,hz]=model.joints[5]!.pos;
+    const y=lips.reduce((sum,v)=>sum+v[1],0)/lips.length;
+    root.userData.lips = new T.Vector3(hx,y-hy,hz-Math.max(...lips.map(v=>v[2])));
+  }
+  // The Creator hand joint is the wrist. Bind the grip at the centre
+  // of the actual palm mesh, including custom hand and forearm sizes.
+  for (const [joint, side] of [[13, "Right"], [21, "Left"]] as const) {
+    const palm = model.parts.find(part => part.name === "Palm / " + side);
+    if (!palm?.vs.length) continue;
+    const marker = new T.Vector3();
+    for (const [x,y,z] of palm.vs) marker.add(new T.Vector3(-x,y,-z));
+    marker.divideScalar(palm.vs.length);
+    bones[joint]!.worldToLocal(marker);
+    // Seat the handle on the inner face, just below the knuckles.
+    if(p.fingerRig)marker.add(new T.Vector3(side==="Right"?-.031:.031,-.022,0));
+    bones[joint]!.userData.palm = marker;
+  }
   root.userData.characterSource = "KoK Character Creator";
   return {
     root,

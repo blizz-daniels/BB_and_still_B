@@ -1,3 +1,4 @@
+import { seconds } from "../kalagun/cast/source-time";
 import * as T from "three";
 import type { PhysicsWorld } from "../../engine/physics/physics-world";
 import { characterFootOffset } from "../../engine/physics/physics-world";
@@ -33,7 +34,7 @@ export class Balance {
   }
   hit(h: Strike, v = new V()) {
     if (h.strength < 3.55) return false;
-    if (this.state === "falling" || this.state === "grounded") return false;
+    if (this.active) return false;
     const d = new V(h.x, 0, h.z).normalize();
     const local = d
       .clone()
@@ -54,7 +55,7 @@ export class Balance {
       this.fall === "Down" || this.fall === "ShotFall"
         ? "RecoverForward"
         : "Rise";
-    this.duration = this.fall.startsWith("Knock") ? 0.72 : hard ? 0.84 : 0.67;
+    this.duration = seconds(this.fall);
     this.pause = hard ? 0.92 : 0.32;
     this.age = 0;
     this.from.copy(this.root.position);
@@ -64,6 +65,20 @@ export class Balance {
       .multiplyScalar(Math.min(0.96, 0.11 * h.strength))
       .addScaledVector(v, 0.035)
       .clampLength(0, 1.06);
+    // Reserve room for the head and shoulders. Shorten travel on a wall
+    // hit instead of driving a second full-length slide into the surface.
+    const obstruction = this.physics.firstFixedHit(
+      this.from.clone().add(new V(0, 0.45, 0)),
+      d,
+      1.92,
+    );
+    if (obstruction !== undefined) {
+      this.delta.clampLength(0, Math.max(0, obstruction - 0.78));
+      if (obstruction < 0.74) {
+        this.fall = local.x < 0 ? "KnockLeft" : "KnockRight";
+        this.rise = "Rise";
+      }
+    }
     this.state = "falling";
     return true;
   }
@@ -115,13 +130,14 @@ export class Balance {
       }
     }
     if (this.state === "recover") {
-      const f = this.age / (this.rise === "Rise" ? 1.27 : 1.52);
+      const f = this.age / seconds(this.rise);
       if (f >= 1) {
         this.reset();
         return;
       }
       if (f < 0.17) this.pose.sample(this.root, this.fall, 1);
-      this.pose.sample(this.root, this.rise, f, ease(f, 0, 0.17));
+      const push = f;
+      this.pose.sample(this.root, this.rise, push, ease(f, 0, 0.17));
     } else {
       this.pose.sample(
         this.root,
@@ -131,4 +147,14 @@ export class Balance {
       );
     }
   }
+}
+
+// Transform the incoming direction into local space before choosing the
+// reaction. Keep weak contacts local and reserve full-body falls for Balance.
+export function hitReaction(h: Strike, yaw: number) {
+  const side = h.x * Math.cos(yaw) - h.z * Math.sin(yaw);
+  const forward = -h.x * Math.sin(yaw) - h.z * Math.cos(yaw);
+  if (h.strength > 2.15) return forward > 0.45 ? "Stagger" : "Brace";
+  if (Math.abs(side) > 0.62) return side > 0 ? "FlinchLeft" : "Flinch";
+  return forward < -0.45 ? "Recoil" : "Flinch";
 }

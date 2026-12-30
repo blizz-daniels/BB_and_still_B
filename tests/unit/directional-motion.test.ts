@@ -139,7 +139,7 @@ it("locks the supporting foot in world space on a raised surface and releases it
     const p = foot.getWorldPosition(new Vector3());
     if (i === 62) start = p;
     if (i >= 63) {
-      expect(p.y).toBeCloseTo(0.164, 2);
+      expect(p.y).toBeCloseTo(0.065 + 0.095 * 176 / 178, 3);
       expect(Math.abs(p.z - start.z)).toBeLessThan(0.018);
     }
   }
@@ -219,8 +219,8 @@ it.each(protagonistIds)("holds %s's idle ankle relative to the rising Grand lift
       if (i===30) starts[j]=p;
       if (i>30) {
         peak=Math.max(peak,p.distanceTo(starts[j]!));
-        hover=Math.max(hover,p.y-0.087);
-        penetration=Math.max(penetration,0.087-p.y);
+        hover=Math.max(hover,p.y-root.userData.fit.ankle);
+        penetration=Math.max(penetration,root.userData.fit.ankle-p.y);
       }
     });
   }
@@ -248,4 +248,68 @@ it("tilts the planted shoe over a grade without treating the stair edge as a slo
   }
   expect(rise(z=>-z*0.2)).toBeCloseTo(0.045,2);
   expect(rise(z=>z < -0.22 ? 0.16 : 0)).toBeCloseTo(0,2);
+});
+
+it("shortens slow analog steps and steps out on the free side after stopping", () => {
+  expect(strideRate(0)).toBe(0);
+  expect(strideRate(0.52)).toBeGreaterThan(0.56);
+  expect(strideRate(1.4)).toBeCloseTo(30/31);
+  expect(strideRate(0.52)).toBeCloseTo(strideRate(1.4));
+  const feet = new FootfallClock();
+  feet.advance("walk", 0.2, 1, 1);
+  feet.stop(true);
+  feet.stop(true);
+  expect(feet.advance("walk", 0.13, 1, 1)?.foot).toBe("right");
+  feet.stop(true);
+  expect(feet.advance("jog", 0.13, 1, 1)?.foot).toBe("left");
+  feet.stop();
+  expect(feet.advance("walk", 0.13, 1, 1)?.foot).toBe("left");
+});
+
+it.each(protagonistIds)("keeps %s upright from rest through short steps and a walk", id => {
+  const {root, body} = createLead(id, defaultWardrobe[id]);
+  const anim = perform(root, 0);
+  const clock = new FootfallClock();
+  const ankle = 0.095 * (id === "charles" ? 176 : 184) / 178;
+  const fit = root.userData.fit;
+  expect(fit.ankle).toBeCloseTo(ankle, 6);
+  const legs = ["L","R"].map(side => ["hip","knee","foot"].map(
+    joint => root.getObjectByName(joint + side)!,
+  ));
+  const rest = body.skeleton.bones.map(b => b.position.clone());
+  const bend = (i:number) => {
+    const [h,k,f] = legs[i]!.map(b => b.getWorldPosition(new Vector3()));
+    return MathUtils.radToDeg(k!.clone().sub(h!).angleTo(f!.sub(k!)));
+  };
+  for (let i = -60; i < 240; i++) {
+    const speed = i < 0 ? 0 : i < 120 ? Math.min((i + 1) / 6, 0.53) : 1.4;
+    if (speed > 0.3) clock.advance("walk", 1/60, 1, strideRate(speed));
+    root.position.z -= speed / 60;
+    anim.update(1/60, speed, true, undefined, speed > 0.3 ? clock.phase : undefined, false, {
+      x: 0, z: -speed, control: { x: 0, z: i < 0 ? 0 : i < 120 ? -0.53 : -1.4, aim: 0, gaze: 0 },
+      terrain: () => 0,
+    });
+    if (i < -1) continue;
+    if (i < 120) expect(Math.min(bend(0), bend(1))).toBeLessThan(30);
+    if (i === -1) {
+      for (const leg of legs) {
+        const foot = leg[2]!.getWorldPosition(new Vector3());
+        expect(foot.y).toBeCloseTo(ankle, 3);
+        expect(Math.abs(foot.x)).toBeCloseTo(fit.stance, 3);
+      }
+    }
+    if (i >= 0 && i < 10)
+      expect(Math.abs(legs[1]![2]!.getWorldPosition(new Vector3()).z)).toBeLessThan(0.006);
+    // Only assisted short steps lock the planted ankle. Full walks use the FBX track.
+    if (i >= 120 && root.userData.sourceRun) {
+      expect(root.userData.motionTake).toBe(id==="charles"?"Stroll":"QuickWalk");
+      expect(root.userData.direction).toBe("forward");
+    } else if (i > 15 && clock.phase % 0.5 > 0.15 && clock.phase % 0.5 < 0.23) {
+      const loaded = clock.phase < 0.5 ? 0 : 1;
+      expect(bend(loaded)).toBeLessThan(27);
+      expect(legs[loaded]![2]!.getWorldPosition(new Vector3()).y).toBeCloseTo(ankle, 3);
+    }
+  }
+  body.skeleton.bones.forEach((b, i) => expect(b.position.distanceTo(rest[i]!)).toBeLessThan(1e-7));
+  anim.dispose();
 });

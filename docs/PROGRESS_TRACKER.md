@@ -1,5 +1,85 @@
 # Progress tracker
 
+## 30 December 2026 · Dedicated weapon swings and rear-view movement
+
+[Weapon melee](WEAPON_MELEE.md) now uses separate two-handed and one-handed Mixamo performances. [Locomotion](WEST_ISLAND_LOCOMOTION.md) uses three replacement cycles. [Animation review](ANIMATION_REVIEW.md) separates the review and follow-up work by activity.
+
+## 30 December 2026 · Running, melee and vehicle entry
+
+West Island now balances the jog and sprint, turns the player into stick-directed melee swings and lowers the hands through vehicle entry. A missed strike releases back into a jog when the player moves away without an opponent. Both leads keep their existing saves and motion assignments.
+
+## 30 December 2026 · Parkour exits and directed punches
+
+West Island now preserves the held stride through step-overs, speed vaults, fence climbs, mantles, slides and rolls. During an unarmed punch, direction input turns both leads into the strike before contact. The original Phase 8 animation assignments and saves are unchanged.
+
+## 30 December 2026 · [Phase 8 · Animation integration](PHASE8.md)
+
+Phase 8 uses first-use track construction, adds both-rig transition checks and keeps the existing 155 game roles. The private viewer provides 668 editable review choices, including 506 with a close technical pairing. The next work is live catalogue follow-up, context-specific replacement decisions and testing on low-memory Windows hardware.
+
+## 30 December 2026 · [West Island routines](ROUTINES.md)
+
+Phase 7 adds playable Reggie in West Island, independent saves, fitted steering, danfo boarding and exit, a handset gesture and a timed market exchange. The J combination now varies shoulder drive and jaw targets. The earlier running, parkour, equipment and custody changes remain in place.
+
+## Breakaway and hitstop · 30 December 2026
+
+Police and combat follow-up. The lead rolls the officer away, rises into locomotion and can run while the officer recovers separately. Pursuit visibility covers the lunge and exit. Confirmed punches have a local contact beat and dedicated audio. The regular game remains on Charles and the Reggie replay uses the second Creator rig. See [Breakaway and impact](IMPACT.md). Vehicles and everyday activities remain the next planned phase.
+
+## Phase 6 · Police interactions · 29 December 2026
+
+On-foot arrests now play through a standing surrender or a grounded restraint. The two leads were checked with the same officer controller, including a failed lunge and a successful escape. See [Police motion](POLICE_MOTION.md). Existing movement, restored parkour, combat, equipment and dining remain in place.
+
+Next is Phase 7, vehicles and everyday activities. Keep the earlier restaurant and café work. The wider review of 668 candidates and the goal of 500 approved motions remain open.
+
+## Phase 5 · Weapons and equipment · 29 December 2026
+
+The owner's animation roadmap puts weapons and equipment in Phase 5. The early dining pass at e699945 belongs to Phase 7 and remains available. The player retains running, restored traversal, unarmed contact and dining. The 14 additional source roles and both lead rigs are documented in [Equipment motion](EQUIPMENT_MOTION.md).
+
+Next is Phase 6, police interactions. Review the existing paired tackle, restraint, escape and arrest timings against both body sizes before replacing them. Preserve the current escape and custody routes. The inventory of 668 candidate motions is distinct from the 54 installed Mixamo assignments. The 500-plus approval goal is still open.
+
+## Dining on West Island · 29 December 2026
+
+This early Phase 7 pass connects existing West Island food orders to Table 1. Both leads completed the meal and returned to control in the restaurant test. The player still starts as Charles. See [Dining](DINING.md) for the controls and review cases.
+
+## Punch weight and contact · 29 December 2026
+
+Reworked the moving guard and the full jab, cross and hook for both leads. The advancing steps use the existing player controller. The impacts are checked against both a moving practice partner and a West Island resident. See [unarmed combat](UNARMED.md) for the tests and contact measurements.
+
+## Unarmed combat · 29 December 2026
+
+Added nine fitted fighting takes to the West Island controller. Charles and Reggie share the guard, timed combination, running strike, body punch, blocks, counters and frontal reaction. The moving guard leaves the steps with locomotion. See [the combat review](UNARMED.md) for assignments and test commands. The local player keeps the restored parkour and revised running.
+
+## Restored parkour · 29 December 2026
+
+Restored the six parkour routes and prior landings from 63326d1 for Charles and Reggie at the director’s request. Retained the running posture, arm motion, hip transfer and knee response from 7519180. The installed table is back to 130 roles.
+
+## Running and complete landings · 29 December 2026
+
+Restored forward weight transfer in both lead runs. Added matched airborne and landing motions, a separate standing finish and a complete climb recovery. See [the review](FULL_MOTION.md) for source IDs, measured movement and reproduction instructions.
+
+## Running and source timing · 29 December 2026
+
+Corrected the running posture on Charles and Reggie. The 130 active motion roles use source timing. Replayed three gaits and all six crossings on both rigs. See [timing, measurements and replay](SOURCE_TIMING.md).
+
+## Parkour and traversal · 29 December 2026
+
+Added the step, speed vault, fence climb, mantle, running slide and landing roll to both lead rigs. All 12 straight approaches completed with forward travel through recovery. The private supplement contains 29 roles. See [the course and checks](PARKOUR.md).
+
+## Upright walk · 29 December 2026
+
+Corrected the low walk start for Charles and Reggie. Matched each resting foot to its Creator skeleton, kept the supporting shoe down during push-off and tested the same West Island course. See [upright walk](UPRIGHT_WALK.md).
+
+## Phase 2 movement playtest · 29 December 2026
+
+Replayed 19 cues on both lead rigs with unchanged player trajectories. Corrected slow steps, steering and low-pose contacts. Added three recovery roles and differentiated the arm drive. The two targeted browser tests passed. Verified the offline player from Play Kalos through a crouch walk. Review [the measured results](PHASE2_MOVEMENT.md) before traversal work.
+
+## First Mixamo movement build · 29 December 2026
+
+Reconciled 2,484 listing IDs and the contents of 38 packs. Integrated 20 private trial assignments, observed 15 across movement and equipped routes, and retained 101 previous roles. Tested three movement selections on Charles and Reggie. See [the review notes](MIXAMO_REVIEW.md) for evidence, remaining approvals and rollback.
+
+## Stylized animation and pursuit review · 29 December 2026
+
+Updated the shared cast performance, street fighting, traversal, hit reactions, launcher grips and police handoff using the existing compiled motion set. Three friends are available at Grand Court in all density tiers. The new resident is appended to preserve IDs. The [animation review](ANIMATION_REVIEW.md) covers controls, scripted checks and the next asset delivery. The release branch and deployed game are unchanged.
+
 ## West Island combat and traversal · 28 December 2026
 
 Extended the integrated game at c3472a3 with 36 full-body roles. The build uses 102 distinct source GLBs across 121 roles. Added weapon and guard footwork, two-hand grip constraints, eye-level combat, height-based one-button traversal and clip-based impact recovery. Replaced the arrest and transport sequence with BUSTED, a blackout, a capped fine and a street release.
@@ -428,3 +508,21 @@ See [implementation, coverage and limits](CITIZENS.md) for the local West Island
 ## West Island storm · 30 December 2026
 
 See [weather, handling, tests and limitations](WEST_STORM.md).
+### West Island controls and planting review
+Adjusted combo retention, capped assisted turning, buffered landing presses for 135 ms and reduced high-speed steering input outside handbrake turns. Added deterministic garden clusters with nearby instanced grass. Enabled articulated lead hands, moved grip sockets and trimmed hidden arm rings under cuffs. Typecheck and 95 focused tests passed, including 47 samples of each lead's directed bat swing. Pending mobile performance, terrain edges and extreme shoulder poses. District dressing awaits creative review.
+
+### Restore free locomotion
+Restored the original Mixamo jog, lead-specific runs and sprint while keeping both weapon slashes. Removed procedural wrist targets, eased walking corrections and aligned sprint entry to foot contact. Checked both lead rigs for opposite hand travel at each touchdown and over complete strides. All 15 gait, timing and stride/slash checks passed. Inspected side views in the isolated character renderer. Phone handling still needs playtesting.
+
+### West Island animation and citizen integration
+Built a separate repair branch from ce05ed2 using the shared 4b8bd8e ancestor and the b0df7e8 animation checkpoint. Retained citizen memory, perception, route choice, weather, wheel spray and braking changes. Both lead saves validate relationship fields. Player builds require both pinned Mixamo tables before bundling. Local development retains the historical fallback. All 152 focused checks passed across 11 files. A clean missing-table fixture stopped as intended.
+
+Full regression testing identified extra knee bend at low speeds and late sprint arm separation. Restored the original walking height and adjusted sprint entry without changing playback speed. All 36 targeted gait and directional checks passed. The mounted replay recorded BatSlash at each contact with citizen brains present, and BoxPass followed by RunningLeap and Dash on the vault course.
+
+### Seated NPCs and captured running
+Removed automatic diner gestures and seated conversation arm layers. Resting guests use a chair-relative pelvis, floor contacts and hands on the thighs. Passenger poses no longer blend in Rider gestures. Drivers and active player dining retain their interactions.
+
+For free running the 22 mapped rotations match the original standard run, running and sprint FBXs to the motion table rounding precision. Preserve native time and hip travel relative to the moving collision body. The extra foot and hip corrections remain available for assisted gaits and stopping. Compared the original skeleton sequences with rendered poses. Source fidelity tests replace fixed lane, bend and mirror assumptions that disagree with these captures. Full player builds need the new private west table. Rebuild it using scripts/bake-west-actions.mjs with the review directory followed by the private mixamo-fit output directory containing the three runs.
+
+### Native walking and jogging
+Verified the two character walking FBXs and the forward jog against their recorded checksums. Retained source rotations, hip sway and timing for all six locomotion roles. Movement below 1.05 m/s retains the assisted step and stop solver. The source test checks all 22 joints and the captured translation residual at every frame for Charles and Reggie. All 50 focused checks passed. Hosted builds retrieve both compiled Mixamo tables from private Blob by SHA-256 and fail closed when the pinned data is missing. Raw exports stay out of the game repository.

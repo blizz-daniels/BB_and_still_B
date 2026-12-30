@@ -200,3 +200,35 @@ it("chooses either support foot by stride phase and settles both shoes on a ramp
   }
   finish();
 });
+
+it.each([false, true])("keeps the recovery foot clear and drives the opposite arm, sprint=%s", sprint => {
+  const { tick, root, finish } = setup();
+  const point = (name:string) =>
+    root.worldToLocal(root.getObjectByName(name)!.getWorldPosition(new Vector3()));
+  let contacts = 0;
+  for (let i=0; i<144; i++) {
+    tick(0,1,sprint);
+    if (i<60) continue;
+    const phase = root.userData.stridePhase % 1;
+    if (root.userData.sourceRun) {
+      // A narrow natural crossover is present in the FBX. Check opposition
+      // at peak knee drive instead of projecting the feet onto fixed lanes.
+      const knees=point("kneeL").z-point("kneeR").z;
+      if (Math.abs(knees)>(sprint ? .4 : .27)) {
+        contacts++;
+        expect(knees*(point("handL").z-point("handR").z)).toBeLessThan(0);
+      }
+      continue;
+    }
+    expect(point("footL").x).toBeLessThan(-.045);
+    expect(point("footR").x).toBeGreaterThan(.045);
+    if (phase % .5 < .04) {
+      contacts++;
+      const lead = phase < .5 ? "R" : "L";
+      const rear = phase < .5 ? "L" : "R";
+      expect(point("hand"+lead).z).toBeLessThan(point("hand"+rear).z - .17);
+    }
+  }
+  expect(contacts).toBeGreaterThan(2);
+  finish();
+});

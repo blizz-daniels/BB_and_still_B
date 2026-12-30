@@ -1,3 +1,4 @@
+import { impactSamples, impactRate, type ImpactCue } from "./impact-sound";
 import { contactMix } from "./kalos-fx";
 import type { Footfall } from "./FootfallClock";
 import type { XZ } from "../../world/kalagun";
@@ -208,6 +209,19 @@ export class StreetSound {
   }
   board(shuttle: boolean) {
     this.hit("car-door", 0.57, 0, shuttle ? 0.78 : 1, 0.38);
+  }
+  impact(cue: ImpactCue) {
+    if (this.disposed || this.context.state !== "running") return;
+    let buffer = this.samples.get(cue);
+    if (!buffer) {
+      const wave = impactSamples(cue);
+      buffer = this.context.createBuffer(1, wave.length, impactRate);
+      buffer.copyToChannel(wave, 0);
+      this.samples.set(cue, buffer);
+    }
+    // The combat controller already emits one event per confirmed hit.
+    // Do not share the shoe landing cooldown or the ambient voice cap.
+    this.play(buffer, .83, 0, 1, this.effects);
   }
   interact(event: "cash" | "switch" | "cloth" | "land") {
     this.hit(event, 0.37, 0, 1.04, 0.2);

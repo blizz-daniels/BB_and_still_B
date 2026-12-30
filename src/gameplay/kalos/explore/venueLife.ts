@@ -1,3 +1,4 @@
+import { chairIdle } from "./pose";
 import * as T from "three";
 import { createSkin, neighbourRecipe } from "../../kalagun/cast/model";
 import { neighbours } from "../../kalagun/neighbours";
@@ -243,8 +244,6 @@ function cast(spot: Spot, id: number) {
   anim.reset();
   root.position.set(spot.x, 0.025, spot.z);
   root.rotation.y = spot.yaw;
-  const shoulder = root.getObjectByName("shoulderR")!,
-    elbow = root.getObjectByName("elbowR")!;
   const hip = root.getObjectByName("hipR")!,
     anchor = new T.Vector3();
   let phase = id * 1.719,
@@ -297,13 +296,18 @@ function cast(spot: Spot, id: number) {
         Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 9));
       const speaking = !!focus || this.asking;
       const handoff = this.asking && pause < 1.1 && !focus;
+      if (spot.seat) {
+        root.userData.motion = "Sit";
+        chairIdle(root,spot.seat,phase,speaking);
+        hip.getWorldPosition(anchor);
+        pos.y += spot.seat + .103 - (anchor.y - root.parent!.position.y);
+        return;
+      }
       anim.update(
         dt,
         speed,
         true,
-        spot.seat
-          ? "Sit"
-          : speed
+        speed
             ? "Stroll"
             : handoff
               ? "Reach"
@@ -318,20 +322,6 @@ function cast(spot: Spot, id: number) {
                   : "Fold",
       );
       anim.layer(dt, speaking && !handoff ? "Converse" : undefined);
-      if (spot.seat) {
-        // Seat capture uses the standing origin. Anchor the pelvis to the
-        // actual cushion height for each build and keep leg lengths intact.
-        hip.getWorldPosition(anchor);
-        pos.y += spot.seat + 0.103 - (anchor.y - root.parent!.position.y);
-        if (spot.job === "Diner" && !focus) {
-          const t = phase % 6.8;
-          const bite =
-            T.MathUtils.smoothstep(t, 0.7, 1.65) *
-            (1 - T.MathUtils.smoothstep(t, 2.12, 3.15));
-          shoulder.rotation.set(1.17 - 0.38 * bite, 0.28 + 0.2 * bite, -0.19);
-          elbow.rotation.set(0.59 + 1.64 * bite, -0.19, -0.4);
-        }
-      }
     },
     dispose() {
       anim.dispose();

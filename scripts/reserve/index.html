@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kings of Kala · Motion review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c191f;color:#eff5ee;font:15px/1.45 system-ui,sans-serif}main{max-width:1350px;margin:auto;padding:22px}
+header,.row,.tools,.caps{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:18px}.brand{color:#86e4c2;font-size:15px;font-weight:850;letter-spacing:.13em}
+small,.sub{color:#acc0c8;font-size:13px}.grid{display:grid;grid-template-columns:300px 1fr;gap:20px}aside,article{min-width:0}
+input,select,button{font:inherit;background:#16303a;color:inherit;padding:10px;border:1px solid #38535c;border-radius:7px;min-width:0;max-width:100%;accent-color:#7cdfb7}
+button,select{cursor:pointer}button:hover{border-color:#69dab4}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ffd280}
+aside>input,aside>select{width:100%;margin-bottom:9px}#list{overflow:auto;height:56vh;margin-top:9px;border-top:1px solid #29444c}
+#list button{text-align:left;width:100%;border-radius:0;border:none;border-bottom:1px solid #29444c;padding:11px 9px;background:transparent;display:block;overflow-wrap:anywhere}
+#list .on,#list button:hover{background:#1c3b44}#list .on{box-shadow:inset 3px 0 #86e4c2}b{color:#ffd280;font-size:13px}
+h1{font-size:clamp(20px,2vw,31px);margin:3px 0 7px;line-height:1.2}#screen{position:relative;margin:13px 0 5px;border-radius:12px;overflow:hidden;background:#193039}canvas{width:100%;aspect-ratio:2/1;display:block;touch-action:none;cursor:grab}
+.caps{position:absolute;inset:12px 0 auto;pointer-events:none;gap:0}.caps span{width:50%;text-align:center;font-size:12px;font-weight:750;letter-spacing:.16em}.caps span:first-child{color:#ffd280}.caps span+span{color:#86e4c2}
+.row{margin:9px 0}.row input{flex:1}.row select{flex:1}#play{background:#86e4c2;color:#0d272c;font-weight:bold;min-width:78px}#time{font-variant-numeric:tabular-nums;font-size:13px}.tools{margin-top:12px}#msg{font-size:14px;color:#86e4c2}#note{width:100%}
+@media(max-width:800px){.grid{display:flex;flex-direction:column-reverse}#list{height:38vh}main{padding:13px}.row{gap:7px}.row button,.row select{font-size:13px;padding:8px}header{margin-bottom:12px}.caps{top:5px}.caps span{font-size:10px}}
+</style>
+<main><header><div class="brand">KINGS OF KALA</div><div class="sub">Motion review &nbsp; / &nbsp; West Island &nbsp; · &nbsp; Private</div></header>
+<div class="grid"><aside><input type="search" placeholder="Search by motion, role or ID" aria-label="Search" id="find">
+<select id="set" aria-label="Collection"><option value="">All collections</option></select>
+<select id="state" aria-label="Filter"><option value="">All motions</option><option value="ready">Matched reserves</option><option value="hold">Needs review</option><option value="active">Used in the game</option><option value="notes">With my notes</option></select>
+<div class="sub" id="count"></div><div id="list"></div></aside>
+<article><div id="meta" class="sub"></div><h1 id="title">Loading both rigs…</h1><div id="msg" role="status"></div>
+<div id="screen"><canvas aria-label="Live rig comparison"></canvas><div class="caps"><span>CHARLES</span><span>REGGIE</span></div></div>
+<div class="row"><button id="play">Pause</button><input aria-label="Scrub motion" type="range" id="scrub" min="0" step="0.001" max="1"><span id="time"></span></div>
+<div class="row"><label for="next">Blend into</label><select id="next"></select><button id="front">Front</button><button id="side">Side</button></div>
+<div class="sub" id="info"></div><div class="tools"><input type="text" id="note" placeholder="Notes on this motion and its exit" aria-label="Review notes"><button id="save">Save note</button><button id="export">Export notes</button><small id="saved" role="status"></small></div>
+<p class="sub">Drag to rotate. Both rigs use the source clock. The camera follows hip travel. This view shows skeletal motion without game props, collisions or contact corrections.</p></article></div>
+</main><script src="studio.js"></script></html>

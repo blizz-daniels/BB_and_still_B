@@ -20,6 +20,7 @@ export class FullPose {
     phase: number,
     weight = 1,
     mirror = false,
+    lowerBody = 1,
   ) {
     if (weight <= 0) return;
     const tracks = bodyTake(name).tracks;
@@ -43,7 +44,7 @@ export class FullPose {
       .fromArray(pos.values, 3 * a)
       .lerp(this.last.fromArray(pos.values, 3 * b), t - a);
     if (mirror) v.x *= -1;
-    rig.sway.position.lerp(v, weight);
+    rig.sway.position.lerp(v, weight * lowerBody);
     for (const [i, bone] of rig.bones.entries()) {
       if (!this.original.has(bone))
         this.original.set(bone, bone.quaternion.clone());
@@ -53,9 +54,12 @@ export class FullPose {
         .fromArray(values, a * 4)
         .slerp(this.end.fromArray(values, b * 4), t - a);
       if (mirror) q.set(q.x, -q.y, -q.z, q.w);
-      bone.quaternion.slerp(q, weight);
+      // Moving guard can leave the planted leg and pelvis with locomotion.
+      const lower = i === 0 || (i >= 6 && i < 10) || (i >= 14 && i < 18);
+      bone.quaternion.slerp(q, lower ? weight * lowerBody : weight);
     }
     if (weight >= 0.5) {
+      root.userData.takeSeconds = phase * bodyTake(name).duration;
       root.userData.motionTake = name;
       root.userData.motionSource = kalaMotion.sources[name]!.join("+");
     }

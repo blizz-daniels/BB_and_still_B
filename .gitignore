@@ -16,3 +16,5 @@ test-results/
 
 /.kala-cache/
 /src/gameplay/kalagun/cast/kala-glb-v2.local.bin
+/src/gameplay/kalagun/cast/mixamo-v1.local.bin
+/src/gameplay/kalagun/cast/mixamo-west.local.bin

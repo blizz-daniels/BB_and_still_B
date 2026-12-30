@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 test.use({
@@ -49,7 +50,9 @@ test("West Island switches perspective, braces a carbine, fires and returns to f
     timeout: 30000,
   });
   await page.keyboard.down("l");
-  await state("motion-take", "Check");
+  const boxing = existsSync("src/gameplay/kalagun/cast/mixamo-v1.local.bin");
+  await state("motion-take", boxing ? "FightGuard" : "Check");
+  if (boxing) await state("motion-source", "365");
   await page.keyboard.up("l");
   expect(errors).toEqual([]);
 });

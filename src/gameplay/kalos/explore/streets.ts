@@ -1,4 +1,6 @@
 import { perceive } from "./minds";
+import { fitShuttle, slide } from "./danfo";
+import { PoseLayer, reach, restHands } from "./pose";
 import { driverSide, transfer } from "./access";
 import { physicalStreet } from "./physicalStreet";
 import { crowdPhysics, type Walker } from "./crowdPhysics";
@@ -99,7 +101,9 @@ function vehicle(
     root.add(shell);
     return { rig: { root, wheels: [] }, brakes: new T.Group(), used: false };
   }
-  const rig = creatorRig(c.model, paint, true);
+  const service=c.model===8 && c.dir===-1;
+  const rig = creatorRig(c.model,paint,true,undefined,service);
+  if(service)fitShuttle(rig);
   finish?.(rig.root);
   const data = platform(c.model),
     [x, y, z] = data.drive.seat as [number, number, number];
@@ -112,7 +116,7 @@ function vehicle(
   b.add(x, y + 0.58, z + 0.03, 0.234, 0.294, 0.242, "#653922", stone);
   b.add(x, y + 0.67, z + 0.016, 0.244, 0.153, 0.25, "#201a1c", stone);
   for (const side of [-1, 1]) {
-    if (c.model === 8)
+    if (c.model === 8 && (!service || side<0))
       for (const h of [0.83, 0.96])
         b.add(
           side * data.width * 0.5,
@@ -182,6 +186,7 @@ function actor(p: Resident) {
     anim,
     phone,
     parcel,
+    carry:parcel ? new PoseLayer() : undefined,
     elapsed: 0,
     alarm: false,
     seatTime: 0,
@@ -200,6 +205,7 @@ export function streets(
   fitStreet(group);
   const props = physicalStreet(exterior, physics);
   const lights = furniture(group);
+  const shuttles=new Map<number, ReturnType<typeof creatorRig>>();
   const models = new Map<string, ReturnType<typeof vehicle>[]>(),
     cast = new Map<number, ReturnType<typeof actor>>();
   // Only the immediate neighbourhood needs physics. Never teleport a live
@@ -226,6 +232,7 @@ export function streets(
       a.root.scale.setScalar(1);
       a.root.rotation.set(0, 0, 0);
       a.phone.visible = false;
+      a.carry?.restore();
       a.surface.x = Infinity;
       a.seatTime = 0;
       a.anim.reset();
@@ -591,6 +598,7 @@ export function streets(
     let cars = 0,
       walkers = 0;
     lights(lines[0]!.green);
+    shuttles.clear();
     for (const pool of models.values())
       for (const m of pool) {
         m.used = false;
@@ -609,7 +617,7 @@ export function streets(
       }
       const distant = range > (high ? 88 : 54);
       const paintId = trafficPaint(c);
-      const key = c.model + paintId + (distant ? "far" : "");
+      const key = c.model + paintId + (distant ? "far" : c.model===8 && c.dir<0 ? "route":"");
       let pool = models.get(key);
       if (!pool) {
         pool = [];
@@ -623,6 +631,10 @@ export function streets(
       }
       cars++;
       m.used = true;
+      if(c.model===8 && c.dir<0 && "cabin" in m.rig){
+        shuttles.set(c.id,m.rig);
+        for(const {door} of m.rig.doors)if(door.name==="door_rear_right" && wallet.ride!==c)slide(door,0);
+      }
       const { root, wheels } = m.rig;
       root.visible = true;
       root.position.set(c.x, ground(c), c.z);
@@ -651,6 +663,7 @@ export function streets(
     }
     for (const p of people) {
       if (p.aboard === Number.MAX_SAFE_INTEGER) continue;
+      cast.get(p.id)?.carry?.restore();
       if (crowd.states.get(p.id)?.fall?.active) {
         const a = cast.get(p.id)!;
         a.root.visible = true;
@@ -717,7 +730,8 @@ export function streets(
           true,
           sit < 0.66 ? "Stroll" : "Sit",
         );
-        anim.layer(dt, sit > 0.8 ? "Rider" : undefined);
+        anim.layer(dt, undefined);
+        if (sit >= .66) restHands(root);
         continue;
       }
       const h = elevation(p.x, p.z);
@@ -882,6 +896,17 @@ export function streets(
         );
         a.elapsed = 0;
       }
+      if(a.parcel?.visible && a.carry && range<18){
+        // The crate follows the spine, leaving both palms against its
+        // underside throughout a walking turn. Restore before the next sample.
+        const spine=root.worldToLocal(root.getObjectByName("chest")!.getWorldPosition(new T.Vector3()));
+        a.parcel.position.set(spine.x*.65,spine.y-.186,spine.z-.345);
+        a.carry.arms(root);
+        for(const sign of [-1,1]){
+          const handle=a.parcel.localToWorld(new T.Vector3(sign*.24,-.083,.066));
+          reach(root,sign>0?"R":"L",handle,1);
+        }
+      }
     }
     return {
       cars,
@@ -966,6 +991,7 @@ export function streets(
     occupied(p: Place) {
       return fleet.some((c) => c.enabled && distance(c, p) < c.half + 3);
     },
+    shuttle:(id:number)=>shuttles.get(id),
     get people() {
       return people;
     },
@@ -1060,7 +1086,7 @@ export function streets(
       const seller = people.find(
         (p) => p.market === m.id && p.role === "sell",
       )!;
-      seller.talk = 2.4;
+      seller.talk = 2.65;
       return wallet.buy(m);
     },
     greet,

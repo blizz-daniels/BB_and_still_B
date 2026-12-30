@@ -197,7 +197,8 @@ export function physicalStreet(scene: T.Scene, physics: PhysicsWorld) {
       [2.46, 0.1, 0.88],
       ...legs(1.06, 0.8, 0.34),
     ]);
-    for (const x of [-0.78, 0, 0.78]) {
+    // Keep the centre of the sales counter clear for payments and bags.
+    for (const x of market===undefined ? [-.78,0,.78] : [-.78,.78]) {
       build("crate", x, 1.02, 0.82, [[0.69, 0.21, 0.59]], (b) => {
         b.add(0, 0, 0, 0.69, 0.21, 0.59, "#906134");
         for (const i of [-1, 1])
@@ -258,7 +259,7 @@ export function physicalStreet(scene: T.Scene, physics: PhysicsWorld) {
           );
       },
     );
-    build("fruit", 0, 1.33, 0.82, [[0.22, 0.22, 0.22]], (b) =>
+    build("fruit", -.78, 1.33, 0.82, [[0.22, 0.22, 0.22]], (b) =>
       b.add(0, 0, 0, 0.22, 0.22, 0.22, "#f29024", stone),
     );
     if (market % 2 === 1) {

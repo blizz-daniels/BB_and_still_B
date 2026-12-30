@@ -1,3 +1,4 @@
+import {palmPoint} from "../../src/gameplay/kalos/explore/weapon-grip";
 import { it, expect, beforeAll } from "vitest";
 import { catalogue, model } from "../../src/gameplay/kalos/explore/equipment";
 import * as T from "three";
@@ -91,8 +92,8 @@ it.each([1, 3])(
       a = uniformed(i);
     const cam = new T.PerspectiveCamera();
     cam.position.set(0.55, 1.56, 3);
-    const bones = ["handL", "handR", "elbowL", "elbowR"].map(
-      (n) => a.root.getObjectByName(n)!,
+    const bones = ["handL", "handR", "elbowL", "elbowR"].map((n) =>
+      a.root.getObjectByName(n)!,
     );
     const original = bones.map((b) => b.position.clone());
     for (let slot = 0; slot < 10; slot++) {
@@ -149,7 +150,7 @@ it("holds the grip in Charles's right hand without replacing the planted legs du
   const legs = ["hipL", "kneeL", "footL", "hipR", "kneeR", "footR"].map(
     (name) => root.getObjectByName(name)!,
   );
-  const hand = root.getObjectByName("handR")!;
+  expect(root.getObjectByName("handR")!.userData.palm.length()).toBeGreaterThan(.03);
   let checks = 0;
   try {
     for (const slot of [0, 3, 7]) {
@@ -172,7 +173,7 @@ it("holds the grip in Charles's right hand without replacing the planted legs du
         if (g.ready < 1 || g.selected !== slot || g.secured) continue;
         const item = g.models.get(slot)!.g;
         expect(
-          item.position.distanceTo(hand.getWorldPosition(new T.Vector3())),
+          item.position.distanceTo(palmPoint(root,"R")),
         ).toBeLessThan(0.001);
         expect(legs.every((b, i) => b.quaternion.equals(before[i]!))).toBe(
           true,
@@ -198,8 +199,7 @@ it("keeps both weapon sockets attached during aim, crouch, strafing and recoil",
   const { root } = lead;
   const actor = perform(root, 0);
   const cam = new T.PerspectiveCamera(60, 2, 0.09, 250);
-  const hand = (side: string) =>
-    root.getObjectByName("hand" + side)!.getWorldPosition(new T.Vector3());
+  const hand = (side: "R"|"L") => palmPoint(root,side);
   const keys = new Set(["KeyZ"]);
   let largest = 0;
   try {
@@ -272,3 +272,208 @@ it.each([false, true])(
     p.dispose();
   },
 );
+
+it.each([7, 8])(
+  "keeps launcher %i in front during a full free orbit",
+  (slot) => {
+    const { p, g } = setup();
+    const a = uniformed(1),
+      cam = new T.PerspectiveCamera();
+    g.choose(slot);
+    for (let n = 0; n < 30; n++) g.tick(1 / 60, new Set(), true);
+    for (let n = 0; n < 24; n++) {
+      g.layer.restore();
+      const theta = (n * Math.PI) / 12;
+      cam.position.set(Math.sin(theta) * 4, 1.6, Math.cos(theta) * 4);
+      cam.lookAt(0, 1.26, 0);
+      g.draw(1 / 60, a.root, cam, true, 0);
+      const model = g.models.get(slot)!.g;
+      const palm = (side: "R"|"L") => palmPoint(a.root,side);
+      expect(palm("R").z).toBeLessThan(-0.1);
+      expect(model.position.distanceTo(palm("R"))).toBeLessThan(0.001);
+      expect(
+        model.localToWorld(g.item!.support!.clone()).distanceTo(palm("L")),
+      ).toBeLessThan(0.025);
+      expect(model.localToWorld(g.item!.muzzle.clone()).z).toBeLessThan(-0.55);
+    }
+    g.layer.restore();
+    a.anim.dispose();
+    p.dispose();
+    g.dispose();
+  },
+);
+
+it("queues one hip shot until the body has turned to meet the sight line", () => {
+  const { p, g } = setup();
+  g.choose(4);
+  for (let n = 0; n < 32; n++) g.tick(1 / 60, new Set(), true);
+  g.tick(1 / 60, new Set(["KeyJ"]), true);
+  const cost = g.energy;
+  for (let n = 0; n < 24; n++) {
+    g.tick(1 / 60, new Set(["KeyJ"]), true);
+    g.fire(new T.Vector3(), Math.PI, 0, 0, false, 0);
+  }
+  expect(g.bolts).toHaveLength(0);
+  expect(g.shot).toBe(true);
+  expect(g.energy).toBe(cost);
+  g.fire(new T.Vector3(), Math.PI, 0, 0, false, Math.PI);
+  expect(g.bolts).toHaveLength(1);
+  expect(g.shot).toBe(false);
+  g.dispose();
+  p.dispose();
+});
+
+it.each(["charles", "reggie"] as const)("keeps both %s shoes on their pre-crouch targets through a full stride", (lead) => {
+  const {p, g} = setup();
+  const actor = createLead(lead, defaultWardrobe[lead]);
+  const root = actor.root, camera = new T.PerspectiveCamera();
+  const motion = perform(root, 0);
+  const feet = ["footL","footR"].map(name => root.getObjectByName(name)!);
+  const velocity = {x: 0, z: -1.4, terrain: (_x:number,z:number) => -z*0.06,
+    control: {x: 0, z: -1.4, aim: 0, gaze: 0}};
+  const dt = 1/60;
+  let peak = 0;
+  for (let i = 0; i < 105; i++) {
+    g.layer.restore();
+    g.tick(dt, new Set(), true, i < 78);
+    g.moving = 1;
+    root.position.z -= 1.4*dt;
+    root.position.y = -0.06*root.position.z;
+    motion.update(dt, 1.4, true, undefined, undefined, false, velocity);
+    const shoe = (b:T.Object3D) => b.localToWorld(new T.Vector3(0, -0.094, -0.06));
+    const targets = feet.map(shoe);
+    g.draw(dt, root, camera, true, 1.4, velocity);
+    if (i === 55) expect(root.userData.motionTake).toBe("Sneak");
+    feet.forEach((foot,index) => {
+      peak = Math.max(peak, shoe(foot).distanceTo(targets[index]!));
+    });
+  }
+  expect(peak).toBeLessThan(0.003);
+  g.layer.restore();
+  motion.dispose();
+  g.dispose();
+  p.dispose();
+});
+
+it.each(["charles","reggie"] as const)("keeps the %s sight, shoulder, cell and palms aligned",id=>{
+  const {p,g}=setup();
+  const {root}=createLead(id,defaultWardrobe[id]);
+  const cam=new T.PerspectiveCamera(56,16/9,.04,80);
+  const point=(n:string)=>root.getObjectByName(n)!.getWorldPosition(new T.Vector3());
+  const dt=1/60;
+  let lifted=false;
+  try {
+    for(const slot of [4,8]){
+      g.choose(slot);
+      for(let i=0;i<245;i++){
+        const keys=new Set(["KeyZ"]);
+        if(i===168){g.energy=67;keys.add("KeyN");}
+        g.layer.restore();
+        g.tick(dt,keys,true);
+        cam.position.set(0,1.535,.025);
+        cam.rotation.x=i>=92 && i<161 ? .22*Math.sin(i/11) : 0;
+        cam.updateMatrixWorld(true);
+        const first=i>=92;
+        g.draw(dt,root,cam,true,0,{x:0,z:0},first);
+        if(g.selected!==slot)continue;
+        const {g:obj,cell,dock}=g.models.get(slot)!;
+        if(g.ready>=.24)expect(palmPoint(root,"R").distanceTo(obj.position)).toBeLessThan(.002);
+        if(g.ready>=.76){
+          const hand=g.item!.support!.clone().lerp(cell.position,g.cellReach);
+          expect(obj.localToWorld(hand).distanceTo(palmPoint(root,"L"))).toBeLessThan(.002);
+        }
+        if(i===91){
+          const stock=obj.localToWorld(g.item!.stock.clone());
+          expect(stock.distanceTo(point("head"))).toBeGreaterThan(.18);
+          expect(stock.distanceTo(point("shoulderR"))).toBeLessThan(.23);
+        }
+        if(slot===4 && i>=92 && i<161){
+          const reticle=obj.localToWorld(new T.Vector3(0,.234,-.11)).project(cam);
+          expect(Math.hypot(reticle.x,reticle.y)).toBeLessThan(.002);
+        }
+        if(cell.position.distanceTo(dock)>.15)lifted=true;
+        if(i===243)expect(cell.position.distanceTo(dock)).toBeLessThan(.0001);
+      }
+      expect(g.energy).toBe(100);
+    }
+    expect(lifted).toBe(true);
+  }finally{g.layer.restore();g.dispose();p.dispose();}
+});
+
+it("cancels an incomplete cell cycle on stow, climb or switch and lets pulse gear recharge",()=>{
+  const {p,g}=setup();
+  try{
+    for(const cancel of ["stow","climb","switch","finish"]){
+      g.choose(cancel==="finish"?2:4);
+      for(let i=0;i<60;i++)g.tick(1/60,new Set(),true);
+      g.energy=55;
+      g.tick(.02,new Set(["KeyN"]),true);
+      expect(g.reload).toBeGreaterThan(.8);
+      if(cancel==="stow")g.choose(-1);
+      if(cancel==="switch")g.choose(5);
+      g.tick(.1,new Set(),cancel!=="climb");
+      g.tick(.9,new Set(),true);
+      expect(g.energy).toBe(cancel==="finish"?100:55);
+    }
+  }finally{g.dispose();p.dispose();}
+});
+
+it.each(["charles","reggie"] as const)("carries the last %s crouched stride through a lateral stop",id=>{
+  const {p,g}=setup(),{root}=createLead(id,defaultWardrobe[id]);
+  const cam=new T.PerspectiveCamera();
+  cam.position.set(.59,1.29,2.1);
+  g.choose(4);
+  const dt=1/60;
+  let last=new T.Vector3();
+  try{
+    for(let i=0;i<=90;i++){
+      const x=i<90 ? 1.25 : 0;
+      g.layer.restore();
+      g.tick(dt,new Set(["KeyZ"]),true,i<90);
+      g.moving=T.MathUtils.damp(g.moving,x?1:0,14,dt);
+      g.draw(dt,root,cam,true,x,{x,z:0});
+      const point=palmPoint(root,"R");
+      if(i===90)expect(last.distanceTo(point)).toBeLessThan(.125);
+      last=point;
+    }
+  }finally{g.layer.restore();g.dispose();p.dispose();}
+});
+
+it.each(["charles", "reggie"] as const)("keeps both of %s's palms on the bat through a directed swing", id => {
+  const { p, g } = setup();
+  const { root } = createLead(id, defaultWardrobe[id], true);
+  const cam = new T.PerspectiveCamera();
+  cam.position.set(0, 1.54, 3);
+  const dt = 1/60;
+  g.choose(0);
+  try {
+    for (let i=0; i<60; i++) g.tick(dt, new Set(), true);
+    let contacts = 0;
+    for (let i=0; i<47; i++) {
+      g.layer.restore();
+      g.fight.restore();
+      const keys = new Set(i ? [] : ["KeyJ"]);
+      g.tick(dt, keys, true);
+      g.fight.tick(dt, keys, root.position, 0, 0, {x:i===4 ? 1 : 0, z:0}, g.tool);
+      root.rotation.y = g.fight.turnStrike(root.rotation.y, dt);
+      g.fight.draw(root, () => g.draw(dt, root, cam, true, 0));
+      expect(root.getObjectByName("index2R")!.rotation.z).toBeLessThan(-1);
+      expect(root.getObjectByName("middle2L")!.rotation.z).toBeGreaterThan(1);
+      const bat = g.models.get(0)!.g;
+      const support = bat.localToWorld(g.item!.support!.clone());
+      expect(palmPoint(root,"R").distanceTo(bat.position)).toBeLessThan(.002);
+      expect(palmPoint(root,"L").distanceTo(support)).toBeLessThan(.002);
+      if (g.fight.combo.active) {
+        contacts++;
+        expect(bat.localToWorld(g.item!.muzzle.clone()).x).toBeGreaterThan(.58);
+        expect(root.userData.motionTake).not.toBe("Straight");
+      }
+    }
+    expect(contacts).toBeGreaterThan(0);
+  } finally {
+    g.layer.restore();
+    g.fight.restore();
+    g.dispose();
+    p.dispose();
+  }
+});

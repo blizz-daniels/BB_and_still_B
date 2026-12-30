@@ -148,12 +148,12 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
       );
     solid(x, 0.48, z, 0.62, 0.96, 0.62);
   }
-  function chair(x: number, z: number, s: number, c: string) {
+  function chair(x: number, z: number, s: number, c: string, put=add) {
     for (const i of [-1, 1])
       for (const j of [-1, 1])
-        add(x + i * 0.225, 0.21, z + j * 0.21, 0.054, 0.43, 0.054, bar);
-    add(x, 0.46, z, 0.58, 0.12, 0.57, c);
-    add(x, 0.7, z + s * 0.26, 0.57, 0.5, 0.08, c);
+        put(x + i * 0.225, 0.21, z + j * 0.21, 0.054, 0.43, 0.054, bar);
+    put(x, 0.46, z, 0.58, 0.12, 0.57, c);
+    put(x, 0.7, z + s * 0.26, 0.57, 0.5, 0.08, c);
     solid(x, 0.43, z, 0.54, 0.86, 0.56);
   }
   function lounge(x: number, z: number) {
@@ -271,7 +271,20 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
           add(a, 0.78, z, 1.63, 0.12, 1.11, wood, k === "Cafe" ? disc : cube);
           solid(a, 0.42, z, 1.55, 0.84, 1.07);
           for (const j of [-1, 1]) {
-            chair(a, z + j * 0.92, j, colour(row));
+            // Reserve the open aisle chair at Table 1 for the player's order.
+            if(s<0 && col===0 && row===1 && j===1){
+              const sliding=new T.Group();
+              sliding.name="Dining chair";
+              room.add(sliding);
+              const batchSeat=batch(sliding);
+              batchSeat.set(0,0,0,false,0);
+              chair(a,z+j*.92,j,colour(row),batchSeat.add);
+              batchSeat.finish();
+              add(a-.52,.942,z+.31,.436,.20,.046,ebony);
+              sign("TABLE 1",a-.52,.945,z+.337,.416,.113,ebony);
+              continue;
+            }
+            chair(a,z+j*.92,j,colour(row));
             add(a, 0.86, z + j * 0.31, 0.38, 0.038, 0.38, chalk, disc);
             add(
               a,

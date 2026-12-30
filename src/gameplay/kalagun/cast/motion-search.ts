@@ -23,7 +23,7 @@ const bins = 24;
 const wrap = MathUtils.euclideanModulo;
 
 export function indexMotion(
-  library: Map<string, AnimationClip>,
+  library: Pick<Map<string, AnimationClip>, "get" | "set">,
   walk: string, jog: string, run: string,
 ) {
   // The GLB compiler already aligns every loop to left touchdown.

@@ -1,5 +1,108 @@
 # Testing report
 
+## 30 December 2026 · Sword strikes and running cycles
+
+The Vercel preview verified tree 9aa3c5a from game checkpoint 214b29f and passed 475 tests in 80 files. It confirmed all three compiled tables in the player, including the five replacement takes. The shared entry page returned HTTP 200.
+
+- **Weapon melee** — the mounted Charles replay sampled BatSlash at all five active frames and BatonSlash at all three active frames. Input added after four simulation ticks produced the same −135° heading during both hits. The empty-swing studio replay used the gameplay skeleton, weapon grips and combat controller. It shows the source-speed attacks and half-speed replays.
+- **Running** — straight-line controlled poses on both rigs matched heel paths within 1 cm after mirroring half a cycle. The mounted 60 Hz pace check verified 138 jog intervals, 138 run intervals and 132 sprint intervals per lead at source speed. In the open street, small changes in terrain and physics can still affect the feet.
+- **Boxing** — directional replay checks passed for eight jab headings on each lead. The controller retained its captured punch clips.
+- **Parkour** — all six held-run routes passed on both leads. The traversal and movement timing checker now reads the companion table when present.
+
+Reproduce with the setup in [Animation review](ANIMATION_REVIEW.md). Run scripts/capture-west-action.mjs in stride-charles-study-pace and stride-charles-aim-traversal modes and repeat for Reggie. Supply both pace directories and both traversal directories in that order to scripts/check-source-playback.mjs. Supply the two traversal directories to scripts/check-parkour.mjs. Physical Android performance and custom outfits were not tested.
+
+## 30 December 2026 · Running, melee and vehicle entry
+
+Game checkpoint b499f5b. A mounted Chromium replay sampled Charles at 60 Hz. With diagonal stick input added four ticks into a Street Bat swing, the heading settled at −135 degrees before contact. Both wrists stayed below the corresponding shoulder across all 156 sampled driver-entry ticks on the first Grand vehicle. The smallest clearance was 9.7 cm. Reviewed 18 rendered frames across jogging, sprinting, the bat swing and boarding.
+
+The Vercel build verified the game tree and passed all 467 tests in 79 files. Mounted replays passed all six held-run parkour routes and eight punch directions on both Charles and Reggie. Unit checks cover opposite arm drive, heel separation, all three melee tools, jogging away after a miss, two-palm bat contact and both leads' entry poses. Physical Android hardware, custom outfits and every boarding angle remain untested.
+
+## 30 December 2026 · Parkour exits and directed punches
+
+On game checkpoint 8e0092d the Vercel build ran 457 passing tests across 79 suites with both motion tables. Chromium replays at 60 Hz checked each of six held-run landings on Charles and Reggie. The first free tick used Run, StreetRun or Dash, with no idle frames near the exit. Each lead also had 32 active jab samples across eight headings, including four with input added on tick four. The measured forward vector matched the stick at contact, with at least 17 cm lateral separation between the ankles. These checks use the West Island controller and do not cover every camera and device.
+
+To repeat, run `node scripts/capture-west-action.mjs stride-charles-aim-traversal test-results/run-charles`, repeat with reggie in both places, then run `node scripts/check-parkour.mjs test-results/run-charles test-results/run-reggie`.
+
+## 30 December 2026 · [Phase 8 · Animation integration](PHASE8.md)
+
+Both TypeScript builds passed. In a concurrent npm run check, one existing island-life test exceeded its five-second timeout. The entire suite passed with two workers and 90-second test and hook timeouts, covering 455 tests in 79 suites. The two selected West Island start, phone and seat browser cases passed in Chromium with the lightweight renderer. The offline player smoke test passed. The WebGL review app passed lookup, pairing, seeking, mobile-width layout, save and export checks. The source sample digest matched the Phase 7 baseline. Both lead routes changed states at frames 0, 10, 54, 96, 99, 156, 159 and 163 with the same 16.529 m of forward travel. The comparison MP4 passed 4,144 decoded frame checks with synchronized audio.
+
+The full Phase 8 integration script completed for both leads in Chromium. It checked source timing in jog, run and sprint, six forward traversal and recovery sequences per actor, 311 equipment steps per actor, the three combat contacts, police release through sprint, vehicle and passenger motion, the danfo, handset, greeting, market and dining. The maximum source-clock relative error in the tested stretches was below 0.000001. The sprint after breaking free began at frame 174 on both actors. No hidden lead frames occurred in the paired escape, combat, car or street traces. This is selected path coverage. It does not represent an exhaustive test of all state combinations.
+
+## 30 December 2026 · [Vehicles and everyday activities](ROUTINES.md)
+
+- Both TypeScript checks and Vite builds completed. All 452 tests across 78 suites passed with two workers and extended timeouts after concurrent capture caused timeouts on the default run.
+- In Chromium's lightweight display mode each lead passed the selection, phone, stow, driver entry and exit checks. The touch passenger test timed out waiting for Pick up during software WebGL rendering alongside active captures. The same scenario passed using the lightweight display, covering front and rear pickup, driving prevention during boarding, safe drop-off, rain and reset. This leaves the full touch sequence on hardware WebGL unverified.
+- A separate smoke test opened the packaged player. Idle, fight guard, stroll, walk, sprint, crouch, sneak, first-person equipment, firing, recharge and stow passed.
+- The paired WebGL controller replays matched on driver seat, door close, phone, handshake, payment, bag and danfo seat timing. The largest measured steering contact errors were 14.7 mm for Charles and 17.0 mm for Reggie. The jab, cross and hook hit at simulation frames 56, 79 and 106 for both, with matching sound and hitstop events. These checks cover the recorded encounters and do not guarantee contact against a moving opponent outside striking range.
+
+## Breakaway and hitstop · 30 December 2026
+
+TypeScript, all 444 unit tests, production and player builds, the West Island combat browser spec and the packaged player smoke passed. The additional Web Audio test started five distinct impact voices and verified that all five finished. Two mounted escape and two combo runs verified visibility, separate recovery, direct movement, three strikes on one opponent, local hitstop and matching sound times for each lead. A 60 fps export contains 1,032 frames. The lunge was inspected against frames 25 and 26 from the previous take. In two more runs the default third-person camera kept each head in frame and each lead visible for all 214 samples. The full Playwright suite was not run. See [Breakaway and impact](IMPACT.md).
+
+## Phase 6 · Police interactions · 29 December 2026
+
+The two builds, 440 unit tests, West Island combat browser spec and local player smoke passed. The new pair tests cover the two leads at 30, 60 and 120 updates per second. Eight mounted West Island runs cover a missed lunge, successful escape, timed-out ground hold and standing surrender for each lead. Fall and recovery occupied 38 and 105 frames at 30 fps. [Police motion](POLICE_MOTION.md) describes the replay, contact checks and scope. The full browser suite was not run.
+
+## Phase 5 · Weapons and equipment · 29 December 2026
+
+TypeScript, production and offline builds, 433 unit tests, the West Island combat browser spec and the packaged player input check passed. The unit run used four workers and a 30 second timeout. The packaged smoke test covers guard, movement, crouch, first-person carbine, discharge, recharge, pistol and stow.
+
+The equipment fixture covered 20 lead and device combinations plus 22 gait trials. Two mounted West Island traces each ran 311 ticks with shoulder and first-person aim, 100 to 96 to 100 energy, crouched strafe, sidearm and stow. See [Equipment motion](EQUIPMENT_MOTION.md) for scope. The first timing probe found that a lateral stop selected a forward crouch step for one frame. Keeping the prior direction reduced the one-tick carbine palm travel from 38.4 to 7.4 cm for Charles and from 38.7 to 6.9 cm for Reggie in the same scripted turn. This is world travel across a step, separate from the palm to socket error.
+
+## Dining on West Island · 29 December 2026
+
+The TypeScript checks, production build, offline player build and 428 unit tests passed. The unit run used three workers and a 30 second timeout. The West Island combat browser spec passed, as did the offline package check covering guard, gait changes and crouch. The full browser suite was not run.
+
+Ten dining trials sampled 2,948 poses at 30 Hz across two leads and five venue types. Checked finite rotations, seat height, grip error below 2 cm, 8 mm lip marker clearance, release positions and source time. A sparse sampling test exposed a stale spoon transform after a time jump. The revised pose function reconstructs the props for each sample.
+
+In two mounted restaurant sessions the wallet paid ₦350 once, the plate consumed one order and the player moved 0.76 m after the meal. Both leads repeated the unarmed drills and registered a jab, cross and hook on a West Island resident. The base GLB table and 38 previous supplement roles matched the punch checkpoint. See [Dining](DINING.md) for reproduction and scope.
+
+## Punch weight and contact · 29 December 2026
+
+Type checking, production and offline builds, the West Island combat browser test and the packaged startup and guard checks passed. An initial terrain test exceeded its five-second timeout during concurrent work. A full rerun with four workers and a 30-second timeout passed all 425 tests. RingStep tests cover 30, 60 and 120 Hz, release and repositioning.
+
+Both leads completed 14 combat drills each. The moving combo produced three distinct events at ticks 56, 78 and 103. The retreat drill produced just the jab. In the two filmed combos the smaller of the two toe displacements never exceeded 3.5 mm in a 60 Hz tick during the chain. Both feet advanced. A separate mounted West Island test confirmed all three contacts with a reacting resident for each lead. The earlier Charles hook registered at a 61 cm wrist-to-head-centre separation. The revised distance was 23 cm. See [the contact study](UNARMED.md) for the separate fist and mesh checks.
+
+## Unarmed combat · 29 December 2026
+
+Type checking and all 421 unit tests passed. Both Vite builds passed. The West Island combat browser test initially expected the previous Check pose after stowing equipment. The updated test passed against the built game and verifies FightGuard 365 when installed. An offline player smoke test reached guard and returned to idle, walk, sprint and low movement. The 24 controlled trials passed, including parry clearance, distinct strikes, guard, misses and the front kick. At 60 Hz the return landed 14 ticks after the parry cue. The two wrist gaps reached 9.3 and 9.4 cm. Across 864 pace samples the maximum pose or position difference from db10f6e was below 4e-12. All twelve route captures matched their prior traversal phases and take timing.
+
+## Restored parkour · 29 December 2026
+
+Type checking and all 414 tests passed with npm run check. The offline player build passed the movement smoke test. Recorded three gaits and six obstacle courses per lead with default outfits on the West Island fixture. Across 864 jog, run and sprint ticks the maximum absolute difference from 7519180 in the recorded pose, offset, position and heading components was below 1e-8. All 12 active traversal sequences matched the role choices and source times from 63326d1. No root moved backward during the straight-ahead trials. No change to save data. The test course uses temporary obstacles and the Reggie substitution is limited to the harness.
+
+## Running and complete landings · 29 December 2026
+
+The final npm run check passed type checking and 415 tests across 72 files. The initial run spanned a rebake and saw an older role count. Both builds succeeded. West Island combat passed and the keyboard/joystick test passed on an isolated rerun after a timeout. The offline player passed checks for idle, walking, jogging, sprinting, crouching and sneaking. Both leads passed six moving and three released-input trials each. Reviewed a 68.63-second replay at normal speed. See [the course notes](FULL_MOTION.md) for coverage and limits.
+
+## Running and source timing · 29 December 2026
+
+TypeScript and both builds passed. The default check had one terrain test exceed five seconds under load. It passed separately and the full rerun with `npm test -- --maxWorkers=3 --testTimeout=15000` passed 412 tests across 72 files. The targeted West Island combat and movement direction Chromium tests passed. The final packaged player smoke test passed the idle, stroll, walk, dash, crouch and sneak sequence. The timing review checked both leads and all six traversals, plus three ground gaits. [Method and results](SOURCE_TIMING.md).
+
+## Parkour and traversal · 29 December 2026
+
+TypeScript and 407 unit tests in 71 files passed. Both builds succeeded. The targeted West Island direction and combat Chromium tests passed. The packaged player went through idle, stroll, walk, sprint, idle, crouch, sneak and idle without a page error. All 12 recorded routes completed, with no reversal along the course. Close vaults were tested from four headings. The fitted motion table rebuilt byte for byte. See [review methods and remaining contact limits](PARKOUR.md). Physical device testing and the rest of the browser suite remain open.
+
+## Upright walking · 29 December 2026
+
+TypeScript and all 401 unit tests passed in 71 files. Both builds succeeded. The two targeted Chromium tests for West Island directions and combat passed. The packaged offline player smoke test went through Idle, Stroll, Walk, Dash, Idle, LowReady, Sneak and Idle without page errors. The Creator audit passed all 174 cases. [Measurements and replay](UPRIGHT_WALK.md) cover the initial steps of both leads. Physical Windows and mobile devices and the remaining browser tests were outside this check.
+
+## Animation and pursuit review · 29 December 2026
+
+Implementation a5a1627 was checked with the existing private compiled poses. `npm run check` passed 393 tests in 71 files, including the final interrupted-hold and second-officer cases. Both the player and development builds passed. No raw source clips, fitted motion table, generated game bundle or record of a player save is included in this branch.
+
+| Check | Observed result |
+| --- | --- |
+| Grand Court, review-route | The 296-frame simulation hit with a jab and cross, countered residents 2 and 1 on separate attacks, took a hit, dodged, sprinted away and cleared the low wall. The officer lunged on frame 218, tackled on 222 and held on 232. Escape began on 262. Player control returned on 275. The wanted level remained 1 while the player continued over the next obstacle. |
+| Three pursuit branches | review-miss recorded a missed lunge without a tackle. review-arrest returned to movement at level 1. In review-lose the pin became a restraint at frame 68, BUSTED at 81 and blackout at 98. A second visual pass confirmed both bodies stay in the restrained pose through the booking fade. |
+| Touch and focus | An instrumented 390 × 740 Chromium session mounted the actual West Island interface. Before prompt mount the contest clock stayed at zero. Four taps gave 40%. Blurring paused the clock and retained progress. Pressing J with auto-repeat yielded one more press. Five further taps reached escape and resumed pursuit. |
+| Timing and controls | Unit checks exercised 15, 30, 60 and 120 Hz input, the winning deadline press, inactivity drain, repeated grabs, assisted hold and simulated gamepad button edges. This does not measure device latency. |
+| Equipment | Reproduced the launcher carry issue in portrait view and compared the revised side and front angles. For each launcher the orbit test checks 24 headings, both grips and the position of the muzzle. A separate test covers a queued hip shot while turning away from the camera. |
+| Coverage limits | The 15 fps review is a scripted playtest. The phone interface and controller were emulated. Physical device testing, first-time player difficulty tuning and an exhaustive review of every terrain, rig and grip combination remain open. |
+
+**Browser results.** During development the full Chromium run with two workers reported 48 passes, 4 failures and 5 archived skips. Each failed scenario passed on a separate run against the revised build with the original assertions. Equipment selection timed out during context setup and passed when run serially. Clockmaker Flat stalled at its doorway and the seating and capital map scenarios exceeded their time limits. Those three passed at half device pixel ratio under software WebGL. The flat navigation test remains sensitive to input timing. The final combat test also passed separately. This is 52 passing scenarios across runs, with five archived cases skipped. The full suite was not repeated as a single run after the final refinements.
+
 ## GLB source replacement · 28 December 2026
 
 The private Character Creator revision is `777e8dfbd5b106e8a8579cfae5fae6a6edbccb96`. The full Git tree matches the local source, including all 330 GLB names and file contents. GitHub returned the expected blob IDs for the driver entry and seated close on readback. The game imported the originals directly from a local GLB folder and through a local Git fixture with the identical tree and a test commit. Both produced the same 561,873-byte table. A damaged GLB stopped import without changing the installed data. The authenticated remote Git command needs a developer checkout with private read access.

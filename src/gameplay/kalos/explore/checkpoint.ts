@@ -8,7 +8,7 @@ export type IslandSave = {
   caution?: Record<string,number>;
   contacts?: Record<string,number>;
   car?: {id: "WI-P0"; x: number; y: number; z: number; yaw: number; condition: Condition};
-  actor: "charles";
+  actor: "charles" | "reggie";
   x: number; y: number; z: number; yaw: number;
   minute: number; rain: boolean;
   seen: string[]; pin: string;
@@ -16,6 +16,8 @@ export type IslandSave = {
 };
 type StoragePort = Pick<Storage, "getItem" | "setItem">;
 export const islandKey = "kala.west.checkpoint.v1";
+
+const slot=(actor:IslandSave["actor"])=>actor==="charles"?islandKey:islandKey+".reggie";
 
 function valid(s: IslandSave) {
   if(s.climate!==undefined && !validWeather(s.climate))return false;
@@ -29,7 +31,7 @@ function valid(s: IslandSave) {
       !vehicleComponents.every(k => fraction(c.condition.parts[k])))) return false;
   if(s.caution && !Object.values(s.caution).every(v=>Number.isInteger(v)&&v>=0&&v<=3)) return false;
   if(s.contacts && !Object.values(s.contacts).every(v=>Number.isSafeInteger(v)&&v>=0)) return false;
-  return s.version === 1 && s.actor === "charles" &&
+  return s.version === 1 && (s.actor === "charles" || s.actor === "reggie") &&
     [s.x,s.y,s.z,s.yaw,s.minute].every(Number.isFinite) &&
     s.x > 150 && s.x < 1720 && s.z > 2800 && s.z < 5100 && s.y > -1 && s.y < 80 &&
     s.minute >= 0 && s.minute < 1440 && typeof s.rain === "boolean" &&
@@ -40,16 +42,16 @@ function valid(s: IslandSave) {
     Array.isArray(w.visited) && w.visited.every(id => Number.isInteger(id) && !!markets[id]);
 }
 
-export function readIsland(store?: StoragePort) {
+export function readIsland(store?: StoragePort,actor:IslandSave["actor"]="charles") {
   if (!store) throw Error("Browser storage unavailable");
-  const raw = store.getItem(islandKey);
+  const raw = store.getItem(slot(actor));
   if (raw === null) throw Error("No West Island save yet");
   let pair;
   try { pair = JSON.parse(raw); } catch { throw Error("Unreadable island save"); }
   for (const key of ["current","previous"] as const) {
     const data = pair?.[key] as IslandSave;
     try {
-      if (valid(data)) return { data, recovered: key === "previous" };
+      if (valid(data) && data.actor===actor) return { data, recovered: key === "previous" };
     } catch { /* A partial record must not hide the previous checkpoint. */ }
   }
   throw Error("No valid island checkpoint");
@@ -58,7 +60,8 @@ export function readIsland(store?: StoragePort) {
 export function writeIsland(store: StoragePort | undefined, current: IslandSave) {
   if (!store) throw Error("Browser storage unavailable");
   if (!valid(current)) throw Error("Cannot save here");
-  const previous = store.getItem(islandKey) === null ? undefined : readIsland(store).data;
+  const key=slot(current.actor);
+  const previous = store.getItem(key) === null ? undefined : readIsland(store,current.actor).data;
   // A single Web Storage write commits both versions or leaves both untouched.
-  store.setItem(islandKey, JSON.stringify({current, previous}));
+  store.setItem(key, JSON.stringify({current, previous}));
 }

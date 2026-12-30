@@ -1,10 +1,15 @@
+import { cycle, seconds, once, interval } from "../../kalagun/cast/source-time";
+import { mixamoActive } from "../../kalagun/cast/kalos-rig";
+import { solve } from "../../characters/two-link";
 import { sight } from "./perspective";
 import { localVelocity, type Travel } from "../../kalagun/cast/direction";
 import { accent } from "../../kalagun/cast/layers";
 import * as T from "three";
 import R from "@dimforge/rapier3d-compat";
+import { meleePose } from "./weapon-melee";
 import { catalogue, model, type Device } from "./equipment";
-import { reach, PoseLayer } from "./pose";
+import { gripDevice, gripBones } from "./weapon-grip";
+import { PoseLayer } from "./pose";
 import { connects, type Fight } from "./combat";
 import type { PhysicsWorld } from "../../../engine/physics/physics-world";
 import type { Resident } from "./publicLife";
@@ -32,6 +37,11 @@ export class Arsenal {
   aim = 0;
   time = 0;
   kick = 0;
+  shotAge = Infinity;
+  get cellTime(){return this.reload>0 ? .83-this.reload : -1;}
+  get cellReach(){
+    return s(this.cellTime,0,.18)*(1-s(this.cellTime,.65,.83));
+  }
   shot = false;
   secured = true;
   low = false;
@@ -40,10 +50,13 @@ export class Arsenal {
   get drop() {
     return this.crouch * (0.55 - 0.26 * this.moving);
   }
-  private stride = 0;
+
   private gait = "";
   private prior = "";
   private fade = 0;
+  private lowGait = "";
+  private priorLow = "";
+  private lowFade = 0;
   private gaitPose(
     dt: number,
     g: T.Group,
@@ -55,7 +68,15 @@ export class Arsenal {
     const { right, forward } = localVelocity(travel, g.rotation.y);
     const side = Math.abs(right) > Math.abs(forward);
     const aiming = this.aim > 0.15 || forward < 0 || side;
-    const role = side
+    const pistol=mixamoActive && this.item?.kind==="spark";
+    const fast=mixamoActive && speed>2.36 && !this.low;
+    const role = pistol
+      ? side ? right<0 ? "SidearmLeft":"SidearmRight"
+        : forward<0 ? fast ? "SidearmRetreat":"SidearmBack"
+        : speed>2.28 ? "PistolRun":"SidearmWalk"
+      : fast && side ? right<0 ? "RifleLeft":"RifleRight"
+      : fast && forward<0 ? "RifleBack"
+      : side
       ? right < 0
         ? "GunLeft"
         : "GunRight"
@@ -76,32 +97,71 @@ export class Arsenal {
       this.fade = 0;
     }
     this.fade = Math.min(1, this.fade + dt * 8);
-    this.stride = (this.stride + (dt * speed) / (speed > 2 ? 2.7 : 1.48)) % 1;
+    // A fading weapon take must keep its own original cadence.
+    const phase = g.userData.stridePhase;
     const body = this.layer.body;
     if (armed) {
       if (this.moving < 0.999)
-        body.sample(g, "ArmedIdle", (this.time / 9.27) % 1, w);
+        {
+          const idle=pistol ? "SidearmIdle":"ArmedIdle";
+          body.sample(g,idle,cycle(idle,this.time),w);
+        }
       if (this.prior && this.fade < 1)
-        body.sample(g, this.prior, this.stride, w * this.moving);
+        body.sample(g, this.prior, cycle(this.prior,this.time), w * this.moving);
       body.sample(
         g,
         role,
-        this.stride,
+        cycle(role,this.time),
         w * this.moving * (this.prior ? this.fade : 1),
       );
     }
     if (this.crouch > 0.001) {
+      // The full-body low clips replace the legs as well as the torso.
+      // Retain the measured ground targets from the directional solver.
+      const contacts = !armed && Number.isFinite(phase) ? [-1, 1].map(sign => {
+        const side = sign < 0 ? "L" : "R";
+        const foot = g.getObjectByName("foot" + side)!;
+        return {
+          foot, side, sign,
+          point: foot.getWorldPosition(new V()),
+          rotation: foot.getWorldQuaternion(new Q()),
+        };
+      }) : undefined;
       // 280 includes standing on both ends. Stay inside the held section.
       body.sample(
         g,
         "LowReady",
-        0.13 + 0.7 * ((this.time / 18) % 1),
+        0.13 + 0.7 * ((this.time / (seconds("LowReady") * 0.7)) % 1),
         this.crouch,
       );
-      const low = forward < -0.1 ? "LowBack" : armed ? "LowAdvance" : "Sneak";
-      body.sample(g, low, this.stride, this.crouch * this.moving);
-      if (side && armed)
-        body.sample(g, role, this.stride, this.crouch * this.moving * 0.22);
+      const low = armed && speed<.1 && this.lowGait ? this.lowGait
+        : armed && side && mixamoActive ? right<0 ? "LowLeft" : "LowRight"
+        : forward < -0.1 ? "LowBack" : armed ? "LowAdvance" : "Sneak";
+      // Carry the last low stride through the stop. Switching straight to
+      // a forward stride for the last tick can throw the stock sideways.
+      if(armed && low!==this.lowGait){
+        this.priorLow=this.lowGait;
+        this.lowGait=low;
+        this.lowFade=0;
+      }
+      this.lowFade=Math.min(1,this.lowFade+dt*7);
+      const blend=armed && this.priorLow ? this.lowFade : 1;
+      if(blend<1)body.sample(g,this.priorLow,cycle(this.priorLow,this.time),this.crouch*this.moving);
+      body.sample(g, low, cycle(low,this.time), this.crouch * this.moving*blend);
+      if (side && armed && !mixamoActive)
+        body.sample(g, role, cycle(role,this.time), this.crouch * this.moving * 0.22);
+      if (contacts) {
+        // Narrow the height gap between the held crouch and the sneak cycle.
+        // FullPose already saves these joints and restores them on release.
+        g.getObjectByName("sway")!.position.y += this.crouch * (0.095 - 0.185 * this.moving);
+        const facing = g.getWorldQuaternion(new Q());
+        for (const {foot, side, sign, point, rotation} of contacts) {
+          const pole = new V(sign * 0.31, 0, -1).applyQuaternion(facing);
+          solve(g.getObjectByName("hip" + side)!, g.getObjectByName("knee" + side)!,
+            foot, point, pole, 1);
+          foot.quaternion.copy(foot.parent!.getWorldQuaternion(new Q()).invert().multiply(rotation));
+        }
+      }
     }
   }
   private grip(
@@ -111,8 +171,9 @@ export class Arsenal {
     look: T.Vector3,
     raise: number,
     first: boolean,
+    eye:T.Vector3,
   ) {
-    const dipped = Math.sin((Math.PI * Math.max(0, this.reload)) / 0.83);
+    const lift = this.cellReach;
     if (first && !d.melee) {
       const right = new V(1, 0, 0).applyQuaternion(frame);
       const up = right.clone().cross(look);
@@ -126,31 +187,46 @@ export class Arsenal {
               : 0.33;
       const side = d.kind === "photon" || d.kind === "spark" ? 0 : 0.078;
       const depth = d.support ? 0.32 : 0.43;
-      return origin
-        .clone()
-        .add(new V(0, 1.535 - this.drop, 0))
+      return eye.clone()
         .addScaledVector(right, T.MathUtils.lerp(0.189, side, this.aim))
         .addScaledVector(
           up,
-          -sightHeight - 0.108 * (1 - this.aim) - 0.14 * dipped,
+          T.MathUtils.lerp(-sightHeight - .108 * (1-this.aim),-.155,lift),
         )
-        .addScaledVector(look, depth - 0.05 * this.kick);
+        .addScaledVector(look, T.MathUtils.lerp(depth - .05*this.kick,.42,lift));
     }
+    const heavy=d.mass>4;
     const off = new V(
-      0.18 - 0.065 * raise,
-      1.06 +
-        raise * 0.21 -
+      d.support ? (heavy?.195:.148)-.04*raise : .215-.075*raise,
+      (heavy?1.22:d.support?1.14:1.02) +
+        raise * (heavy?.16:d.support?.17:.265) -
         this.drop -
-        0.16 * dipped +
+        0.085 * lift +
         0.008 * Math.sin(this.time * 4),
       0,
     );
-    const reach = d.support ? (d.mass > 4 ? 0.31 : 0.245) : 0.385;
+    const reach = d.support ? (heavy ? 0.295 : 0.265) : 0.385;
     return off
       .applyQuaternion(frame)
       .add(origin)
       .addScaledVector(look, reach + 0.065 * raise - 0.052 * this.kick);
   }
+  // Read the shoulder in character space and apply the requested aim frame.
+  // Simulation can use the last evaluated pose even on a tick without a draw.
+  private mount(d:Device,g:T.Group,origin:T.Vector3,frame:T.Quaternion,carry:T.Vector3) {
+    const heavy=d.mass>4;
+    const point=(n:string)=>g.worldToLocal(g.getObjectByName(n)!.getWorldPosition(new V()));
+    const shoulder=point("shoulderR"), head=point("head");
+    const mount=new V(
+      Math.max(shoulder.x+.032,head.x+(heavy ? .257 : .202)),
+      shoulder.y+(heavy ? .114 : .025),
+      Math.min(.035,shoulder.z-.108)
+    );
+    const aligned=new Q().setFromRotationMatrix(new T.Matrix4().lookAt(new V(),carry,new V(0,1,0)));
+    return mount.applyQuaternion(frame).add(origin)
+      .sub(d.stock.clone().applyQuaternion(aligned)).addScaledVector(carry,-.04*this.kick);
+  }
+  private flash?:T.Object3D;
   previous = new Set<string>();
   layer = new PoseLayer();
   models = new Map<number, ReturnType<typeof model>>();
@@ -197,6 +273,7 @@ export class Arsenal {
               : "Ready";
   }
   choose(slot: number) {
+    if(this.pending!==slot)this.reload=0;
     this.pending = slot;
     this.charge = 0;
     this.shot = false;
@@ -204,7 +281,13 @@ export class Arsenal {
   tick(dt: number, keys: Set<string>, allowed: boolean, duck?: boolean) {
     this.time += dt;
     this.cooldown -= dt;
-    this.kick *= Math.exp(-8 * dt);
+    this.shotAge+=dt;
+    if(!allowed){
+      this.reload=0;
+      this.shotAge=Infinity;
+      this.kick=0;
+    }
+    this.kick *= Math.exp(-(this.item?.mass && this.item.mass>4 ? 6 : 10) * dt);
     if (this.reload > 0) {
       this.reload -= dt;
       if (this.reload <= 0) this.energy = 100;
@@ -216,19 +299,25 @@ export class Arsenal {
       for (let i = 0; i < 10; i++)
         if (tap("Digit" + ((i + 1) % 10))) this.choose(i);
       if (tap("KeyX")) this.choose(-1);
-      if (tap("KeyN") && this.energy < 100 && this.reload <= 0)
-        this.reload = 0.83;
+      if (tap("KeyN") && this.item?.energy && this.ready>=.96 && this.selected===this.pending && this.energy < 100 && this.reload <= 0) {
+        this.shot=false;
+        this.charge=0;
+        this.reload=.83;
+      }
     }
     if (this.selected !== this.pending) {
-      this.ready = Math.max(0, this.ready - dt * 5);
+      this.ready = this.item ? Math.max(0, this.ready - dt / (this.item.mass>4 ? .4 : .32)) : 0;
       if (!this.ready) {
         this.selected = this.pending;
+        this.shotAge=Infinity;
+        this.kick=0;
+        this.gait=this.prior=this.lowGait=this.priorLow="";
         this.cooldown = 0;
       }
     } else
       this.ready = Math.min(
         1,
-        this.ready + dt * ((this.item?.mass ?? 0) > 4 ? 3.7 : 5),
+        this.item ? this.ready + dt / (this.item.mass>4 ? .43 : this.item.mass<1.5 ? .32 : .39) : 0,
       );
     const d = this.item;
     const active =
@@ -241,12 +330,13 @@ export class Arsenal {
     this.crouch = T.MathUtils.damp(this.crouch, this.low ? 1 : 0, 13, dt);
     this.aim = T.MathUtils.damp(
       this.aim,
-      active && keys.has("KeyZ") ? 1 : 0,
+      active && keys.has("KeyZ") && !this.reload ? 1 : 0,
       14,
       dt,
     );
     if (
       active &&
+      !this.shot &&
       keys.has("KeyJ") &&
       !keys.has("KeyI") &&
       !this.fight.combo.move &&
@@ -504,75 +594,104 @@ export class Arsenal {
     const obj = art.g;
     obj.visible = allowed && !this.secured;
     if (!obj.visible) return;
-    const w = this.secured ? 0 : s(this.ready, 0, 1);
+    // Close the right hand before lifting. The support hand releases
+    // first on stow. Delay the barrel swing until it clears the hip.
+    const w = s(this.ready, .21, 1);
+    const service=this.cellReach, u=this.cellTime;
+    const extract=s(u,.18,.36)*(1-s(u,.46,.65));
+    art.cell.position.copy(art.dock);
+    art.cell.position.x-=extract*.095;
+    art.cell.position.y-=extract*.135;
+    art.cell.position.z+=extract*.055;
     const c = this.fight.combo,
       t = c.t;
     const stroke = s(t, 0.09, 0.5) * (1 - s(t, 0.52, 1));
     const aim = this.aim,
       raise = this.shot
         ? 1
-        : Math.min(1, (first ? 0.6 : 0) + aim + this.kick + this.charge * 5);
+        : Math.min(1, (first ? 0.6 : 0) + aim + Math.max(this.kick,1-s(this.shotAge,.09,.32)) + this.charge * 5);
     const charge = d.charge ? this.charge / d.charge : 0;
     art.glow.color
       .setHex(d.tint)
       .multiplyScalar(
-        0.77 + 0.23 * Math.sin(this.time * 6) + charge * 2 + this.kick,
+        0.77 + 0.23 * Math.sin(this.time * 6) + charge * 2 + this.kick + (d.kind==="pulse" ? service*1.8 : 0),
       );
     const stock = !d.melee && c.move === "Push";
     if (stock)
       this.layer.body.sample(
         g,
         this.low ? "StrikeLow" : "StrikeStock",
-        t,
+        0.5 + (c.time - 0.275) / seconds(this.low ? "StrikeLow" : "StrikeStock"),
         s(t, 0, 0.16) * (1 - s(t, 0.74, 1)),
       );
+    if(mixamoActive && !d.melee && !stock) {
+      const body=this.layer.body;
+      if(d.support && aim>.001)
+        body.sample(g,"ShoulderAim",cycle("ShoulderAim",this.time),w*aim*.40,false,0);
+      if(this.shotAge<seconds("WeaponKick") && d.support){
+        const phase=once("WeaponKick",this.shotAge);
+        body.sample(g,"WeaponKick",phase,w*.46*Math.sin(Math.PI*phase),false,0);
+      }
+      // K356 lowers its left hand from key 20 and returns it at 45.
+      if(u>=0)body.sample(g,"PowerCell",once("PowerCell",interval("PowerCell",0,20)+u),w*service*.47,false,0);
+    }
     this.layer.arms(g);
+    if(g.getObjectByName("index1R"))this.layer.save(g,gripBones);
+    this.layer.save(g,["handR","handL","lowerSpine","neck"]);
     if (!d.melee && !stock)
       accent(
         g,
         this.layer.saved,
         "Aim",
-        (this.time % 7.8) / 7.8,
-        w * raise * 0.57,
+        cycle("Aim",this.time),
+        w * raise * (1-service) * (d.support ? .39 : .24),
       );
+    if(!d.melee&&!stock){
+      const brace=d.mass>4 ? .095 : d.support ? .048 : .012;
+      const chest=g.getObjectByName("chest")!;
+      chest.rotateX(w*(this.kick*brace-.065*charge-.42*brace));
+      chest.rotateY(w*(1-aim)*brace-.14*service+.11*Math.sin(w*Math.PI));
+      if(!first && d.support){
+        const tuck=w*raise*(1-service);
+        chest.rotateY(.21*tuck);
+        chest.rotateZ(.13*tuck);
+        g.getObjectByName("neck")!.rotateY(-.21*tuck);
+      }
+      g.getObjectByName("lowerSpine")!.rotateX(w*(.48*brace*this.kick-.065*service));
+    }
     const look = cam.getWorldDirection(new V());
     const worldQ = g.getWorldQuaternion(new Q());
-    const aimPoint = this.target(cam.position, look, d.range);
-    const grip = this.grip(d, g.position, worldQ, look, raise, first);
-    if (d.melee)
-      grip.copy(
-        g.localToWorld(
-          new V(
-            0.31 - 0.22 * stroke,
-            1.05 + 0.24 * stroke,
-            -0.28 - (d.kind === "pulse" && c.move ? 0.43 : 0.25) * stroke,
-          ),
-        ),
-      );
+    // Third-person orbit is independent of the character. Only acquire
+    // the sight line as the body turns into the shot, never through its back.
+    const forward=front.clone().applyQuaternion(worldQ);
+    const iris=first ? 1 : raise*s(forward.dot(look),.03,.74);
+    const carry=forward.clone().lerp(look,iris).normalize();
+    const grip = this.grip(d, g.position, worldQ, carry, raise, first, cam.position);
+    if(!first && !d.melee && d.support && !stock)
+      grip.lerp(this.mount(d,g,g.position,worldQ,carry),s(raise,0,1)*(1-service));
+    if(!d.melee && service>0)grip.add(new V(-.074,-.018,0).applyQuaternion(worldQ).multiplyScalar(service));
+    const aimPoint=grip.clone().addScaledVector(carry,d.range);
+    if(iris>0){
+      const hit=this.target(cam.position,look,d.range);
+      if(first || hit.clone().sub(grip).dot(forward)>.1)aimPoint.lerp(hit,iris);
+    }
+    const melee = d.melee ? meleePose(d.kind, c.move === this.tool ? t : 0) : undefined;
+    if (melee) grip.copy(g.localToWorld(melee.grip));
     if (stock) {
       grip.copy(g.getObjectByName("handR")!.getWorldPosition(new V()));
     }
     const offset = g.localToWorld(d.holster.clone()).lerp(grip, w);
+    const sweep=Math.sin(Math.PI*w);
+    offset.add(new V(.136,.082,-.116).applyQuaternion(worldQ).multiplyScalar(sweep));
     const back = worldQ
       .clone()
       .multiply(
         new Q().setFromEuler(
-          new T.Euler(d.mass < 1.5 ? -1.46 : 1.06, 0.2, -0.35),
+          new T.Euler(d.mass < 1.5 ? -1.46 : -1.03, -.26, -.13),
         ),
       );
-    const hand = d.melee
-      ? worldQ
-          .clone()
-          .multiply(
-            new Q().setFromEuler(
-              new T.Euler(
-                d.kind === "pulse" ? 0 : 0.94 * (1 - stroke),
-                c.move ? -0.89 + 1.78 * s(t, 0.17, 0.67) : -0.23,
-                0,
-                "YXZ",
-              ),
-            ),
-          )
+    const hand = melee
+      ? worldQ.clone().multiply(melee.rotation)
       : new Q().setFromRotationMatrix(
           new T.Matrix4().lookAt(offset, aimPoint, new V(0, 1, 0)),
         );
@@ -580,7 +699,7 @@ export class Arsenal {
       hand.multiply(
         new Q().setFromAxisAngle(
           new V(1, 0, 0),
-          this.kick * 0.11 - 0.34 * (1 - raise),
+          this.kick * (d.kind==="mist"?.04:d.mass>4?.17:d.support?.082:.14) - (d.mass>4?.19:.32) * (1 - raise),
         ),
       );
     if (first && !d.melee && !stock && this.aim > 0.05) {
@@ -592,34 +711,13 @@ export class Arsenal {
     }
     if (stock)
       hand.multiply(new Q().setFromAxisAngle(new V(0, 1, 0), 1.08 * stroke));
-    obj.quaternion.copy(back).slerp(hand, w);
+    if (!d.melee && service>0)hand.multiply(new Q().setFromEuler(new T.Euler((first?.09:.24)*service,(first?.50:.21)*service,-.49*service)));
+    obj.quaternion.copy(back).slerp(hand,w);
     obj.position.copy(offset);
-    if (!w) return;
-    if (d.support && !d.melee && w > 0.94) {
-      // Find the intersection of both arm reaches before solving elbows.
-      // Without this, long foregrips slide away from the left hand on turns.
-      const support = d.support.clone().applyQuaternion(obj.quaternion);
-      const r = g.getObjectByName("shoulderR")!.getWorldPosition(new V());
-      const l = g
-        .getObjectByName("shoulderL")!
-        .getWorldPosition(new V())
-        .sub(support);
-      const span = (side: string) =>
-        g.getObjectByName("elbow" + side)!.position.length() +
-        g.getObjectByName("hand" + side)!.position.length() -
-        0.009;
-      const right = span("R"),
-        left = span("L");
-      for (let pass = 0; pass < 3; pass++) {
-        obj.position.sub(l).clampLength(0, left).add(l);
-        obj.position.sub(r).clampLength(0, right).add(r);
-      }
-    }
-    reach(g, "R", obj.position, w);
-    const palm = g.getObjectByName("handR")!.getWorldPosition(new V());
-    obj.position.lerp(palm, w);
-    if (d.support) reach(g, "L", obj.localToWorld(d.support.clone()), w);
-    return obj.localToWorld(d.muzzle.clone());
+    gripDevice(g,obj,d,this.ready,art.cell.position,service);
+    const muzzle=obj.localToWorld(d.muzzle.clone());
+    if(this.flash?.parent && this.shotAge<.125)this.flash.position.copy(muzzle);
+    return muzzle;
   }
 
   // Use the simulation aim line and equipment sockets even without a camera draw.
@@ -629,11 +727,29 @@ export class Arsenal {
     pitch: number,
     speed: number,
     first = false,
+    bodyYaw = yaw,
+    rig?: T.Group,
   ) {
     const d = this.item;
+    // Keep one queued discharge until the arms can point down the sight
+    // line. The player can still cancel by stowing or entering traversal.
+    if (!first && !d?.melee && Math.cos(yaw-bodyYaw)<.94) return;
     if (!d || this.secured || this.ready < 0.95) return;
     const c = this.fight.combo;
-    if (d.melee ? !c.active || this.cooldown > 0 : !this.shot) return;
+    if (d.melee) {
+      if (c.move !== this.tool || !c.active || this.cooldown > 0) return;
+      const { grip, rotation } = meleePose(d.kind, c.t);
+      const facing = new Q().setFromAxisAngle(new V(0, 1, 0), bodyYaw);
+      const tip = d.muzzle.clone().applyQuaternion(rotation).add(grip).applyQuaternion(facing).add(origin);
+      this.cooldown = d.cooldown;
+      this.sound(d.hz);
+      if (d.energy && this.energy >= d.energy) {
+        this.energy -= d.energy;
+        this.burst(d, tip, front.clone().applyQuaternion(facing));
+      }
+      return tip;
+    }
+    if (!this.shot) return;
     const aim = this.aim;
     const { eye, look, frame } = sight(
       origin,
@@ -645,25 +761,15 @@ export class Arsenal {
       (a, b, d) => this.ray(a, b, d) !== undefined,
     );
     const aimPoint = this.target(eye, look, d.range);
-    const grip = this.grip(d, origin, frame, look, 1, first);
+    const grip = rig && !first && d.support
+      ? this.mount(d,rig,origin,frame,look) : this.grip(d,origin,frame,look,1,first,eye);
     const q = new Q().setFromRotationMatrix(
       new T.Matrix4().lookAt(grip, aimPoint, new V(0, 1, 0)),
     );
     const muzzle = d.muzzle.clone().applyQuaternion(q).add(grip);
-    if (d.melee) {
-      if (c.active && this.cooldown <= 0) {
-        this.cooldown = d.cooldown;
-        this.sound(d.hz);
-        if (d.energy && this.energy >= d.energy) {
-          this.energy -= d.energy;
-          this.burst(d, muzzle, look);
-        }
-      }
-      return muzzle;
-    }
-    if (!this.shot) return;
     this.shot = false;
     this.kick = 1;
+    this.shotAge = 0;
     this.sound(d.hz);
     this.report();
     const chest = origin.clone().add(new V(0, 1.32 - this.drop, 0)),
@@ -682,21 +788,22 @@ export class Arsenal {
     dir.x += Math.sin(this.time * 31) * speed * 0.003 * (1 - 0.85 * aim);
     dir.normalize();
     this.bolts.push({ pos: muzzle, dir, left: d.range, d });
-    this.effect(this.sphere, d.tint, muzzle, 0.125, 0.16).scale.setScalar(
-      0.135,
-    );
+    this.flash=this.effect(this.sphere,d.tint,muzzle,.125,.16);
+    this.flash.scale.setScalar(.135);
   }
   reset() {
     this.layer.restore();
     this.low = false;
-    this.crouch = this.moving = this.stride = 0;
-    this.prior = this.gait = "";
+    this.crouch = this.moving = 0;
+    this.prior = this.gait = this.lowGait = this.priorLow = "";
     this.bolts.length = this.mist.length = 0;
     this.fx.forEach((f) => this.remove(f));
     this.fx.length = 0;
+    this.flash=undefined;
     this.emp.clear();
     this.previous.clear();
     this.time = 0;
+    this.shotAge=Infinity;
     this.selected = this.pending = -1;
     this.charge =
       this.ready =

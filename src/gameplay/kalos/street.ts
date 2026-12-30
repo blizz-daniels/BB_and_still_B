@@ -10,7 +10,7 @@ import { capitalTypes } from './capital-types';
 import { sample, marks, total } from './trip';
 import { surface } from './motor';
 import { blocksRoad, lots, stalls, hillStalls, studentArea, type Lot } from './blocks';
-import { networks,elevation } from './roads';
+import { networks,elevation,westShore } from './roads';
 import { terrain } from './terrain';
 type Piece = {
   collision?: StreetBox | false;
@@ -18,6 +18,21 @@ type Piece = {
   color: T.Color;
 };
 export const cube = new T.BoxGeometry(), stone = new T.IcosahedronGeometry(0.5, 0), crown = new T.DodecahedronGeometry(.5, 0), pole = new T.CylinderGeometry(.4, .52, 1, 7), disc = new T.CylinderGeometry(.5, .5, 1, 13);
+// Shared blade patch. Vertex colour shades the roots without alpha cards.
+const grass = new T.BufferGeometry();
+{
+  const rng=randFor(783), positions:number[]=[], colours:number[]=[];
+  for(let i=0;i<480;i++){
+    const a=rng()*Math.PI*2,r=2.48*Math.sqrt(rng()),x=r*Math.cos(a),z=r*Math.sin(a);
+    const yaw=rng()*6.28,u=.043*Math.cos(yaw),v=.043*Math.sin(yaw);
+    positions.push(x-u,0,z-v,x+u,0,z+v,x+3*v,.45+.55*rng(),z-3*u);
+    colours.push(.29,.4,.25,.29,.4,.25,1,1,.76);
+  }
+  grass.setAttribute("position",new T.Float32BufferAttribute(positions,3));
+  grass.setAttribute("color",new T.Float32BufferAttribute(colours,3));
+  grass.computeVertexNormals();
+}
+const blades=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true});
 // Kalagun uses low-poly, overlapping crowns and wind-weighted branch tips.
 const canopy = new T.IcosahedronGeometry(.5, 0);
 const foliage = new T.MeshLambertMaterial({side:T.DoubleSide});
@@ -96,11 +111,11 @@ export function batch(root: T.Group) {
   }
   function finish() {
     for (const [g, items] of data) {
-      const mesh = new T.InstancedMesh(g, g===palmGeometry||g===canopy ? foliage : mat, items.length);
+      const mesh = new T.InstancedMesh(g, g===grass ? blades : g===palmGeometry||g===canopy ? foliage : mat, items.length);
       items.forEach((item, i) => { mesh.setMatrixAt(i, item.matrix); mesh.setColorAt(i, item.color); });
       if (items.some(p => p.collision !== undefined))
         mesh.userData.streetBoxes = items.map(p => p.collision);
-      mesh.castShadow = g !== disc;
+      mesh.castShadow = g !== grass && g !== disc;
       mesh.receiveShadow = true;
       root.add(mesh);
     }
@@ -506,6 +521,38 @@ export function createStreet(scene: T.Scene,island=false) {
       }
     }
   }
+  if(island){
+    const rng=randFor(507);
+    for(let z=3000;z<4990;z+=15){
+      const bounds:number[]=[];
+      for(let i=1;i<westShore.length;i++){
+        const [x0,z0]=westShore[i-1]!, [x1,z1]=westShore[i]!;
+        if((z0>z)!==(z1>z))bounds.push(x0+(x1-x0)*(z-z0)/(z1-z0));
+      }
+      if(bounds.length!==2)continue;
+      for(let x=Math.min(...bounds)+21;x<Math.max(...bounds)-21;x+=15){
+        const X=x+rng()*6,Z=z+rng()*6;
+        if(blocksRoad(X,Z,6)||inApron(X,Z,7)||!clear(X,Z)||
+          (Math.abs(X-928)<48&&Z>4060&&Z<4160)||
+          [0,1,2,3].some(i=>!clear(X+5*Math.cos(i*1.57),Z+5*Math.sin(i*1.57))))continue;
+        const cx=Math.floor(X/104)*104+52,cz=Math.floor(Z/104)*104+52,key=cx*10000+cz;
+        if(!tiles.has(key)){
+          const group=new T.Group();base.add(group);
+          tiles.set(key,{cx,cz,group,builder:batch(group)});
+        }
+        const q=tiles.get(key)!.builder;
+        q.set(X,Z,rng()*6.28,true);
+        for(let k=0;k<4;k++)q.add(k%2?2:-2,-.21,k<2?2:-2,1,.29+rng()*.27,1,
+          rng()<.5?'#9db94b':'#749934',grass,rng()*6,0,false);
+        if(rng()<.13)plant(q,0,0,1+rng()*.55,rng()<.28);
+        if(rng()<.19)for(let k=-2;k<=2;k++){
+          const dz=.26*k*k;
+          q.add(k,.17,dz,1.55,.89,1.44,k%2?'#487832':'#689537',crown);
+          q.add(k,.57,dz,.39,.24,.44,k%2?'#ffc751':'#ed7964',stone);
+        }
+      }
+    }
+  }
   for(const t of tiles.values())t.builder.finish();
   const blocks=[...tiles.values()].map(({cx,cz,group})=>({cx,cz,group}));
   tiles.clear();
@@ -589,6 +636,9 @@ export function createStreet(scene: T.Scene,island=false) {
       arena.visible=Math.hypot(x-2850,z-1510)<570;
       hall.visible=Math.hypot(x-3755,z-1840)<560;
       for(const t of blocks)t.group.visible=(t.cx-x)**2+(t.cz-z)**2<(island?328:490)**2;
+      if(island)for(const t of blocks)if(t.group.visible)
+        for(const child of t.group.children)if(child instanceof T.InstancedMesh && child.geometry===grass)
+          child.visible=(t.cx-x)**2+(t.cz-z)**2<138**2;
       const wanted=new Set<number>();
       function neighbourhood(m:number,branch:boolean){
         const n=Math.floor(m/128),limit=branch?campus.total:total;

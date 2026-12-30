@@ -95,7 +95,12 @@ it("transfers a paid parcel, follows the walking hand and stows it in a vehicle"
   const { a, b, p, meeting, scene, tick } = pair(1.7);
   expect(meeting.start(p, b, "purchase")).toBe(true);
   const bag = scene.getObjectByName("Market parcel")!;
+  const payment=scene.getObjectByName("Market payment")!;
   tick(9);
+  expect(payment.visible).toBe(true);
+  expect(bag.visible).toBe(false);
+  tick(24);
+  expect(payment.visible).toBe(false);
   expect(bag.visible).toBe(true);
   expect(bag.position.distanceTo(b.position)).toBeLessThan(
     bag.position.distanceTo(a.position),
@@ -116,7 +121,7 @@ it("keeps both hotel riders available in all three density tiers", () => {
   const people = population();
   expect(
     [0, 1, 2].map((tier) => people.filter((p) => p.tier <= tier).length),
-  ).toEqual([542, 1911, 2610]);
+  ).toEqual([543, 1912, 2611]);
   const queue = people.filter(
     (p) => p.role === "wait" && Math.hypot(p.x - 935, p.z - 4119) < 3,
   );

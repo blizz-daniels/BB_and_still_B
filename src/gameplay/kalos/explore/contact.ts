@@ -27,7 +27,7 @@ export function contacts(root: T.Group) {
       platform = undefined;
       anchors.length = 0;
     },
-    ground(height: (x: number, z: number, y: number) => number | undefined, support?: T.Object3D) {
+    ground(height: (x: number, z: number, y: number) => number | undefined, support?: T.Object3D, leavingEdge = false) {
       if (platform !== support) {
         platform = support;
         anchors.length = 0;
@@ -37,11 +37,19 @@ export function contacts(root: T.Group) {
       );
       for (const i of [0, 1]) {
         const foot = bones[10 + i]!,
-          p = pos(foot),
-          y = height(p.x, p.z, p.y);
+          p = pos(foot);
+        let y = height(p.x, p.z, p.y);
+        if (leavingEdge) {
+          // The ankle can already be beyond a ledge while the heel is over it.
+          const heel = foot.localToWorld(new V(0, -root.userData.fit.ankle, 0.11));
+          const ledge = height(heel.x, heel.z, heel.y);
+          if (ledge !== undefined)
+            y = Math.max(y ?? -Infinity, ledge + p.y - heel.y - root.userData.fit.ankle);
+          if (y === undefined || y < root.position.y + 0.045) continue;
+        }
         if (y === undefined) continue;
-        const correction = y + 0.087 - p.y;
-        if (correction < -0.055 || correction > 0.2) continue;
+        const correction = y + root.userData.fit.ankle * root.scale.y - p.y;
+        if (correction < (leavingEdge ? 0 : -0.055) || correction > (leavingEdge ? 0.26 : 0.2)) continue;
         begin();
         p.y += correction;
         if (support) {

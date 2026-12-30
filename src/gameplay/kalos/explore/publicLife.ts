@@ -355,6 +355,10 @@ export function population() {
   add("wait", p(935.2, 4117.45), p(931, 4119.7));
   all.at(-1)!.name = "Oge R.";
   all.at(-1)!.line = "Are you going past the plantain stand?";
+  // Keep existing resident IDs stable. This third friend makes a group
+  // encounter reachable in ordinary play without involving the taxi queue.
+  add("chat", p(936.48, 4115.48), p(936.65, 4114.15));
+  all.at(-1)!.line = "We’re catching up before heading down to the water.";
   return all;
 }
 export function closest(all: Resident[], foot: Place) {

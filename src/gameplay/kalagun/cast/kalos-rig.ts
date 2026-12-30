@@ -1,10 +1,13 @@
+import sourceTicks from "../../../../motion/glb-ticks.json";
+import westPlan from "../../../../motion/west-actions.json";
+import selection from "../../../../motion/mixamo.json";
 import { unzlibSync } from "three/addons/libs/fflate.module.js";
 import rig from "./kala-glb-v2.local.bin?url&inline";
 import {
   sourceJoints,
   validate,
   actions,
-  validatePack,
+  requiredTakes,
   type MotionPack,
 } from "./motion-pack";
 
@@ -27,12 +30,22 @@ function unpack(uri: string) {
   const layers: MotionPack = { version, bones: sourceJoints, clips: {} };
   const input = new DataView(raw.buffer, raw.byteOffset, raw.length);
   let pos = end + 1;
-  for (const [name, frames, length, channels, kind, ids] of entries) {
+  for (const [name, frames, , channels, kind, ids] of entries) {
     if (
       !ids.length ||
       ids.some((id) => !Number.isInteger(id) || id < 1 || id > 330)
     )
       throw Error("Invalid GLB source");
+    // The immutable v2 table stores a retimed duration for some takes.
+    // Read the authored timeline independently of its resampled key count.
+    // Secondary arm references are concurrent. Jump and ClearEdge are edits
+    // with consecutive sources, so their durations add.
+    const timeline = name === "Jump" || name === "ClearEdge" ? ids : ids.slice(0, 1);
+    const length = timeline.reduce((total, id) => {
+      const ticks = (sourceTicks as Record<string, number>)[id];
+      if (!ticks) throw Error("Unknown GLB timeline " + id);
+      return total + ticks / 60;
+    }, 0);
     sources[name] = ids;
     const bytes = new Uint8Array((frames + 1) * 182);
     const out = new DataView(bytes.buffer);
@@ -105,10 +118,69 @@ export const accents = [
   "Climb",
   "Vault",
 ] as const;
+const overlays = import.meta.glob("./mixamo-v1.local.bin", {
+  query: "?url&inline", import: "default", eager: true,
+});
+const supplement = overlays["./mixamo-v1.local.bin"] as string | undefined;
+export const mixamoActive = !!supplement;
+const actionsFile = import.meta.glob("./mixamo-west.local.bin", {
+  query: "?url&inline", import: "default", eager: true,
+})["./mixamo-west.local.bin"] as string | undefined;
+export const westActive = !!actionsFile && mixamoActive;
+export const runRoots: Record<string, number[][]> = {};
+export const weaponSockets: Record<string, number[][]> = {};
 function loadKala() {
   const result = unpack(rig);
-  validatePack(result.body);
+  if (supplement) {
+    const uri = supplement.slice(supplement.indexOf(",") + 1);
+    const raw = unzlibSync(Uint8Array.from(atob(uri), c => c.charCodeAt(0)));
+    type Extra = MotionPack["clips"][string] & { id: number };
+    const extra = JSON.parse(new TextDecoder().decode(raw)) as {
+      version: number; takes: Record<string, Extra>;
+    };
+    if (extra.version !== 1 || Object.keys(extra.takes).length !== Object.keys(selection).length)
+      throw Error("Invalid Mixamo revision");
+    for (const [role, [id]] of Object.entries(selection)) {
+      const take = extra.takes[role];
+      if (!take || typeof id !== "number" || take.id !== id || id <= 330 ||
+          (!Object.hasOwn(result.body.clips, role) && !/^(Hurt(Idle|Walk|Run)|RunningLeap|BoxPass|WallDrive|FeetFirst|ForwardRoll|RollToRun|FightGuard|LeadJab|RearCross|LeadHook|BodyBlow|LongJab|ReturnPunch|CoverHit|HeadRecoil|DineSeated|DineStanding|Sidearm(Idle|Walk|Back|Retreat|Left|Right)|Rifle(Left|Right|Back)|Low(Left|Right)|ShoulderAim|WeaponKick|PowerCell)$/.test(role)))
+        throw Error("Mismatched private role " + role);
+      result.body.clips[role] = take;
+      result.sources[role] = [id];
+    }
+  }
+  if (actionsFile && westActive) {
+    const raw = unzlibSync(Uint8Array.from(atob(actionsFile.split(",")[1]!), c => c.charCodeAt(0)));
+    const west = JSON.parse(new TextDecoder().decode(raw)) as {
+      version: number;
+      takes: Record<string, MotionPack["clips"][string] & {id: number}>;
+      sockets: Record<string, number[][]>;
+      roots: Record<string, number[][]>;
+    };
+    for (const role of ["Stroll","QuickWalk","Walk","Run","StreetRun","Dash"]) {
+      const rows = west.roots?.[role];
+      if (!rows || rows.length !== result.body.clips[role]!.frames + 1 ||
+          rows.some(row => row.length !== 3 || !row.every(Number.isFinite)))
+        throw Error("Invalid captured root track " + role);
+      runRoots[role] = rows;
+    }
+    for (const [role, [id,,,frames]] of Object.entries(westPlan)) {
+      const clip = west.takes[role];
+      // Keep the original lead-specific locomotion. Only replace weapon actions.
+      if (!role.endsWith("Slash")) continue;
+      if (west.version !== 1 || !clip || clip.id !== id || clip.frames !== frames)
+        throw Error("Invalid West Island motion " + role);
+      const track = west.sockets[role];
+      if (!track || track.length !== clip.frames+1 ||
+          track.some(row => row.length !== 6 || !row.every(Number.isFinite)))
+        throw Error("Invalid grip track " + role);
+      weaponSockets[role] = track;
+      result.body.clips[role] = clip;
+      result.sources[role] = [clip.id];
+    }
+  }
   validate(result.body, [
+    ...requiredTakes,
     ...cycles,
     "Sit",
     "Carry",

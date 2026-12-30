@@ -2,15 +2,15 @@ import { expect, it } from "vitest";
 import { createLead } from "../../src/gameplay/kalagun/cast/model";
 import { defaultWardrobe } from "../../src/gameplay/characters/wardrobe-schema";
 import { perform } from "../../src/gameplay/kalagun/cast/performance";
-import { kalaMotion } from "../../src/gameplay/kalagun/cast/kalos-rig";
+import { kalaMotion, mixamoActive, westActive } from "../../src/gameplay/kalagun/cast/kalos-rig";
 import { validatePack } from "../../src/gameplay/kalagun/cast/motion-pack";
 
 it("validates the mandatory body, cabin and action libraries", () => {
   validatePack(kalaMotion.body);
-  expect(Object.keys(kalaMotion.body.clips)).toHaveLength(79);
+  expect(Object.keys(kalaMotion.body.clips)).toHaveLength(westActive ? 115 : mixamoActive ? 113 : 79);
   expect(Object.keys(kalaMotion.layers.clips)).toHaveLength(30);
   expect(Object.keys(kalaMotion.cabin.clips)).toHaveLength(12);
-  expect(Object.keys(kalaMotion.sources)).toHaveLength(121);
+  expect(Object.keys(kalaMotion.sources)).toHaveLength(westActive ? 157 : mixamoActive ? 155 : 121);
   for (const name of Object.keys(kalaMotion.body.clips))
     expect(kalaMotion.sources[name]!.length).toBeGreaterThan(0);
 });
@@ -58,6 +58,11 @@ for (const lead of ["charles", "reggie"] as const) {
       expect(sample(0)).toBe("FallForward");
       expect(actor.recovering).toBe(true);
       for (let i = 0; i < 75; i++) actor.update(1 / 60, 0, true);
+      expect(root.userData.motion).toBe("FallForward");
+      const duration = kalaMotion.body.clips.FallForward!.length;
+      expect(duration).toBeCloseTo(124 / 60);
+      for (let i = 91; i < Math.ceil(duration * 60) + 6; i++)
+        actor.update(1 / 60, 0, true);
       expect(root.userData.motion).toBe("Rise");
       expect(body.position.y).toBeLessThan(-0.35);
       for (let i = 0; i < 360; i++) actor.update(1 / 60, 0, true);

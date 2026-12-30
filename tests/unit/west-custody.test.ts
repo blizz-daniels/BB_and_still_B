@@ -213,7 +213,14 @@ it("collects only available cash", () => {
   expect(w.payArrestFine()).toBe(0);
 });
 
-it("allows a foot chase and cuts straight to Busted at clear grounded contact", () => {
+it.each([
+  "miss",
+  "escape",
+  "fail",
+  "surrender",
+  "interrupted",
+  "two officers",
+] as const)("resolves a grounded foot pursuit with %s", (path) => {
   const w = new PhysicsWorld(new T.Vector3(0, 0.87, 0));
   w.addBox(
     new T.Vector3(0, -0.1, 0),
@@ -234,24 +241,88 @@ it("allows a foot chase and cuts straight to Busted at clear grounded contact", 
   const c = new Custody(w, player, law, () => {
     throw Error("Premature transfer");
   });
-  const step = (seen: boolean) =>
+  const step = (seen: boolean, taps = 0, evade = false, surrender = false) => {
     c.tick(
       1 / 60,
       [{ v, crew, active: true, seen }],
       [v],
       true,
-      false,
+      surrender,
       () => seen,
+      { taps, held: false, assist: false },
+      evade,
     );
-  for (let n = 0; n < 15; n++) w.step(1 / 60, { x: 0, z: 0, jump: false });
-  step(true);
-  expect(c.onFoot).toBe(true);
+    w.step(1 / 60, { x: 0, z: 0, jump: false });
+  };
+  for (let n = 0; n < 15; n++) step(false);
   expect(c.stage).toBe("Free");
-  a.motor.move(new T.Vector3(0.96, 0.86, 0));
-  step(false);
-  expect(c.stage).toBe("Free");
-  step(true);
-  expect(c.stage).toBe("Busted");
+  a.yaw = Math.PI / 2;
+  a.motor.move(new T.Vector3(1.1, 0.86, 0));
+  if (path === "two officers") {
+    const other = crew.officers[1]!;
+    other.mode = "foot";
+    other.yaw = -Math.PI / 2;
+    other.motor.setSeated(false, new T.Vector3(-1.15, 0.86, 0));
+  }
+  for (let n = 0; n < 12 && !c.hold && !c.booking; n++)
+    step(true, 0, false, path === "surrender");
+  if (path === "surrender") {
+    expect(c.hold?.stage).toBe("Surrender");
+    const observed = new Set<string>();
+    for (let n = 0; n < 180 && c.hold; n++) {
+      observed.add(c.hold.stage);
+      expect(c.groundedPair).toBe(false);
+      step(true, 1);
+    }
+    expect([...observed]).toEqual(["Surrender", "Cuff"]);
+    expect(c.stage).toBe("Busted");
+    expect(c.paired).toBe(true);
+    expect(c.groundedPair).toBe(false);
+  } else {
+    expect(c.hold?.stage).toBe("Lunge");
+    expect(c.booking).toBe(false);
+    const observed = new Set<string>();
+    for (let n = 0; n < 480 && c.hold; n++) {
+      const stage = c.hold.stage;
+      observed.add(stage);
+      expect(c.hold.officer).toBe(a);
+      const clear = !(path === "interrupted" && stage === "Struggle");
+      const pressing = path === "escape" || path === "two officers";
+      step(clear, pressing && n % 10 === 0 ? 1 : 0, path === "miss");
+    }
+    if (path === "interrupted") {
+      expect([...observed]).toEqual(["Lunge", "Tackle", "Struggle"]);
+      expect(c.locked).toBe(false);
+      expect(law.level).toBe(2);
+      expect(c.escapes).toBe(0);
+    } else if (path === "miss") {
+      expect(observed.has("Miss")).toBe(true);
+      expect(observed.has("Struggle")).toBe(false);
+    } else {
+      expect([...observed]).toEqual([
+        "Lunge",
+        "Tackle",
+        "Struggle",
+        path === "fail" ? "Restrain" : "Escape",
+      ]);
+    }
+    expect(c.booking).toBe(path === "fail");
+    if (path === "fail") {
+      expect(c.paired).toBe(true);
+      for (let n = 0; n < 72; n++) step(true);
+      expect(c.stage).toBe("Blackout");
+      expect(c.paired).toBe(true);
+      c.reset();
+      expect(c.paired).toBe(false);
+    }
+    if (path === "escape" || path === "two officers") {
+      expect(c.grace).toBeGreaterThan(1.4);
+      expect(law.level).toBe(2);
+      expect(law.custody).toBe(0);
+      for (let n = 0; n < 64; n++) step(true);
+      expect(c.hold).toBeUndefined();
+    }
+  }
   expect(w.primary.isSeated).toBe(false);
   crew.dispose();
   player.anim.dispose();

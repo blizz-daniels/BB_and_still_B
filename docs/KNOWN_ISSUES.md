@@ -1,5 +1,69 @@
 # Known issues and limits
 
+## 30 December 2026 · [Phase 8 · Animation integration](PHASE8.md)
+
+The full 2,887-phrase index ran locally. Direct site coverage is 37 terms across passes, leaving 2,850. The signed-in session had expired and the live browser could not display the WebGL preview. The private viewer has no prop or contact solver. A matched source has a plausible exit and still requires review in context. Windows at 4 GB remains untested.
+
+## 30 December 2026 · [West Island routines](ROUTINES.md)
+
+The phone is a call gesture only. The sliding danfo door is fitted to the West Island route model. Other vehicles retain their own doors. The comparison is edited from single-player replays. Hardware frame rate and every possible curb or outfit have not been tested.
+
+## Breakaway and hitstop · 30 December 2026
+
+The two lead replays cover a clear rear approach and a close-range combination at the Grand. The current punch effects use original procedurally generated audio. No physical phone, crowded corner, steep stair or low-memory hardware test was performed. Static scenery and custom camera positions are used for recording. The player retains its normal camera and world rendering.
+
+## Phase 6 · Police interactions · 29 December 2026
+
+Reggie is selected for the West Island replay in memory. The normal player still opens as Charles. The two-lead checks cover default outfits and a clear approach on level ground. Finger closure, fabric contact, steep inclines, tight corners and every approach angle are outside the contact tests. No physical phone or low-memory Windows test was run.
+
+## Phase 5 · Weapons and equipment · 29 December 2026
+
+The default game hands have a fixed shape. A correct palm target does not ensure individual finger contact. Some bent elbow poses expose a small patch of skin through a sleeve. Clothing and the largest devices may intersect at extreme orientations. The tests cover both leads with default outfits. West Island starts as Charles. The second lead is a test substitution. The 4 GB Windows target, physical touch hardware and the full browser suite remain unverified.
+
+## Dining on West Island · 29 December 2026
+
+Table 1 is the only player dining spot per food venue. The scripted chair motion is visual. Its collider stays fixed and the player capsule remains in the aisle. Hands and lips use contact markers with no articulated chewing or independent fingers. Both leads were exercised in the restaurant using scripted placement. Other meals were checked in the rig fixture. Physical touch hardware, Windows on 4 GB and navigating every venue from the hotel remain untested. In the street camera the attacker can obscure the punch at close range.
+
+## Punch weight and contact · 29 December 2026
+
+The simulation uses swept contact volumes and limits the final visual adjustment by arm length. Verification covers both leads, a retreat and a live resident. Other angles, terrain and costumes can still leave gaps or clipping. The film is a practice render with limited knockback. The game keeps collision response and full knockdowns. West Island starts as Charles.
+
+## Unarmed combat · 29 December 2026
+
+The controlled fight review uses fixed marks and practice flinches. Moving targets, different clothing and oblique angles can leave hand gaps or mesh overlap. The offline West Island entry still starts as Charles. Reggie uses the separate fixture. Existing physical falls and grapple remain. Dedicated uppercut, guard-break and clinch captures are outstanding. No 4 GB Windows hardware run or deployment was made.
+
+## Restored parkour · 29 December 2026
+
+The earlier parkour timings return with this selection. The old drop can hold a pose briefly, and the old mantle blends back to locomotion without a separate stand-up. The player starts as Charles on West Island. The test harness can also exercise Reggie.
+
+## Running and complete landings · 29 December 2026
+
+On the moving test course the largest mesh overlap was 4.1 cm at the shoe during the approach to the drop. Shorter overlaps remain at the box and fence. Rig and surface fitting, mirroring and crossfades affect the final pose. Coverage is limited to default wardrobes and the tested approaches. West Island starts as Charles. Reggie was tested through the review harness.
+
+## Running and source timing · 29 December 2026
+
+The source sprint is slightly faster than the prior sprint. Some reaction states last longer. The largest measured obstacle overlap was a brief 4.1 cm shoe intersection on the raised approach before a drop. Restoring source durations cannot replace key detail removed by the legacy bake. See [timing, measurements and replay](SOURCE_TIMING.md).
+
+## Parkour and traversal · 29 December 2026
+
+Some short hand and footwear overlaps remain, up to 3 cm against the review boxes. The review swaps Reggie into the West Island controller in memory. The regular player starts as Charles. Oblique entries and moving surfaces need further coverage. See [the course and checks](PARKOUR.md).
+
+## Upright walk · 29 December 2026
+
+The matched replay covers a level route. Steep stairs, unusual footwear combinations and physical low-end Windows hardware need separate review. Reggie is a harness substitution for the West Island film. The audit measures the shared skeletal fit and does not certify every animation on every generated character.
+
+## Phase 2 review items · 29 December 2026
+
+The sharp cut retains up to 1.16 cm of measured drift in one early-contact frame. The new post-impact gait has a small drift increase over the ordinary walk. Check feel, stair edges, uneven slopes and physical low-end Windows hardware. Reggie on West Island is a harness substitution. One sprint-stop capture is occluded. See [the movement review](PHASE2_MOVEMENT.md).
+
+## Mixamo trial limitations · 29 December 2026
+
+The 668 candidate fingerprints remain provisional. Five assigned slots were not observed in free roam. The dedicated Stop event is suppressed there by design. Browser timeouts, full original-asset comparison, lead-foot contact review and target hardware validation remain open. See [the review notes](MIXAMO_REVIEW.md).
+
+## Animation review · 29 December 2026
+
+The tackle, pin, breakaway and wrist restraint use synchronized existing solo clips and arm targets. Contact can slide at an oblique catch or with different body proportions. The kick, one-hand speed vault, counters and close clinch are adapted actions. See [paired take specifications](ANIMATION_REVIEW.md). Hardware controller feel, physical Android performance and first-time player escape rates still need testing. The review film uses scripted inputs and a separate camera.
+
 ## West Island combat and traversal · 28 December 2026
 
 The initial combat pass is single-player. The first-person view reuses the character’s skinned arms, with external views during vehicle use, traversal and knockdowns. Reloading is an energy recharge pose. Kicks and quick vaults use adapted motion and contacts. Traversal requires a suitable collider and safe landing. Decorative geometry and the shoreline boundary are excluded. The station waits for an open exit before charging the fine. The previous arrest staging and ragdoll notes below are historical. Low-memory Windows hardware and physical phones still need playtesting.

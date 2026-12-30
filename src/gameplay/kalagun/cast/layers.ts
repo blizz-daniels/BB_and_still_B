@@ -1,6 +1,6 @@
 import { kalaMotion, accents } from "./kalos-rig";
 import * as T from "three";
-import { actions, validateActions, type ActionName } from "./motion-pack";
+import { validateActions, type ActionName } from "./motion-pack";
 import { boneNames } from "./model";
 
 // Compatibility API for existing gameplay tools, backed exclusively by GLB takes.
@@ -20,8 +20,10 @@ const library = new Map<
   ActionName | Accent,
   { length: number; frames: number; rot: T.Quaternion[][] }
 >();
-for (const name of [...actions, ...accents]) {
-  if (name === "Backstep") continue;
+function overlay(name: ActionName | Accent) {
+  if (name === "Backstep") return;
+  const cached = library.get(name);
+  if (cached) return cached;
   const take = kalaMotion.layers.clips[name];
   if (!take) throw Error("Missing GLB action " + name);
   const { length, frames, keys } = take;
@@ -36,7 +38,9 @@ for (const name of [...actions, ...accents]) {
       ).normalize();
     }),
   );
-  library.set(name, { length, frames, rot });
+  const clip = { length, frames, rot };
+  library.set(name, clip);
+  return clip;
 }
 const bones = upper.map((i) => boneNames[i]!);
 function sample(row: T.Quaternion[], phase: number, q: T.Quaternion) {
@@ -58,8 +62,8 @@ export function accent(
   weight: number,
   mirror = false,
 ) {
-  const clip = library.get(name);
   if (weight <= 0) return false;
+  const clip = overlay(name);
   if (!clip) throw Error("Missing GLB action " + name);
   const q = new T.Quaternion();
   bones.forEach((bone, i) => {
@@ -79,6 +83,7 @@ export function layers(root: T.Group, seed: number) {
   const last = joints.map(() => new T.Quaternion());
   const q = new T.Quaternion(),
     offset = new T.Quaternion();
+  let section: ActionName | Accent | undefined, sectionAge = 0;
   let applied = false,
     previous: ActionName | undefined,
     age = 0,
@@ -91,7 +96,7 @@ export function layers(root: T.Group, seed: number) {
     restore,
     reset() {
       restore();
-      previous = undefined;
+      previous = section = undefined;
       age = weight = 0;
     },
     update(dt: number, name?: ActionName, phase?: number, mirror = false) {
@@ -103,31 +108,38 @@ export function layers(root: T.Group, seed: number) {
       // Phase is the full phone visit or signed steering deflection.
       let take: ActionName | Accent | undefined = name;
       let turnClip: ReturnType<typeof library.get>;
+      let phaseSide: "SteerLeft" | "SteerRight" | undefined;
       let deflection = 0;
       if (name === "Steer" && phase !== undefined) {
-        turnClip = library.get(phase < 0 ? "SteerLeft" : "SteerRight");
+        phaseSide = phase < 0 ? "SteerLeft" : "SteerRight";
+        turnClip = overlay(phaseSide);
         deflection = T.MathUtils.clamp(Math.abs(phase), 0, 1);
         phase = undefined;
       }
       if (name === "Call" && phase !== undefined) {
         if (phase < 0.2) {
           take = "PhoneIn";
-          phase *= 5;
         } else if (phase > 0.8) {
           take = "PhoneOut";
-          phase = (phase - 0.8) * 5;
         } else phase = undefined;
       }
+      if (section !== take) {
+        sectionAge = 0;
+        section = take;
+      }
+      sectionAge += dt;
+      if (take === "PhoneIn" || take === "PhoneOut")
+        phase = sectionAge / overlay(take)!.length;
       if (
         phase === undefined &&
         take &&
         ["Wave", "Greet", "Startled"].includes(take)
       )
-        phase = age / library.get(take)!.length;
-      const clip = take && library.get(take);
+        phase = age / overlay(take)!.length;
+      const clip = take && overlay(take);
       root.userData.motionLayer =
         deflection > 0.05
-          ? turnClip === library.get("SteerLeft")
+          ? phaseSide === "SteerLeft"
             ? "SteerLeft"
             : "SteerRight"
           : take;

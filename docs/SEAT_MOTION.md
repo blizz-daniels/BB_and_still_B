@@ -1,5 +1,9 @@
 # Vehicle motion
 
+## 30 December 2026 · [West Island routines](ROUTINES.md)
+
+Both West Island leads are playable. Hands now track the turning rim. The route danfo uses a curb-side sliding door, a walking approach and a fitted rear seat.
+
 In West Island, one 2.60-second handoff clock controls the hinge, hips, legs, torso, head and arms. The GLBs supply the motion. The car supplies its actual seat, floor, liner, handle, pull and wheel coordinates. The driver side reflects the source into the vehicle frame and swaps left and right bone chains.
 
 | Phase | Driver | Front and rear passenger |

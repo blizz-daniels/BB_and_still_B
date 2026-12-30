@@ -1249,8 +1249,17 @@ for(let s of [-1,1]){
   [-29,(A+R)*.39,(A+R)*.42,-.7,0,.36,[upper,fore,.5]],[-26,A*.79,A*.85,-.48,0,.39,[upper,fore,.12]],
   [-17,A*.94,A*1.02,0],[-7,A,A*1.08,0],[.1,A*.99,A*1.05,0],[4.85,A*.63,A*.71,0],[5.5,A*.38,A*.4,0]
  ]
- loft('Arm'+tag,skin,upper,aRows,arm)
+
  const L=[18,25,51,35][suit?2:p.sleeve],clothAdd=1.05+e*.58
+ // Stop the skin inside the cuff. Covered biceps otherwise emerge
+ // through the fabric when the elbow folds across the chest.
+ const exposed=aRows.filter(row=>row[0]<-L+1)
+ const seam=aRows[exposed.length].slice()
+ seam[0]=-L+2
+ seam[1]*=.86
+ seam[2]*=.86
+ seam[6]=L>=35?fore:upper
+ loft('Arm'+tag,skin,upper,[...exposed,seam],arm)
  const endR=(suit||p.sleeve===2?wr*1.28:L===35?R:A*(L===25?.87:1))+clothAdd+p.flare
  const endZ=L===51?1.24:L===35?-.35:L===25?-.46:0,at=L>=35?fore:upper
  const band=(y,r,b=at,z=endZ)=>[y,r,r*1.08,z,0,.35,b]
@@ -1272,7 +1281,7 @@ for(let s of [-1,1]){
   digits.push(()=>{
    const suffix=side[0]
    for(const [i,name] of ['thumb','index','middle','ring','pinky'].entries()){
-    const thumb=i===0, len=[6.55,7.35,7.74,7.1,5.86][i], radius=thumb?1.5:1.04
+    const thumb=i===0, len=[6.8,8.15,8.64,8.03,6.52][i], radius=thumb?1.5:1.04
     const at=t=>[thumb?-s*(2.1+t*2.08):-s*(.24+t*.83),(thumb?-57.88:-62.86)-t*len,thumb?4.66+2.39*t:7.03-i*2.13]
     let anchor=wrist
     const section=(t,r,j)=>{const [x,y,z]=at(t);return [y,r,r,z,x,.34,j]}

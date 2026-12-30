@@ -1,5 +1,83 @@
 # Decision log
 
+## 30 December 2026 · Dedicated weapon swings and rear-view movement
+
+Use K427 for the bat and K476 for the baton. Derive the weapon track from the captured hands and share it with the contact simulation. Keep boxing and parkour controllers independent. Preserve the original Phase 8 private table and load the five newly selected takes from an optional private companion table. The new run is shared by both leads.
+
+## 30 December 2026 · Running, melee and vehicle entry
+
+Use the footfall phase to coordinate arm drive with the opposite leg and keep each recovering heel on its own side. Preserve the source clips and playback speed. The Street Bat, Training Baton and Pulse Knuckles now share their local grip path with the contact sweep. Turn the whole rig by the first active tick. Let the device control the hands throughout the swing. During entry, guide the inside arm towards the wheel or lap and yield the outside arm to the door pull.
+
+## 30 December 2026 · Parkour exits and directed punches
+
+Keep the landing inside the tested route and share the last tick with the collision sweep. While the route owns movement, let the underlying gait follow held forward input. Aim a punch on the camera-relative input during its first 24 percent, finish the turn by 40 percent and hold through contact. Let a counter face its attacker. Replant during sharp pivots to avoid crossing the legs.
+
+## 30 December 2026 · [Phase 8 · Animation integration](PHASE8.md)
+
+Keep the player and private collection separate. Construct body and overlay tracks when requested and cache them across actors. Let the matching system retain its travel copies. Preserve timing, save keys and source selections. Require a contextual review before installing any suggested pair.
+
+## 30 December 2026 · [West Island routines](ROUTINES.md)
+
+Use each Creator rig for reach and each vehicle for grip and door coordinates. Keep the same gameplay clocks on both leads. Preserve the original Charles save and scope Reggie to his own slot. Source motion tables stay unchanged.
+
+## Breakaway and hitstop · 30 December 2026
+
+Return steering on the loaded foot at two seconds of RecoverForward. Keep the source rate, remove the neutral hold and crossfade the final push against the actual moving gait. Carry the officer independently through a mirrored side fall and recovery. Apply punch hitstop locally, let the player queue a follow-up and hold the outgoing impulse until contact has registered. Keep global time and the camera running.
+
+## Phase 6 · Police interactions · 29 December 2026
+
+Keep the matching Down and RecoverForward boundary. Use a live resistance layer during the contest to avoid repeatedly sampling the start of the recovery. Fit the officer's hands to the evaluated upper back, then to the wrists in sequence. Start HandsUp while the patrol closes and carry the same time into standing custody. See [Police motion](POLICE_MOTION.md).
+
+## Phase 5 · Weapons and equipment · 29 December 2026
+
+Measure the grip at the centre of the Creator palm mesh. Keep the original arm and hand bone lengths. Use the evaluated shoulder and head for the stock, the actual camera eye for first-person aim and the original game clock for energy. K356 contributes the 0.83 s service section starting at key 20. Retain the source rate and drive the power cell from the same timer. Keep the lateral crouch clip while coming to a stop. Continue the owner's phase numbering from weapons rather than counting the early dining pass as Phase 5.
+
+## Dining on West Island · 29 December 2026
+
+Reserve the open aisle chair instead of displacing a guest. Use the basket as the source of truth. Consume a matching purchase once on starting a meal and include zobo with the restaurant plate. Keep the contact animation local to that table and the physics controller in the aisle. Preserve all earlier motion assignments.
+
+## Punch weight and contact · 29 December 2026
+
+The earlier guard held both wrists at fixed body coordinates. The next punch could pass a generous collision check without visually reaching a recoiling opponent. Carry the hands with the chest, use separate foot placements and heel pivots, tighten the sweep and fit final extension to both posed characters. Keep an escape possible between punches.
+
+## Unarmed combat · 29 December 2026
+
+Reserve slots 365–373 for the saved boxing set. Align the six punches to measured contact keys, preserve the source clock and allow the controller to interrupt recovery. Cancel damage when a parry succeeds and finish the visible deflection separately. Keep the current grapple. The two tested double-leg pairs can enter a grab but lose wrist contact during a sustained pin.
+
+## Restored parkour · 29 December 2026
+
+The added landing set felt disconnected from the original parkour. Keep the running changes independent. The active selection, physics, route timings, blends, roll variants and clearance handling match 63326d1. Use that traversal checkpoint for future comparisons.
+
+## Running and complete landings · 29 December 2026
+
+Preserve the running takes’ torso and arm movement. Solve for support and clearance without straightening the spine on every step. Sample full traversal takes in chronological order at 1×. Use the player’s movement input before descent to choose an exit. Release the motor after compression and continue the recorded follow-through.
+
+## Running and source timing · 29 December 2026
+
+Use original key times at 1× in future animation changes. Choose the gait and adapt step length to travel. Transitions can trim a take or blend into the next at native speed. Keep forward heading and upright walk and run starts. See [timing, measurements and replay](SOURCE_TIMING.md).
+
+## Parkour and traversal · 29 December 2026
+
+Use forward source playback, keep heading aligned with the collision route and clamp close takeoffs. Select the roll by lead. Exit the box take before its turn. Preserve the upright walk calibration and the existing safety response for blocked landings. See [the course and checks](PARKOUR.md).
+
+## Upright walk · 29 December 2026
+
+Use each Creator build’s bind dimensions in the shared stance and stride controller. Keep lead presets, meshes and movement speeds. Apply stronger launch compression only when the intended speed calls for it. [Comparison](UPRIGHT_WALK.md).
+
+## Phase 2 foot placement and recovery · 29 December 2026
+
+Keep physics and input timings intact. Drive slow steps, sound and locomotion with a common cadence. Preserve world targets through unarmed crouch. Apply 351–353 during temporary recovery with the existing impact system. Use the prior pack when the private supplement is absent. The harness can change the lead and inject an impact without exposing those controls in the game. See [the movement review](PHASE2_MOVEMENT.md).
+
+## Separate private movement supplement · 29 December 2026
+
+Keep the original v2 catalogue intact. Pin 20 new assignments independently and let existing physics and the footfall clock govern travel and timing. The private source archive and comparison takes stay out of the player. Keep police and traversal timing until paired contacts and clearance pass.
+
+## Motion ownership and police outcomes · 29 December 2026
+
+Use the existing gait clock with a reversible acting layer. Each fighter owns a separate pose layer and threat timer. The player's selected target can change without restarting the surrounding encounter. Free camera orbit leaves the weapon with the actor. A discharge waits for the body to face the shot.
+
+A shared officer and player timeline owns the full-body poses after valid contact. Keep the contest separate from booking so an escape cannot collect a fine, advance time, stand patrols down or clear the wanted state. Drive struggle time from the simulation after the prompt mounts and consume distinct presses. The final restraint stays visible through the fade.
+
 ## West Island combat and traversal · 28 December 2026
 
 Use the existing private 330-clip snapshot and key the compiled table by both asset commit and table digest. Keep the previous table available for rollback. Authored takes own the body during combat, traversal and knockdowns. Rapier continues to handle support, clearance and vehicle contact. The two views share one aim line and firing remains on simulation ticks. Catching the player now resolves as a short timed transition and a fine capped at available cash. Keep the old bond field readable for existing saves.

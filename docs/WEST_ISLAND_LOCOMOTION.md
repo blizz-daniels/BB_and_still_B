@@ -1,5 +1,11 @@
 # Facing the direction of travel
 
+## 30 December 2026 · Rear-view stride
+
+The private West Island table selects K021 Jogging, K039 Action Adventure Running and K023 Two Cycle Sprint. Both leads use the same balanced run, with their own walk and rig proportions. The bake combines opposite sides half a cycle apart. It preserves the source clock, including the 21-frame run. The contact solver uses the same heel path on each side and reduces overextension during stance. The torso stays pitched forward with less shoulder roll.
+
+Check the jog, run and sprint straight from behind for multiple cycles. Compare the two heel lifts half a cycle apart. Next inspect the loaded knee from the side and the exit from a held-run obstacle. See [animation review](ANIMATION_REVIEW.md) for setup.
+
 ## Controls
 
 In Play Kalos, W moves away from the camera. A and D turn the whole character toward the left and right of the screen. S turns the player toward the camera and walks forward. Shift runs in the requested direction and C selects a walk. The joystick keeps its analog range. When input ends, the player comes to rest facing the last direction of travel. Orbiting the camera alone leaves the body in place.
