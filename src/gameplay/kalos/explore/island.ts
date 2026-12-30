@@ -1,3 +1,5 @@
+import {climate,advanceWeather,type Forecast} from "./climate";
+import {weatherFX} from "./weatherFX";
 import {rememberWitnesses,relationships,recall} from "./routines";
 import { hotelBay } from "./forecourt";
 import { sight, armView } from "./perspective";
@@ -156,7 +158,7 @@ export type Controls = {
   passenger?: boolean;
   rearPassenger?: boolean;
   setMinute?: number;
-  weather?: "day" | "rain" | "evening";
+  weather?: Forecast | "evening";
   audio?: StreetSound;
   volume?: number;
   horn?: boolean;
@@ -345,30 +347,19 @@ export function play(
   const street = createStreet(exterior, true);
   street.update(0, false, spawn());
   const wave = tide(exterior);
-  const rainPoints = new T.BufferGeometry();
-  const rainPos = new Float32Array(900 * 3);
-  for (let i = 0; i < rainPos.length; i++)
-    rainPos[i] =
-      ((Math.sin((i + 53) * 12.9898) * 43758.5453) % 1) *
-      (i % 3 === 1 ? 6 : 16);
-  rainPoints.setAttribute("position", new T.BufferAttribute(rainPos, 3));
-  const rain = new T.Points(
-    rainPoints,
-    new T.PointsMaterial({
-      color: 0xcce6fd,
-      size: 0.045,
-      transparent: true,
-      opacity: 0.66,
-      depthWrite: false,
-    }),
-  );
-  world.add(rain);
+  const weather=climate();
+  const effects=weatherFX(world,compact);
   let lastHorn = -2;
   const physics = new PhysicsWorld(spawn());
   const boom = cameraBoom(physics,cam);
   const vault = new Traversal(physics);
   const debug = import.meta.env?.DEV ? collisionDebug(world, physics, vault) : undefined;
   const materials = solids(exterior, physics);
+  const roadPaint=new Map<T.MeshLambertMaterial,T.Color>();
+  exterior.traverse(o=>{
+    if(o instanceof T.Mesh && o.userData.ground && o.userData.surface==="asphalt" && o.material instanceof T.MeshLambertMaterial)
+      roadPaint.set(o.material,o.material.color.clone());
+  });
   hotelBay(exterior,physics);
   expressStop(exterior, westStop, elevation(928, 4088), false);
   const rooms = interiors(exterior, physics);
@@ -514,10 +505,7 @@ export function play(
           ((z < 1000 ? roadSurface({ x, z }) : blocksRoad(x, z, 0.25))
             ? "asphalt"
             : "grass");
-        if (input.weather !== "rain") return { surface };
-        return surface === "asphalt"
-          ? { surface: "wet" }
-          : { surface, wetness: 0.65 };
+        return { surface, wetness: surface==="grass"?weather.rain:weather.water };
       },
     );
     const rig = creatorRig(n, paint, !!gl, undefined, true),
@@ -676,7 +664,7 @@ export function play(
     ended = false;
   const still = new T.Vector3();
   let minute = 15 * 60;
-  let conditions: Controls["weather"] = "day";
+  let conditions: "day"|"rain"|"evening" = "day";
   const density = () => input.density ?? "normal";
   life.reset(density());
   let nextShadow = 0;
@@ -1495,7 +1483,7 @@ export function play(
   const inHotel = ({ x, z }: { x: number; z: number }) =>
     Math.abs(x - grandX) < 21 && z > grandZ - 13 && z < grandZ + 13;
   function ground(p: T.Vector3): Ground {
-    if (!inHotel(p)) return input.weather === "rain" ? "wet" : "stone";
+    if (!inHotel(p)) return weather.water>.18 ? "wet" : "stone";
     if (Math.abs(p.x - grandX) < 1.84 && p.z < grandZ - 2.1) return "metal";
     if (p.y > grandY + guestY)
       return Math.abs(p.z - grandZ) < 2 ? "soft" : "board";
@@ -2515,11 +2503,12 @@ export function play(
       input.setMinute = 18 * 60;
       input.weather = "day";
     }
+    advanceWeather(weather,dt,input.weather??"auto");
     minute = input.setMinute ?? minute;
     input.setMinute = undefined;
     const cycle = skyState(minute);
     conditions =
-      input.weather === "rain"
+      weather.rain>.12
         ? "rain"
         : cycle.night > 0.22
           ? "evening"
@@ -2891,24 +2880,20 @@ export function play(
     exterior.visible =
       !market && (!inside || (target.y < grandY + 4 && z > grandZ + 5));
     if (exterior.visible) street.update(0, false, target);
-    const wet = input.weather === "rain";
-    rain.visible = wet && !inside && !venue && !havenInside;
-    if (wet) {
-      rain.position.set(x, target.y + 3, z);
-      for (let i = 1; i < rainPos.length; i += 3)
-        rainPos[i] = ((rainPos[i]! + 18 - dt * 8) % 12) - 6;
-      rainPoints.attributes.position!.needsUpdate = true;
-    }
+    const wet = weather.rain>.12;
+    for(const [mat,dry] of roadPaint) mat.color.copy(dry).multiplyScalar(1-.32*weather.water);
+    effects.update(dt,weather,target,inside||!!venue||havenInside,current,life.drivers,(x,z)=>terrain(x,z,elevation(x,z)));
+    canvas.dataset.weather=[weather.mode,weather.rain.toFixed(2),weather.water.toFixed(2),...effects.stats()].join(",");
     lighting.prepare(cycle);
     exposureStep = dt;
     sheltered = inside || !!venue || havenInside;
     daylight.setMinutes(minute, sheltered);
-    daylight.sky.material.uniforms.rain!.value = wet ? 1 : 0;
+    daylight.sky.material.uniforms.rain!.value = weather.rain;
     daylight.positionLights(target, []);
     if (market) haven?.night(daylight.lanterns);
     if (wet) {
-      sun.intensity *= 0.55;
-      daylight.hemisphere.intensity *= 0.86;
+      sun.intensity *= 1-.45*weather.rain;
+      daylight.hemisphere.intensity *= 1-.14*weather.rain;
     }
     if (!gl) daylight.fog.density = 0.009;
     const activity = exterior.visible
@@ -3146,8 +3131,8 @@ export function play(
       market ? 61 : 156,
     );
     if (wet) {
-      daylight.fog.density = Math.max(0.013, daylight.fog.density);
-      daylight.fog.color.lerp(new T.Color(0x92aaba), daylight.daylight * 0.65);
+      daylight.fog.density = Math.max(0.013*weather.rain, daylight.fog.density);
+      daylight.fog.color.lerp(new T.Color(0x92aaba), daylight.daylight * 0.65*weather.rain);
     }
     (world.background as T.Color).copy(daylight.fog.color);
     sky(cam.position, clock, { ...cycle, sun: daylight.sunDirection }, wet);
@@ -3507,7 +3492,7 @@ export function play(
       const at = body.translation();
       writeIsland(store, { version: 1, actor: "charles", x,y,z,yaw, minute,
         car: {id:"WI-P0", x:at.x,y:at.y,z:at.z,yaw:vehicleYaw(body),condition:personal.condition},
-        rain: input.weather === "rain", seen: [...seen], pin: input.pin ?? "",
+        rain: weather.rain>.12, climate:{...weather,mode:input.weather==="evening"?"day":input.weather??"auto"}, seen: [...seen], pin: input.pin ?? "",
         ...relationships(life.people),
         wallet: life.wallet.snapshot() });
       return "West Island saved · " + skyState(minute).label;
@@ -3541,7 +3526,8 @@ export function play(
     seen.clear();
     for (const id of data.seen) seen.add(id);
     input.pin = data.pin;
-    input.weather = data.rain ? "rain" : "day";
+    Object.assign(weather,data.climate??{...climate(),mode:data.rain?"rain":"day",rain:data.rain?.68:0,water:data.rain?1:0});
+    input.weather=weather.mode;
     minute = data.minute;
     input.setMinute = undefined;
     life.wallet.restore(data.wallet);

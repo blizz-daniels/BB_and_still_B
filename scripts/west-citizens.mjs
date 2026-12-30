@@ -1,3 +1,4 @@
+import { elevation } from "../src/gameplay/kalos/roads";
 import * as T from "three";
 import { play } from "../src/gameplay/kalos/explore/island";
 import { initializePhysics } from "../src/engine/physics/physics-world";
@@ -41,45 +42,47 @@ window.start = async (mode, width = "960", ...args) => {
     );
     const count = (action) =>
       active.filter((p) => p.brain.action === action).length;
-    ctx.fillStyle = "#071820e6";
-    ctx.fillRect(24, 594, 795, 102);
-    ctx.fillStyle = "#49e6b4";
-    ctx.fillRect(24, 594, 5, 102);
-    ctx.font = "bold 19px sans-serif";
-    ctx.fillText(
-      "WEST ISLAND    /    KALOS GRAND                                     KOK",
-      48,
-      625,
-    );
-    ctx.fillStyle = "white";
-    ctx.font = "bold 25px sans-serif";
-    ctx.fillText(
-      mode === "ride"
-        ? ({
-            foot: "On foot",
-            boarding: i < 70 ? "Getting in" : "Getting out",
-            drive: "Driving",
-          }[canvas.dataset.mode] ?? canvas.dataset.mode) +
-            "    /    " +
-            canvas.dataset.residents +
-            " pedestrians    /    " +
-            canvas.dataset.traffic +
-            " vehicles"
-        : i < 38
-          ? "Grand Court  •  Afternoon traffic"
-          : i < 43
-            ? "Pulse fired  •  Grand Court"
-            : "Escaping  " +
-              count("escape") +
-              "     Watching  " +
-              count("watch") +
-              "     Yielding  " +
-              count("yield") +
-              "     Recovering  " +
-              count("recover"),
-      48,
-      669,
-    );
+    if (!mode.startsWith("weather")) {
+      ctx.fillStyle = "#071820e6";
+      ctx.fillRect(24, 594, 795, 102);
+      ctx.fillStyle = "#49e6b4";
+      ctx.fillRect(24, 594, 5, 102);
+      ctx.font = "bold 19px sans-serif";
+      ctx.fillText(
+        "WEST ISLAND    /    KALOS GRAND                                     KOK",
+        48,
+        625,
+      );
+      ctx.fillStyle = "white";
+      ctx.font = "bold 25px sans-serif";
+      ctx.fillText(
+        mode === "ride"
+          ? ({
+              foot: "On foot",
+              boarding: i < 70 ? "Getting in" : "Getting out",
+              drive: "Driving",
+            }[canvas.dataset.mode] ?? canvas.dataset.mode) +
+              "    /    " +
+              canvas.dataset.residents +
+              " pedestrians    /    " +
+              canvas.dataset.traffic +
+              " vehicles"
+          : i < 38
+            ? "Grand Court  •  Afternoon traffic"
+            : i < 43
+              ? "Pulse fired  •  Grand Court"
+              : "Escaping  " +
+                count("escape") +
+                "     Watching  " +
+                count("watch") +
+                "     Yielding  " +
+                count("yield") +
+                "     Recovering  " +
+                count("recover"),
+        48,
+        669,
+      );
+    }
     const data = output.toDataURL("image/jpeg", 0.965);
     console.log(
       [
@@ -109,6 +112,58 @@ window.start = async (mode, width = "960", ...args) => {
     for (let i = 0; i < n; i++) tick(false, 1000 / 30);
   }
   run(15);
+  if (mode.startsWith("weather")) {
+    input.weather = "storm";
+    input.action = true;
+    run(275);
+    if (canvas.dataset.mode !== "drive") throw Error("Not driving");
+    const x = 884.5,
+      z = 3428,
+      yaw = -2.99,
+      speed = 22;
+    body.setTranslation(new V(x, elevation(x, z) + 0.53, z), true);
+    body.setRotation(
+      new T.Quaternion().setFromAxisAngle(new V(0, 1, 0), yaw),
+      true,
+    );
+    body.setAngvel(new V(), true);
+    body.setLinvel(
+      new V(-Math.sin(yaw) * speed, 0, -Math.cos(yaw) * speed),
+      true,
+    );
+    const h = car.motor.telemetry;
+    for (const w of h.wheels) w.omega = speed / w.radius;
+    h.gear = 3;
+    f.setYaw(yaw);
+    window.camera = (cam) => {
+      const v = car.frame.position,
+        a = new T.Quaternion().copy(body.rotation());
+      cam.position.copy(new V(2.45, 1.24, 5.35).applyQuaternion(a).add(v));
+      cam.lookAt(new V(0, 0.64, -0.62).applyQuaternion(a).add(v));
+      cam.far = 115;
+      cam.updateProjectionMatrix();
+    };
+    for (let i = 0; i < 62; i++) {
+      input.keys.clear();
+      if (i >= 21 && i < 39) input.keys.add("Space");
+      if (i >= 25 && i < 39) input.keys.add("KeyA");
+      if (i < 21 || i >= 40) input.keys.add("KeyW");
+      const show = mode === "weather" || [4, 25, 34, 45, 59].includes(i);
+      for (let j = 0; j < 5; j++) tick(show && j === 4);
+      if (show) {
+        console.log(
+          i,
+          canvas.dataset.weather,
+          Math.round(car.motor.speed() * 3.6),
+          h.wheels.map((w) => w.surface).join(),
+          Math.round(h.slip * 57.3),
+        );
+        await snap("weather-" + i);
+      }
+    }
+    stop();
+    return;
+  }
   if (mode === "ride") {
     const phases = [];
     for (let i = 0; i < 144; i++) {

@@ -1,8 +1,10 @@
+import {validWeather,type WeatherState} from "./climate";
 import { impactZones, vehicleComponents, type Condition } from "../../vehicles/vehicle-condition";
 import { markets, policeBond } from "./economy";
 
 export type IslandSave = {
   version: 1;
+  climate?:WeatherState;
   caution?: Record<string,number>;
   contacts?: Record<string,number>;
   car?: {id: "WI-P0"; x: number; y: number; z: number; yaw: number; condition: Condition};
@@ -16,6 +18,7 @@ type StoragePort = Pick<Storage, "getItem" | "setItem">;
 export const islandKey = "kala.west.checkpoint.v1";
 
 function valid(s: IslandSave) {
+  if(s.climate!==undefined && !validWeather(s.climate))return false;
   const w = s.wallet;
   const c = s.car;
   const fraction = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1;

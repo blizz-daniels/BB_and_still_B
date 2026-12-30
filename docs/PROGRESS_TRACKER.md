@@ -424,3 +424,7 @@ Integrated the searchable isometric atlas and overhead plan in the West Island r
 ## West Island citizen pilot · 30 December 2026
 
 See [implementation, coverage and limits](CITIZENS.md) for the local West Island branch.
+
+## West Island storm · 30 December 2026
+
+See [weather, handling, tests and limitations](WEST_STORM.md).

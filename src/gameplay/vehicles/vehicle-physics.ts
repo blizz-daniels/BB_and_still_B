@@ -139,6 +139,7 @@ export function createVehiclePhysics(
     braking: 0,
     hand: 0,
     pressure: 0,
+    entry: 0,
     bias: 0,
     esc: 0,
     torqueCut: 0,
@@ -216,16 +217,22 @@ export function createVehiclePhysics(
     h.radius = Math.abs(h.yawRate) > 0.01 ? h.speed / Math.abs(h.yawRate) : 0;
     const inputAmount = Math.abs(h.raw);
     const intent = -h.raw * (t.sensitivity + (1 - t.sensitivity) * inputAmount);
-    const request = clamp(intent * (1 + h.hand), -1, 1) * steeringLock(t, s) * (1 - parts.suspension * 0.32);
+    // Rotation is available only under deliberate forward service braking.
+    // Above the slip window restore the rear axle's full cornering force.
+    h.entry = !input.brake ? 0 : inputAmount < .12 ? Math.min(1,h.entry + dt * 7) : h.entry;
+    const pivot = input.brake && !input.handbrake && !paired && cooldown<=0 && up.y>.8
+      ? h.entry * h.pressure * clamp((longitudinal-7)/8,0,1) * clamp((inputAmount-.12)/.6,0,1) *
+        clamp((.125-Math.abs(h.slip))/.075,0,1) * clamp(2200/mass,.35,1) : 0;
+    const request = clamp(intent * (1 + h.hand), -1, 1) * steeringLock(t, s) * (1+.46*pivot) * (1 - parts.suspension * 0.32);
     const counter = request * h.steer < 0 || (request * h.slip < 0 && Math.abs(h.slip) > 0.055);
     const rate = !request ? t.returnRate : counter ? t.counterRate : t.response;
     const forwardBlend = clamp((longitudinal - 5) / 9, 0, 1);
     // The tyre sees the velocity at the axle, including chassis yaw. Don't
     // add more lock when the front patch is already at its useful slip.
     const incidence = Math.atan2(lateral + h.yawRate * (front[0]!.z - com.z), Math.max(s, 3));
-    const useful = Math.max(0.022, t.peakSlip - Math.sign(request) * incidence);
+    const useful = Math.max(0.022, t.peakSlip - Math.sign(request) * incidence * (1-.75*pivot));
     const target = request + forwardBlend * (clamp(request, -useful, useful) - request);
-    h.steer = damp(h.steer, target, rate, dt);
+    h.steer = damp(h.steer, target, rate*(1+.65*pivot), dt);
     const opposed = input.forward * longitudinal < -0.2;
     const brake = input.brake || opposed;
     h.throttle = damp(h.throttle, brake || !canDrive(condition, fuel) ? 0 : Math.abs(input.forward), 13, dt);
@@ -320,10 +327,10 @@ export function createVehiclePhysics(
       const [grip, rolling] = surfaces[w.surface];
       w.rolling = rolling;
       w.friction =
-        grip *
+        (t.height > .65 && w.surface==="asphalt" ? 1.02 : grip) *
         clamp(p.grip / 10, 0.78, 1.22) *
-        (1 - 0.49 * parts.tyres) *
-        (1 - 0.38 * (data.wetness ?? 0)) *
+        (1 - 0.49 * parts.tyres) * (1 + .35 * pivot) *
+        (1 - (w.surface==="grass"?.32:w.surface==="asphalt"?.17:.38) * clamp(data.wetness ?? 0,0,1)) *
         clamp((w.width / 0.19) ** 0.14, 0.78, 1.18) *
         (w.front ? t.frontGrip : t.rearGrip) *
         clamp(1.055 - (0.055 * w.load) / staticLoad, 0.82, 1.055);
@@ -378,8 +385,8 @@ export function createVehiclePhysics(
       1,
     );
     const limitRate = (h.grip * cornerCeiling * 9.81) / Math.max(s, 3);
-    const kinematicRate = (longitudinal * Math.tan(h.steer)) / (wheelbase + 0.0038 * s * s);
-    const targetRate = limitRate * (0.94 + 0.045 * trail * h.pressure);
+    const kinematicRate = (longitudinal * Math.tan(h.steer + Math.sign(h.steer)*pivot*.065)) / (wheelbase + 0.0038 * s * s);
+    const targetRate = limitRate * (0.94 + 0.045 * trail * h.pressure + .68*pivot);
     h.targetYaw = clamp(kinematicRate, -targetRate, targetRate);
     const error = h.targetYaw - h.yawRate;
     const under =
@@ -428,7 +435,7 @@ export function createVehiclePhysics(
       // Reserve a portion of the friction circle before commanding brake
       // torque. Otherwise the patch integrator winds a rolling wheel to lock.
       const need = Math.min(1, (Math.abs(w.angle) * t.tyre) / w.friction);
-      const reserve = Math.min(0.89, trail * (w.front ? 0.79 : 0.83) * (0.46 + 0.54 * need));
+      const reserve = Math.max(pivot*(w.front?.89:.72),Math.min(0.89, trail * (w.front ? 0.79 : 0.83) * (0.46 + 0.54 * need)));
       const ceiling = capacity * Math.sqrt(1 - reserve * reserve) * 0.975;
       if (demand > 0 && Math.abs(u) > 1.5 && stopping > ceiling && (t.abs || reserve > 0)) {
         stopping = ceiling;
@@ -449,6 +456,7 @@ export function createVehiclePhysics(
       const limit = capacity * (1 - (0.16 * pastPeak) / (pastPeak + 0.27));
       let lateralForce =
         -limit * clamp(normalized / Math.sqrt(Math.sqrt(1 + normalized ** 4)), -cornerCeiling, cornerCeiling);
+      if (!w.front) lateralForce *= 1 - .12 * pivot;
       if (!w.front && h.hand > 0) {
         const pull = Math.min(1, h.hand * t.handStrength);
         longitudinalForce += (-capacity * Math.tanh(u * 2) - longitudinalForce) * pull;
@@ -497,7 +505,7 @@ export function createVehiclePhysics(
       dead(h.slip, 0.035) * 7 -
       dead(h.rearSlip, 0.072) * 5;
     const inertiaY = (mass * (p.width ** 2 + p.length ** 2)) / 13;
-    const maxMoment = h.grip * Math.min(totalN, mass * 9.81) * wheelbase * 0.084;
+    const maxMoment = h.grip * Math.min(totalN, mass * 9.81) * wheelbase * (0.084+.05*pivot);
     const moment = clamp(feedback * inertiaY * t.stability, -maxMoment, maxMoment) * authority;
     h.esc = maxMoment > 0 ? moment / maxMoment : 0;
     if (moment) body.applyTorqueImpulse(up.clone().multiplyScalar(moment * dt), true);
@@ -594,7 +602,7 @@ export function createVehiclePhysics(
         w.ground = false;
       });
       quiet = 0;
-      h.steer = h.pressure = h.hand = h.recovery = h.esc = h.frontSlip = h.rearSlip = 0;
+      h.entry = h.steer = h.pressure = h.hand = h.recovery = h.esc = h.frontSlip = h.rearSlip = 0;
       h.recovering = false;
       prior.set(0, 0, 0);
       h.gear = 1;

@@ -198,12 +198,12 @@ export function calibration(p: DriveProfile): Tune {
   };
 }
 export const surfaces = {
-  asphalt: [1.02, 0.014],
+  asphalt: [1.10, 0.014],
   wet: [0.62, 0.023],
   sand: [0.54, 0.097],
   gravel: [0.68, 0.055],
   mud: [0.37, 0.136],
-  grass: [0.51, 0.064],
+  grass: [1.21, 0.042],
   broken: [0.78, 0.049],
   pavement: [0.9, 0.02],
   bump: [0.92, 0.027],

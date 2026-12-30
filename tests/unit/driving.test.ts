@@ -366,3 +366,35 @@ it("holds parking lock through a 15 km/h U-turn", () => {
   expect(r.pos().x).toBeLessThan(11);
   r.world.free();
 });
+
+it("turns sharply after braking at speed and settles on release", () => {
+  const grips: number[] = [];
+  for (const mode of ["asphalt","grass","rainGrass","mixed"] as const) {
+    let coast = 0;
+    for (const brake of [false,true]) {
+      const r = sedan(100, x => ({
+        surface: mode==="asphalt" || (mode==="mixed" && x<0) ? "asphalt" : "grass",
+        wetness: mode==="rainGrass" ? 1 : 0,
+      }));
+      r.run(12,0,0,brake);
+      if(brake) grips.push(r.h.grip);
+      let angle=0, slip=0;
+      for(let i=0;i<54;i++){
+        r.tick(0,1,brake);
+        angle+=Math.abs(r.h.yawRate)*dt;
+        slip=Math.max(slip,Math.abs(r.h.slip));
+      }
+      if(brake) {
+        expect(angle).toBeGreaterThan(coast*1.10);
+        expect(slip).toBeLessThan(.16);
+      } else coast=angle;
+      r.run(90);
+      expect(Math.abs(r.h.slip)).toBeLessThan(.015);
+      expect(Math.abs(r.h.yawRate)).toBeLessThan(.04);
+      r.world.free();
+    }
+  }
+  expect(grips[1]!).toBeGreaterThan(grips[0]!);
+  expect(grips[2]!).toBeLessThan(grips[0]!);
+  expect(grips[2]!).toBeGreaterThan(.75);
+});

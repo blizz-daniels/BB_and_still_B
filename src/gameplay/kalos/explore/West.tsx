@@ -790,14 +790,16 @@ export default function West({
             <label className="westQuality">
               Weather
               <select
-                defaultValue={controls.weather ?? "day"}
+                defaultValue={controls.weather ?? "auto"}
                 onChange={(e) => {
                   controls.weather =
-                    e.currentTarget.value === "rain" ? "rain" : "day";
+                    e.currentTarget.value as "day"|"auto"|"storm"|"rain";
                 }}
               >
+                <option value="auto">Dynamic</option>
                 <option value="day">Clear</option>
-                <option value="rain">Light rain</option>
+                <option value="rain">Rain</option>
+                <option value="storm">Storm</option>
               </select>
             </label>
             <label className="westQuality">
