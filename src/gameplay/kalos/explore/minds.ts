@@ -14,3 +14,37 @@ export function mind(id:number, tier:Tier, driving=false) {
     goal:0, visits:0, warned:false};
 }
 export type Mind=ReturnType<typeof mind>;
+
+export function perceive(m:Mind, event:Stimulus, distance:number, facing:number, visible:()=>boolean) {
+  const loud=distance < (event.kind==="warn"?8:13)*event.strength;
+  if(!loud && (distance>18+12*m.alertness || facing<-.12 || !visible())) return;
+  const fear=Math.max(.08,event.strength*(1-distance/38)*(1.14-.53*m.courage));
+  if(m.remaining>0 && fear<m.fear) return;
+  const fresh=m.remaining<=0;
+  m.memories.unshift({...event,heard:loud});
+  m.memories.length=Math.min(m.memories.length,m.tier==="ambient"?1:m.tier==="citizen"?3:6);
+  m.fear=fear;
+  if(fresh){
+    m.delay=.12+.55*(1-m.alertness);
+    m.warned=false;
+  }
+  m.remaining=2.3+fear*6;
+}
+
+export function think(m:Mind,dt:number, blocked=false){
+  if(m.remaining<=0 && m.action==="routine") return;
+  m.remaining=Math.max(0,m.remaining-dt);
+  m.delay=Math.max(0,m.delay-dt);
+  if(!m.remaining){
+    m.action="routine";
+    m.fear=0;
+    m.memories.length=0;
+  }else if(!m.delay){
+    if(m.remaining<1.4) m.action="recover";
+    else if(m.driving){
+      m.action=m.fear>.67 && blocked?"evacuate":m.fear>.42?"escape":"yield";
+    }else if(m.fear>.49) m.action="escape";
+    else if(m.empathy>.68 && m.memories[0]?.kind!=="warn") m.action="call";
+    else m.action=m.fear>.32?"warn":"watch";
+  }
+}
