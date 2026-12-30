@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## 30 December 2026 · [West Island routines](ROUTINES.md)
+
+The phone is a call gesture only. The sliding danfo door is fitted to the West Island route model. Other vehicles retain their own doors. The comparison is edited from single-player replays. Hardware frame rate and every possible curb or outfit have not been tested.
+
 ## Breakaway and hitstop · 30 December 2026
 
 The two lead replays cover a clear rear approach and a close-range combination at the Grand. The current punch effects use original procedurally generated audio. No physical phone, crowded corner, steep stair or low-memory hardware test was performed. Static scenery and custom camera positions are used for recording. The player retains its normal camera and world rendering.

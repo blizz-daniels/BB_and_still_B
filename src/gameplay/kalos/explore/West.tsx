@@ -20,15 +20,17 @@ import "./street-map.css";
 
 export default function West({
   back,
+  lead="charles",
   market = false,
 }: {
   back?: () => void;
+  lead?: "charles" | "reggie";
   market?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const keys = useRef(new HeldKeys()).current;
   const controls = useRef<Controls>({
-    keys,
+    lead,keys,
     struggle:{taps:0,held:false,active:false,assist:false,visible:false},
     destination: market ? "kalagun" : undefined,
     tone: (hz) => {
@@ -557,6 +559,7 @@ export default function West({
                   {actions && (
                     <>
                       {hold("KeyV", "Switch", "Next device")}
+                      {!equipped && hold("KeyN", "Phone", "Hold phone to ear")}
                       {equipped
                         ? hold("KeyX", "Stow", "Holster device")
                         : hold("KeyH", "Grapple", "Grapple")}
@@ -770,7 +773,7 @@ export default function West({
                 Left button fires or strikes. Esc releases the mouse.
                 <br />{lateralHelp} · Turn and move　 S · Walk toward camera
                 <br />{actionHelp[0]} · Dodge　 {actionHelp[1]} · Pick up
-                <br />H · Horn　 P · Front seat　 O · Rear seat. Stop to pick up
+                <br />N · Hold phone when unarmed<br />H · Horn　 P · Front seat　 O · Rear seat. Stop to pick up
                 or drop off. Pull up beside a waiting passenger on the passenger
                 side.
               </p>

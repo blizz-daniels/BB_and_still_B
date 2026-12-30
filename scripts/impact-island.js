@@ -13,7 +13,7 @@ window.start=async mode=>{
   const canvas=document.createElement("canvas");
   canvas.style.cssText="width:864px;height:486px";
   document.body.appendChild(canvas);
-  const input={keys:new Set(),look:0,pitch:.09,paused:false,density:"normal",highGraphics:false};
+  const input={lead:id,keys:new Set(),look:0,pitch:.09,paused:false,density:"normal",highGraphics:false};
   const audio=captureSound(input);
   const end=play(canvas,input,()=>{});
   const tick=draw=>{window.capture=draw;advance(time+=1000/60)};
@@ -52,7 +52,7 @@ window.start=async mode=>{
     const b=life.actorFor(target);
     const at=(r,name)=>r?.getObjectByName(name)?.getWorldPosition(new V()).toArray();
     trace.push({i,move:fight.combo.move,t:fight.combo.t,stop:fight.hitstop,visible:g.visible,
-      other:b?.visible,head:at(g,"head"),face:at(b,"head"),left:at(g,"handL"),right:at(g,"handR")});
+      other:b?.visible,base:g.position.toArray(),chest:at(g,"chest"),arms:["L","R"].map(side=>["shoulder","elbow","hand"].map(n=>at(g,n+side))),head:at(g,"head"),face:at(b,"head"),left:at(g,"handL"),right:at(g,"handR")});
     if(draw)await fetch("http://local/"+String(i).padStart(4,"0")+".jpg",{
       method:"POST",body:await new Promise(r=>canvas.toBlob(r,"image/jpeg",.95))
     });

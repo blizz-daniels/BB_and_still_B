@@ -144,6 +144,8 @@ export function carTake(root: T.Group) {
       steer = 0,
       reverse = false,
       paired = false,
+      rim?: T.Object3D,
+      curbSide = false,
     ) {
       const {
         t,
@@ -153,7 +155,7 @@ export function carTake(root: T.Group) {
         tick,
         u,
         group,
-      } = doorTravel(time, exit, driver, c.n === 9);
+      } = doorTravel(time, exit, driver || curbSide, c.n === 9);
       const { frames } = clip;
       const index = Math.floor(tick);
       const a = frames[index]!,
@@ -162,7 +164,7 @@ export function carTake(root: T.Group) {
       const motion = new V().lerpVectors(a.pos, b.pos, tick - index);
       const first = frames[0]!.pos,
         last = frames[frames.length - 1]!.pos;
-      const sign = driver ? 1 : -1;
+      const sign = driver || curbSide ? 1 : -1;
       const blend = exit ? 1 - s(t, 0.885, 1) : s(t, 0, 0.156);
       const edge = door?.userData.grip as T.Vector3;
       const handleX = door
@@ -170,7 +172,7 @@ export function carTake(root: T.Group) {
         : "edge" in c
           ? c.edge
           : 0;
-      const handleZ = door ? -(door.position.z + edge.z) : seat.z + 0.16;
+      const handleZ = door ? (door.userData.entryZ ?? -(door.position.z + edge.z)) : seat.z + 0.16;
       const entry = clip === group.enter,
         leaving = clip === group.exit;
       const transfer = entry || leaving;
@@ -271,7 +273,16 @@ export function carTake(root: T.Group) {
           blend * (1 - (arm || (i >= 1 && i <= 5) ? grip : 0)),
         );
       });
-      if (driver) bones[1]!.rotateX(-0.23 * grip);
+      // Shift the ribs before solving the hands. The wheel lives under
+      // the reflected Creator shell, including its suspension travel.
+      look = T.MathUtils.damp(look, driver ? (reverse ? .8 : steer*.34)
+        : .22*(1-s(time,travelSeconds+.24,travelSeconds+1.38)),6,dt);
+      if (driver) {
+        bones[1]!.rotateX(-(.23+.125*Math.abs(steer)) * grip);
+        bones[3]!.rotateZ(-steer*.115 * grip);
+      }
+      bones[3]!.rotateY(look*.33*grip);
+      bones[5]!.rotateY(look*.78*grip);
       const rotation = frame.getWorldQuaternion(new Q());
       const turn = T.MathUtils.clamp(steer * 1.55, -0.68, 0.68);
       const inner = seated || leaving;
@@ -301,23 +312,21 @@ export function carTake(root: T.Group) {
           solve(bones[i + 5]!, bones[i + 6]!, bones[i + 7]!, goal, pole, hand);
         }
         if (driver && grip > 0) {
-          const goal = c.wheel
-            .clone()
-            .add(
-              new V(
-                side * 0.17 * Math.cos(turn),
-                side * 0.17 * Math.sin(turn),
-                0.022,
-              ),
-            );
-          solve(
-            bones[i + 5]!,
-            bones[i + 6]!,
-            bones[i + 7]!,
-            frame.localToWorld(goal),
-            pole,
-            grip,
-          );
+          const goal = rim ? rim.localToWorld(new V(-side*.174,0,0)) :
+            frame.localToWorld(c.wheel.clone().add(new V(side*.174*Math.cos(turn),
+              side*.174*Math.sin(turn),0)));
+          const wrist=bones[i+7]!;
+          const toward=goal.clone().sub(bones[i+5]!.getWorldPosition(new V())).normalize();
+          solve(bones[i+5]!,bones[i+6]!,wrist,goal.clone().addScaledVector(toward,-.078),pole,grip);
+          const axis=wrist.position.clone().normalize().applyQuaternion(wrist.getWorldQuaternion(new Q()));
+          const to=goal.sub(wrist.getWorldPosition(new V())).normalize();
+          const parent=wrist.parent!.getWorldQuaternion(new Q());
+          const adjust=new Q().setFromUnitVectors(axis,to);
+          wrist.quaternion.premultiply(parent.clone().invert().multiply(new Q().slerp(adjust,grip)).multiply(parent));
+        }
+        if(!driver && grip>0){
+          const lap=seat.clone().add(new V(side*.165,.144,-.29));
+          solve(bones[i+5]!,bones[i+6]!,bones[i+7]!,frame.localToWorld(lap),pole,grip);
         }
         const foot = bones[i + 2]!;
         const ankle = frame.worldToLocal(foot.getWorldPosition(new V()));
@@ -345,8 +354,7 @@ export function carTake(root: T.Group) {
           );
         }
       }
-      look = T.MathUtils.damp(look, reverse ? 0.8 : steer * 0.34, 6, dt);
-      if (driver) bones[5]!.rotateY(look * grip);
+
       return open;
     },
   };

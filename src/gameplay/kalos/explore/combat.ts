@@ -571,8 +571,10 @@ export class Fight {
         if (c.t<.44 && Math.abs(delta)<.62)
           this.yaw += T.MathUtils.clamp(delta,-dt*6,dt*6);
         const gain = s(c.t,0,.12)*(1-s(c.t,.28,.46));
-        if (gain>0 && d>.89 && d<1.48 && Math.abs(delta)<.65 && this.clear(p,this.base(a))) {
-          const k=Math.min(1.82,(d-.89)*12)*gain;
+        // Leave room for a long lead hand. The hook closes the distance.
+        const range=c.move==="Jab" ? 1.01 : c.move==="Cross" ? .875 : c.move==="Hook" ? .847 : .89;
+        if (gain>0 && d>range && d<1.48 && Math.abs(delta)<.65 && this.clear(p,this.base(a))) {
+          const k=Math.min(1.82,(d-range)*12)*gain;
           goal.x+=((a.x-p.x)/d)*k;
           goal.z+=((a.z-p.z)/d)*k;
         }

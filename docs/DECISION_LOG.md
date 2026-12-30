@@ -1,5 +1,9 @@
 # Decision log
 
+## 30 December 2026 · [West Island routines](ROUTINES.md)
+
+Use each Creator rig for reach and each vehicle for grip and door coordinates. Keep the same gameplay clocks on both leads. Preserve the original Charles save and scope Reggie to his own slot. Source motion tables stay unchanged.
+
 ## Breakaway and hitstop · 30 December 2026
 
 Return steering on the loaded foot at two seconds of RecoverForward. Keep the source rate, remove the neutral hold and crossfade the final push against the actual moving gait. Carry the officer independently through a mirrored side fall and recovery. Apply punch hitstop locally, let the player queue a follow-up and hold the outgoing impulse until contact has registered. Keep global time and the camera running.

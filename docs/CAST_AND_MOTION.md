@@ -1,5 +1,9 @@
 # Cast and movement in Kalagun
 
+## 30 December 2026 · [West Island routines](ROUTINES.md)
+
+West Island offers both leads. Choose Play Kalos for Charles or Explore as Reggie in the paused Capital drives menu. The handset, steering, passenger, market and punch poses use the live Creator skeletons.
+
 ## Breakaway and hitstop · 30 December 2026
 
 No change to GLB binaries, role IDs or bind poses. The two actors share the beginning of the breakaway. The patrol continues independently past the lead's return to locomotion. A contacted punch advances at 13 percent speed for 33 to 58 ms. A guard has a 17 ms beat. The time outside contact stays on the original clock. See [Breakaway and impact](IMPACT.md).

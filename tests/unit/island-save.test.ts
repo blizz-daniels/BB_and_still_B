@@ -11,6 +11,9 @@ it("keeps a valid island generation on invalid, interrupted and corrupt writes",
   const save: IslandSave = {version:1,actor:"charles",x:928,y:1,z:4120,yaw:0,minute:900,rain:true,
     seen:[],pin:"",wallet:wallet.snapshot()};
   writeIsland(store, save);
+  writeIsland(store,{...save,actor:"reggie",minute:720});
+  expect(readIsland(store,"reggie").data.minute).toBe(720);
+  expect(readIsland(store).data).toEqual(save);
   expect(() => writeIsland(store, {...save,x:NaN})).toThrow();
   expect(() => writeIsland(undefined,save)).toThrow();
   expect(() => writeIsland({...store,setItem(){throw Error("quota")}},save)).toThrow("quota");

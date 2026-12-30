@@ -1,5 +1,9 @@
 # Progress tracker
 
+## 30 December 2026 · [West Island routines](ROUTINES.md)
+
+Phase 7 adds playable Reggie in West Island, independent saves, fitted steering, danfo boarding and exit, a handset gesture and a timed market exchange. The J combination now varies shoulder drive and jaw targets. The earlier running, parkour, equipment and custody changes remain in place.
+
 ## Breakaway and hitstop · 30 December 2026
 
 Police and combat follow-up. The lead rolls the officer away, rises into locomotion and can run while the officer recovers separately. Pursuit visibility covers the lunge and exit. Confirmed punches have a local contact beat and dedicated audio. The regular game remains on Charles and the Reggie replay uses the second Creator rig. See [Breakaway and impact](IMPACT.md). Vehicles and everyday activities remain the next planned phase.

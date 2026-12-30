@@ -1,5 +1,9 @@
 # Phase 7 · Dining on West Island (early pass)
 
+## 30 December 2026 · [West Island routines](ROUTINES.md)
+
+West Island now offers both playable leads with independent saves. The market also has a timed payment and bag exchange.
+
 ## Scope and acceptance
 
 This phase builds on the unarmed contact work at 8823a94. A normal food order must lead to a usable chair or standing spot, charge once and consume one item. Test both leads against the same table and compare their palm and mouth positions at contact. The player must recover control after the meal. Keep all existing source times, combat controls, running and restored parkour.

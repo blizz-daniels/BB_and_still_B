@@ -76,7 +76,19 @@ type Meeting = {
   age: number;
   kind: "handshake" | "purchase";
 };
-export function encounters(world: T.Scene, root: T.Group) {
+export function encounters(world: T.Scene, root: T.Group, paid?:()=>void) {
+  const note=new T.Group();
+  note.name="Market payment";
+  for(const [w,h,d,x,color] of [
+    [.157,.009,.079,0,0x4b966b],[.024,.011,.08,.036,0xe4d58e],
+    [.036,.012,.044,-.041,0xc7e5b0]
+  ] as const){
+    const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color}));
+    m.position.x=x;
+    note.add(m);
+  }
+  note.visible=false;
+  world.add(note);
   const lead = arm(root),
     bag = shoppingBag();
   world.add(bag);
@@ -89,11 +101,18 @@ export function encounters(world: T.Scene, root: T.Group) {
   function clear() {
     restore();
     active = undefined;
-    carrying = bag.visible = false;
+    carrying = bag.visible = note.visible = false;
   }
   return {
     restore,
     clear,
+    dispose(){
+      clear();
+      for(const prop of [note,bag]){
+        prop.removeFromParent();
+        prop.traverse(m=>{if(m instanceof T.Mesh){m.geometry.dispose();m.material.dispose()}});
+      }
+    },
     get state() {
       return active?.kind ?? (carrying ? "carry" : "none");
     },
@@ -162,25 +181,41 @@ export function encounters(world: T.Scene, root: T.Group) {
           );
           if (t >= 1.5) clear();
         } else {
-          // Slide across the counter between each actor's reach envelope.
+          // The customer slides the note to the vendor, who draws it
+          // back before bringing the parcel forward on the same hand.
           const length = a.distanceTo(b);
+          const slide=s(t,.36,.61);
+          const cash=a.clone().addScaledVector(dir,T.MathUtils.lerp(.49,length-.49,slide));
+          cash.y=Math.max(a.y,b.y)+.944;
+          const offer=s(t,.02,.28)*(1-s(t,.36,.58));
+          const accept=s(t,.28,.58)*(1-s(t,.65,.84));
+          if(t<.84){
+            lead.reach(cash,dir,offer,-.09);
+            partner.reach(cash,dir.clone().negate(),accept,-.09);
+          }
+          if(t>=.58 && t-dt<.58) paid?.();
+          note.visible=t>.065 && t<.82;
+          note.rotation.y=Math.atan2(dir.x,dir.z);
+          note.position.copy(lead.palm()).lerp(cash,s(t,.17,.33)).lerp(partner.palm(),s(t,.57,.67));
+          const u=t-.78;
+          if(u<0) return;
           const target = b
             .clone()
             .addScaledVector(
               dir,
-              -T.MathUtils.lerp(0.51, length - 0.48, s(t, 0.34, 0.93)),
+              -T.MathUtils.lerp(0.51, length - 0.48, s(u, 0.34, 0.93)),
             );
-          target.y += 1.53 + 0.058 * Math.sin(Math.PI * s(t, 0.22, 1.04));
-          const give = s(t, 0, 0.29) * (1 - s(t, 0.39, 0.72));
-          const take = s(t, 0.66, 0.96) * (1 - s(t, 1.06, 1.59));
-          partner.reach(target, dir.clone().negate(), give, -0.13);
+          target.y = Math.max(a.y,b.y)+1.285 + 0.048 * Math.sin(Math.PI * s(u, 0.22, 1.04));
+          const give = s(u, 0, 0.29) * (1 - s(u, 0.39, 0.72));
+          const take = s(u, 0.66, 0.96) * (1 - s(u, 1.06, 1.59));
+          if(t>=.84) partner.reach(target, dir.clone().negate(), give, -0.13);
           lead.reach(target, dir, take, -0.15);
-          bag.visible = t > 0.14;
+          bag.visible = u > 0.14;
           bag.rotation.y = Math.atan2(dir.x, dir.z);
-          bag.position.copy(target);
-          carrying = t >= 0.93;
-          if (carrying) bag.position.lerp(lead.palm(), s(t, 0.93, 1.06));
-          if (t >= 1.61) active = undefined;
+          bag.position.copy(partner.palm()).lerp(target,s(u,.24,.4));
+          carrying = u >= 0.93;
+          if (carrying) bag.position.lerp(lead.palm(), s(u, 0.93, 1.06));
+          if (u >= 1.61) active = undefined;
         }
       }
       if (carrying && !active) {

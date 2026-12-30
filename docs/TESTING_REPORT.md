@@ -1,5 +1,12 @@
 # Testing report
 
+## 30 December 2026 · [Vehicles and everyday activities](ROUTINES.md)
+
+- Both TypeScript checks and Vite builds completed. All 452 tests across 78 suites passed with two workers and extended timeouts after concurrent capture caused timeouts on the default run.
+- In Chromium's lightweight display mode each lead passed the selection, phone, stow, driver entry and exit checks. The touch passenger test timed out waiting for Pick up during software WebGL rendering alongside active captures. The same scenario passed using the lightweight display, covering front and rear pickup, driving prevention during boarding, safe drop-off, rain and reset. This leaves the full touch sequence on hardware WebGL unverified.
+- A separate smoke test opened the packaged player. Idle, fight guard, stroll, walk, sprint, crouch, sneak, first-person equipment, firing, recharge and stow passed.
+- The paired WebGL controller replays matched on driver seat, door close, phone, handshake, payment, bag and danfo seat timing. The largest measured steering contact errors were 14.7 mm for Charles and 17.0 mm for Reggie. The jab, cross and hook hit at simulation frames 56, 79 and 106 for both, with matching sound and hitstop events. These checks cover the recorded encounters and do not guarantee contact against a moving opponent outside striking range.
+
 ## Breakaway and hitstop · 30 December 2026
 
 TypeScript, all 444 unit tests, production and player builds, the West Island combat browser spec and the packaged player smoke passed. The additional Web Audio test started five distinct impact voices and verified that all five finished. Two mounted escape and two combo runs verified visibility, separate recovery, direct movement, three strikes on one opponent, local hitstop and matching sound times for each lead. A 60 fps export contains 1,032 frames. The lunge was inspected against frames 25 and 26 from the previous take. In two more runs the default third-person camera kept each head in frame and each lead visible for all 214 samples. The full Playwright suite was not run. See [Breakaway and impact](IMPACT.md).

@@ -1,5 +1,9 @@
 # West Island · Breakaway and impact
 
+## 30 December 2026 · [West Island routines](ROUTINES.md)
+
+Both leads are now selectable in West Island. The J combination has new shoulder drive and individually fitted jaw targets. The hitstop and breakaway rules below still apply.
+
 30 December 2026. Local follow-up to police checkpoint 29f0d85. The escape and fight controllers are part of the normal West Island game. The player starts with Charles. The mounted replay also runs Reggie's actual Creator model through the same controllers. The earlier run, restored parkour, attack selection, equipment, dining and save schema remain in place.
 
 ## Escape

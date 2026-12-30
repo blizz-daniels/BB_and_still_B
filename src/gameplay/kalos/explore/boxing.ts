@@ -132,14 +132,18 @@ export class Boxing {
     const hips=weight(.11,.40,.49,.89);
     const driveOut=weight(.16,.46,.53,.92);
     const twist=move==="Hook" ? .28 : move==="Cross" || move==="Heavy" ? .21 : .13;
-    const intensity=move==="Jab" ? .72 : 1;
+    const jab=move==="Jab", hook=move==="Hook", cross=move==="Cross";
+    const lean=jab ? .129 : cross ? .24 : hook ? .30 : move==="Heavy" ? .22 : .14;
+    const driveDistance=jab ? .108 : cross ? .188 : hook ? .219 : .15;
     const pelvis=bone("pelvis");
     pelvis.rotateY(turn*twist*(hips-.43*loadUp));
     chest.rotateY(turn*.11*(driveOut-.55*loadUp));
-    chest.rotateX(-.10*driveOut);
+    chest.rotateX(-lean*driveOut);
+    bone("neck").rotateX(lean*.52*driveOut);
+    if(punch) bone(leadHand?"clavicleL":"clavicleR").rotateY(turn*(hook?.12:.18)*driveOut);
     bone("neck").rotateY(-turn*.16*driveOut);
-    sway.position.z+=.033*loadUp-.129*driveOut*intensity;
-    sway.position.x+=turn*(.044*loadUp-.055*hips);
+    sway.position.z+=.033*loadUp-driveDistance*driveOut;
+    sway.position.x+=turn*(.044*loadUp-(hook?.084:.055)*hips);
     sway.position.y+=.025*driveOut-.029*loadUp;
     // Keep the torso and arm chain continuous when the input buffer takes
     // the outgoing punch straight into the next wind-up.
@@ -217,19 +221,32 @@ export function finishPunch(g: Group, m: Punch, t: number, left: boolean, target
   let impact: V | undefined;
   if(mark && target?.visible) {
     const point=mark.getWorldPosition(new V());
-    point.y-=covered ? 0 : m==="Heavy" ? .03 : .026;
+    // Off-centre, height-relative marks. Only the charged body shot
+    // aims below the jaw. A guarded hit still meets the defending hand.
+    if(!covered) point.add(new V(m==="Hook"?-.073:m==="Cross"?.035:-.019,
+      m==="Heavy"?-.03:m==="Hook"?-.018:m==="Cross"?-.044:-.031,0)
+      .applyQuaternion(g.getWorldQuaternion(new Quaternion())));
     const aim=g.worldToLocal(point.clone());
     if(aim.z<-.25 && Math.abs(aim.x)<.53 && aim.z> -1.37) {
       const direction=point.clone().sub(shoulder).normalize();
-      const arc=m==="Hook" ? MathUtils.clamp((t-.48)*1.08,-.2,.2) : 0;
+      const arc=m==="Hook" ? clamp((t-.46)*1.56,-.25,.19) : 0;
       impact=point.clone();
-      const palm=bone("hand").position.length()*.55;
-      point.addScaledVector(direction,-(palm+(covered ? .053 : .079)));
+      // Longer arms can carry the fist a little deeper into the jaw line.
+      const palm=.078-clamp((bone("hand").position.length()-.257)*2.15,0,.032);
+      point.addScaledVector(direction,-(palm+(covered ? .05 : m==="Hook"?.052:.073)));
       point.add(new V(arc,0,0).applyQuaternion(g.getWorldQuaternion(new Quaternion())));
       goal.lerp(point,ease(t,.26,.43)*(1-ease(t,.54,.70)));
     }
   }
-  reach(g,side,goal,w);
+  const arm=bone("elbow"), wrist=bone("hand");
+  const elbow=arm.getWorldPosition(new V());
+  const length=shoulder.distanceTo(elbow)+elbow.distanceTo(wrist.getWorldPosition(new V()));
+  // A straight keeps a soft elbow. The hook wraps from outside the guard.
+  const radius=length*(m==="Hook"?.944:m==="Jab"?.977:.989);
+  goal.sub(shoulder).clampLength(0,radius).add(shoulder);
+  const pole=new V((lead?-1:1)*(m==="Hook"?1.35:.45),m==="Hook"?-.36:-1,.28)
+    .applyQuaternion(g.getWorldQuaternion(new Quaternion()));
+  solve(bone("shoulder"),arm,wrist,goal,pole,w);
   // The Creator palm runs down the forearm in bind space.
   const hand=bone("hand");
   const axis=hand.position.clone().setZ(0).normalize().applyQuaternion(hand.getWorldQuaternion(new Quaternion()));
