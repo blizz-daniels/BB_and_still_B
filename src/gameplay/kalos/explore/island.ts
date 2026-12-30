@@ -176,6 +176,7 @@ export type Display = {
   market: boolean;
   device?: string;
   ranged?: boolean;
+  chargeable?: boolean;
   aim?: number;
   spread?: number;
   combat?: string;
@@ -2362,7 +2363,7 @@ export function play(
     gear.update(dt);
     if (gear.shot || gear.tool) {
       gear.fire(new T.Vector3(start.x, start.y - characterFootOffset, start.z),
-        yaw, input.pitch, walkSpeed,!!input.firstPerson,root.rotation.y);
+        yaw, input.pitch, walkSpeed,!!input.firstPerson,root.rotation.y,root);
     }
     for (const v of vehicles) {
       v.motor.prepare(
@@ -3407,6 +3408,7 @@ export function play(
             ? gear.item.name + " · " + gear.status + " · " + gear.energy + "%"
             : undefined,
         ranged: !!gear.item && !gear.item.melee,
+        chargeable: !!gear.item?.energy,
         aim: standing && gear.item && !gear.tool ? Math.max(first ? 0.85 : 0.58, gear.aim) : 0,
         spread: Math.round(7 + walkSpeed + gear.kick * 9),
         combat: fight.label,

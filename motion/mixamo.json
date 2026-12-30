@@ -38,5 +38,19 @@
   "CoverHit": [372, "center-block-110530903/center_block-110530903", 0, 0],
   "HeadRecoil": [373, "head-hit-116910909/head_hit-116910909", 0, 0],
   "DineSeated": [374, "sitting-drinking-120890901-rechecked", 0, 0],
-  "DineStanding": [375, "drinking-101330902-rechecked", 0, 0]
+  "DineStanding": [375, "drinking-101330902-rechecked", 0, 0],
+  "SidearmIdle": [376, "pistol-handgun-locomotion/pistol-idle", 0, 40],
+  "SidearmWalk": [377, "pistol-handgun-locomotion/pistol-walk", 4, 24],
+  "SidearmBack": [378, "pistol-handgun-locomotion/pistol-walk-backward", 26, 31],
+  "SidearmRetreat": [379, "pistol-handgun-locomotion/pistol-run-backward", 12, 16],
+  "SidearmLeft": [380, "pistol-handgun-locomotion/pistol-strafe", 0, 17],
+  "SidearmRight": [381, "pistol-handgun-locomotion/pistol-strafe-(2)", 2, 18],
+  "RifleLeft": [382, "rifle-8-way-locomotion/run-left", 6, 15],
+  "RifleRight": [383, "rifle-8-way-locomotion/run-right", 6, 15],
+  "RifleBack": [384, "rifle-8-way-locomotion/run-backward", 6, 15],
+  "LowLeft": [385, "rifle-8-way-locomotion/walk-crouching-left", 7, 30],
+  "LowRight": [386, "rifle-8-way-locomotion/walk-crouching-right", 7, 30],
+  "ShoulderAim": [387, "rifle-8-way-locomotion/idle-aiming", 0, 63],
+  "WeaponKick": [388, "basic-shooter/firing-rifle", 0, 0],
+  "PowerCell": [389, "basic-shooter/reloading", 0, 0]
 }

@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Phase 5 · Weapons and equipment · 29 December 2026
+
+The default game hands have a fixed shape. A correct palm target does not ensure individual finger contact. Some bent elbow poses expose a small patch of skin through a sleeve. Clothing and the largest devices may intersect at extreme orientations. The tests cover both leads with default outfits. West Island starts as Charles. The second lead is a test substitution. The 4 GB Windows target, physical touch hardware and the full browser suite remain unverified.
+
 ## Dining on West Island · 29 December 2026
 
 Table 1 is the only player dining spot per food venue. The scripted chair motion is visual. Its collider stays fixed and the player capsule remains in the aisle. Hands and lips use contact markers with no articulated chewing or independent fingers. Both leads were exercised in the restaurant using scripted placement. Other meals were checked in the rig fixture. Physical touch hardware, Windows on 4 GB and navigating every venue from the hotel remain untested. In the street camera the attacker can obscure the punch at close range.

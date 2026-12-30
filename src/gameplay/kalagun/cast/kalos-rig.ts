@@ -136,7 +136,7 @@ function loadKala() {
     for (const [role, [id]] of Object.entries(selection)) {
       const take = extra.takes[role];
       if (!take || typeof id !== "number" || take.id !== id || id <= 330 ||
-          (!Object.hasOwn(result.body.clips, role) && !/^(Hurt(Idle|Walk|Run)|RunningLeap|BoxPass|WallDrive|FeetFirst|ForwardRoll|RollToRun|FightGuard|LeadJab|RearCross|LeadHook|BodyBlow|LongJab|ReturnPunch|CoverHit|HeadRecoil|DineSeated|DineStanding)$/.test(role)))
+          (!Object.hasOwn(result.body.clips, role) && !/^(Hurt(Idle|Walk|Run)|RunningLeap|BoxPass|WallDrive|FeetFirst|ForwardRoll|RollToRun|FightGuard|LeadJab|RearCross|LeadHook|BodyBlow|LongJab|ReturnPunch|CoverHit|HeadRecoil|DineSeated|DineStanding|Sidearm(Idle|Walk|Back|Retreat|Left|Right)|Rifle(Left|Right|Back)|Low(Left|Right)|ShoulderAim|WeaponKick|PowerCell)$/.test(role)))
         throw Error("Mismatched private role " + role);
       result.body.clips[role] = take;
       result.sources[role] = [id];

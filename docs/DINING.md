@@ -1,4 +1,4 @@
-# Dining on West Island
+# Phase 7 · Dining on West Island (early pass)
 
 ## Scope and acceptance
 

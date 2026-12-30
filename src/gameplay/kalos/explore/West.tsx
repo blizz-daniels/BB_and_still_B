@@ -560,7 +560,7 @@ export default function West({
                       {equipped
                         ? hold("KeyX", "Stow", "Holster device")
                         : hold("KeyH", "Grapple", "Grapple")}
-                      {ranged
+                      {display?.chargeable
                         ? hold("KeyN", "Charge", "Recharge")
                         : hold("KeyI", "Push", "Push")}
                       {!ranged && hold("KeyU","Kick","Kick")}

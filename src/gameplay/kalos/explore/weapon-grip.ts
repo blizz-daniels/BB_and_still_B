@@ -1,0 +1,64 @@
+import {Group, MathUtils, Object3D, Quaternion, Vector3} from "three";
+import {solve} from "./contact";
+import type {Device} from "./equipment";
+
+type Side="L"|"R";
+const V=Vector3, Q=Quaternion;
+const at=(b:Object3D)=>b.getWorldPosition(new V());
+const marker=(b:Object3D):Vector3=>b.userData.palm ?? b.position.clone().normalize().multiplyScalar(.075);
+
+export function palmPoint(root:Group, side:Side) {
+  const b=root.getObjectByName("hand"+side)!;
+  return b.localToWorld(marker(b).clone());
+}
+
+function arm(root:Group,side:Side) {
+  const shoulder=root.getObjectByName("shoulder"+side)!;
+  const elbow=root.getObjectByName("elbow"+side)!;
+  const wrist=root.getObjectByName("hand"+side)!;
+  const upper=elbow.position.length(), fore=wrist.position.length(), palm=marker(wrist);
+  const lower=fore+palm.length();
+  return {shoulder,elbow,wrist,upper,fore,palm,lower,span:upper+lower-.004};
+}
+
+// Solve to the centre of the hand. The elbow triangle includes the palm
+// extension but only the original bones are rotated. No scale or translation.
+function hold(root:Group,side:Side,chain:ReturnType<typeof arm>,goal:Vector3,w:number){
+  if(w<=0)return;
+  const {shoulder,elbow,wrist,upper,fore,palm,lower,span}=chain;
+  const start=at(shoulder),axis=goal.clone().sub(start);
+  const d=MathUtils.clamp(axis.length(),Math.abs(upper-lower)+.006,span);
+  axis.normalize();
+  const pole=new V(side==="R"?.56:-.56,-1,.24).applyQuaternion(root.getWorldQuaternion(new Q()));
+  const normal=pole.clone().addScaledVector(axis,-axis.dot(pole)).normalize();
+  const along=(upper*upper-lower*lower+d*d)/(2*d);
+  const bend=start.clone().addScaledVector(axis,along)
+    .addScaledVector(normal,Math.sqrt(Math.max(0,upper*upper-along*along)));
+  const wristGoal=bend.lerp(start.clone().addScaledVector(axis,d),fore/lower);
+  solve(shoulder,elbow,wrist,wristGoal,pole,w);
+  const direction=goal.clone().sub(at(wrist)).normalize()
+    .applyQuaternion(elbow.getWorldQuaternion(new Q()).invert());
+  wrist.quaternion.slerp(new Q().setFromUnitVectors(palm.clone().normalize(),direction),w);
+}
+
+// Find a single reachable transform for both palms before solving either arm.
+// During recharge the left palm follows the moving power cell in device space.
+export function gripDevice(root:Group,obj:Group,d:Device,ready:number,cell:Vector3,service:number){
+  const r=arm(root,"R"),l=arm(root,"L");
+  const right=MathUtils.smoothstep(ready,0,.24);
+  const left=MathUtils.smoothstep(ready,.32,.76);
+  const support=d.support?.clone() ?? (d.kind==="spark" ? new V(-.061,-.022,-.061) : undefined);
+  if(support) support.lerp(cell,service);
+  const delta=support?.applyQuaternion(obj.quaternion);
+  const a=at(r.shoulder), b=at(l.shoulder);
+  if(delta)b.sub(delta);
+  const base=obj.position.clone();
+  for(let pass=0;pass<4;pass++){
+    if(delta && left>0)obj.position.sub(b).clampLength(0,l.span).add(b);
+    obj.position.sub(a).clampLength(0,r.span).add(a);
+  }
+  obj.position.lerp(base,1-left);
+  hold(root,"R",r,obj.position,right);
+  obj.position.lerp(palmPoint(root,"R"),right);
+  if(delta)hold(root,"L",l,delta.add(obj.position),left);
+}

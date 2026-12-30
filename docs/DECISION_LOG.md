@@ -1,5 +1,9 @@
 # Decision log
 
+## Phase 5 · Weapons and equipment · 29 December 2026
+
+Measure the grip at the centre of the Creator palm mesh. Keep the original arm and hand bone lengths. Use the evaluated shoulder and head for the stock, the actual camera eye for first-person aim and the original game clock for energy. K356 contributes the 0.83 s service section starting at key 20. Retain the source rate and drive the power cell from the same timer. Keep the lateral crouch clip while coming to a stop. Continue the owner's phase numbering from weapons rather than counting the early dining pass as Phase 5.
+
 ## Dining on West Island · 29 December 2026
 
 Reserve the open aisle chair instead of displacing a guest. Use the basket as the source of truth. Consume a matching purchase once on starting a meal and include zobo with the restaurant plate. Keep the contact animation local to that table and the physics controller in the aisle. Preserve all earlier motion assignments.

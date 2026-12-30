@@ -32,7 +32,7 @@ function item(
     support: support ? new V(0, melee ? 0 : 0.025, -support) : undefined,
     muzzle: new V(0, melee ? 0 : 0.106, -length),
     stock: new V(0, 0.1, mass > 4 ? 0.35 : 0.19),
-    holster: mass < 1.5 ? new V(0.28, 0.86, 0.06) : new V(0.12, 1.04, 0.25),
+    holster: mass < 1.5 ? new V(.305,.86,.015) : new V(.34,1.055,.135),
     ready: new V(mass > 4 ? 0.29 : 0.19, mass > 4 ? 1.38 : 1.14, -0.3),
     speed: 1 - 0.049 * mass,
   };
@@ -256,7 +256,7 @@ export function model(d: Device) {
     box(0.065, 0.216, 0.076, 0, 0.01, 0, black).rotation.x = -0.17;
     box(0.114, 0.125, l * 0.76, 0, 0.105, -l * 0.24, coat);
     if (d.support) {
-      box(0.07, 0.16, 0.09, 0, 0.036, -0.245, black);
+      box(0.07, 0.16, 0.09, 0, 0.036, d.support.z, black);
       tube(0.081, 0.105, d.stock.z, d.stock.z * 0.5, black);
     }
     if (k === "spark" || k === "photon") {
@@ -294,5 +294,16 @@ export function model(d: Device) {
     }
     tube(0.038, 0.038, 0.02, -l, glow);
   }
-  return { g, glow };
+  // A sliding power cell on the left side stays clear of the main grip.
+  const cell = new T.Group();
+  const dock = new V(-.063, .048, k==="spark" ? -.078 : -.13);
+  cell.position.copy(dock);
+  cell.name="Power cell";
+  if(!d.melee){
+    g.add(cell);
+    const pack=box(.057,.116,.076,0,0,0,black);
+    cell.add(pack);
+    for(let i=-1;i<2;i++)cell.add(box(.013,.017,.058,-.031,.027*i,0,glow));
+  }
+  return { g, glow, cell, dock };
 }

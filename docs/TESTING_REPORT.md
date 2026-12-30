@@ -1,5 +1,11 @@
 # Testing report
 
+## Phase 5 · Weapons and equipment · 29 December 2026
+
+TypeScript, production and offline builds, 433 unit tests, the West Island combat browser spec and the packaged player input check passed. The unit run used four workers and a 30 second timeout. The packaged smoke test covers guard, movement, crouch, first-person carbine, discharge, recharge, pistol and stow.
+
+The equipment fixture covered 20 lead and device combinations plus 22 gait trials. Two mounted West Island traces each ran 311 ticks with shoulder and first-person aim, 100 to 96 to 100 energy, crouched strafe, sidearm and stow. See [Equipment motion](EQUIPMENT_MOTION.md) for scope. The first timing probe found that a lateral stop selected a forward crouch step for one frame. Keeping the prior direction reduced the one-tick carbine palm travel from 38.4 to 7.4 cm for Charles and from 38.7 to 6.9 cm for Reggie in the same scripted turn. This is world travel across a step, separate from the palm to socket error.
+
 ## Dining on West Island · 29 December 2026
 
 The TypeScript checks, production build, offline player build and 428 unit tests passed. The unit run used three workers and a 30 second timeout. The West Island combat browser spec passed, as did the offline package check covering guard, gait changes and crouch. The full browser suite was not run.

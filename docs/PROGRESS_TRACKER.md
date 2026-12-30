@@ -1,8 +1,14 @@
 # Progress tracker
 
+## Phase 5 · Weapons and equipment · 29 December 2026
+
+The owner's animation roadmap puts weapons and equipment in Phase 5. The early dining pass at e699945 belongs to Phase 7 and remains available. The player retains running, restored traversal, unarmed contact and dining. The 14 additional source roles and both lead rigs are documented in [Equipment motion](EQUIPMENT_MOTION.md).
+
+Next is Phase 6, police interactions. Review the existing paired tackle, restraint, escape and arrest timings against both body sizes before replacing them. Preserve the current escape and custody routes. The inventory of 668 candidate motions is distinct from the 54 installed Mixamo assignments. The 500-plus approval goal is still open.
+
 ## Dining on West Island · 29 December 2026
 
-The fifth animation pass connects existing West Island food orders to Table 1. Both leads completed the meal and returned to control in the restaurant test. The player still starts as Charles. See [Dining](DINING.md) for the controls and review cases.
+This early Phase 7 pass connects existing West Island food orders to Table 1. Both leads completed the meal and returned to control in the restaurant test. The player still starts as Charles. See [Dining](DINING.md) for the controls and review cases.
 
 ## Punch weight and contact · 29 December 2026
 

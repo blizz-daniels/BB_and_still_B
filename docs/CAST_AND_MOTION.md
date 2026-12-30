@@ -1,5 +1,9 @@
 # Cast and movement in Kalagun
 
+## Phase 5 · Weapons and equipment · 29 December 2026
+
+Roles 376 through 389 cover sidearm motion, long weapon strafes and retreat, low steps, aim, discharge and service. There are 113 active body roles, 30 layers and 12 cabin roles. The base GLB binary and all previous 40 supplement roles are unchanged. [Equipment motion](EQUIPMENT_MOTION.md) records the selection, contact solve and test route.
+
 ## Dining on West Island · 29 December 2026
 
 The two new selections bring the active count to 141 roles. K667 supplies the seated entry and sip. K668 supplies the standing cafe drink. Each lead carries a mouth attachment calculated from the head mesh. Hand and spoon bites, the wipe, grip placement and chair clearance are authored in [Dining](DINING.md).

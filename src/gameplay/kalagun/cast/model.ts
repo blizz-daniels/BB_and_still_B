@@ -260,6 +260,16 @@ export function createSkin(p: Recipe, name: string) {
     const y=lips.reduce((sum,v)=>sum+v[1],0)/lips.length;
     root.userData.lips = new T.Vector3(hx,y-hy,hz-Math.max(...lips.map(v=>v[2])));
   }
+  // The Creator hand joint is the wrist. Bind the grip at the centre
+  // of the actual palm mesh, including custom hand and forearm sizes.
+  for (const [joint, side] of [[13, "Right"], [21, "Left"]] as const) {
+    const palm = model.parts.find(part => part.name === "Palm / " + side);
+    if (!palm?.vs.length) continue;
+    const marker = new T.Vector3();
+    for (const [x,y,z] of palm.vs) marker.add(new T.Vector3(-x,y,-z));
+    marker.divideScalar(palm.vs.length);
+    bones[joint]!.userData.palm = bones[joint]!.worldToLocal(marker);
+  }
   root.userData.characterSource = "KoK Character Creator";
   return {
     root,
