@@ -340,7 +340,10 @@ export function streets(
     // share warnings at 8 Hz. Keep checking anyone still away from their car.
     if (time < nextReaction || (time - lastNoise > 12 && !away.size)) return;
     nextReaction = time + 0.125;
-    for (const p of people) {
+    const locals = people.filter(
+      (p) => p.enabled && p.aboard < 0 && distance(p, focus) < 65,
+    );
+    for (const p of locals) {
       const b = p.brain;
       if (
         !p.enabled ||
@@ -352,7 +355,7 @@ export function streets(
       )
         continue;
       b.warned = true;
-      for (const q of people)
+      for (const q of locals)
         if (
           q.enabled &&
           q.aboard < 0 &&
@@ -905,6 +908,12 @@ export function streets(
         .map((p) => ({
           name: "name" in p ? p.name : "Driver " + p.id,
           tier: p.brain.tier,
+          activity:
+            "duty" in p
+              ? p.duty.activity
+              : p.model === 8
+                ? "Bus service"
+                : "Driving",
           action: p.brain.action,
           reason: p.brain.memories[0]?.kind ?? "schedule",
           fear: Math.round(100 * p.brain.fear),

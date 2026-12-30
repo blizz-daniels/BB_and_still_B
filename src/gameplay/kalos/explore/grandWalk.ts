@@ -22,11 +22,14 @@ function clear(a: Place, b: Place, cars: Obstacle[]) {
     );
   });
 }
+export const atErrand = (p: Place, target: number) =>
+  !!points[target] && dist(p, points[target]!) < 0.12;
 export function nextAisle(
   start: Place,
   target: number,
   cars: Obstacle[],
   crowd: Place[],
+  reserved: Place[] = [],
 ) {
   const root = points.findIndex((p) => dist(p, start) < 0.12);
   if (root < 0 || root === target) return;
@@ -48,7 +51,12 @@ export function nextAisle(
     const a = points[i]!;
     for (const j of edges[i]!) {
       const b = points[j]!;
-      if (!pending.has(j) || !clear(a, b, cars)) continue;
+      if (
+        !pending.has(j) ||
+        reserved.some((q) => dist(q, b) < 0.1) ||
+        !clear(a, b, cars)
+      )
+        continue;
       const effort =
         cost + dist(a, b) + (crowd.some((p) => dist(p, b) < 1.2) ? 4 : 0);
       if (effort < costs[j]!) {

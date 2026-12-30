@@ -54,18 +54,29 @@ window.start = async (mode, width = "960", ...args) => {
     ctx.fillStyle = "white";
     ctx.font = "bold 25px sans-serif";
     ctx.fillText(
-      i < 38
-        ? "Grand Court  •  Afternoon traffic"
-        : i < 43
-          ? "Pulse fired  •  Grand Court"
-          : "Escaping  " +
-            count("escape") +
-            "     Watching  " +
-            count("watch") +
-            "     Yielding  " +
-            count("yield") +
-            "     Recovering  " +
-            count("recover"),
+      mode === "ride"
+        ? ({
+            foot: "On foot",
+            boarding: i < 70 ? "Getting in" : "Getting out",
+            drive: "Driving",
+          }[canvas.dataset.mode] ?? canvas.dataset.mode) +
+            "    /    " +
+            canvas.dataset.residents +
+            " pedestrians    /    " +
+            canvas.dataset.traffic +
+            " vehicles"
+        : i < 38
+          ? "Grand Court  •  Afternoon traffic"
+          : i < 43
+            ? "Pulse fired  •  Grand Court"
+            : "Escaping  " +
+              count("escape") +
+              "     Watching  " +
+              count("watch") +
+              "     Yielding  " +
+              count("yield") +
+              "     Recovering  " +
+              count("recover"),
       48,
       669,
     );
@@ -98,13 +109,34 @@ window.start = async (mode, width = "960", ...args) => {
     for (let i = 0; i < n; i++) tick(false, 1000 / 30);
   }
   run(15);
-  if(mode==="boarding"){
-    const check=(mode)=>{
-      console.log("control",mode,canvas.dataset.mode,hud.action);
-      if(canvas.dataset.mode!==mode) throw Error("Expected "+mode);
+  if (mode === "ride") {
+    const phases = [];
+    for (let i = 0; i < 144; i++) {
+      input.keys.clear();
+      if (i === 10 || i === 92) input.action = true;
+      if (i >= 58 && i < 68) input.keys.add("KeyW");
+      if (i >= 68 && i < 91) input.keys.add("Space");
+      run(2);
+      tick(true, 1000 / 60);
+      const state = canvas.dataset.mode;
+      if (phases.at(-1) !== state) {
+        phases.push(state);
+        console.log("phase", state, i);
+      }
+      await snap("ride-" + i);
+    }
+    stop();
+    if (phases.join() !== "foot,boarding,drive,boarding,foot")
+      throw Error(phases.join());
+    return;
+  }
+  if (mode === "boarding") {
+    const check = (mode) => {
+      console.log("control", mode, canvas.dataset.mode, hud.action);
+      if (canvas.dataset.mode !== mode) throw Error("Expected " + mode);
     };
     check("foot");
-    input.action=true;
+    input.action = true;
     run(150);
     check("drive");
     input.keys.add("KeyW");
@@ -113,7 +145,7 @@ window.start = async (mode, width = "960", ...args) => {
     input.keys.add("Space");
     run(80);
     input.keys.clear();
-    input.action=true;
+    input.action = true;
     run(160);
     check("foot");
     stop();

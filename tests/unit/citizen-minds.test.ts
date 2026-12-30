@@ -80,3 +80,35 @@ test("a blocked exit at Court Avenue changes the route without jumping", () => {
   }
   expect(Math.abs(delta(c.s - signals[0]!))).toBeLessThan(20);
 });
+
+import {
+  rememberWitnesses,
+  relationships,
+  recall,
+  routine,
+} from "../../src/gameplay/kalos/explore/routines";
+import { greet } from "../../src/gameplay/kalos/explore/publicLife";
+test("staff remember witnessed theft across saves, legacy saves stay neutral", () => {
+  const staff = resident(0, "door", noise, noise);
+  const passer = resident(5, "walk", noise, noise);
+  rememberWitnesses([staff, passer], [staff], "hijack");
+  const saved = JSON.parse(JSON.stringify(relationships([staff, passer])));
+  const restored = resident(0, "door", noise, noise);
+  recall([restored], saved);
+  expect(greet(restored)).toContain("give me space");
+  expect(passer.wary).toBe(0);
+  recall([restored], {});
+  expect(restored.wary).toBe(0);
+  expect(restored.visits).toBe(0);
+});
+test("lunch changes pace and dwell time", () => {
+  const morning = routine(480, 2, "walk"),
+    lunch = routine(780, 2, "walk");
+  expect(morning.pace).toBeGreaterThan(lunch.pace);
+  expect(morning.stay).toBeLessThan(lunch.stay);
+});
+test("a reserved aisle is bypassed", () => {
+  expect(
+    nextAisle({ x: 914, z: 4103.8 }, 1, [], [], [{ x: 914, z: 4130 }]),
+  ).toBeUndefined();
+});

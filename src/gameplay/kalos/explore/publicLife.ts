@@ -1,4 +1,5 @@
-import { chooseErrand, nextAisle } from "./grandWalk";
+import { routine } from "./routines";
+import { atErrand, chooseErrand, nextAisle } from "./grandWalk";
 import { mind, think } from "./minds";
 import { places, address } from "./places";
 import { networks } from "../roads.ts";
@@ -94,8 +95,12 @@ export function resident(
     name: id < people.length ? name : name + " " + initial + ".",
     line: String(line),
     visits: 0,
+    wary: 0,
+    duty: routine(780, id, role),
+    shift: -1,
     storefront: undefined as Place | undefined,
     errand: -1,
+    retries: 0,
     behind: 0,
     route: 0,
     market: -1,
@@ -368,6 +373,10 @@ export function closest(all: Resident[], foot: Place) {
 }
 export function greet(person: Resident) {
   person.talk = 2.5;
+  if (person.wary > 0) {
+    if (!person.brain.remaining) person.wary--;
+    return person.name + " · I remember what happened. Please give me space.";
+  }
   person.visits++;
   return (
     person.name +
@@ -414,6 +423,10 @@ export function advancePeople(
     p.attention = Math.max(0, p.attention - dt);
     p.alarm = Math.max(0, p.alarm - dt);
     const b = p.brain;
+    if (p.shift !== Math.floor(minute / 10)) {
+      p.shift = Math.floor(minute / 10);
+      p.duty = routine(minute, p.id, p.role);
+    }
     think(b, dt);
     const threat = b.memories[0];
     const reacting =
@@ -440,15 +453,22 @@ export function advancePeople(
     const here = dist(p, dest);
     if (!flee && moving && here < 0.05) {
       if (p.errand >= 0 && !p.pause && !reacting) {
-        const next = nextAisle(dest, p.errand, cars, local);
+        const reserved = local
+          .filter((q) => q !== p && q.enabled && q.errand >= 0 && q.pace > 0)
+          .map((q) => (q.back ? q.a : q.b));
+        const next = nextAisle(dest, p.errand, cars, local, reserved);
         if (next) {
+          p.retries = 0;
           p.a = dest;
           p.b = next;
           p.back = false;
           p.pause = 0.12;
+        } else if (!atErrand(dest, p.errand) && p.retries++ < 3) {
+          p.pause = 0.6 + b.patience;
         } else {
+          p.retries = 0;
           p.errand = chooseErrand(p.id, ++b.goal, minute, weather);
-          p.pause = 1.2 + 3 * b.patience;
+          p.pause = p.duty.stay + 3 * b.patience;
         }
         p.pace = 0;
         continue;
@@ -481,6 +501,7 @@ export function advancePeople(
             ? 1.59
             : 1.06 + (p.id % 5) * 0.11
         : 0;
+    if (!crossing && b.tier === "citizen") speed *= p.duty.pace;
     let face =
       foot && (p.talk || (dist(foot, p) < 1.6 && !crossing)) ? foot : dest;
     if (p.storefront && p.back && p.pause && !p.talk) face = p.storefront;

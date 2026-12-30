@@ -1,3 +1,4 @@
+import {rememberWitnesses,relationships,recall} from "./routines";
 import { hotelBay } from "./forecourt";
 import { sight, armView } from "./perspective";
 import { navigation, destinations, type Guide } from "./accessRoute";
@@ -1087,6 +1088,7 @@ export function play(
       conditions === "rain",
       clearView,
     );
+    if(!market && !venue)rememberWitnesses(life.people,witnesses,kind);
     if (source && !witnesses.some((w) => w.name === source.name))
       witnesses.unshift(source);
     if (
@@ -1911,7 +1913,7 @@ export function play(
         );
         const distance = delta.length();
         if (
-          distance > 0.01 &&
+          !neighbour.wary && !neighbour.brain.remaining && distance > 0.01 &&
           physics.firstFixedHit(foot(), delta.normalize(), distance) ===
             undefined
         ) {
@@ -3506,7 +3508,7 @@ export function play(
       writeIsland(store, { version: 1, actor: "charles", x,y,z,yaw, minute,
         car: {id:"WI-P0", x:at.x,y:at.y,z:at.z,yaw:vehicleYaw(body),condition:personal.condition},
         rain: input.weather === "rain", seen: [...seen], pin: input.pin ?? "",
-        contacts: Object.fromEntries(life.people.filter(p=>p.brain.tier==="significant").map(p=>[p.name,p.visits])),
+        ...relationships(life.people),
         wallet: life.wallet.snapshot() });
       return "West Island saved · " + skyState(minute).label;
     }
@@ -3543,8 +3545,7 @@ export function play(
     minute = data.minute;
     input.setMinute = undefined;
     life.wallet.restore(data.wallet);
-    for(const p of life.people) if(p.brain.tier==="significant")
-      p.visits=Number(data.contacts?.[p.name]??0);
+    recall(life.people,data);
     yaw = data.yaw;
     leave(point);
     animation.reset();
