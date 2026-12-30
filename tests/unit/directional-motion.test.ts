@@ -249,3 +249,18 @@ it("tilts the planted shoe over a grade without treating the stair edge as a slo
   expect(rise(z=>-z*0.2)).toBeCloseTo(0.045,2);
   expect(rise(z=>z < -0.22 ? 0.16 : 0)).toBeCloseTo(0,2);
 });
+
+it("shortens slow analog steps and steps out on the free side after stopping", () => {
+  expect(strideRate(0)).toBe(0);
+  expect(strideRate(0.52)).toBeGreaterThan(0.56);
+  expect(strideRate(1.4)).toBeCloseTo(1.4/1.5525);
+  const feet = new FootfallClock();
+  feet.advance("walk", 0.2, 1, 1);
+  feet.stop(true);
+  feet.stop(true);
+  expect(feet.advance("walk", 0.13, 1, 1)?.foot).toBe("right");
+  feet.stop(true);
+  expect(feet.advance("jog", 0.13, 1, 1)?.foot).toBe("left");
+  feet.stop();
+  expect(feet.advance("walk", 0.13, 1, 1)?.foot).toBe("left");
+});

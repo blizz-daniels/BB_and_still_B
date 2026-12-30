@@ -23,13 +23,14 @@ const wrap = (phase: number): number => ((phase % 1) + 1) % 1;
 export class FootfallClock {
   public phase = 0;
   private gait?: Gait;
+  private leadRight = false;
 
   // A blended stride can supply the exact cadence while impact volume still follows speed.
   public advance(gait: Gait, delta: number, speedRatio: number, cyclesPerSecond?: number): Footfall | undefined {
     const increment = delta * (cyclesPerSecond ?? speedRatio / clips[gait].duration);
     const next = clips[gait];
     if (!this.gait) {
-      this.phase = wrap(next.left - 0.11);
+      this.phase = wrap((this.leadRight ? next.right : next.left) - 0.11);
     } else if (this.gait !== gait) {
       const old = clips[this.gait];
       const fromLeft = wrap(this.phase - old.left);
@@ -53,7 +54,11 @@ export class FootfallClock {
     };
   }
 
-  public stop(): void {
+  public stop(rememberSupport = false): void {
+    // The other shoe steps out of a grounded stop. Repeated idle ticks
+    // preserve that choice. Airborne and seated transitions clear it.
+    if (!rememberSupport) this.leadRight = false;
+    else if (this.gait) this.leadRight = wrap(this.phase + 0.08) < 0.5;
     this.gait = undefined;
   }
 

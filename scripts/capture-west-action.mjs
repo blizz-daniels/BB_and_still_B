@@ -40,7 +40,7 @@ const out = await build({
             )
             .replace(
               "    raf = requestAnimationFrame(frame);",
-              "    raf = requestAnimationFrame(frame);window.refs={staff,reserve,balance,world,pulse,posts,get block(){return block},get interventions(){return interventions},gear,fight,vault,custody,spawnVehicle,patrols,wanted,rooms,life,foot,physics,root,cam,leave,get displacement(){return displacement},get current(){return current},vehicles,setYaw(y){yaw=y}};",
+              "    raf = requestAnimationFrame(frame);window.refs={impactActor,staff,reserve,balance,world,pulse,posts,get block(){return block},get interventions(){return interventions},gear,fight,vault,custody,spawnVehicle,patrols,wanted,rooms,life,foot,physics,root,cam,leave,get displacement(){return displacement},get current(){return current},vehicles,setYaw(y){yaw=y}};",
             )
             .replace(
               "    present();",
@@ -53,7 +53,7 @@ const out = await build({
   build: {
     write: false,
     lib: {
-      entry: mode.startsWith("stride-") ? "scripts/stride-review.js" : mode.startsWith("review-") ? "scripts/west-animation-review.js" : mode.startsWith("emp") ? "scripts/west-emp.js" : mode.startsWith("six") ? "scripts/west-six-film.js" : mode.startsWith("motion") ? "scripts/west-motion-film.js" : mode.startsWith("actions")
+      entry: mode.includes("-study") ? "scripts/phase2-review.js" : mode.startsWith("stride-") ? "scripts/stride-review.js" : mode.startsWith("review-") ? "scripts/west-animation-review.js" : mode.startsWith("emp") ? "scripts/west-emp.js" : mode.startsWith("six") ? "scripts/west-six-film.js" : mode.startsWith("motion") ? "scripts/west-motion-film.js" : mode.startsWith("actions")
         ? "scripts/west-field-fixture.js"
         : "scripts/west-arrest-fixture.js",
       formats: ["iife"],

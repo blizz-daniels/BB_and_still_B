@@ -39,7 +39,7 @@ it("selects the requested build and leaves the physics transform under game cont
 
 it("closes every baked cycle and restores all action masks", () => {
   const { body, layers } = kalaMotion!;
-  expect(Object.keys(body.clips)).toHaveLength(79);
+  expect(Object.keys(body.clips)).toHaveLength(mixamoActive ? 82 : 79);
   expect(Object.keys(layers.clips)).toHaveLength(30);
   for (const key of cycles) {
     const raw = atob(body.clips[key]!.keys);
@@ -167,6 +167,10 @@ it("keeps new assignments aligned with the private supplement and the original r
     expect(used.has(id)).toBe(false);
     used.add(id);
     const clip = kalaMotion.body.clips[role]!;
+    if (!mixamoActive && role.startsWith("Hurt")) {
+      expect(clip).toBeUndefined();
+      continue;
+    }
     expect(clip, role).toBeDefined();
     if (!mixamoActive) {
       expect(kalaMotion.sources[role]!.every(n => n <= 330)).toBe(true);
@@ -181,4 +185,26 @@ it("keeps new assignments aligned with the private supplement and the original r
       expect(packed.slice(0, 182),role).toEqual(packed.slice(-182));
     }
   }
+});
+
+it.each(["charles","reggie"] as const)("plays %s impact recovery on the active footfall clock and releases it", (lead) => {
+  const {root} = createLead(lead, defaultWardrobe[lead]);
+  const controller = perform(root, 0);
+  const control = {x: 0, z: 0, gaze: 0, aim: 0, hurt: 1};
+  for (const [speed, take] of [[0,"HurtIdle"], [1.4,"HurtWalk"], [2.35,"HurtRun"]] as const) {
+    control.z = -speed;
+    for (let i = 0; i < 25; i++) {
+      root.position.z -= speed/60;
+      controller.update(1/60, speed, true, undefined, i/40, false, {x:0,z:-speed,control});
+    }
+    if (mixamoActive) expect(root.userData.motionTake).toBe(take);
+    else expect(root.userData.motionTake).not.toMatch(/^Hurt/);
+    if (speed) expect(root.userData.stridePhase % 1).toBeCloseTo(0.6);
+  }
+  control.hurt = 0;
+  for (let i = 0; i < 35; i++) {
+    controller.update(1/60, 2.35, true, undefined, undefined, false, {x:0,z:-2.35,control});
+  }
+  expect(root.userData.motionTake).toBe("Walk");
+  controller.dispose();
 });

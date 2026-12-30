@@ -325,3 +325,35 @@ it("queues one hip shot until the body has turned to meet the sight line", () =>
   g.dispose();
   p.dispose();
 });
+
+it.each(["charles", "reggie"] as const)("keeps both %s shoes on their pre-crouch targets through a full stride", (lead) => {
+  const {p, g} = setup();
+  const actor = createLead(lead, defaultWardrobe[lead]);
+  const root = actor.root, camera = new T.PerspectiveCamera();
+  const motion = perform(root, 0);
+  const feet = ["footL","footR"].map(name => root.getObjectByName(name)!);
+  const velocity = {x: 0, z: -1.4, terrain: (_x:number,z:number) => -z*0.06,
+    control: {x: 0, z: -1.4, aim: 0, gaze: 0}};
+  const dt = 1/60;
+  let peak = 0;
+  for (let i = 0; i < 105; i++) {
+    g.layer.restore();
+    g.tick(dt, new Set(), true, i < 78);
+    g.moving = 1;
+    root.position.z -= 1.4*dt;
+    root.position.y = -0.06*root.position.z;
+    motion.update(dt, 1.4, true, undefined, undefined, false, velocity);
+    const shoe = (b:T.Object3D) => b.localToWorld(new T.Vector3(0, -0.094, -0.06));
+    const targets = feet.map(shoe);
+    g.draw(dt, root, camera, true, 1.4, velocity);
+    if (i === 55) expect(root.userData.motionTake).toBe("Sneak");
+    feet.forEach((foot,index) => {
+      peak = Math.max(peak, shoe(foot).distanceTo(targets[index]!));
+    });
+  }
+  expect(peak).toBeLessThan(0.003);
+  g.layer.restore();
+  motion.dispose();
+  g.dispose();
+  p.dispose();
+});

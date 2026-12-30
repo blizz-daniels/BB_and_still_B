@@ -18,5 +18,8 @@
   "ArmedDash": [347, "rifle-8-way-locomotion/sprint-forward", 5, 15],
   "GunLeft": [348, "rifle-8-way-locomotion/walk-left", 8, 30],
   "GunRight": [349, "rifle-8-way-locomotion/walk-right", 7, 30],
-  "GunBack": [350, "rifle-8-way-locomotion/walk-backward", 6, 30]
+  "GunBack": [350, "rifle-8-way-locomotion/walk-backward", 6, 30],
+  "HurtIdle": [351, "male-injured/injured-idle", 0, 280],
+  "HurtWalk": [352, "male-injured/injured-walk", 27, 49],
+  "HurtRun": [353, "male-injured/injured-run", 3, 19]
 }

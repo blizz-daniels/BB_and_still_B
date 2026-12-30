@@ -2,15 +2,15 @@ import { expect, it } from "vitest";
 import { createLead } from "../../src/gameplay/kalagun/cast/model";
 import { defaultWardrobe } from "../../src/gameplay/characters/wardrobe-schema";
 import { perform } from "../../src/gameplay/kalagun/cast/performance";
-import { kalaMotion } from "../../src/gameplay/kalagun/cast/kalos-rig";
+import { kalaMotion, mixamoActive } from "../../src/gameplay/kalagun/cast/kalos-rig";
 import { validatePack } from "../../src/gameplay/kalagun/cast/motion-pack";
 
 it("validates the mandatory body, cabin and action libraries", () => {
   validatePack(kalaMotion.body);
-  expect(Object.keys(kalaMotion.body.clips)).toHaveLength(79);
+  expect(Object.keys(kalaMotion.body.clips)).toHaveLength(mixamoActive ? 82 : 79);
   expect(Object.keys(kalaMotion.layers.clips)).toHaveLength(30);
   expect(Object.keys(kalaMotion.cabin.clips)).toHaveLength(12);
-  expect(Object.keys(kalaMotion.sources)).toHaveLength(121);
+  expect(Object.keys(kalaMotion.sources)).toHaveLength(mixamoActive ? 124 : 121);
   for (const name of Object.keys(kalaMotion.body.clips))
     expect(kalaMotion.sources[name]!.length).toBeGreaterThan(0);
 });

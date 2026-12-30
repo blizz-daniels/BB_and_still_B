@@ -690,7 +690,8 @@ export function play(
   const momentum = stride((name) => {
     if (!/^(Stop|Turn[LR]|Bank[LR])$/.test(name)) animation.react(name);
   }, true);
-  const control = { x: 0, z: 0, gaze: 0, aim: 0 };
+  let soreUntil = 0;
+  const control = { x: 0, z: 0, gaze: 0, aim: 0, hurt: 0 };
   let steering = false;
   const terrain = (x: number, z: number, y: number) => {
     const h = physics.firstFixedHit({ x, z, y: y + 0.32 }, down, 0.82);
@@ -699,6 +700,7 @@ export function play(
   const travel = { x: 0, z: 0, terrain };
   function stopTravel() {
     momentum.reset();
+    soreUntil = 0;
     steering = false;
     control.x = control.z = control.gaze = 0;
     travel.x = travel.z = walkSpeed = 0;
@@ -2033,6 +2035,7 @@ export function play(
       recoil.setScalar(0);
       physics.primary.suspend(true);
     } else if (!balance.active && hit.strength > 0.12) {
+      if (hit.strength >= 1.6) soreUntil = clock + 4.8;
       if (hit.strength > 0.45)
         animation.react(hitReaction(hit,root.rotation.y));
       recoil.set(hit.x, 0, hit.z).multiplyScalar(hit.strength * 0.68);
@@ -2388,6 +2391,7 @@ export function play(
       if (!balance.active) {
         physics.primary.suspend(false);
         animation.reset();
+        soreUntil = clock + 4.8;
         const previousYaw = yaw;
         yaw = new T.Euler().setFromQuaternion(root.quaternion, "YXZ").y;
         cameraTurn = wrap(previousYaw - yaw);
@@ -2476,7 +2480,7 @@ export function play(
         strideRate(walkSpeed),
       );
       if (hit) input.audio?.footstep(hit, ground(foot()));
-    } else feet.stop();
+    } else feet.stop(walking && physics.primary.isGrounded && steering);
     for (const v of vehicles) {
       const { motor, frame } = v;
       frame.quaternion.copy(motor.body.rotation());
@@ -2873,6 +2877,9 @@ export function play(
           (input.firstPerson && !custody.locked ? 1 : 1-Math.exp(-dt*(gear.aim>.1 || gear.shot ? 22:14)));
       }
       control.aim = gear.aim;
+      // Visual recovery only. Combat, props and low poses have priority.
+      control.hurt = gear.item || gear.low || life.props.held || input.firstPerson
+        ? 0 : T.MathUtils.smoothstep(soreUntil - clock, 0, 1.35);
       animation.update(
         dt,
         walkSpeed,

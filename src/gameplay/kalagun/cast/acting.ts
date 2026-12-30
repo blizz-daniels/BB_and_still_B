@@ -62,7 +62,10 @@ export function acting(root: T.Group, seed: number, reggie: boolean) {
         Math.pow(Math.max(0, Math.cos(time * 0.76)), 6) *
         Math.sin(time * 1.65) *
         rest;
-      const lean = style * (0.072 * jog + 0.115 * sprint - 0.135 * brake);
+      // Charles braces with a lower chest. Reggie has a shorter shoulder
+      // return and a higher arm carriage even when they share a sprint take.
+      const arm = (reggie ? 0.105 : 0.045) * jog * Math.cos(beat - 0.21);
+      const lean = style * ((reggie ? 0.042 : 0.082) * jog + 0.095 * sprint - 0.135 * brake);
       chest.rotateX(-lean + 0.018 * breath - 0.018 * walk * Math.cos(beat * 2));
       chest.rotateY(twist + 0.055 * glance);
       chest.rotateZ(0.03 * rest * Math.sin(time * 0.88) + 0.035 * drive * walk);
@@ -70,12 +73,12 @@ export function acting(root: T.Group, seed: number, reggie: boolean) {
       head.rotateY(
         0.19 * glance - twist * 0.5 + T.MathUtils.clamp(lead, -0.6, 0.6) * 0.16,
       );
-      left.rotateX(-twist);
-      right.rotateX(twist);
+      left.rotateX(-twist - arm);
+      right.rotateX(twist + arm);
       left.rotateZ(-0.052 * style);
       right.rotateZ(0.052 * style);
-      l.rotateX(0.12 * jog + 0.08 * sprint);
-      r.rotateX(0.12 * jog + 0.08 * sprint);
+      l.rotateX((reggie ? 0.18 : 0.1) * jog + 0.08 * sprint);
+      r.rotateX((reggie ? 0.18 : 0.1) * jog + 0.08 * sprint);
     },
   };
 }

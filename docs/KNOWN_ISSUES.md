@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Phase 2 review items · 29 December 2026
+
+The sharp cut retains up to 1.16 cm of measured drift in one early-contact frame. The new post-impact gait has a small drift increase over the ordinary walk. Check feel, stair edges, uneven slopes and physical low-end Windows hardware. Reggie on West Island is a harness substitution. One sprint-stop capture is occluded. See [the movement review](PHASE2_MOVEMENT.md).
+
 ## Mixamo trial limitations · 29 December 2026
 
 The 668 candidate fingerprints remain provisional. Five assigned slots were not observed in free roam. The dedicated Stop event is suppressed there by design. Browser timeouts, full original-asset comparison, lead-foot contact review and target hardware validation remain open. See [the review notes](MIXAMO_REVIEW.md).

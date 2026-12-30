@@ -8,7 +8,7 @@ const V = T.Vector3,
 export type Travel = {
   x: number;
   z: number;
-  control?: { x: number; z: number; gaze: number; aim: number };
+  control?: { x: number; z: number; gaze: number; aim: number; hurt?: number };
   terrain?: (x: number, z: number, y: number) => number | undefined;
 };
 export function localVelocity(v: Travel, yaw: number) {
@@ -38,6 +38,10 @@ export function gaitWeights(speed: number) {
 }
 export function strideRate(speed: number) {
   const g = gaitWeights(speed);
+  // At small analog inputs shorten the step instead of stretching one
+  // captured walk across several seconds. The same rate drives foot audio.
+  if (speed > 0 && speed < 1.2)
+    return Math.max(speed / 1.5525, Math.min(speed * 2.4, 0.48 + speed * 0.19));
   return (
     speed *
     (g.walk / (1.5 * 1.035) + g.jog / (2.7 * 0.68) + g.run / (5.3 * 0.59))
@@ -56,6 +60,10 @@ export function directionalPose(root: T.Group) {
     foot: get("foot" + side),
     sign: side === "R" ? 1 : -1,
     anchor: new V(),
+    goal: new V(),
+    slope: 0,
+    plantedYaw: 0,
+    lift: 0,
     lastTarget: new V(),
     planted: false,
   }));
@@ -76,6 +84,7 @@ export function directionalPose(root: T.Group) {
     pitch = 0,
     lean = 0,
     crossing = 0,
+    load = 0,
     tracking = false;
   function restore() {
     if (!applied) return;
@@ -90,7 +99,7 @@ export function directionalPose(root: T.Group) {
   function reset() {
     posture.reset();
     restore();
-    weight = right = forward = pitch = lean = crossing = 0;
+    weight = right = forward = pitch = lean = crossing = load = 0;
     tracking = false;
     for (const l of legs) l.planted = false;
     root.userData.direction = "idle";
@@ -98,6 +107,7 @@ export function directionalPose(root: T.Group) {
   // Leave the last corrected pose gradually when a jump or gesture takes over.
   function release(dt: number) {
     posture.reset();
+    load = 0;
     if (!weight) return;
     tracking = false;
     const decay = Math.exp(-32 * dt);
@@ -133,7 +143,7 @@ export function directionalPose(root: T.Group) {
         : Math.max(0, crossing - dt);
     right = damp(right, v.right, 22, dt);
     forward = damp(forward, v.forward, 22, dt);
-    const influence = mix * fade(speed, 0.06, 0.59);
+    const influence = mix * fade(speed, 0.06, velocity.control ? 0.38 : 0.59);
     weight = damp(
       weight,
       influence,
@@ -152,6 +162,7 @@ export function directionalPose(root: T.Group) {
       speed < 0.23 &&
       Math.hypot(velocity.control.x, velocity.control.z) < 0.2;
     if (stationary) {
+      load = 0;
       tracking = false;
       for (const leg of legs) leg.planted = false;
       if (weight < 0.003) {
@@ -160,7 +171,7 @@ export function directionalPose(root: T.Group) {
       }
     }
     const mag = Math.hypot(right, forward),
-      inv = 1 / Math.max(0.68, mag);
+      inv = 1 / Math.max(velocity.control ? 0.26 : 0.68, mag);
     const lateral = right * inv,
       side = Math.abs(lateral),
       back = Math.max(0, -forward * inv);
@@ -194,7 +205,7 @@ export function directionalPose(root: T.Group) {
     if (!stationary) posture.apply(dt, velocity, phase);
     // Two-dimensional step path. During stance, relative travel cancels
     // actual motion. During swing the recovering foot passes the support leg.
-    const period = 1 / Math.max(0.64, strideRate(mag));
+    const period = 1 / Math.max(0.30, strideRate(mag));
     // Narrow the shuffle and flex at double support. A full sagittal
     // stride rotated through 90 degrees would outrun the hip's reach.
     const reach = Math.min(
@@ -202,15 +213,17 @@ export function directionalPose(root: T.Group) {
       0.555 - 0.27 * side + 0.058 * jog + 0.03 * run,
     );
     const span = period * mag;
+    const full = velocity.control ? fade(mag, 0.42, 1.4) : 1;
     const support = Math.min(
       0.45 - 0.155 * jog - 0.255 * run,
       reach / Math.max(0.01, span),
     );
+    let compression = 0;
     for (const l of legs) {
       const p = wrap(phase + (l.sign > 0 ? 0.5 : 0), 1);
       const swing = fade(p, support, 1);
       const lift = Math.sin(Math.PI * swing);
-      const clearance = lift * (1 - side * 0.3);
+      const clearance = lift * (1 - side * 0.3) * (0.45 + 0.55 * full);
       const stride = p < support ? 0.5 - p / support : swing - 0.5;
       const distance = span * support;
       const width = Math.max(0.099, side * distance * 0.5 + 0.044);
@@ -226,7 +239,9 @@ export function directionalPose(root: T.Group) {
       const foot = l.foot;
       const original = root.worldToLocal(foot.getWorldPosition(new V()));
       // Keep the distinctive captured heel recovery at speed going forward.
-      target.lerp(original, (1 - along) * lift * 0.82);
+      target.lerp(original, (1 - along) * lift * (0.12 + 0.70 * full));
+      // Preserve the heel recovery without pulling a low swing through the road.
+      if (velocity.control) target.y = Math.max(target.y, 0.099 + 0.036 * clearance);
       if (tracking && crossing > 0) {
         const delta = target.clone().sub(l.lastTarget);
         target.copy(l.lastTarget).add(delta.clampLength(0, dt * 2.1));
@@ -249,16 +264,40 @@ export function directionalPose(root: T.Group) {
           slope = Math.atan2(fore-heel, 0.23) * (1 - fade(p/support,0.8,1));
       }
       if (contact) {
-        if (!l.planted) l.anchor.copy(target);
+        if (!l.planted) {
+          l.anchor.copy(target);
+          l.plantedYaw = root.rotation.y;
+        }
         const delta = l.anchor.clone().sub(target);
         delta.y = 0;
         target.addScaledVector(
           delta,
-          (1 - fade(delta.length(), 0.07, 0.21)) *
+          (1 - fade(delta.length(), 0.11, 0.24)) *
             (1 - fade(p / support, 0.83, 1)),
         );
       }
       l.planted = contact;
+      if (velocity.control && (contact || p > 0.88)) {
+        // If the stride would straighten the knee completely, give the hip
+        // enough travel to reach the planted shoe without stretching a bone.
+        const hip = l.hip.getWorldPosition(new V());
+        const knee = l.knee.getWorldPosition(new V());
+        const length = hip.distanceTo(knee) + knee.distanceTo(foot.getWorldPosition(new V())) - 0.003;
+        const radius = Math.hypot(hip.x-target.x, hip.z-target.z);
+        const dy = hip.y - target.y - Math.sqrt(Math.max(0, length*length-radius*radius));
+        const anticipate = contact ? 1 : fade(p, 0.88, 0.99);
+        compression = Math.max(compression, anticipate * T.MathUtils.clamp(dy, 0, 0.065));
+      }
+      l.goal.copy(target);
+      l.slope = slope;
+      l.lift = lift;
+    }
+    // Take the load immediately and ease out through toe-off. Apply once
+    // before solving either leg, including on uneven ground.
+    load = Math.max(compression, load * Math.exp(-dt * 17));
+    sway.position.y -= load * weight;
+    for (const l of legs) {
+      const { foot, goal:target, slope, lift, planted:contact } = l;
       const pole = new V(
         l.sign * 0.16 + lateral * 0.48,
         0.08,
@@ -274,13 +313,33 @@ export function directionalPose(root: T.Group) {
         .multiply(rot);
       shoe.multiply(
         new Q().setFromEuler(
-          new T.Euler(slope - 0.27 * lift, yaw * 0.72 - l.sign * 0.065, 0),
+          new T.Euler(slope - 0.27 * lift, yaw * 0.72 - l.sign * 0.065 +
+            (contact && velocity.control
+              ? T.MathUtils.clamp(l.plantedYaw - root.rotation.y, -0.34, 0.34)
+                * (1 - fade(wrap(phase + (l.sign > 0 ? 0.5 : 0), 1) / support, 0.64, 1))
+              : 0), 0),
         ),
       );
       foot.quaternion.slerp(shoe, weight * (1 - lift * (1 - along) * 0.86));
     }
     tracking = true;
     if (stationary) posture.apply(dt, velocity, phase);
+    // During a launch or stop both solvers may still be fading. Correct
+    // vertical penetration at the sole without changing its horizontal path.
+    if (velocity.control && (stationary || weight < 0.999)) {
+      for (const l of legs) {
+        const ankle = l.foot.getWorldPosition(new V());
+        const shoe = l.foot.getWorldQuaternion(new Q());
+        const sole = new V(0, -0.094, -0.06).applyQuaternion(shoe).add(ankle);
+        const floor = velocity.terrain?.(sole.x, sole.z, root.position.y + 0.08) ?? root.position.y;
+        const dy = floor - sole.y;
+        if (dy <= 0.0001 || dy > 0.16) continue;
+        ankle.y += dy;
+        const pole = new V(l.sign * 0.16, 0, -1).applyQuaternion(rot);
+        solve(l.hip, l.knee, l.foot, ankle, pole, 1);
+        l.foot.quaternion.copy(l.foot.parent!.getWorldQuaternion(new Q()).invert().multiply(shoe));
+      }
+    }
   }
   return { update, restore, reset, release };
 }

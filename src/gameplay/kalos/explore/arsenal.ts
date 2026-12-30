@@ -1,4 +1,5 @@
 import { kalaMotion, mixamoActive } from "../../kalagun/cast/kalos-rig";
+import { solve } from "../../characters/two-link";
 import { sight } from "./perspective";
 import { localVelocity, type Travel } from "../../kalagun/cast/direction";
 import { accent } from "../../kalagun/cast/layers";
@@ -97,6 +98,17 @@ export class Arsenal {
       );
     }
     if (this.crouch > 0.001) {
+      // The full-body low clips replace the legs as well as the torso.
+      // Retain the measured ground targets from the directional solver.
+      const contacts = !armed && Number.isFinite(phase) ? [-1, 1].map(sign => {
+        const side = sign < 0 ? "L" : "R";
+        const foot = g.getObjectByName("foot" + side)!;
+        return {
+          foot, side, sign,
+          point: foot.getWorldPosition(new V()),
+          rotation: foot.getWorldQuaternion(new Q()),
+        };
+      }) : undefined;
       // 280 includes standing on both ends. Stay inside the held section.
       body.sample(
         g,
@@ -108,6 +120,18 @@ export class Arsenal {
       body.sample(g, low, this.stride, this.crouch * this.moving);
       if (side && armed)
         body.sample(g, role, this.stride, this.crouch * this.moving * 0.22);
+      if (contacts) {
+        // Narrow the height gap between the held crouch and the sneak cycle.
+        // FullPose already saves these joints and restores them on release.
+        g.getObjectByName("sway")!.position.y += this.crouch * (0.095 - 0.185 * this.moving);
+        const facing = g.getWorldQuaternion(new Q());
+        for (const {foot, side, sign, point, rotation} of contacts) {
+          const pole = new V(sign * 0.31, 0, -1).applyQuaternion(facing);
+          solve(g.getObjectByName("hip" + side)!, g.getObjectByName("knee" + side)!,
+            foot, point, pole, 1);
+          foot.quaternion.copy(foot.parent!.getWorldQuaternion(new Q()).invert().multiply(rotation));
+        }
+      }
     }
   }
   private grip(

@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Phase 2 movement playtest · 29 December 2026
+
+Replayed 19 cues on both lead rigs with unchanged player trajectories. Corrected slow steps, steering and low-pose contacts. Added three recovery roles and differentiated the arm drive. The two targeted browser tests passed. Verified the offline player from Play Kalos through a crouch walk. Review [the measured results](PHASE2_MOVEMENT.md) before traversal work.
+
 ## First Mixamo movement build · 29 December 2026
 
 Reconciled 2,484 listing IDs and the contents of 38 packs. Integrated 20 private trial assignments, observed 15 across movement and equipped routes, and retained 101 previous roles. Tested three movement selections on Charles and Reggie. See [the review notes](MIXAMO_REVIEW.md) for evidence, remaining approvals and rollback.

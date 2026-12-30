@@ -1,5 +1,9 @@
 # Decision log
 
+## Phase 2 foot placement and recovery · 29 December 2026
+
+Keep physics and input timings intact. Drive slow steps, sound and locomotion with a common cadence. Preserve world targets through unarmed crouch. Apply 351–353 during temporary recovery with the existing impact system. Use the prior pack when the private supplement is absent. The harness can change the lead and inject an impact without exposing those controls in the game. See [the movement review](PHASE2_MOVEMENT.md).
+
 ## Separate private movement supplement · 29 December 2026
 
 Keep the original v2 catalogue intact. Pin 20 new assignments independently and let existing physics and the footfall clock govern travel and timing. The private source archive and comparison takes stay out of the player. Keep police and traversal timing until paired contacts and clearance pass.

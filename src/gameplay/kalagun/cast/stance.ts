@@ -30,6 +30,8 @@ export function stance(root: Group) {
     lastYaw = 0,
     live = false,
     pitch = 0,
+    push = 0,
+    curve = 0,
     bank = 0,
     gaze = 0,
     grade = 0;
@@ -49,6 +51,8 @@ export function stance(root: Group) {
     x =
       z =
       pitch =
+      push =
+      curve =
       bank =
       gaze =
       grade =
@@ -106,11 +110,20 @@ export function stance(root: Group) {
       dt,
     );
     gaze = damp(gaze, clamp(ctrl.gaze * 0.94, -0.66, 0.66) * free, 16, dt);
-    chest.rotateX(pitch);
+    // Follow the actual change of heading, including an interrupted pivot.
+    // At launch move off the supporting leg, then unwind into the first stride.
+    const drive = smoothstep(accel, 2, 12) * (1 - smoothstep(speed, 0.8, 2.5));
+    push = damp(push, drive * free, drive > push ? 24 : 9, dt);
+    curve = damp(curve, clamp(turn / 9, -1, 1) * free, 17, dt);
+    sway.position.y -= 0.032 * push + 0.029 * Math.abs(curve);
+    sway.position.x -= 0.028 * curve;
+    pelvis.rotateY(-0.078 * curve);
+    chest.rotateY(0.115 * curve);
+    chest.rotateX(pitch - 0.061 * push);
     chest.rotateZ(bank);
     // Let the gaze anticipate a turn without winding up the torso.
     head.rotateX(-pitch * 0.52);
-    head.rotateY(gaze * 0.7);
+    head.rotateY(gaze * 0.85 + 0.085 * curve);
     head.rotateZ(-bank * 0.65);
     const slowing = x * x + z * z > 0.36 && desired < 0.15;
     if (slowing && !support) {
@@ -118,7 +131,7 @@ export function stance(root: Group) {
       // until the next deliberate move, even when the footfall clock stops.
       support = MathUtils.euclideanModulo(phase + 0.08, 1) < 0.5 ? -1 : 1;
     }
-    if (desired > 0.3) support = 0;
+    if (desired > 0.3 && speed > 0.62) support = 0;
     braking = damp(
       braking,
       slowing ? Math.min(1, Math.hypot(x, z) * 0.45) : 0,
@@ -126,7 +139,7 @@ export function stance(root: Group) {
       dt,
     );
     sway.position.y -= 0.067 * braking;
-    sway.position.x += 0.029 * braking * support;
+    sway.position.x += (0.029 * braking + 0.023 * push) * support;
     pelvis.rotateY(-0.13 * support * braking);
     // The heading controller already rotates the entire character. Ease the
     // widest captured hip twists before anchoring the feet in world space.

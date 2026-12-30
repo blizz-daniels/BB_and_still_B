@@ -174,6 +174,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     reverse: number,
     cut = false,
     lateral = 0,
+    hurt = 0,
   ) {
     const previous = root.userData.motion;
     const seat = name === "Sit" || previous === "Sit";
@@ -211,6 +212,16 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       goal.set(lateral < 0 ? "StepL" : "StepR", moving * side * (1 - fast));
       goal.set(lateral < 0 ? "StrafeL" : "StrafeR", moving * side * fast);
     } else goal.set(name === idle ? standing : name, 1);
+    // Keep both gaits on the gameplay clock through a hit and its recovery.
+    // The original pack remains playable without the private hurt takes.
+    if (hurt > 0 && library.has("HurtIdle")) {
+      const moving = T.MathUtils.smoothstep(speed, 0.12, 0.64);
+      const run = T.MathUtils.smoothstep(speed, 1.45, 2.25);
+      for (const [key, weight] of goal) goal.set(key, weight * (1 - hurt));
+      goal.set("HurtIdle", hurt * (1 - moving));
+      goal.set("HurtWalk", hurt * moving * (1 - run));
+      goal.set("HurtRun", hurt * moving * run);
+    }
     const fade = seat
       ? seatFade * 0.92
       : name === "Land" || name === "SoftLand" || name === "Jump"
@@ -261,7 +272,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         if (matched?.name === key) offsets.set(key, matched.time - phase);
         const time = T.MathUtils.euclideanModulo(phase + (offsets.get(key) ?? 0), 1);
         a.time = time * a.getClip().duration;
-      } else if (cycles.has(key) || key === "Carry" || key === "Formal") {
+      } else if (cycles.has(key) || key === "HurtWalk" || key === "HurtRun" || key === "Carry" || key === "Formal") {
         a.setEffectiveTimeScale(0);
         a.time = (phase % 1) * a.getClip().duration;
       } else a.setEffectiveTimeScale(1);
@@ -427,7 +438,8 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         search ??= motionSearch(root, bank);
         matched = search.select(dt, velocity, phase);
       } else search?.reset();
-      blend(dt, take, gait, speed, reverse, false, side);
+      const hurt = active ? T.MathUtils.clamp(velocity.control?.hurt ?? 0, 0, 1) : 0;
+      blend(dt, take, gait, speed, reverse, false, side, hurt);
       if (active) {
         inertia ??= inertialPose(root);
         inertia.apply(dt, matched?.name ?? standing);
