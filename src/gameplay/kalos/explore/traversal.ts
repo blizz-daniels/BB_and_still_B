@@ -1,4 +1,4 @@
-import { once, seconds, interval } from "../../kalagun/cast/source-time";
+import { once, seconds } from "../../kalagun/cast/source-time";
 import * as T from "three";
 import R from "@dimforge/rapier3d-compat";
 import {
@@ -6,7 +6,7 @@ import {
   type CharacterMotor,
   characterFootOffset as feet,
 } from "../../../engine/physics/physics-world";
-import { parkour, crossingSeconds, crossingPhase, join, runOut } from "./parkour";
+import { parkour, routeSeconds } from "./parkour";
 import { mixamoActive } from "../../kalagun/cast/kalos-rig";
 import { PoseLayer, reach } from "./pose";
 const V = T.Vector3,
@@ -29,12 +29,10 @@ export type Route = {
   peak: number;
   duration: number;
   runUp?:number;
-  stopping?:boolean;
 };
 export class Traversal {
   reggie = false;
   route?: Route;
-  private recovery?: { time: number; weight: number; stopping: boolean };
   layer = new PoseLayer();
   stamina = 1;
   cooldown = 0;
@@ -52,17 +50,10 @@ export class Traversal {
   }
   reset() {
     this.layer.restore();
-    this.recovery = undefined;
     if (this.route) this.motor.suspend(false);
     this.route = undefined;
     this.cooldown = 0;
     this.stamina = 1;
-  }
-  dropETA() {
-    if (!mixamoActive || this.active || this.motor.isGrounded) return;
-    const pos = new V().copy(this.motor.body.translation());
-    const floor = this.hit(pos,down,feet+8);
-    return floor ? this.motor.fallTime(floor.timeOfImpact-feet) : Infinity;
   }
   gap(yaw: number, speed: number) {
     if (speed < 3 || !this.motor.isGrounded || this.active || this.cooldown > 0)
@@ -155,7 +146,7 @@ export class Traversal {
         dir,
         time: 0,
         peak: from.y,
-        duration: mixamoActive ? crossingSeconds(roll ? "Roll" : "Slide", this.reggie)
+        duration: mixamoActive ? routeSeconds(roll ? "Roll" : "Slide", this.reggie)
           : roll ? seconds(this.reggie ? "RollLeft" : "RollRight") : 1.08,
       };
     }
@@ -227,14 +218,13 @@ export class Traversal {
       peak,
       time: 0,
       runUp:smooth(speed,.5,3.75),
-      duration: mixamoActive ? crossingSeconds(kind) : Math.max(
+      duration: mixamoActive ? routeSeconds(kind) : Math.max(
         0.52,
         0.51 + height * 0.46 + span * 0.066 - Math.min(speed,5) * 0.044,
       ),
     };
   }
   start(p: Route) {
-    this.recovery = undefined;
     this.route = p;
     this.motor.suspend(true);
     this.hint = "";
@@ -247,17 +237,7 @@ export class Traversal {
     jump: boolean,
     auto = false,
     roll = false,
-    wantsMotion = speed > .3,
   ) {
-    if (this.recovery) {
-      const r = this.recovery;
-      r.time += dt;
-      // On release the last measured speed still belongs to the
-      // constrained route. Allow the motor to accelerate from contact.
-      if (r.time > interval("RunLanding",0,22) && (r.stopping === wantsMotion || !this.motor.isGrounded))
-        r.weight = Math.max(0,r.weight-dt*6);
-      if (r.weight<=0 || r.time>=seconds(r.stopping ? "StandLanding" : "RunLanding")) this.recovery = undefined;
-    }
     this.cooldown -= dt;
     this.scan -= dt;
     let p = this.route;
@@ -280,12 +260,8 @@ export class Traversal {
       p = next;
       this.start(p);
     }
-    // Both finishes start at the same apex. Pick once before the first
-    // landing sample, so changing input can never rewind the descent.
-    if (mixamoActive && (p.kind==="Fence climb" || p.kind==="Speed vault") &&
-        p.time<join(p.kind)) p.stopping = !wantsMotion;
     p.time += dt;
-    const t = mixamoActive ? crossingPhase(p) : Math.min(1,p.time/p.duration);
+    const t = Math.min(1, p.time / p.duration);
     const q = p.from.clone();
     if (["Slide", "Roll"].includes(p.kind)) {
       // Retain forward momentum on entry and exit. The roll travels
@@ -299,16 +275,11 @@ export class Traversal {
       // Clamp the approach to the remaining distance. An actor starting
       // close to the wall must never walk backwards to a fixed run-up.
       const distance = Math.max(0,p.edge.clone().sub(p.from).dot(p.dir));
-      const buffer = !mixamoActive ? .46 : p.kind==="Speed vault" ? .685 : .56;
-      const approach = Math.max(0,distance - (wall ? .50 : buffer));
+      const approach = Math.max(0,distance - (wall ? 0.50 : 0.46));
       const span = p.to.clone().sub(p.from).dot(p.dir);
       const advance = approach * smooth(t,0,wall ? 0.26 : 0.24)
         + (span-approach)*smooth(t,wall ? 0.50 : 0.22,wall ? (p.kind === "Mantle" ? 0.94 : 0.85) : 0.86);
-      // Reserve some of the landing pad for the advancing contact foot.
-      // Keep the trailing ankle beyond the rail during that last step.
-      const follow = mixamoActive && p.kind!=="Mantle" ? Math.min(.24,span*.12) : 0;
-      const finish = smooth(t,wall ? .5 : .22,.86);
-      q.addScaledVector(p.dir,advance+follow*(smooth(t,.71,1)-finish));
+      q.addScaledVector(p.dir,advance);
       const hangY = Math.max(p.from.y, p.edge.y + feet - 1.64);
       q.y = wall ? T.MathUtils.lerp(p.from.y,hangY,smooth(t,0,0.23)) : p.from.y;
       q.y = T.MathUtils.lerp(q.y,p.peak,smooth(t,wall ? 0.23 : 0,wall ? 0.54 : 0.34));
@@ -368,8 +339,6 @@ export class Traversal {
     }
     this.motor.move(q);
     if (t >= 1) {
-      if (mixamoActive && (p.kind==="Fence climb" || p.kind==="Speed vault"))
-        this.recovery = {time:interval("RunLanding",0,16)+p.time-p.duration,weight:1,stopping:!!p.stopping};
       this.route = undefined;
       this.motor.suspend(false);
       this.cooldown = 0.2;
@@ -378,10 +347,7 @@ export class Traversal {
   }
   draw(g: T.Group) {
     const p = this.route;
-    if (!p) {
-      if (this.recovery) runOut(g,this.layer,this.recovery.time,this.recovery.weight,this.recovery.stopping);
-      return;
-    }
+    if (!p) return;
     const t = p.time / p.duration,
       w = smooth(t, 0, 0.22) * (1 - smooth(t, 0.79, 1)),
       roll = p.kind === "Roll",

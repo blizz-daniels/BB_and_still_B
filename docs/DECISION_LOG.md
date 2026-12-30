@@ -1,5 +1,9 @@
 # Decision log
 
+## Restored parkour · 29 December 2026
+
+The added landing set felt disconnected from the original parkour. Keep the running changes independent. The active selection, physics, route timings, blends, roll variants and clearance handling match 63326d1. Use that traversal checkpoint for future comparisons.
+
 ## Running and complete landings · 29 December 2026
 
 Preserve the running takes’ torso and arm movement. Solve for support and clearance without straightening the spine on every step. Sample full traversal takes in chronological order at 1×. Use the player’s movement input before descent to choose an exit. Release the motor after compression and continue the recorded follow-through.

@@ -1,5 +1,9 @@
 # Known issues and limits
 
+## Restored parkour · 29 December 2026
+
+The earlier parkour timings return with this selection. The old drop can hold a pose briefly, and the old mantle blends back to locomotion without a separate stand-up. The player starts as Charles on West Island. The test harness can also exercise Reggie.
+
 ## Running and complete landings · 29 December 2026
 
 On the moving test course the largest mesh overlap was 4.1 cm at the shoe during the approach to the drop. Shorter overlaps remain at the box and fence. Rig and surface fitting, mirroring and crossfades affect the final pose. Coverage is limited to default wardrobes and the tested approaches. West Island starts as Charles. Reggie was tested through the review harness.

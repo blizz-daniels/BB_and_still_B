@@ -1,5 +1,9 @@
 # Cast and movement in Kalagun
 
+## Restored parkour · 29 December 2026
+
+Use the original BoxPass, WallDrive and RunningLeap sequences and the earlier slide and roll takes at 1×. Roles 360–364 have been removed from the active supplement. Preserve the forward torso lean and knee response for both lead runs. [The timing notes](SOURCE_TIMING.md) describe the active parkour intervals.
+
 ## Running and complete landings · 29 December 2026
 
 Mixamo roles 360–364 add a paired lift, running landing, climb-to-stand, fall and stationary landing. Keep the knee free to flex on landing and extend on toe-off. The matched lift replaces the forward use of BoxPass because that performer turns back and drops into cover. See [running and recovery](FULL_MOTION.md).

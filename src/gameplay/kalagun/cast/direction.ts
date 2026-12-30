@@ -9,7 +9,6 @@ const V = T.Vector3,
 export type Travel = {
   x: number;
   z: number;
-  dropETA?: number;
   control?: { x: number; z: number; gaze: number; aim: number; hurt?: number };
   terrain?: (x: number, z: number, y: number) => number | undefined;
 };

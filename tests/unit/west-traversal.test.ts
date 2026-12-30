@@ -40,7 +40,7 @@ it.each([
 });
 it.each([0, 3])("mantles after one jump, approaching at %s m/s", (speed) => {
   const a = course(2, 5);
-  for (let i = 0; i < 210; i++) a.tick(1 / 60, 0, speed, i === 0);
+  for (let i = 0; i < 140; i++) a.tick(1 / 60, 0, speed, i === 0);
   expect(a.motor.body.translation().x).toBeCloseTo(0);
   expect(a.active).toBe(false);
   expect(a.motor.body.isEnabled()).toBe(true);
@@ -78,7 +78,7 @@ it.each([
   const a = course(height, depth, y);
   const route = a.plan(0, 4)!;
   a.start(route);
-  for (let i = 0; i < 210 && a.active; i++) a.tick(1 / 60, 0, 4, false);
+  for (let i = 0; i < 120 && a.active; i++) a.tick(1 / 60, 0, 4, false);
   expect(a.active).toBe(false);
   expect(a.motor.body.translation().z).toBeCloseTo(route.to.z, 3);
   a.physics.dispose();
@@ -124,7 +124,7 @@ it.each(["Step over", "Speed vault", "Mantle"])(
     expect(a.tick(1 / 60, 0, 0, true)).toBe(true);
     expect(a.label).toBe(kind);
     const end = a.route!.to.clone();
-    for (let n = 0; n < 210 && a.active; n++) a.tick(1 / 60, 0, 0, false);
+    for (let n = 0; n < 140 && a.active; n++) a.tick(1 / 60, 0, 0, false);
     expect(
       new Vector3().copy(a.motor.body.translation()).distanceTo(end),
     ).toBeLessThan(0.01);
@@ -160,7 +160,7 @@ it.each(["charles", "reggie"] as const)(
     const { root } = createLead(lead, defaultWardrobe[lead]);
     for (const [height, depth, base, label, take] of [
       [0.54, 0.47, 0, "Step over", "RunningLeap"],
-      [0.98, 0.32, 0, "Speed vault", "VaultLift"],
+      [0.98, 0.32, 0, "Speed vault", "BoxPass"],
       [1.58, 0.19, 0, "Fence climb", "WallDrive"],
       [1.78, 4.2, 0, "Mantle", "WallDrive"],
       [0.46, 0.24, 1.16, "Slide", "FeetFirst"],
@@ -173,7 +173,7 @@ it.each(["charles", "reggie"] as const)(
       a.start(route);
       const takes = new Set<string>();
       let prior = route.from.clone();
-      for (let i = 0; i < 210 && a.active; i++) {
+      for (let i = 0; i < 140 && a.active; i++) {
         a.layer.restore();
         a.tick(1 / 60, 0, 4, false);
         const current = new Vector3().copy(a.motor.body.translation());
@@ -211,7 +211,7 @@ it.each([0, Math.PI / 2, Math.PI, -Math.PI / 2])(
     const { root } = createLead("charles", defaultWardrobe.charles);
     let last = route.from.dot(route.dir);
     a.start(route);
-    for (let n = 0; n < 210 && a.active; n++) {
+    for (let n = 0; n < 120 && a.active; n++) {
       a.layer.restore();
       a.tick(1 / 60, yaw, 4, false);
       root.position.copy(a.motor.body.translation()).y -= characterFootOffset;

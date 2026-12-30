@@ -1,5 +1,9 @@
 # Testing report
 
+## Restored parkour · 29 December 2026
+
+Type checking and all 414 tests passed with npm run check. The offline player build passed the movement smoke test. Recorded three gaits and six obstacle courses per lead with default outfits on the West Island fixture. Across 864 jog, run and sprint ticks the maximum absolute difference from 7519180 in the recorded pose, offset, position and heading components was below 1e-8. All 12 active traversal sequences matched the role choices and source times from 63326d1. No root moved backward during the straight-ahead trials. No change to save data. The test course uses temporary obstacles and the Reggie substitution is limited to the harness.
+
 ## Running and complete landings · 29 December 2026
 
 The final npm run check passed type checking and 415 tests across 72 files. The initial run spanned a rebake and saw an older role count. Both builds succeeded. West Island combat passed and the keyboard/joystick test passed on an isolated rerun after a timeout. The offline player passed checks for idle, walking, jogging, sprinting, crouching and sneaking. Both leads passed six moving and three released-input trials each. Reviewed a 68.63-second replay at normal speed. See [the course notes](FULL_MOTION.md) for coverage and limits.

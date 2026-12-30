@@ -1,5 +1,7 @@
 # Running, descent and standing recovery · 29 December 2026
 
+> Historical review of 7519180. The running changes remain active. The director reverted the traversal and landing changes to [the earlier set](SOURCE_TIMING.md).
+
 This checkpoint follows 63326d1. Its traversal choices supersede the clipped routes in SOURCE_TIMING.md. Continue to use the original motion timestamps for both incoming and outgoing takes, with no action speed multiplier.
 
 ## Running

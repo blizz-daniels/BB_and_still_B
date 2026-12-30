@@ -8,7 +8,7 @@ const table = JSON.parse(inflateSync(readFileSync(
   "src/gameplay/kalagun/cast/mixamo-v1.local.bin"))).takes;
 const folders = process.argv.slice(2);
 assert.equal(folders.length, 4, "Need both pace traces then both traversal traces");
-const moves = ["RunningLeap","WallDrive","VaultLift","TopOut","RunLanding","FeetFirst","ForwardRoll","RollToRun"];
+const moves = ["RunningLeap","WallDrive","BoxPass","FeetFirst","ForwardRoll","RollToRun"];
 for (const [i,folder] of folders.entries()) {
   const reggie = i%2 === 1;
   const lead = reggie ? "REGGIE" : "CHARLES";

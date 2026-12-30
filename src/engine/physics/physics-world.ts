@@ -129,12 +129,6 @@ export class CharacterMotor {
     this.controller.setMinSlopeSlideAngle(0.75);
   }
 
-  // Use the same downward acceleration as prepareStep. This estimate
-  // selects the incoming pose once and never drives the movement clock.
-  fallTime(distance: number) {
-    const v = Math.min(0,this.verticalSpeed);
-    return (Math.sqrt(v*v + 30*Math.max(0,distance)) + v)/15;
-  }
   get isGrounded(): boolean {
     return this.grounded;
   }

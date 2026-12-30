@@ -1,5 +1,9 @@
 # Progress tracker
 
+## Restored parkour · 29 December 2026
+
+Restored the six parkour routes and prior landings from 63326d1 for Charles and Reggie at the director’s request. Retained the running posture, arm motion, hip transfer and knee response from 7519180. The installed table is back to 130 roles.
+
 ## Running and complete landings · 29 December 2026
 
 Restored forward weight transfer in both lead runs. Added matched airborne and landing motions, a separate standing finish and a complete climb recovery. See [the review](FULL_MOTION.md) for source IDs, measured movement and reproduction instructions.

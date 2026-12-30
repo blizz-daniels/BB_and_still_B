@@ -77,25 +77,8 @@ it("preserves authored door take cadence on either side of the vehicle",()=>{
   }
 });
 
-it.runIf(mixamoActive)("plays the leap, climb and their recovery takes through the last key", () => {
-  for (const [kind, start, end] of [
-    ["Step over","RunningLeap","RunningLeap"],
-    ["Speed vault","VaultLift","RunLanding"],
-    ["Fence climb","WallDrive","RunLanding"],
-    ["Mantle","WallDrive","TopOut"],
-  ] as const) {
-    const duration = routeSeconds(kind);
-    expect(routeSamples(kind,0,false)[0]).toMatchObject({name:start,phase:0});
-    const tail = routeSamples(kind,duration,false).at(-1)!;
-    expect(tail.name).toBe(end);
-    expect(tail.phase).toBeCloseTo(1,6);
-    expect(routeSamples(kind,seconds(start)-1e-5,false)[0]!.phase).toBeCloseTo(1,4);
-    expect(routeSamples(kind,duration-.08,false).at(-1)!.phase).toBeLessThan(1);
-  }
-});
-
 it.runIf(mixamoActive).each(["charles","reggie"] as const)(
-  "%s transfers weight, extends on push-off and reaches down off an edge", lead => {
+  "%s transfers weight and extends on push-off during a sprint", lead => {
     const {root, body} = createLead(lead,defaultWardrobe[lead]);
     const anim = perform(root,0);
     const pos = (n:string) => root.getObjectByName(n)!.getWorldPosition(new Vector3());
@@ -115,15 +98,6 @@ it.runIf(mixamoActive).each(["charles","reggie"] as const)(
     expect(Math.max(...height)-Math.min(...height)).toBeGreaterThan(.04);
     expect(Math.min(...knee)).toBeLessThan(20);
     expect(Math.max(...knee)).toBeGreaterThan(80);
-    const takes=new Set<string>();
-    for (let n=30;n>0;n--) {
-      anim.update(1/60,5.3,false,undefined,undefined,false,{...stride,dropETA:n/60});
-      takes.add(root.userData.motionTake);
-    }
-    expect(takes.has("Jump")).toBe(false);
-    expect(takes.has("FreeFall")).toBe(true);
-    expect(root.userData.motionTake).toBe("RunLanding");
-    expect(root.userData.takeSeconds).toBeCloseTo(10/30,1);
     anim.dispose();
     body.geometry.dispose();
   });
