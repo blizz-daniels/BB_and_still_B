@@ -1,3 +1,4 @@
+import {perceive} from "./minds";
 import { driverSide, transfer } from "./access";
 import { physicalStreet } from "./physicalStreet";
 import { crowdPhysics, type Walker } from "./crowdPhysics";
@@ -247,6 +248,7 @@ export function streets(
         });
         cast.delete(id);
       }
+    lastNoise=-10;
     deferred.fill(0);
     lines = motorRoutes.map((_, i) => traffic(density, i));
     fleet = lines.flatMap((l) => l.cars);
@@ -294,6 +296,59 @@ export function streets(
   }
   const ground = (c: Driver) =>
     elevation(c.x, c.z) + (!c.route && c.s < 275 ? surface(c.s) : 0.03);
+  let lastNoise=-10;
+  function notify(kind:string,at:Place,visible:(a:Place,b:Place)=>boolean){
+    if(time-lastNoise<.45) return;
+    lastNoise=time;
+    const event={x:at.x,z:at.z,kind,heard:false,strength:
+      kind==="damage"?.72:kind==="hijack"||kind==="pulse"?1.22:1};
+    function sense(p:Resident|Driver,x:number,z:number){
+      const d=distance(p,at);
+      if(d>31) return;
+      const dot=((at.x-p.x)*x+(at.z-p.z)*z)/Math.max(.01,d);
+      perceive(p.brain,event,d,dot,()=>visible(p,at));
+    }
+    for(const p of people) if(p.enabled && p.aboard<0)
+      sense(p,-Math.sin(p.yaw),-Math.cos(p.yaw));
+    for(const c of fleet) if(c.enabled) sense(c,c.dx,c.dz);
+  }
+  function reactions(focus:Place, obstacles:Obstacle[]){
+    for(const p of people){
+      const b=p.brain;
+      if(!p.enabled || p.aboard>=0 || b.warned || b.action!=="escape" ||
+         b.memories[0]?.kind==="warn" || crowd.held.has(p.id)) continue;
+      b.warned=true;
+      for(const q of people) if(q.enabled && q.aboard<0 && !q.brain.remaining &&
+          distance(q,p)<6) perceive(q.brain,{x:p.x,z:p.z,kind:"warn",strength:.72,heard:true},
+            distance(q,p),1,()=>true);
+    }
+    for(const c of fleet){
+      if(c.evacuated>=0){
+        const p=people[c.evacuated]!;
+        if(!c.brain.remaining && !crowd.held.has(p.id)){
+          p.back=true;
+          if(distance(p,p.a)<.24){
+            p.aboard=Number.MAX_SAFE_INTEGER;
+            const view=cast.get(p.id);
+            if(view) view.root.visible=false;
+            c.evacuated=-1;
+          }
+        }
+        continue;
+      }
+      if(!c.enabled || c.model===8 || c.brain.action!=="evacuate" ||
+         c.speed>.08 || c.route!==0 || c.s<12 || c.s>228 || distance(c,focus)>45) continue;
+      const side=(d:number)=>({x:c.x-c.dz*d,z:c.z+c.dx*d});
+      const door=side(1.85);
+      if(obstacles.some(o=>distance(o,door)<(o.halfLength??o.radius)+.6) ||
+         people.some(p=>p.enabled && p.aboard<0 && distance(p,door)<1)) continue;
+      const p=resident(people.length,"walk",door,side(6));
+      p.line="Abeg, give me space!";
+      p.brain={...c.brain,driving:false,action:"escape",memories:[...c.brain.memories]};
+      c.evacuated=p.id;
+      people.push(p);
+    }
+  }
   function step(
     dt: number,
     focus: Place,
@@ -316,6 +371,7 @@ export function streets(
         vx: c.dx * c.speed,
         vz: c.dz * c.speed,
       }));
+    reactions(focus,obstacles);
     advancePeople(
       people,
       dt,
@@ -642,7 +698,7 @@ export function streets(
           Math.floor((time + (p.a.x + p.b.x) * 0.19) / 2.6) % 2 === p.id % 2;
         const cycle = (time + p.id * 3.73) % (18 + (p.id % 7));
         const callLength = weather === "evening" ? 8 : weather === "rain" ? 2 : 6.5;
-        const phone =
+        const phone = p.brain.action==="call" ||
           (p.role === "wait" ||
             (!!p.storefront && p.role === "walk" && !!p.pause)) &&
           cycle < callLength &&
@@ -747,13 +803,15 @@ export function streets(
   }
   return {
     props,
+    notify,
+    get drivers(){return fleet},
     crowd,
     stopped(p: Place) {
       return fleet.find(
         (c) =>
           Math.abs(c.x - p.x) < 5 &&
           Math.abs(c.z - p.z) < 5 &&
-          driverSide(c, p),
+          c.evacuated<0 && driverSide(c, p),
       );
     },
     take(c: Driver) {
@@ -775,6 +833,7 @@ export function streets(
         x: c.x + c.dx * 6,
         z: c.z + c.dz * 6,
       });
+      driver.brain={...c.brain,driving:false};
       driver.aboard = Number.MAX_SAFE_INTEGER;
       driver.route = c.route;
       people.push(driver);

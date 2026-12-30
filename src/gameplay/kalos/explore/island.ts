@@ -1078,6 +1078,8 @@ export function play(
     source?: { name: string; quality: number },
     subject = "",
   ) {
+    if(!market && !venue && kind!=="speeding" && kind!=="flee")
+      life.notify(kind,at,clearView);
     const witnesses = accounts(
       life.people,
       at,
