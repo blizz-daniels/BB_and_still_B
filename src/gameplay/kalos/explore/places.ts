@@ -1,3 +1,4 @@
+import {deskZ} from "./floorPlan";
 import { stationAt } from "../../../world/emergency";
 import { lots, type Lot } from "../blocks";
 import { capitalTypes } from "../capital-types";
@@ -93,7 +94,7 @@ export function inRoom(v: Venue, p: Point) {
   const q = local(v, p);
   return Math.abs(q.x) < v.w / 2 && Math.abs(q.z) < v.l / 2;
 }
-export const counterZ = (p: Venue) => -p.l * 0.22;
+export const counterZ = deskZ;
 export function atCounter(p: Venue, q: Point) {
   const a = local(p, q);
   return Math.abs(a.x) < 2.95 && Math.abs(a.z - counterZ(p)) < 1.95;

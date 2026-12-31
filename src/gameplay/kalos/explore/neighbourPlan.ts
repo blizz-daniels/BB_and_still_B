@@ -1,3 +1,4 @@
+import { coreZ, hallZ, lobbyPath } from "./floorPlan";
 import { pavement } from "./pavement";
 import {doorPath} from "./doorPath";
 import {travelSeconds} from "./carTake";
@@ -47,7 +48,6 @@ type Place = keyof typeof sites;
 function entrance(p: Venue, side: number, outage: boolean) {
   const floor = plan(p)[1]!,
     u = floor.units[side]!,
-    f = p.l / 2,
     dx = rearOffset(p);
   if (u.use !== "Flat" || u.owner || u.locked || !u.points.bed)
     throw Error("Unsuitable home " + u.id);
@@ -55,7 +55,7 @@ function entrance(p: Venue, side: number, outage: boolean) {
     ...address(p, x, z),
     y: p.floor + y,
   });
-  const lane = (x: number, z: number, y: number) => at(dx + x, z - f, y);
+  const lane = (x: number, z: number, y: number) => at(dx + x, z + coreZ(p), y);
   const x = (u.side * p.w) / 4;
   return {
     id: u.id,
@@ -64,7 +64,7 @@ function entrance(p: Venue, side: number, outage: boolean) {
     points: [
       u.points.bed,
       u.door,
-      at(x, 1.5 - f, 3.3),
+      at(x, hallZ(p), 3.3),
       floor.hallway,
       floor.rear,
       ...(floor.lift && side === 1 && !outage
@@ -89,7 +89,7 @@ function entrance(p: Venue, side: number, outage: boolean) {
             lane(0, -0.875, 0),
           ]),
       lane(0, 0, 0),
-      at(0, 0),
+      ...lobbyPath(p, at),
       { ...p.door, y: p.floor },
     ],
   };

@@ -345,3 +345,11 @@ Six ground-floor guest rooms support timed NPC stays. Upper floors are exterior 
 ### Footstep verification limits
 
 Shoe contact sampling follows rendered frames. Extremely low frame rates can skip a short lift. Timing checks cover the animation and sound trigger, with device audio latency outside the simulation.
+
+### 1 January 2027 • Interior review coverage
+
+The two-address film isolates the buildings. Live crowds, interacting with a meal, street-to-rear deliveries, night-time viewing and the standard chase camera on a physical phone remain unverified in this pass. The other buildings retain the previous layouts pending review.
+
+### 1 January 2027 • District coverage after rollout
+
+The pilot restriction is lifted. Static checks exclude moving crowds and closed doors. Physical walks sample selected buildings. Populated journeys, nighttime tint and chase camera behaviour on a phone still need review. Service equipment is scenery.

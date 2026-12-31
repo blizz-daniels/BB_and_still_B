@@ -1,4 +1,5 @@
-import {rearOffset} from "./storeys";
+import { foodHall, inset, wideLobby, seatX } from "./floorPlan";
+
 import * as T from "three";
 import { batch, cube, disc, stone } from "../street";
 import { counterZ, type Venue } from "./places";
@@ -35,6 +36,7 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
     side = p.w / 2,
     f = p.l / 2,
     z0 = counterZ(p);
+  const compact = !foodHall(p) && !wideLobby(p);
   const cool = g === "Care" || g === "Emergency",
     dine = g === "Food",
     gallery = k === "Gallery";
@@ -77,10 +79,10 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
     }
   }
   // Service island, grooved apron, POS, receipt roll and a framed rear wall.
-  block(0, z0, 5.7, 1.02, 1, bar);
+  block(0, z0, compact?2.85:5.7, 1.02, 1, bar);
   for (let n = -17; n <= 17; n++)
     add(
-      0.155 * n,
+      (compact?.077:.155) * n,
       0.51,
       z0 + 0.51,
       0.055,
@@ -88,8 +90,8 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
       0.035,
       cool ? "#499597" : wood,
     );
-  add(0, 1.055, z0, 5.95, 0.09, 1.16, chalk);
-  add(0, 0.135, z0 + 0.55, 5.74, 0.05, 0.06, brass);
+  add(0, 1.055, z0, compact?3:5.95, 0.09, 1.16, chalk);
+  add(0, 0.135, z0 + 0.55, compact?2.88:5.74, 0.05, 0.06, brass);
   const screen = (x: number, y: number, z: number) => {
     add(x, y + 0.13, z, 0.07, 0.26, 0.08, steel);
     add(x, y + 0.34, z, 0.62, 0.38, 0.08, ebony);
@@ -105,14 +107,9 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
         chalk,
       );
   };
-  screen(1.82, 1.1, z0);
+  screen(compact?.9:1.82, 1.1, z0);
   add(1.35, 1.17, z0 + 0.2, 0.22, 0.15, 0.26, ebony);
   add(1.35, 1.26, z0 + 0.2, 0.12, 0.04, 0.06, chalk);
-  for (const side of [-1,1]) {
-    add(rearOffset(p)+side*2.55,1.53,-f+.18,2.6,3.06,.16,bar);
-    for(let j=-5;j<=5;j++)add(rearOffset(p)+side*2.55+j*.22,1.52,-f+.28,.075,3,.08,cool?steel:wood);
-  }
-  sign(p.name,0,2.81,-f+.34,5.1,.46,accent);
   const title =
     k === "hospital"
       ? "TRIAGE   /   01"
@@ -130,8 +127,15 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
                   ? "CHECK IN"
                   : k === "Cinema"
                     ? "BOX OFFICE"
+                    : g === "Food" ? "ORDER HERE"
+                    : g === "Care" ? "RECEPTION"
+                    : g === "Retail" ? "CHECKOUT"
+                    : g === "Workplaces" ? "VISITORS"
+                    : g === "Services" ? "SERVICE DESK"
+                    : k === "Gym" ? "MEMBERS"
+                    : k === "Gallery" ? "EXHIBITIONS"
                     : "INFORMATION";
-  sign(title, 0, 0.64, z0 + 0.56, 3.49, 0.51, accent);
+  sign(title, 0, 0.64, z0 + 0.56, compact?2.7:3.49, 0.51, accent);
   function plant(x: number, z: number) {
     add(x, 0.32, z, 0.63, 0.64, 0.63, bar, disc);
     add(x, 0.59, z, 0.65, 0.075, 0.65, brass, disc);
@@ -235,12 +239,12 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
     add(x, 2.28, z, 0.64, 0.05, 0.64, chalk, disc);
   }
   for (const s of [-1, 1]) {
-    const x = s * (side * 0.56);
+    const x = s * seatX(p);
     plant(s * (side - 1.06), f - 1.12);
-    plant(s * 3.6, z0);
+    if(wideLobby(p)) plant(s * 3.6, z0);
     if (dine || g === "Hospitality" || g === "Housing" || gallery) {
       // Framed, repeating woven wall panels in the proprietor's colours.
-      for (let panel = -1; panel <= 1; panel++) {
+      for (let panel = 0; panel <= 1; panel++) {
         const u = s * (side - 0.21),
           v = panel * f * 0.56;
         add(u, 1.74, v, 0.085, 1.94, 2.94, walnut);
@@ -322,6 +326,7 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
           add(a - 0.45, 0.98, z, 0.16, 0.32, 0.16, accent, disc);
           pendant(a, z);
         }
+      if(inset(p)) continue;
       if (s < 0 && k !== "Cafe") {
         block(x, -f + 1.01, 3.7, 0.91, 1.12, steel);
         add(x, 2.39, -f + 0.93, 3.87, 0.45, 1.35, ebony);
@@ -466,7 +471,7 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
           chair(x + j * 0.84, r * 1.54 - 0.65, 1, "#923746");
       block(x, z0, 4.32, 2.73, 0.13, ebony);
       art(x, z0 + 0.13, 2);
-      sign("THE LAST FERRY", x, 1.22, z0 + 0.31, 2.88, 0.45, ebony);
+      sign(k==="Cinema"?"THE LAST FERRY":"EVENTS", x, 1.22, z0 + 0.31, 2.88, 0.45, ebony);
     } else if (k === "Gym") {
       for (let j = 0; j < 3; j++) {
         const a = x + (j - 1) * 1.47;
@@ -525,8 +530,7 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
       lounge(x, -0.5);
       pendant(x, 0.81);
       art(x, -f + 0.22, 1);
-      if (k === "Clubhouse") rack(x, z0, "bottle");
-      else lounge(x, -f + 1.42);
+      if (k === "Clubhouse" && z0 < -2) rack(x, z0, "bottle");
     }
   }
   if (k === "police") {
@@ -554,6 +558,6 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
     block(-side + 2.18, -f + 1.2, 3.23, 1.14, 0.87, accent);
     screen(-side + 2, 1.15, -f + 1.2);
   }
-  for (const x of [-1.7, 0, 1.7]) pendant(x, z0);
+  for (const x of (compact?[-.97,.97]:[-1.7, 0, 1.7])) pendant(x, z0);
   b.finish();
 }

@@ -1,3 +1,4 @@
+import {coreZ,hallDepth} from "./floorPlan";
 import {demand,journey,householdParking} from "./householdTravel";
 import type {Citizen} from "./westCensus";
 import { streetCars } from "./pursuit";
@@ -10,7 +11,7 @@ import {commuteInput} from "./commuteMotor";
 import type {Traffic} from "./routeSafety";
 import {neighbourScene} from "./neighbourScene";
 import { weekScene } from "./weekScene";
-import {names,roomType} from "./storeys";
+import {names,roomType,upperLayout} from "./storeys";
 import { compoundWorld } from "./parcelRender";
 import { allBays, parcelSurface, localLanes, localLinks, publicSpaces } from "./parcelPlan";
 import { parked as parkedShell } from "../models/creator";
@@ -422,8 +423,9 @@ export function play(
   let storey=0;
   function floorGuide(p:Venue) {
     const q=venueLocal(p,foot()), level="Level "+storey;
-    if (q.z < 3-p.l/2) return level+" · "+(storey*100+1)+" / "+(storey*100+2)+" · Rear stairs";
-    const use=roomType(p);
+    if (storey >= Math.round(p.h/3.3)) return "Roof access";
+    if (q.z < coreZ(p)+hallDepth(p)) return level+" · "+(storey*100+1)+" / "+(storey*100+2)+(p.h>6.61?" · Lift and stairs":" · Stairs");
+    const use=p.category==="Housing" || p.category==="Hospitality" ? roomType(p) : upperLayout(p,storey,q.x<0?-1:1);
     return use+" "+(storey*100+(q.x<0?1:2))+" · "+level;
   }
   let meal: Dining | undefined;
@@ -1875,12 +1877,12 @@ export function play(
   let air = 0,
     lastGround = 0;
   const inHotel = ({ x, z }: { x: number; z: number }) =>
-    Math.abs(x - grandX) < 21 && z > grandZ - 13 && z < grandZ + 13;
+    (Math.abs(x - grandX) < 21 && z > grandZ - 13 && z < grandZ + 13) || (x>=grandX+21 && x<grandX+24.5 && z>grandZ-1.31 && z<grandZ+6.59);
   function ground(p: T.Vector3, indoors: boolean): Ground {
     if (venue) {
       const a = venueLocal(venue,p);
       if(!storey)return "tile";
-      if(a.z < 3-venue.l/2)return "soft";
+      if(a.z < coreZ(venue)+hallDepth(venue))return "soft";
       return roomType(venue)==="Flat" || venue.category==="Hospitality" ? "board" : "tile";
     }
     if (!inHotel(p) || p.y>grandY+28.2) {

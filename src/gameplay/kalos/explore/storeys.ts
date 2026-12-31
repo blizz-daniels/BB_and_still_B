@@ -1,3 +1,4 @@
+import { coreZ, hallZ, hallDepth, unitCentre } from "./floorPlan";
 import * as T from "three";
 import { batch, cube, disc } from "../street";
 import type { PhysicsWorld } from "../../../engine/physics/physics-world";
@@ -16,9 +17,8 @@ export const names = [
   "Presidential",
   "Sky terrace",
 ];
-// Two skewed parcels meet a neighbouring wall behind the left edge.
-export const rearOffset = (p: Venue) =>
-  ["WI-1018-4765", "WI-981-4629"].includes(p.code) ? 3 : 0;
+// No offset is needed now that both skewed lots have indoor shafts.
+export const rearOffset = (_p: Venue) => 0;
 export function roomType(p: Venue) {
   if (p.category === "Housing" || p.code.startsWith("WI-H-")) return "Flat";
   if (p.category === "Hospitality") return "Guest suite";
@@ -26,7 +26,19 @@ export function roomType(p: Venue) {
 }
 
 export function upperLayout(p: Venue, floor: number, side: number) {
-  if (p.kind === "hospital") return "Care";
+  if (p.kind === "hospital") return side < 0 ? "Care" : "Consultation";
+  if (p.kind === "Pharmacy") return side < 0 ? "Stockroom" : "Consultation";
+  if (p.kind === "Laboratory") return side < 0 ? "Lab" : "Archives";
+  if (p.kind === "Dental practice") return side < 0 ? "Dental" : "Consultation";
+  if (p.category === "Care") return side < 0 ? "Care" : "Consultation";
+  if (p.category === "Food")
+    return side < 0 ? "Food" : p.kind === "Bakery" ? "Stockroom" : "Restaurant";
+  if (p.kind === "Clubhouse") return side < 0 ? "Conferences" : "Restaurant";
+  if (p.kind === "Studio" || p.kind === "Design office")
+    return side < 0 ? "Studio" : "Workplaces";
+  if (p.kind === "Travel agency") return side < 0 ? "Archives" : "Workplaces";
+  if (p.kind === "Salon" || p.kind === "Laundry")
+    return side < 0 ? "Stockroom" : "Workshop";
   switch (p.category) {
     case "Leisure":
       return p.kind;
@@ -58,16 +70,18 @@ export function plan(p: Venue) {
       ...address(p, x, z),
       y: p.floor + i * 3.3,
     });
-    const f = p.l / 2;
+    const f = p.l / 2,
+      core = coreZ(p);
     return {
       id,
       y: i * 3.3,
       home,
       sleep,
-      hallway: point(0, -f + 1.5),
-      rear: point(rearOffset(p), -f),
-      stairs: count > 1 ? point(rearOffset(p), -f - 1.75) : undefined,
-      lift: count >= 3 ? point(rearOffset(p) - 3.3, -f - 1.75) : undefined,
+      hallway: point(0, hallZ(p)),
+      rear: point(rearOffset(p), core),
+      rearExit: i === 0 ? point(0, -f) : undefined,
+      stairs: count > 1 ? point(rearOffset(p), core - 1.75) : undefined,
+      lift: count >= 3 ? point(rearOffset(p) - 3.3, core - 1.75) : undefined,
       units: i
         ? [-1, 1].map((side, j) => ({
             id: id + "/U" + (j + 1),
@@ -79,7 +93,7 @@ export function plan(p: Venue) {
             rooms: sleep
               ? ["living", "bedroom", "bathroom", "kitchen", "balcony"]
               : [upperLayout(p, i, side)],
-            door: point((side * p.w) / 4, 3 - f),
+            door: point((side * p.w) / 4, core + hallDepth(p)),
             owner: null,
             locked: false,
             points: sleep
@@ -88,7 +102,7 @@ export function plan(p: Venue) {
                   sink: point((side * p.w) / 4 + p.w / 4 - 1.35, f - 1.7),
                   balcony: point((side * p.w) / 4, f + 1.1),
                 }
-              : { table: point((side * p.w) / 4, 1.5) },
+              : { table: point((side * p.w) / 4, unitCentre(p)) },
           }))
         : [],
     };
@@ -113,6 +127,7 @@ export function construction(
   b: ReturnType<typeof batch>,
   solid: Solid,
   angle: number,
+  tint?: { color: string; opacity: number },
 ) {
   const { add } = b,
     up = new T.Vector3(0, 1, 0),
@@ -242,9 +257,9 @@ export function construction(
     glass = new T.InstancedMesh(
       cube,
       new T.MeshPhongMaterial({
-        color: "#8fd8df",
+        color: tint?.color ?? "#8fd8df",
         transparent: true,
-        opacity: 0.14,
+        opacity: tint?.opacity ?? 0.14,
         depthWrite: false,
       }),
       panes.length,
@@ -331,6 +346,8 @@ export function construction(
     }
   }
   const leaves: {
+    direction?: number;
+    approach?: number;
     x: number;
     y: number;
     z: number;
@@ -338,7 +355,7 @@ export function construction(
     node: T.Group;
     body?: Body;
   }[] = [];
-  function door(x: number, y: number, z: number, label: string) {
+  function door(x: number, y: number, z: number, label: string, direction = 1) {
     const node = new T.Group();
     root.add(node);
     node.position.set(x, y, z);
@@ -354,10 +371,12 @@ export function construction(
       z,
       t: 0,
       node,
+      approach: label === "Rear" ? 1.35 : 2.6,
+      direction,
       body: solid(x, y + 1.17, z, 1.86, 2.34, 0.1),
     });
   }
-  function update(p: T.Vector3, dt: number, neighbours:T.Vector3[]=[]) {
+  function update(p: T.Vector3, dt: number, neighbours: T.Vector3[] = []) {
     const indoor = Math.abs(p.x) < 22 && Math.abs(p.z) < 16;
     for (const part of detail)
       part.node.visible = !indoor || Math.abs(p.y - part.y - 1) < 5;
@@ -398,15 +417,15 @@ export function construction(
       );
     }
     for (const d of leaves) {
-      const atDoor=(p:T.Vector3)=>
+      const atDoor = (p: T.Vector3) =>
         Math.abs(p.x - d.x) < 1.72 &&
-        Math.abs(p.z - d.z) < 2.6 &&
+        Math.abs(p.z - d.z) < (d.approach ?? 2.6) &&
         Math.abs(p.y - d.y - 1) < 1.55;
-      const near=atDoor(p)||neighbours.some(atDoor);
+      const near = atDoor(p) || neighbours.some(atDoor);
       const t = T.MathUtils.clamp(d.t + dt * (near ? 2.3 : -1.5), 0, 1);
       if (t === d.t) continue;
       d.t = t;
-      d.node.position.x = d.x + 1.95 * t;
+      d.node.position.x = d.x + (d.direction ?? 1) * 1.95 * t;
       d.body?.setTranslation(
         new T.Vector3(d.node.position.x, d.y + 1.17, d.z)
           .applyQuaternion(yaw(angle))
@@ -428,7 +447,7 @@ export function construction(
     sleep: boolean,
     use: string,
     dir = 1,
-    residential=false,
+    residential = false,
   ) {
     const node = new T.Group();
     node.name = "Interior / " + use;
@@ -497,12 +516,28 @@ export function construction(
         block(left + 0.9, y + 0.185, front + 3.25, 1.25, 0.37, 2.9, accent);
         add(left + 0.4, y + 0.75, front + 3.25, 0.25, 0.63, 2.93, wood);
         for (const s of [-1, 0, 1])
-          add(left + 0.99, y + 0.45, front + 3.25 + s*.95, 1, 0.16, 0.93, cream);
+          add(
+            left + 0.99,
+            y + 0.45,
+            front + 3.25 + s * 0.95,
+            1,
+            0.16,
+            0.93,
+            cream,
+          );
         block(left + 2.45, y + 0.21, front + 3.25, 0.74, 0.42, 1.9, wood);
         add(right - 0.21, y + 1.35, front + 3.4, 0.09, 1.24, 1.9, ink);
       }
-      if (depth <= 10) {
-        add(right-.16,y+1.62,front+2.69,.07,.87,1.26,ink);
+      if (depth < 6.4) {
+        // Shallow infill studio. Keep the seating nook clear of the bunks.
+        const settle = front + 1.0;
+        block(left + 0.74, y + 0.2, settle, 0.96, 0.4, 1.53, accent);
+        add(left + 0.34, y + 0.71, settle, 0.13, 0.75, 1.53, wood);
+        for (const offset of [-0.37, 0.37])
+          add(left + 0.79, y + 0.44, settle + offset, 0.83, 0.11, 0.7, cream);
+        add(right - 0.17, y + 1.6, front + 2.69, 0.07, 0.81, 1.21, ink);
+      } else if (depth <= 10) {
+        add(right - 0.16, y + 1.62, front + 2.69, 0.07, 0.87, 1.26, ink);
         // Compact island flats leave a corridor alongside the bed partition.
         block(left + 0.78, y + 0.18, front + 1.95, 1.02, 0.36, 1.94, wood);
         add(left + 0.36, y + 0.72, front + 1.95, 0.19, 0.74, 1.94, accent);
@@ -536,17 +571,27 @@ export function construction(
       add(bx, y + 0.75, back - 1.96, 1.98, 0.09, 1.65, accent);
       for (const s of [-1, 1])
         add(bx + s * 0.46, y + 0.79, back - 0.82, 0.79, 0.17, 0.48, cream);
-      if(residential){
+      if (residential) {
         // Two additional berths within the footprint of the existing double.
-        for(const dx of [-.94,.94])for(const dz of [-1.19,1.19])
-          add(bx+dx,y+1.24,back-1.65+dz,.075,2.48,.075,wood)
-        block(bx,y+1.65,back-1.65,1.96,.12,2.46,wood)
-        for(const s of [-1,1]){
-          add(bx+s*.47,y+1.78,back-1.65,.92,.14,2.34,cream)
-          add(bx+s*.47,y+1.88,back-.8,.78,.09,.45,accent)
-          add(bx+s*.94,y+2.12,back-1.36,.065,.11,1.82,wood)
+        for (const dx of [-0.94, 0.94])
+          for (const dz of [-1.19, 1.19])
+            add(bx + dx, y + 1.24, back - 1.65 + dz, 0.075, 2.48, 0.075, wood);
+        block(bx, y + 1.65, back - 1.65, 1.96, 0.12, 2.46, wood);
+        for (const s of [-1, 1]) {
+          add(bx + s * 0.47, y + 1.78, back - 1.65, 0.92, 0.14, 2.34, cream);
+          add(bx + s * 0.47, y + 1.88, back - 0.8, 0.78, 0.09, 0.45, accent);
+          add(bx + s * 0.94, y + 2.12, back - 1.36, 0.065, 0.11, 1.82, wood);
         }
-        for(let step=0;step<5;step++)add(bx+.96,y+.29+step*.3,back-2.56,.09,.055,.5,brass)
+        for (let step = 0; step < 5; step++)
+          add(
+            bx + 0.96,
+            y + 0.29 + step * 0.3,
+            back - 2.56,
+            0.09,
+            0.055,
+            0.5,
+            brass,
+          );
       }
       block(left + 1.33, y + 1.48, back - 3.25, 2.66, 2.96, 0.12, accent);
       block(right - 1.18, y + 1.48, front + 2.45, 2.36, 2.96, 0.12, cream);
@@ -554,15 +599,41 @@ export function construction(
       add(right - 0.67, y + 0.42, front + 1.88, 0.83, 0.84, 0.61, "#f5ffff");
       add(right - 0.67, y + 1.62, front + 2.36, 0.81, 0.95, 0.04, "#8dacb4");
       add(right - 0.54, y + 1.95, front + 0.59, 0.12, 0.14, 0.64, brass);
-      block(right - 0.42, y + 0.44, back - 1.97, 0.78, 0.88, 2.65, wood);
-      add(right - 0.42, y + 0.92, back - 1.97, 0.83, 0.1, 2.7, cream);
+      const small = depth < 6.4;
+      block(
+        right - 0.42,
+        y + 0.44,
+        back - (small ? 1.28 : 1.97),
+        0.78,
+        0.88,
+        small ? 1.94 : 2.65,
+        wood,
+      );
+      add(
+        right - 0.42,
+        y + 0.92,
+        back - (small ? 1.28 : 1.97),
+        0.83,
+        0.1,
+        small ? 1.97 : 2.7,
+        cream,
+      );
       add(right - 0.42, y + 0.99, back - 1.54, 0.54, 0.055, 0.79, "#81989e");
 
-      add(right - 0.44, y + 0.96, back - 2.84, 0.48, 0.04, 0.54, ink);
+      add(
+        right - 0.44,
+        y + 0.96,
+        back - (small ? 0.67 : 2.84),
+        0.48,
+        0.04,
+        0.54,
+        ink,
+      );
       add(right - 0.64, y + 1.14, back - 1.54, 0.06, 0.33, 0.06, brass);
       add(right - 0.52, y + 1.3, back - 1.54, 0.29, 0.06, 0.06, brass);
       for (let j = 0; j < 3; j++) {
-        const v = back - 1.05 - j * 0.89;
+        if (small && j === 2) break;
+        const v = back - (small ? 0.84 : 1.05) - j * 0.89;
         add(right - 0.46, y + 0.46, v, 0.06, 0.73, 0.83, accent);
         add(right - 0.51, y + 0.7, v, 0.05, 0.045, 0.32, brass);
         add(right - 0.28, y + 2.14, v, 0.48, 0.73, 0.86, wood);
@@ -622,7 +693,48 @@ export function construction(
     } else {
       for (const side of [-1, 1]) {
         const u = x + side * w * 0.29;
-        if (use === "Restaurant" || use === "Food") {
+        if (use === "Consultation" && side > 0) {
+          block(u, y + 0.34, z, 1.19, 0.68, 2.37, ink);
+          add(u, y + 0.78, z, 1.22, 0.19, 2.41, cream);
+          add(u, y + 0.92, z + 0.87, 0.92, 0.18, 0.56, accent);
+          block(
+            u,
+            y + 1.26,
+            z - 1.61,
+            Math.min(2.55, w * 0.33),
+            2.52,
+            0.09,
+            "#92beba",
+          );
+        } else if (use === "Kitchen" || use === "Lab" || use === "Studio") {
+          const lab = use === "Lab",
+            hot = use === "Kitchen";
+          block(u, y + 0.46, z, 1.18, 0.92, depth * 0.61, lab ? cream : wood);
+          add(
+            u,
+            y + 0.96,
+            z,
+            1.26,
+            0.08,
+            depth * 0.63,
+            lab ? "#b3d9d9" : cream,
+          );
+          for (const t of [-1, 0, 1]) {
+            const v = z + t * depth * 0.21;
+            if (hot && side < 0) {
+              add(u, y + 1.16, v, 0.76, 0.34, 0.76, ink, disc);
+              add(u, y + 1.34, v, 0.8, 0.04, 0.8, brass, disc);
+              add(u, y + 2.45, v, 1.36, 0.45, depth * 0.21, ink);
+            } else if (lab) {
+              add(u, y + 1.27, v, 0.54, 0.54, 0.72, ink);
+              for (const d of [-1, 1])
+                add(u + d * 0.37, y + 1.18, v, 0.13, 0.38, 0.13, accent, disc);
+            } else {
+              add(u, y + 1.03, v, 0.85, 0.045, 1, hot ? "#719a9f" : accent);
+              add(u + side * 0.38, y + 1.25, v, 0.07, 0.48, 0.09, brass);
+            }
+          }
+        } else if (use === "Restaurant" || use === "Food") {
           for (const v of [z - depth * 0.22, z + depth * 0.22]) {
             block(u, y + 0.36, v, 0.36, 0.72, 0.36, wood);
             add(u, y + 0.77, v, 1.55, 0.11, 1.34, cream, disc);
@@ -644,7 +756,18 @@ export function construction(
               );
             }
           }
-        } else if (use === "Care") {
+        } else if (use === "Care" || use === "Dental") {
+          block(
+            u,
+            y + 1.23,
+            z - 1.61,
+            Math.min(2.6, w * 0.33),
+            2.46,
+            0.1,
+            accent,
+          );
+          if (use === "Dental")
+            add(u, y + 2.06, z + 0.83, 0.7, 0.14, 0.39, cream);
           block(u, y + 0.34, z, 1.22, 0.68, 2.45, ink);
           add(u, y + 0.78, z, 1.32, 0.22, 2.55, "#c9e6df");
           add(u, y + 0.95, z + 0.92, 0.88, 0.19, 0.48, cream);

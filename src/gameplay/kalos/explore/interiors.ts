@@ -1,3 +1,13 @@
+import {
+  foodHall,
+  glazing,
+  hallDepth,
+  unitDepth,
+  unitCentre,
+  inset,
+  coreZ,
+} from "./floorPlan";
+import { serviceRooms, slab, landing, kitchen } from "./architecture";
 import { serviceLift } from "./serviceLift";
 import { construction, plan, rearOffset } from "./storeys";
 import * as T from "three";
@@ -75,7 +85,8 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
         ivory,
       );
     add(dx, 2.81, -f + 0.08, 2.2, 0.58, 0.16, accent);
-    add(0, 3.19, 0, w + 0.48, 0.24, l + 0.47, ivory);
+    if (inset(p)) slab(p, 3.19, (...a) => add(...a, ivory));
+    else add(0, 3.19, 0, w + 0.48, 0.24, l + 0.47, ivory);
     for (const s of [-1, 1]) {
       add(s * (w / 2 - 0.08), 1.55, 0, 0.16, 3.1, l, ivory);
       const span = w / 2 - 1.34,
@@ -100,7 +111,7 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
       shell.set(p.x, p.z, r, false, floor);
       shell.add(0, (h + 3.31) / 2, 0, w, h - 3.31, l, p.paint);
       for (let y = 4.98; y < h; y += 3.3) {
-        shell.add(0, y, 0, w + 0.06, 1.6, l + 0.06, "#385466");
+        shell.add(0, y, 0, w + 0.06, 1.6, l + 0.06, glazing(p).color);
         shell.add(0, y - 1.6, 0, w + 0.3, 0.17, l + 0.3, accent);
         for (const side of [-1, 1]) {
           for (let i = -2; i <= 2; i++)
@@ -178,9 +189,12 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
       return body;
     };
     solid(0, -0.89, 0, p.w, 1.78, p.l);
-    solid(0, 3.19, 0, p.w, 0.24, p.l);
+    const shift = inset(p),
+      core = coreZ(p);
+    if (shift) slab(p, 3.19, solid);
+    else solid(0, 3.19, 0, p.w, 0.24, p.l);
     const dx = rearOffset(p);
-    const build = construction(room, b, solid, p.r),
+    const build = construction(room, b, solid, p.r, glazing(p)),
       floors = plan(p),
       w = p.w;
     const { wall } = build;
@@ -201,36 +215,74 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
         0.16,
       );
     build.door(dx, 0, -f, "Rear");
+    if (foodHall(p)) kitchen(p, b, build);
+    else serviceRooms(p, b, build);
+    if (shift) {
+      for (const level of floors) landing(p, b, build, level.y);
+      // Cover the roof arrival and separate the roof door from the rear exit.
+      wall(0.6, p.h + 3.06, core - 1.85, 12.32, 0.18, 3.8, ivory);
+      wall(0.6, p.h + 1.5, -f + 0.08, 12.32, 3, 0.16, p.paint);
+      if (!service) wall(-1.31, p.h + 1.5, core - 1.84, 0.14, 3, 3.68, p.paint);
+      wall(6.7, p.h + 1.5, core - 1.84, 0.16, 3, 3.68, p.paint);
+      for (const side of [-1, 1])
+        wall(0.6 + side * 3.57, p.h + 1.5, core + 0.04, 5.14, 3, 0.12, p.paint);
+      wall(0.6, p.h + 2.69, core, 2, 0.62, 0.12, ivory);
+      build.door(0.6, p.h, core, "ROOF");
+    }
     if (floors.length > 1) {
-      build.stair(dx, -f, 0, floors.length, 3.3);
+      build.stair(dx, core, 0, floors.length, 3.3);
       for (const [i, level] of floors.entries()) {
         if (!i) continue;
         const y = level.y;
-        wall(0, y + 3.18, 0, w, 0.24, p.l, ivory);
+        slab(p, y + 3.18, (...a) => wall(...a, ivory));
         for (const side of [-1, 1]) {
           b.add(
             0,
             y + 0.034,
-            -f + 1.52 + side * 0.77,
+            core + hallDepth(p) / 2 + side * 0.77,
             w - 0.4,
             0.01,
             0.04,
             gold,
           );
-          b.add(side * w * 0.25, y + 2.99, -f + 1.52, 1.79, 0.09, 0.52, steel);
+          b.add(
+            side * w * 0.25,
+            y + 2.99,
+            core + hallDepth(p) / 2,
+            1.79,
+            0.09,
+            0.52,
+            steel,
+          );
           b.add(
             side * w * 0.25,
             y + 2.94,
-            -f + 1.52,
+            core + hallDepth(p) / 2,
             1.7,
             0.03,
             0.44,
             "#fff2cb",
           );
         }
-        b.add(0, y + 0.016, -f + 1.52, w - 0.4, 0.025, 1.72, p.accent);
-        b.sign(p.code + " / " + i, 0, y + 2.73, -f + 0.2, 3.4, 0.43, p.accent);
-        wall(0, y + 1.53, 1.5, 0.16, 3.06, p.l - 3, ivory);
+        b.add(
+          0,
+          y + 0.016,
+          core + hallDepth(p) / 2,
+          w - 0.4,
+          0.025,
+          1.72,
+          p.accent,
+        );
+        wall(0, y + 1.53, -f + 0.08, 2.2, 3.06, 0.16, p.paint);
+        wall(
+          0,
+          y + 1.53,
+          unitCentre(p),
+          0.16,
+          3.06,
+          p.l - hallDepth(p) - shift,
+          ivory,
+        );
         for (const unit of level.units) {
           const x = (unit.side * w) / 4;
           wall(
@@ -255,27 +307,37 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
             wall(
               x + t * (w / 8 + 0.48),
               y + 1.53,
-              -f + 3,
+              core + hallDepth(p),
               w / 4 - 0.96,
               3.06,
               0.16,
               ivory,
             );
-          wall(x, y + 2.7, -f + 3, 1.92, 0.72, 0.16, p.accent);
-          build.door(x, y, -f + 3, String(unit.number));
-          b.set(x, -f + 2.88, Math.PI, false, y);
-          b.sign(unit.use + " " + unit.number, 0, 2.68, 0, 2.8, 0.46, p.accent);
+          wall(x, y + 2.7, core + hallDepth(p), 1.92, 0.72, 0.16, p.accent);
+          build.door(x, y, core + hallDepth(p), String(unit.number));
+          b.set(x, core + hallDepth(p) - 0.12, Math.PI, false, y);
+          b.sign(
+            (level.sleep ? unit.use : unit.layout) + " " + unit.number,
+            0,
+            2.68,
+            0,
+            2.8,
+            0.46,
+            p.accent,
+          );
           b.set(0, 0, 0, false, 0);
           build.windowBay(x, y, f, w / 2, 1, level.sleep);
           build.suite(
             x,
             y,
-            1.5,
+            unitCentre(p),
             w / 2,
-            p.l - 3.3,
+            unitDepth(p),
             (p.seed + i + unit.side) % 3 ? p.accent : "#b35534",
             level.sleep,
-            unit.layout,1,unit.use==="Flat",
+            unit.layout,
+            1,
+            unit.use === "Flat",
           );
         }
       }
@@ -359,14 +421,30 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
     let angle = 0;
     return {
       windowControl: build.windowControl,
-      update(q: Point & { y?: number }, dt: number, people:(Point&{y:number})[]) {
+      update(
+        q: Point & { y?: number },
+        dt: number,
+        people: (Point & { y: number })[],
+      ) {
         const a = local(p, q);
-        const nearby=people.filter(b=>range(b,p)<p.w+p.l).map(b=>{const v=local(p,b);return new T.Vector3(v.x,b.y-p.floor+1,v.z)});
-        build.update(new T.Vector3(a.x, (q.y ?? p.floor) - p.floor, a.z), dt,nearby);
-        const active = nearby.some(b=>b.y<3&&Math.abs(b.x)<2.55&&Math.abs(b.z-f)<3.45)||
-          (q.y ?? p.floor) < p.floor + 3 &&
-          Math.abs(a.x) < 2.55 &&
-          Math.abs(a.z - f) < 3.45;
+        const nearby = people
+          .filter((b) => range(b, p) < p.w + p.l)
+          .map((b) => {
+            const v = local(p, b);
+            return new T.Vector3(v.x, b.y - p.floor + 1, v.z);
+          });
+        build.update(
+          new T.Vector3(a.x, (q.y ?? p.floor) - p.floor, a.z),
+          dt,
+          nearby,
+        );
+        const active =
+          nearby.some(
+            (b) => b.y < 3 && Math.abs(b.x) < 2.55 && Math.abs(b.z - f) < 3.45,
+          ) ||
+          ((q.y ?? p.floor) < p.floor + 3 &&
+            Math.abs(a.x) < 2.55 &&
+            Math.abs(a.z - f) < 3.45);
         if (!active && !angle) return;
         angle = T.MathUtils.clamp(
           angle + (active ? 4.4 : -2.5) * dt,
@@ -416,7 +494,9 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
   return {
     services,
     covered(q: Point & { y?: number }) {
-      for (const p of loaded.keys()) if (inRoom(p,q) && (q.y ?? p.floor) < p.floor + p.h - .05) return true;
+      for (const p of loaded.keys())
+        if (inRoom(p, q) && (q.y ?? p.floor) < p.floor + p.h - 0.05)
+          return true;
       return false;
     },
     get windowControl() {
@@ -424,7 +504,12 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
         if (room.windowControl.label) return room.windowControl;
       return undefined;
     },
-    update(q: Point & { y?: number }, dt: number, night: number, people:(Point&{y:number})[]=[]) {
+    update(
+      q: Point & { y?: number },
+      dt: number,
+      night: number,
+      people: (Point & { y: number })[] = [],
+    ) {
       glow.emissiveIntensity = night * 0.76;
       if (range(anchor, q) > 5) {
         anchor = { x: q.x, z: q.z };

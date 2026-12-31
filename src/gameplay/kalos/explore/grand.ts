@@ -189,8 +189,30 @@ export function grand(scene: T.Scene, physics?: PhysicsWorld) {
     wall(0, y, -9.5, 3.8, h, 7, color);
     wall(0, y, 5.5, 3.8, h, 15, color);
   }
-  const build = construction(root, k, fixed, 0);
+  const build = construction(root, k, fixed, 0, {
+    color: "#785646",
+    opacity: 0.24,
+  });
   build.stair(21, 0, -Math.PI / 2, 9, 3.15);
+  // Enclose the east stair tower on its existing structural footprint.
+  // A single uninterrupted shaft avoids cutting through the room 601 gallery.
+  const towerHeight = stops[9]! + 3;
+  wall(24.57, towerHeight / 2, 2.63, 0.14, towerHeight, 8.08, teal);
+  for (const z of [-1.38, 6.66])
+    wall(22.76, towerHeight / 2, z, 3.65, towerHeight, 0.14, sand);
+  wall(22.75, towerHeight, 2.63, 3.73, 0.2, 8.16, walnut);
+  for (const y of stops) {
+    a(24.66, y + 0.12, 2.63, 0.1, 0.21, 8.09, brass);
+    a(22.74, y + 2.85, 0, 1.82, 0.09, 0.5, light);
+    sign(
+      y === 0 ? "LOBBY" : "LEVEL " + Math.round(y / 3.15),
+      22.76,
+      y + 1.64,
+      -1.29,
+      1.98,
+      0.47,
+    );
+  }
   physics?.primary.useStairRamps();
   for (const [i, y] of stops.entries()) {
     if (i === 9) {
@@ -316,9 +338,10 @@ export function grand(scene: T.Scene, physics?: PhysicsWorld) {
           wall(x, y + 2.69, z, 1.92, 0.7, 0.16, walnut);
           const number =
             i * 100 + (rear ? 1 : 5) + (side === 1 ? 0 : 2) + 1 - j;
-          build.door(x, y, z, String(number));
+          const kitchen = i === 2 && rear && side === 1 && j === 1;
+          build.door(x, y, z, kitchen ? "KITCHEN" : String(number));
           sign(
-            String(number),
+            kitchen ? "SERVICE" : String(number),
             x + 1.58,
             y + 1.57,
             z - dir * 0.1,
@@ -334,7 +357,7 @@ export function grand(scene: T.Scene, physics?: PhysicsWorld) {
             10.7,
             (j + i) % 2 ? teal : rust,
             i >= 4,
-            names[i]!,
+            kitchen ? "Kitchen" : names[i]!,
             dir,
           );
         }
@@ -775,7 +798,10 @@ export function passengerLift(
     hotel.setHeight(y);
     for (const d of hotel.doors) d.pose(0);
   }
-  function update(dt: number, guests: {x:number;y:number;z:number}[] = []) {
+  function update(
+    dt: number,
+    guests: { x: number; y: number; z: number }[] = [],
+  ) {
     const p = local(),
       level = landing(p);
     hotel.updateRooms(p, dt);
@@ -792,12 +818,17 @@ export function passengerLift(
       const open =
         d.kind === "lift"
           ? !active && near && d.y === height
-          : (d.kind === "entry" && guests.some(g => Math.abs(g.x-grandX)<2.65 &&
-              Math.abs(g.z-grandZ-d.z)<3.44 && Math.abs(g.y-grandY)<1.3)) ||
-            !motor.isSeated &&
-            level === d.y &&
-            Math.abs(p.x - d.x) < (d.kind === "suite" ? 1.56 : 2.65) &&
-            Math.abs(p.z - d.z) < 3.44;
+          : (d.kind === "entry" &&
+              guests.some(
+                (g) =>
+                  Math.abs(g.x - grandX) < 2.65 &&
+                  Math.abs(g.z - grandZ - d.z) < 3.44 &&
+                  Math.abs(g.y - grandY) < 1.3,
+              )) ||
+            (!motor.isSeated &&
+              level === d.y &&
+              Math.abs(p.x - d.x) < (d.kind === "suite" ? 1.56 : 2.65) &&
+              Math.abs(p.z - d.z) < 3.44);
       const value = T.MathUtils.clamp(
         d.open + (open ? 1 : -1) * dt * 1.43,
         0,

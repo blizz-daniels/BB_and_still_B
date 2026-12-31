@@ -1,3 +1,4 @@
+import { coreZ, hallZ, lobbyPath } from "./floorPlan";
 import {doorPath} from "./doorPath";
 import { places, address, type Venue, type Point } from "./places";
 import { plan, rearOffset } from "./storeys";
@@ -51,13 +52,13 @@ function interior(p: Venue, b: Bay, home: boolean) {
     ...address(p, x, z),
     y: p.floor + y,
   });
-  const lane = (x: number, z: number, y: number) => at(dx + x, z - f, y);
+  const lane = (x: number, z: number, y: number) => at(dx + x, z + coreZ(p), y);
   return {
     unit: unit.id,
     points: [
       at(-p.w / 4, home ? f - 3.3 : 0, 3.3),
       unit.door,
-      at(-p.w / 4, 1.5 - f, 3.3),
+      at(-p.w / 4, hallZ(p), 3.3),
       level.hallway,
       level.rear,
       lane(0, -2.625, 3.3),
@@ -69,7 +70,7 @@ function interior(p: Venue, b: Bay, home: boolean) {
       lane(1.3, -0.875, 0),
       lane(0, -0.875, 0),
       lane(0, 0, 0),
-      at(0, 0),
+      ...lobbyPath(p, at),
       { ...p.door, y: p.floor },
       ...doorPath({...ground(b),yaw:b.yaw},{...p.door,y:p.floor}),
     ],

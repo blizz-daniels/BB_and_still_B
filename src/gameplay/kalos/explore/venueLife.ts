@@ -1,3 +1,4 @@
+import { foodHall,seatX } from "./floorPlan";
 import { sitAt, type SeatKind } from "./pose";
 import * as T from "three";
 import { createSkin, neighbourRecipe } from "../../kalagun/cast/model";
@@ -55,8 +56,8 @@ export function occupants(room: Room, minute: number) {
     }
   } else {
     const desk = counterZ(room),
-      x = room.w * 0.28;
-    add(room.category === "Food" ? "Host" : "Reception", -0.26, desk - 1.02);
+      x = seatX(room);
+    add(room.category === "Food" ? "Host" : "Reception", -0.26, foodHall(room) ? -room.l/2+2.35 : desk - 1.02);
     const hospitality = room.category === "Hospitality";
     for (const side of [1, -1]) {
       if (!daytime && side < 0) continue;

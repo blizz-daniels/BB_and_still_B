@@ -602,3 +602,11 @@ Added a curved strand with staggered visitor groups, furnished lifeguard station
 ### West Island shoe contacts
 
 Moved player footstep triggers to the animated shoe landings after pose blending and IK. Checked both leads across walk, jog and sprint. In a full-water storm run, seven consecutive contacts on the approach to the Grand produced two stone steps, three puddle steps and two more stone steps.
+
+### 1 January 2027 • West Island interior pilot
+
+Ajara Restaurant and Tide Serviced Flats only. See WEST_ISLAND_INTERIORS.md for routes and limitations. Production web build and the focused vertical and Grand suites passed. Nine related suites passed during development. The next step is director review before any additional addresses.
+
+### 1 January 2027 • West Island interiors extended
+
+Applied the approved pilot across 690 addresses and updated Kalos Grand separately. Production web build passed along with 108 tests in 18 focused suites. The open-door clearance audit covers every registered ground floor. See WEST_ISLAND_INTERIORS.md for scope and limitations.

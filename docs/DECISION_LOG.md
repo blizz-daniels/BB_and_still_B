@@ -518,3 +518,11 @@ Keep the 1,500 household records stable. Assign separate visitor IDs to usable s
 ### Footstep timing and rain
 
 Keep the existing stride clock for animation. Emit sound from each ankle after a lift and descent, and sample the landing shoe against the same rotated pool planes and irregular edges as the rain shader. Covered areas suppress splashes and fade any remaining wet shoe sample. Vehicle spray remains independent.
+
+### 1 January 2027 • Preserve the district during interior review
+
+Use two address selectors for this experiment. Share the Tide landing origin across the floor plan, lift, building and household routes. Split the slabs around the flights and lift. Retain the original front and rear thresholds and bedroom and balcony anchors. Ajara keeps the till and dining positions with its new service rooms behind them.
+
+### 1 January 2027 • West Island rollout
+
+Use shared plans parameterised by venue use, width, depth and existing floor count. Keep indoor stairs and lift positions consistent across construction, physics and navigation. Preserve circulation space in narrow buildings by combining service functions. Keep Kalos Grand on its bespoke plan.

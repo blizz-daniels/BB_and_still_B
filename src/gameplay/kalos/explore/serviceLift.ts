@@ -1,3 +1,4 @@
+import { coreZ } from "./floorPlan";
 import { rearOffset } from "./storeys";
 import * as T from "three";
 import { batch } from "../street";
@@ -5,7 +6,7 @@ import { address, type Venue } from "./places";
 import { passengerLift } from "./grand";
 import type { PhysicsWorld } from "../../../engine/physics/physics-world";
 
-// The external core faces the shared stair landing. All measurements are in
+// The indoor lift faces the shared stair landing. All measurements are in
 // cabin coordinates, with the threshold at -2 just like the Grand.
 export function serviceLift(
   p: Venue,
@@ -16,7 +17,7 @@ export function serviceLift(
 ) {
   const root = new T.Group(),
     car = new T.Group();
-  const centre = address(p, rearOffset(p) + 0.7, -p.l / 2 - 1.75);
+  const centre = address(p, rearOffset(p) + 0.7, coreZ(p) - 1.75);
   root.position.set(centre.x, p.floor, centre.z);
   root.rotation.y = p.r + Math.PI / 2;
   root.add(car);

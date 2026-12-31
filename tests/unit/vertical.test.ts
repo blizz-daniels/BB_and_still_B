@@ -1,3 +1,11 @@
+import {
+  coreZ,
+  lobbyPath,
+  inset,
+  unitCentre,
+  unitDepth,
+  hallZ,
+} from "../../src/gameplay/kalos/explore/floorPlan";
 import { beforeAll, expect, it, vi } from "vitest";
 import { Scene, Vector3 } from "three";
 import {
@@ -100,7 +108,7 @@ it("streams rotated flats, rides a service lift, walks into a unit and steps ont
   const p = places.find((v) => v.code === "WI-1142-3948")!;
   const f = p.l / 2;
   const physics = new PhysicsWorld({
-    ...address(p, -3.3, -f - 1.75),
+    ...address(p, -3.3, coreZ(p) - 1.75),
     y: p.floor + characterFootOffset + 0.02,
   });
   physics.primary.useStairRamps();
@@ -129,7 +137,7 @@ it("streams rotated flats, rides a service lift, walks into a unit and steps ont
     expect(cab.lift.board(1)).toBe(true);
     expect(step(400).y).toBeCloseTo(p.floor + 3.3 + characterFootOffset, 1);
     physics.moveProbe({
-      ...address(p, p.w / 4, -f + 1.5),
+      ...address(p, p.w / 4, hallZ(p)),
       y: p.floor + 3.3 + characterFootOffset + 0.04,
     });
     step(40);
@@ -155,7 +163,7 @@ it("keeps West stairs, service lifts and balconies clear of neighbouring footpri
     const lift = floors.length >= 3;
     const bounds = [
       {
-        ...address(p, rearOffset(p) + (lift ? 0.7 : 2.625), -p.l / 2 - 1.75),
+        ...address(p, rearOffset(p) + (lift ? 0.7 : 2.625), coreZ(p) - 1.75),
         r: p.r,
         w: lift ? 11.7 : 7.85,
         d: 3.5,
@@ -288,7 +296,7 @@ it("keeps a clear centre aisle in every generated West Island upper unit", () =>
               depth <= 0 ||
               Math.abs(x - u) - w / 2 < 0.5 ||
               Math.abs(x - u) + w / 2 > p.w / 4 ||
-              Math.abs(v - 1.5) + depth / 2 > (p.l - 3) / 2
+              Math.abs(v - unitCentre(p)) + depth / 2 > unitDepth(p) / 2 + 0.001
             )
               blocked.push(unit.id);
             return undefined;
@@ -298,9 +306,9 @@ it("keeps a clear centre aisle in every generated West Island upper unit", () =>
         build.suite(
           x,
           level.y,
-          1.5,
+          unitCentre(p),
           p.w / 2,
-          p.l - 3.3,
+          unitDepth(p),
           p.accent,
           level.sleep,
           unit.layout,
@@ -315,4 +323,111 @@ it("keeps a clear centre aisle in every generated West Island upper unit", () =>
   expect(checked).toBe(
     places.reduce((n, p) => n + 2 * (Math.round(p.h / 3.3) - 1), 0),
   );
+}, 60000);
+
+it("walks the indoor stairs, kitchens, narrow homes and upper work rooms", () => {
+  vi.stubGlobal("document", {
+    createElement: () => ({
+      getContext: () => ({ fillText() {}, fillRect() {} }),
+    }),
+  });
+  const tide = places.find((p) => p.code === "WI-1142-3948")!;
+  const ajara = places.find((p) => p.code === "WI-511-4196")!;
+  expect(places.filter(inset)).toHaveLength(571);
+  const physics = new PhysicsWorld({
+    ...address(tide, 0, -6),
+    y: tide.floor + characterFootOffset + 0.02,
+  });
+  physics.primary.useStairRamps();
+  const rooms = interiors(new Scene(), physics);
+  let venue = tide;
+  function step(x = 0, z = 0) {
+    rooms.update(physics.probe.translation(), 1 / 60, 0);
+    for (const s of rooms.services) s.lift.update(1 / 60);
+    const c = Math.cos(venue.r),
+      s = Math.sin(venue.r);
+    physics.step(1 / 60, { x: c * x + s * z, z: c * z - s * x, jump: false });
+    const q = physics.probe.translation();
+    return { ...local(venue, q), y: q.y - venue.floor - characterFootOffset };
+  }
+  function walk(x: number, z: number, y: number) {
+    let q = step();
+    for (let i = 0; i < 300; i++) {
+      const d = Math.hypot(x - q.x, z - q.z);
+      if (d < 0.05) break;
+      q = step((2.4 * (x - q.x)) / d, (2.4 * (z - q.z)) / d);
+      expect(Math.abs(q.z)).toBeLessThan(venue.l / 2);
+    }
+    expect(Math.hypot(x - q.x, z - q.z), JSON.stringify(q)).toBeLessThan(0.08);
+    for (let i = 0; i < 12; i++) q = step();
+    expect(q.y, JSON.stringify(q)).toBeCloseTo(y, 1);
+  }
+  try {
+    const lower = coreZ(tide) - 0.875,
+      upper = coreZ(tide) - 2.625;
+    for (let i = 0; i < 3; i++) {
+      walk(0, lower, i * 3.3);
+      walk(5.42, lower, i * 3.3 + 1.65);
+      walk(5.42, upper, i * 3.3 + 1.65);
+      walk(0, upper, (i + 1) * 3.3);
+    }
+    walk(0, -5.5, 9.9);
+    for (let i = 2; i >= 0; i--) {
+      walk(0, upper, (i + 1) * 3.3);
+      walk(5.42, upper, i * 3.3 + 1.65);
+      walk(5.42, lower, i * 3.3 + 1.65);
+      walk(0, lower, i * 3.3);
+    }
+    walk(0, -6, 0);
+    venue = ajara;
+    physics.moveProbe({
+      ...address(venue, -5.3, -2.4),
+      y: venue.floor + characterFootOffset + 0.03,
+    });
+    walk(-5.3, -5.96, 0);
+    walk(-3, -5.96, 0);
+    walk(0, -6.45, 0);
+    walk(5.3, -6.45, 0);
+    walk(5.3, -2.4, 0);
+    walk(3.12, -2.4, 0);
+    for (let i = 0; i < 100; i++) step(0, -2);
+    expect(step().z).toBeGreaterThan(-4.5);
+    // These small venues exercise both the stair-only and lift variants.
+    for (const code of [
+      "WI-H-284-4324",
+      "WI-725-3153",
+      "WI-350-4109",
+      "WI-721-4946",
+    ]) {
+      venue = places.find((p) => p.code === code)!;
+      physics.moveProbe({
+        ...address(venue, 0, venue.l / 2 - 1.15),
+        y: venue.floor + characterFootOffset + 0.025,
+      });
+      for (let j = 0; j < 15; j++) step();
+      for (const [x, z] of lobbyPath(
+        venue,
+        (x, z) => [x, z] as const,
+      ).reverse())
+        walk(x, z, 0);
+      const centre = coreZ(venue);
+      if (code === "WI-725-3153") {
+        walk(-4.24, centre + 0.8, 0);
+        walk(-4.24, centre - 1.24, 0);
+        walk(-4.24, centre + 0.8, 0);
+        walk(0, centre + 0.8, 0);
+      }
+      walk(0, centre - 0.875, 0);
+      walk(5.42, centre - 0.875, 1.65);
+      walk(5.42, centre - 2.625, 1.65);
+      walk(0, centre - 2.625, 3.3);
+      walk(0, hallZ(venue), 3.3);
+      walk(venue.w / 4, hallZ(venue), 3.3);
+      walk(venue.w / 4, unitCentre(venue), 3.3);
+    }
+  } finally {
+    rooms.dispose();
+    physics.dispose();
+    vi.unstubAllGlobals();
+  }
 }, 60000);

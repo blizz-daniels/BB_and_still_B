@@ -1,3 +1,4 @@
+import { coreZ, hallZ, lobbyPath, unitDepth, hallDepth } from "./floorPlan";
 import {
   households,
   outing,
@@ -135,15 +136,15 @@ export function census(n: Neighbourhood) {
         }
         const x = (u.side * p.w) / 4,
           left = x - p.w / 4,
-          front = 3.15 - f;
+          front = hallDepth(p)+.15+coreZ(p);
         const inside = (a: number, b: number) => at(a, b, level * 3.3);
-        const hub = inside(x, f - 4.15),
+        const hub = inside(x, Math.max(front+1.6,f - 4.15)),
           aisle = inside(x, front + 0.72);
         const pts = [
           hub,
           aisle,
           u.door,
-          at((u.side * p.w) / 4, 1.5 - f, level * 3.3),
+          at((u.side * p.w) / 4, hallZ(p), level * 3.3),
           floor.hallway,
           floor.rear,
         ];
@@ -159,11 +160,11 @@ export function census(n: Neighbourhood) {
             [1.3, -0.875, h - 3.3],
             [0, -0.875, h - 3.3],
           ] as const)
-            pts.push(at(dx + x, z - f, y));
+            pts.push(at(dx + x, z + coreZ(p), y));
         }
         pts.push(
-          at(dx, -f),
-          at(0, 0),
+          at(dx, coreZ(p)),
+          ...lobbyPath(p, at),
           { ...p.door, y: p.floor },
           at(0, f + 1.1),
           at(u.side * (p.w * 0.33), f + 1.1),
@@ -171,22 +172,22 @@ export function census(n: Neighbourhood) {
         const person = record("WI-HOME-" + u.id, u.id, pts);
         person.rooms = {
           screen: inside(
-            x + p.w / 4 - (p.l - 3.3 > 10 ? 0.28 : 0.21),
-            front + (p.l - 3.3 > 10 ? 3.4 : 2.69),
+            x + p.w / 4 - (unitDepth(p) > 10 ? 0.28 : 0.21),
+            front + (unitDepth(p) > 10 ? 3.4 : 2.69),
           ),
-          deep: p.l - 3.3 > 10,
-          gap: p.l - 3.3 > 10 ? 0.78 : 0.61,
+          deep: unitDepth(p) > 10,
+          gap: unitDepth(p) > 10 ? 0.78 : 0.61,
           hub,
           aisle,
           bed: u.points.bed,
           counter: u.points.sink!,
-          approach: inside(left + (p.l - 3.3 > 10 ? 1.88 : 1.61), front + 0.56),
+          approach: inside(left + (unitDepth(p) > 10 ? 1.88 : 1.61), front + 0.56),
           seat: inside(
-            left + (p.l - 3.3 > 10 ? 1.88 : 1.61),
-            front + (p.l - 3.3 > 10 ? 2.14 : 1.17),
+            left + (unitDepth(p) > 10 ? 1.88 : 1.61),
+            front + (unitDepth(p) > 10 ? 2.14 : unitDepth(p)<6.4?.6:1.17),
           ),
           angle: p.r + Math.PI / 2,
-          talk: inside(u.side * 0.87, 1.5 - f),
+          talk: inside(u.side * 0.87, hallZ(p)),
           days: [],
         };
         people.push(person);
