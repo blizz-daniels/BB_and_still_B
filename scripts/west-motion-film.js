@@ -94,7 +94,7 @@ window.start = async (mode) => {
         (mode === "motion-probe" && (a % 16 === 0 || a === 55));
       tick();
       tick(draw);
-      const take = root.userData.match || root.userData.motion;
+      const take = root.userData.cadenceTake || root.userData.motion;
       const row = [
         base + a,
         name,

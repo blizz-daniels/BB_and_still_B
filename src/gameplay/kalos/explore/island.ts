@@ -1597,7 +1597,7 @@ export function play(
     input.look=0;
     input.pitch=0.045;
     recoil.setScalar(0);
-    cameraTurn=cameraDip=0;
+    cameraTurn=cameraDip=fenceLift=0;
     shuttle.clear();
     reply=air=0;
     leave(place);
@@ -2118,7 +2118,7 @@ export function play(
     nextHud = 0;
   }
   let chaseLag = 0;
-  let pinTurn = 0, cameraDip = 0,
+  let pinTurn = 0, cameraDip = 0, fenceLift = 0,
     cameraTurn = 0;
   const recoil = new T.Vector3();
   function impactActor(hit: Strike) {
@@ -2320,11 +2320,11 @@ export function play(
       if (custody.launch && !gear.item && !keys.has("KeyC") && !keys.has("AltLeft")) {
         const length = Math.hypot(goal.x, goal.z);
         if (length < .01) {
-          goal.x = -Math.sin(custody.heading) * 5.3;
-          goal.z = -Math.cos(custody.heading) * 5.3;
+          goal.x = -Math.sin(custody.heading) * 4.35;
+          goal.z = -Math.cos(custody.heading) * 4.35;
         } else {
-          goal.x *= 5.3 / length;
-          goal.z *= 5.3 / length;
+          goal.x *= 4.35 / length;
+          goal.z *= 4.35 / length;
         }
       }
       // Walk the last half-step into reach. A movement command cancels the approach.
@@ -2662,7 +2662,7 @@ export function play(
       const hit = feet.advance(
         gait,
         dt,
-        walkSpeed / (gait === "sprint" ? 5.3 : gait === "walk" ? 1.5 : 2.7),
+        walkSpeed / (gait === "sprint" ? 4.35 : gait === "walk" ? 1.5 : 2.7),
         strideRate(walkSpeed, root.userData.assetId === "CHR-REGGIE-001", root.userData.cadenceTake),
       );
       if (hit) input.audio?.footstep(hit, ground(foot()));
@@ -2781,7 +2781,7 @@ export function play(
       balance.reset();
       physics.primary.suspend(false);
       recoil.setScalar(0);
-      cameraTurn = cameraDip = 0;
+      cameraTurn = cameraDip = fenceLift = 0;
       meeting.clear();
       rearPassenger?.reset();
       passenger?.reset();
@@ -3099,8 +3099,6 @@ export function play(
           : undefined,
         callPhase,
       );
-      phone.draw();
-      canvas.dataset.handset=phone.prop.visible?"held":"stowed";
       if (lift.riding)
         ik.ground(() => grandY + hotel.car.position.y + 0.038, hotel.car);
       else if (!root.userData.stance && physics.primary.isGrounded && walkSpeed < 0.19)
@@ -3243,7 +3241,7 @@ export function play(
       dt,
     );
     const pref=input.prefs??defaults;
-    const run=current||inside||venue||pref.reduced?0:T.MathUtils.smoothstep(walkSpeed,1,5.3);
+    const run=current||inside||venue||pref.reduced?0:T.MathUtils.smoothstep(walkSpeed,1,4.35);
     const newFov = T.MathUtils.damp(
       cam.fov,
       first ? 74-gear.aim*18 : pref.fov + (pref.reduced?0:pace * 8) + run*5 - gear.aim * 9 + (fight.rivals.size>1?8:0),
@@ -3309,6 +3307,24 @@ export function play(
     const desired=current ? distCam+Math.max(0,current.data.dimensions.length-4.6)*.5+(Math.min(pref.view,2)-1)*2.05*(1-orbit)*(1-approach) :
       inside||venue||bus||custody.locked||gear.aim>.01 ? distCam : distCam*pref.distance/100+run*.7;
     zoomArm=T.MathUtils.damp(zoomArm,desired,10,dt);
+    // Keep the collision sweep clear of the obstacle during traversal.
+    // Follow the runner below low bars and look down over a cleared fence.
+    const route = vault.route;
+    const phase = route ? route.time / route.duration : 0;
+    fenceLift = route?.kind === "Fence climb"
+      ? T.MathUtils.smoothstep(phase, .53, .86)
+      : T.MathUtils.damp(fenceLift, 0, 6, dt);
+    if (route?.kind === "Slide") {
+      const low = T.MathUtils.smoothstep(phase, 0, .2) *
+        (1 - T.MathUtils.smoothstep(phase, .86, 1));
+      target.y -= .76 * low;
+      dir.y *= 1 - low;
+      dir.normalize();
+    } else if (fenceLift > .001 && !first && !current && !bus) {
+      target.y += .23 * fenceLift;
+      dir.y += .9 * fenceLift;
+      dir.normalize();
+    }
     const distanceToEye = first ? 0 : boom.reach(target, dir, zoomArm, dt,
       !!(custody.locked || bus || balance.active || displacement),current?.motor.body,
       !current && wanted.level > 0 ? pursuing : undefined);
@@ -3382,9 +3398,14 @@ export function play(
     )
       fight.draw(root, drawGear);
     else {
-      if (standing && !gear.item) fight.draw(root);
-      drawGear();
+      if (standing && !gear.item && callPhase===undefined) fight.draw(root);
+      if(callPhase===undefined) drawGear();
+      else {
+        gear.draw(dt,root,cam,false,walkSpeed);
+        phone.draw();
+      }
     }
+    canvas.dataset.handset=phone.prop.visible?"held":"stowed";
     const aspect =
       Math.max(1, canvas.clientWidth) / Math.max(1, canvas.clientHeight);
     const w = Math.max(
@@ -3532,7 +3553,7 @@ export function play(
         Math.round(current?.motor.telemetry.rpm ?? 0),
       );
       canvas.dataset.motion = root.userData.motion;
-      canvas.dataset.take = root.userData.match || root.userData.motion;
+      canvas.dataset.take = root.userData.cadenceTake || root.userData.motion;
       canvas.dataset.animationSet = root.userData.animationSet;
       canvas.dataset.motionTake = root.userData.motionTake;
       canvas.dataset.motionSource = root.userData.motionSource ?? "";

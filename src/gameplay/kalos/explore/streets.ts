@@ -1,3 +1,4 @@
+import { mountPhone } from "./weapon-grip";
 import {localTraffic} from "./local-traffic";
 import {junctionTraffic} from "./junction-traffic";
 import { fromExport, type VehicleSpec } from "../../vehicles/handling";
@@ -171,8 +172,7 @@ function actor(p: Resident) {
     new T.MeshStandardMaterial({ color: 0x1d2932, roughness: 0.4 }),
   );
   phone.visible = false;
-  phone.position.y = -0.05;
-  root.getObjectByName("handR")!.add(phone);
+  mountPhone(root,phone);
   const parcel =
     p.role === "porter"
       ? new T.Mesh(

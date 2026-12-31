@@ -53,3 +53,21 @@ it("drops a dynamic crate, then displaces it through probe contact", () => {
     physics.dispose();
   }
 });
+
+it("keeps a sprint moving across a flat West Island platform and respects its end wall", () => {
+  const x = 912.5;
+  const physics = new PhysicsWorld({x, y: 3.28149, z: 4129});
+  try {
+    physics.addBox({x, y: 1.46149, z: 4127.8}, {x: 2.8, y: 1.78, z: 5.4}, noRotation);
+    physics.addBox({x, y: 3.35, z: 4125.3}, {x: 2.8, y: 2, z: .12}, noRotation);
+    for (let i=0;i<16;i++) physics.step(physicsStep, idle);
+    for (let i=0;i<65;i++) {
+      const z = physics.probe.translation().z;
+      physics.step(physicsStep, {x:0,z:-5.3,jump:false});
+      if (z > 4125.8) expect(z-physics.probe.translation().z).toBeGreaterThan(.08);
+    }
+    expect(physics.probe.translation().z).toBeCloseTo(4125.68,1);
+  } finally {
+    physics.dispose();
+  }
+});

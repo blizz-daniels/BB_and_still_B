@@ -483,3 +483,53 @@ it.each(["charles", "reggie"] as const)("keeps both of %s's palms on the bat thr
     p.dispose();
   }
 });
+
+it.each(["charles","reggie"] as const)("keeps %s's moving bat on the wrist and leaves the opposite arm free", id=>{
+  const {p,g}=setup();
+  const {root}=createLead(id,defaultWardrobe[id],true);
+  const actor=perform(root,0), cam=new T.PerspectiveCamera(), dt=1/60;
+  g.choose(0);
+  try {
+    for(const speed of [1.4,2.35,4.35]){
+      const reach:number[]=[];
+      for(let i=0;i<90;i++){
+        g.layer.restore();
+        g.tick(dt,new Set(),true);
+        g.fight.combo.tick(dt,new Set(),speed,g.tool);
+        actor.update(dt,speed,true,undefined,undefined,false,{
+          x:0,z:-speed,control:{x:0,z:-speed,aim:0,gaze:0},terrain:()=>0,
+        });
+        const left=root.getObjectByName("shoulderL")!;
+        const natural=left.quaternion.clone();
+        g.draw(dt,root,cam,true,speed,{x:0,z:-speed});
+        if(i<35)continue;
+        const bat=g.models.get(0)!.g;
+        expect(left.quaternion.equals(natural)).toBe(true);
+        expect(bat.position.distanceTo(palmPoint(root,"R"))).toBeLessThan(.001);
+        const wrist=root.getObjectByName("handR")!.getWorldQuaternion(new T.Quaternion());
+        const local=wrist.invert().multiply(bat.quaternion);
+        expect(local.angleTo(new T.Quaternion(0,1,0,0))).toBeLessThan(.0001);
+        reach.push(bat.position.z);
+      }
+      expect(Math.max(...reach)-Math.min(...reach)).toBeGreaterThan(.05);
+    }
+  }finally{g.layer.restore();actor.dispose();g.dispose();p.dispose();}
+});
+
+it("refreshes the visible wrist after a cached shadow pose",()=>{
+  const {root,body,rig}=createLead("charles",defaultWardrobe.charles,true);
+  const wrist=rig.joint("handR"), i=rig.index.get("handR")!;
+  root.updateMatrixWorld(true);
+  body.skeleton.update();
+  rig.joint("elbowR").rotateX(.8);
+  root.updateMatrixWorld(true);
+  const expected=wrist.matrixWorld.clone().multiply(body.skeleton.boneInverses[i]!);
+  const matrix=()=>new T.Matrix4().fromArray(body.skeleton.boneMatrices!,16*i);
+  expect(matrix().equals(expected)).toBe(false);
+  body.onBeforeRender({} as T.WebGLRenderer,new T.Scene(),new T.PerspectiveCamera(),
+    body.geometry,body.material,root);
+  matrix().elements.forEach((value,k)=>expect(value).toBeCloseTo(expected.elements[k]!,5));
+  body.geometry.dispose();
+  body.material.dispose();
+  body.skeleton.dispose();
+});

@@ -534,7 +534,7 @@ export class Fight {
     this.lull += dt;
     this.hurt -= dt;
     this.warning = "";
-    const sprint = keys.has("ShiftLeft") || keys.has("ShiftRight");
+    const run = keys.has("ShiftLeft") || keys.has("ShiftRight");
     const intent = Math.hypot(goal.x, goal.z);
     const heading = intent > 0.28 ? Math.atan2(-goal.x, -goal.z) : yaw;
     const start = c.tick(motionDt, keys, speed, tool);
@@ -543,9 +543,9 @@ export class Fight {
       c.chain = 0;
     }
     // The last 11% of a fitted punch has already blended back to guard.
-    // Let a sprint leave on that first free pose, including after hitstop.
+    // Let a run start on that first free pose, including after hitstop.
     const recovered = !c.move || (isPunch(c.move) && this.landed && c.t >= .89);
-    if (!start && sprint && intent > 0 && recovered && !c.guard && c.evade <= 0) {
+    if (!start && run && intent > 0 && recovered && !c.guard && c.evade <= 0) {
       // Let the guard lower over the first running step without locking yaw.
       const release = this.guard * Math.exp(-dt * 17);
       if (this.engaged || this.attention > 0) this.reset();

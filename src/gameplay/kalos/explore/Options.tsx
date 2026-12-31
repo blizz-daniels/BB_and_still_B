@@ -37,8 +37,8 @@ const sections: Record<string, Field[]> = {
   Controls: [
     ["dead", "Stick dead zone", 0, 38],
     ["floating", "Floating centre"],
-    ["autoRun", "Auto sprint"],
-    ["sprint", "Sprint threshold", 60, 125],
+    ["autoRun", "Auto run"],
+    ["sprint", "Run threshold", 60, 125],
     ["vibrate", "Haptics"],
     ["assist", "Hold to escape"],
   ],

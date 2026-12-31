@@ -8,7 +8,7 @@ import * as T from "three";
 import R from "@dimforge/rapier3d-compat";
 import { meleePose } from "./weapon-melee";
 import { catalogue, model, type Device } from "./equipment";
-import { gripDevice, gripBones } from "./weapon-grip";
+import { carryMelee, gripDevice, gripBones } from "./weapon-grip";
 import { PoseLayer } from "./pose";
 import { connects, type Fight } from "./combat";
 import type { PhysicsWorld } from "../../../engine/physics/physics-world";
@@ -48,6 +48,7 @@ export class Arsenal {
   low = false;
   crouch = 0;
   moving = 0;
+  private carryWeight = 0;
   get drop() {
     return this.crouch * (0.55 - 0.26 * this.moving);
   }
@@ -85,9 +86,7 @@ export class Arsenal {
         ? "GunBack"
         : aiming
           ? "GunForward"
-          : speed > 4.25
-            ? "ArmedDash"
-            : speed > 1.96
+          : speed > 1.96
               ? this.item?.support
                 ? "ArmedRun"
                 : "PistolRun"
@@ -638,7 +637,7 @@ export class Arsenal {
     }
     this.layer.arms(g);
     if(g.getObjectByName("index1R"))this.layer.save(g,gripBones);
-    this.layer.save(g,["handR","handL","lowerSpine","neck"]);
+    this.layer.save(g,["clavicleR","handR","handL","lowerSpine","neck"]);
     if (!d.melee && !stock)
       accent(
         g,
@@ -715,7 +714,13 @@ export class Arsenal {
     if (!d.melee && service>0)hand.multiply(new Q().setFromEuler(new T.Euler((first?.09:.24)*service,(first?.50:.21)*service,-.49*service)));
     obj.quaternion.copy(back).slerp(hand,w);
     obj.position.copy(offset);
-    gripDevice(g,obj,d,this.ready,art.cell.position,service);
+    const moving = d.melee && !c.move && !c.guard && !c.charge && c.evade <= 0 && !service;
+    const target = moving ? s(speed,.12,.85) : 0;
+    const rate = dt * (c.move ? 12 : 6);
+    this.carryWeight += T.MathUtils.clamp(target-this.carryWeight,-rate,rate);
+    const weight = d.melee ? s(this.carryWeight,0,1)*s(this.ready,.6,.99) : 0;
+    if(weight>0)carryMelee(g,obj,d,this.ready,art.cell.position,service,speed,weight);
+    else gripDevice(g,obj,d,this.ready,art.cell.position,service);
     const muzzle=obj.localToWorld(d.muzzle.clone());
     if(this.flash?.parent && this.shotAge<.125)this.flash.position.copy(muzzle);
     return muzzle;
@@ -795,7 +800,7 @@ export class Arsenal {
   reset() {
     this.layer.restore();
     this.low = false;
-    this.crouch = this.moving = 0;
+    this.carryWeight = this.crouch = this.moving = 0;
     this.prior = this.gait = this.lowGait = this.priorLow = "";
     this.bolts.length = this.mist.length = 0;
     this.fx.forEach((f) => this.remove(f));

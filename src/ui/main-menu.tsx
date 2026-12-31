@@ -236,7 +236,7 @@ function CreditsPanel({ close }: { close: () => void }) {
         </div>
         <div>
           <dt>Movement</dt>
-          <dd>KoK Character Creator · Motion Matching V1 GLB</dd>
+          <dd>KoK Character Creator · GLB and Mixamo animations</dd>
         </div>
         <div>
           <dt>Kala State lion</dt>
@@ -347,7 +347,7 @@ export function MainMenu({
         17:32
       </footer>
       {panel==="controls" && <Modal title="Controls" close={closePanel}>
-        <h3>On foot</h3><p>WASD move · Shift sprint · Space jump · F interact · J strike · L guard · V equipment · C crouch</p>
+        <h3>On foot</h3><p>WASD move · Shift run · Space jump · F interact · J strike · L guard · V equipment · C crouch</p>
         <h3>Driving</h3><p>W/S drive or reverse · A/D steer · Space brake · Shift slide · B camera · Hold G for rear view</p>
         <h3>Touch</h3><p>Drag the stick to move and swipe the street to look. Tap the radar or press M to edit layouts, keys and HUD.</p>
       </Modal>}

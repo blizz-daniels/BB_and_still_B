@@ -27,10 +27,10 @@ window.start = async (mode) => {
   const joints = ["sway", ...boneNames].map(name=>root.getObjectByName(name));
   const trace = [], x = 912.5, z = 4129;
   const course = [
-    ["Step over",0.54,0.47,0,0.70],
+    ["Step over",0.54,0.47,0,0.85],
     ["Speed vault",0.98,0.32,0,1],
-    ["Fence climb",1.58,0.19,0,0.82],
-    ["Mantle",1.78,4.2,0,0.76],
+    ["Fence climb",1.58,0.19,0,1],
+    ["Mantle",1.78,4.2,0,0.93],
     ["Slide",0.46,0.24,1.16,1],
     ["Roll",1.78,5.4,0,1],
   ];
@@ -63,7 +63,7 @@ window.start = async (mode) => {
       if(entered && !p) after++;
       if(i%40===0) console.log(label,i,root.position.toArray(),vault.hint,physics.primary.landingSpeed);
       trace.push({label,h,d,base,front,x,ground,i,after,active:vault.label,
-        phase:p?p.time/p.duration:null, take:root.userData.motionTake, seconds:root.userData.takeSeconds,
+        visible:root.visible, phase:p?p.time/p.duration:null, take:root.userData.motionTake, seconds:root.userData.takeSeconds,
         pos:root.position.toArray(),orient:root.quaternion.toArray(),
         offset:joints[0].position.toArray(),pose:joints.flatMap(j=>j.quaternion.toArray())});
       if (after>=(label==="Mantle"?31:41)) break;

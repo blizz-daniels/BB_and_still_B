@@ -39,7 +39,7 @@ The [role table](../motion/roles.csv) traces 121 runtime roles to 102 distinct G
 
 The retargeter maps GLB rest axes to the 22-joint Creator rig and preserves source timing for cabin motion. The smaller skeleton combines extra spine and clavicle rotations. The studio adds 30 finger channels for articulated exports. Rapier owns world movement. Contact constraints keep wrists on handles, equipment and steering wheels and guide the feet across sills. Weapon grips and kicks use procedural contact correction. The game no longer animates an arrest or simulates loose limb physics. The original gameplay animation packs, loaders and optional seat mode are gone. Missing or corrupt data causes an import error.
 
-See [vehicle timings](SEAT_MOTION.md) for both sides. Run `npm run test:e2e -- --workers=1` for the browser suite. The Play Kalos test observes the actual six driver clips at runtime and boards and releases both passengers. Camera-relative controls use the lead's aligned, one-cycle GLB loops during pose search. Physics determines when transitions complete and whether there is room for someone to exit.
+See [vehicle timings](SEAT_MOTION.md) for both sides. Run `npm run test:e2e -- --workers=1` for the browser suite. The Play Kalos test observes the actual six driver clips at runtime and boards and releases both passengers. Camera-relative movement selects the lead's locomotion loop by measured speed. Physics determines when transitions complete and whether there is room for someone to exit.
 
 ## West Island playtest
 

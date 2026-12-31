@@ -81,7 +81,6 @@ export const cycles = new Set([
   "Stroll",
   "Walk",
   "Run",
-  "Dash",
   "StreetWalk",
   "EasyWalk",
   "QuickWalk",
@@ -157,7 +156,7 @@ function loadKala() {
       sockets: Record<string, number[][]>;
       roots: Record<string, number[][]>;
     };
-    for (const role of ["Stroll","QuickWalk","Walk","Run","StreetRun","Dash"]) {
+    for (const role of ["Stroll","QuickWalk","Walk","Run","StreetRun"]) {
       const rows = west.roots?.[role];
       if (!rows || rows.length !== result.body.clips[role]!.frames + 1 ||
           rows.some(row => row.length !== 3 || !row.every(Number.isFinite)))
@@ -165,6 +164,14 @@ function loadKala() {
       runRoots[role] = rows;
     }
     for (const [role, [id,,,frames]] of Object.entries(westPlan)) {
+      if (role.startsWith("Carry")) {
+        const arm = west.sockets[role];
+        if (!arm || arm.length !== Number(frames)+1 ||
+            arm.some(row=>row.length!==16 || !row.every(Number.isFinite)))
+          throw Error("Invalid melee carry " + role);
+        weaponSockets[role] = arm;
+        continue;
+      }
       const clip = west.takes[role];
       // Keep the original lead-specific locomotion. Only replace weapon actions.
       if (!role.endsWith("Slash")) continue;

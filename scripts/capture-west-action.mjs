@@ -42,6 +42,7 @@ const out = await build({
             )
             .replace(
               "    present();",
+              mode.endsWith("-carry") ? "    if(window.capture)present();" :
               mode.includes("-daily-") && !mode.includes("-daily-car-") ?
                 "    if(window.capture){window.camera?.(cam,renderer);renderer.render(world,cam);window.afterCapture?.();}" :
               "    if(window.capture){sun.shadow.mapSize.setScalar(512);window.camera?.(cam,renderer); present(); window.afterCapture?.();}",
@@ -53,7 +54,7 @@ const out = await build({
   build: {
     write: false,
     lib: {
-      entry: mode.includes("-daily-") ? "scripts/daily-island.js" : mode.includes("-impact-") ? "scripts/impact-island.js" : mode.includes("-police-") ? "scripts/police-island.js" : mode.endsWith("-equipment") ? "scripts/equipment-island.js" : mode.endsWith("-dining") ? "scripts/dining-island.js" : mode.endsWith("-boxing") ? "scripts/boxing-island.js" : mode.endsWith("-traversal") ? "scripts/parkour-review.js" : mode.includes("-study") ? "scripts/phase2-review.js" : mode.startsWith("stride-") ? "scripts/stride-review.js" : mode.startsWith("review-") ? "scripts/west-animation-review.js" : mode.startsWith("emp") ? "scripts/west-emp.js" : mode.startsWith("six") ? "scripts/west-six-film.js" : mode.startsWith("motion") ? "scripts/west-motion-film.js" : mode.startsWith("actions")
+      entry: mode.endsWith("-carry") ? "scripts/carry-island.js" : mode.includes("-daily-") ? "scripts/daily-island.js" : mode.includes("-impact-") ? "scripts/impact-island.js" : mode.includes("-police-") ? "scripts/police-island.js" : mode.endsWith("-equipment") ? "scripts/equipment-island.js" : mode.endsWith("-dining") ? "scripts/dining-island.js" : mode.endsWith("-boxing") ? "scripts/boxing-island.js" : mode.endsWith("-traversal") ? "scripts/parkour-review.js" : mode.includes("-study") ? "scripts/phase2-review.js" : mode.startsWith("stride-") ? "scripts/stride-review.js" : mode.startsWith("review-") ? "scripts/west-animation-review.js" : mode.startsWith("emp") ? "scripts/west-emp.js" : mode.startsWith("six") ? "scripts/west-six-film.js" : mode.startsWith("motion") ? "scripts/west-motion-film.js" : mode.startsWith("actions")
         ? "scripts/west-field-fixture.js"
         : "scripts/west-arrest-fixture.js",
       formats: ["iife"],

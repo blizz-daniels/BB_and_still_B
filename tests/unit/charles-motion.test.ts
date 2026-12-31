@@ -59,7 +59,7 @@ function setup() {
       if (!b.matrixWorld.elements.every(Number.isFinite))
         throw new Error(b.name + " invalid transform");
     });
-    return root.userData.match || root.userData.motion;
+    return root.userData.cadenceTake || root.userData.motion;
   }
   function finish() {
     expect(worst).toBeLessThan(1e-7);
@@ -76,11 +76,11 @@ it("turns the entire rig into the camera-relative command and always strides for
   for (const [x, z, sprint, walk, expected] of [
     [0, 1, false, true, "Stroll"],
     [0, 1, false, false, "Walk"],
-    [0, 1, true, false, "Dash"],
-    [-1, 0, true, false, "Dash"],
-    [1, 0, true, false, "Dash"],
+    [0, 1, true, false, "Run"],
+    [-1, 0, true, false, "Run"],
+    [1, 0, true, false, "Run"],
     [0, -1, false, false, "Stroll"],
-    [0, -1, true, false, "Dash"],
+    [0, -1, true, false, "Run"],
     [-1, 0, false, true, "Stroll"],
     [1, 0, false, true, "Stroll"],
     [1, 1, false, false, "Walk"],
@@ -150,7 +150,7 @@ it("keeps both support choices, steps in place, tracks the camera and yields to 
   expect(root.userData.stance).toBe(false);
   anim.update(1 / 60, 0, true, "Sit");
   expect(root.userData.motion).toBe("Sit");
-  expect(root.userData.match).toBe("");
+  expect(root.userData.cadenceTake).toBeUndefined();
   finish();
 });
 it("preserves bind lengths, unit rotations and hand joints through interrupted turns and slopes", () => {

@@ -1,6 +1,6 @@
 import { BoxGeometry, Group, Quaternion, MathUtils, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import { seconds } from "../../kalagun/cast/source-time";
-import { closeHand, gripBones } from "./weapon-grip";
+import { mountPhone, closeHand, gripBones } from "./weapon-grip";
 import { solve } from "./contact";
 import { PoseLayer } from "./pose";
 
@@ -25,12 +25,7 @@ export class Handset {
       m.position.set(x!,y!,z!);
       this.prop.add(m);
     }
-    const hand=root.getObjectByName("handR")!;
-    hand.add(this.prop);
-    // Centre the phone on the inside face of the palm for the whole take.
-    this.prop.position.copy(hand.userData.palm ?? new Vector3(-.038,-.069,0));
-    this.prop.position.x-=.01;
-    this.prop.rotation.set(Math.PI,Math.PI/2,0);
+    mountPhone(root,this.prop);
   }
   restore(){this.pose.restore()}
   reset(){this.age=0;this.out=-1;this.prop.visible=false;this.restore()}

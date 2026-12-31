@@ -81,7 +81,7 @@ it("selects authored gaits by actor, local travel and measured speed", () => {
     expect(move(0, -1.4)).toBe(id === "reggie" ? "QuickWalk" : "Stroll");
     expect(move(0, -2.35)).toBe("Walk");
     expect(move(0, -4.35)).toBe(id === "reggie" ? "StreetRun" : "Run");
-    expect(move(0, -5.3)).toBe("Dash");
+    expect(move(0, -5.3)).toBe(id === "reggie" ? "StreetRun" : "Run");
     expect(root.userData.motion).toBe("Run");
     expect(move(0, 1.3)).toBe("Backstep");
     expect(move(0, 3)).toBe("ReverseJog");
@@ -139,9 +139,9 @@ it("preserves the landing event and follows prop and wheel phases", () => {
 });
 
 it.each([
-  ["charles", mixamoActive ? ["332", "334", "335", "337"] : ["272", "200", "237", "252"]],
-  ["reggie", mixamoActive ? ["333", "334", "336", "337"] : ["298", "200", "230", "252"]],
-] as const)("matches %s's aligned GLB loops under live steering input", (lead, sources) => {
+  ["charles", mixamoActive ? ["332", "334", "335", "335"] : ["272", "200", "237", "237"]],
+  ["reggie", mixamoActive ? ["333", "334", "336", "336"] : ["298", "200", "230", "230"]],
+] as const)("selects %s's original locomotion clips by speed", (lead, sources) => {
   const { root } = createLead(lead, defaultWardrobe[lead]);
   const actor = perform(root, 0);
   try {
@@ -149,7 +149,7 @@ it.each([
       const travel = { x: 0, z: -speed, control: { x: 0, z: -speed, aim: 0, gaze: 0 } };
       for (let frame = 0; frame < 60; ++frame)
         actor.update(1 / 60, speed, true, undefined, undefined, false, travel);
-      expect(root.userData.motionTake).toBe(root.userData.match);
+      expect(root.userData.motionTake).toBe(root.userData.cadenceTake);
       expect(root.userData.motionSource).toBe(sources[i]);
     }
   } finally {
@@ -209,4 +209,22 @@ it.each(["charles","reggie"] as const)("plays %s impact recovery on the active f
   }
   expect(root.userData.motionTake).toBe("Walk");
   controller.dispose();
+});
+
+it("uses measured travel speed even when the player requests a sprint", () => {
+  const { root } = createLead("charles", defaultWardrobe.charles);
+  const actor = perform(root, 0);
+  try {
+    for (const [speed, expected] of [
+      [1.87, "Stroll"], [1.88, "Walk"], [3.35, "Run"], [4.83, "Run"],
+      [3.34, "Walk"], [1.4, "Stroll"],
+    ] as const) {
+      actor.update(1 / 60, speed, true, undefined, undefined, false, {
+        x: 0, z: -speed, control: { x: 0, z: -5.3, aim: 0, gaze: 0 },
+      });
+      expect(root.userData.cadenceTake).toBe(expected);
+    }
+  } finally {
+    actor.dispose();
+  }
 });

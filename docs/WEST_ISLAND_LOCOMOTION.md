@@ -16,7 +16,7 @@ Diagonal commands use the same controller. Change the stick direction during a p
 
 - The camera converts input to a desired world vector once. The fixed step in `facing.ts` chooses the shortest angle from the current heading. It chooses a consistent side for an exact half-turn. Each simulation tick recomputes the error, so a turn has no playback time or commitment window.
 - A sharp reversal brakes first. Shallower changes of direction bend the existing velocity with the character. As the heading catches up, the controller accelerates forward. The physics world still resolves collision, landing and displacement. The same steering function serves the two leads in Kalagun, the district and the yard.
-- The motion search samples Stroll, Walk, Run and Dash at 24 phases per cycle. Walk contains three cycles. These 144 poses are indexed by speed, contact phase and joint rotation. All samples advance in forward time. The mixer preserves pose and angular velocity across changes of gait.
+- Free movement selects the character’s walk, jog or run at speed thresholds of 1.88 and 3.35 m/s. The footfall clock and mixer share those thresholds. Each new clip starts at the current stride phase and crossfades from the previous clip.
 - For player locomotion, the leg solver uses forward stride distance. It cannot add the old lateral pelvis rotation on diagonals. The stance layer manages support, pivot steps and floor contact. Small head anticipation and a bounded lean during a curve preserve balance. Original action data remains available for special actions and isolated clip previews. Bone lengths, bind poses and hand attachments are unchanged.
 - The HUD diagnostics report camera-relative resolved displacement in `data-direction`, relative body yaw in radians in `data-facing` and the selected clip in `data-take`.
 
@@ -27,3 +27,24 @@ Type checking and 287 unit tests passed with optional seat motion enabled, inclu
 Use `npm run check` and `npm run test:e2e -- west-direction.spec.ts --workers=1` to repeat the checks. See [Seat motion](SEAT_MOTION.md) for the optional build input.
 
 Run `node scripts/capture-west-action.mjs motion-film test-results/turns` with Playwright Chromium available. The recording uses one continuous route through West Island, with fixed camera yaw, a tighter field of view and an overlay showing the input. The player receives ordinary controls at 48 Hz. Capture every other tick for 24 fps. Use `motion-probe` for selected frames, or `motion-check` for the trace alone. Each trace row includes the frame number, section, input, active clip, position, yaw, pivot step and pelvis yaw. The game itself opens at the Grand with its standard camera.
+
+## Checking hand contact in the playable scene
+
+The bat and baton use the sword arm from K464 and K475 while travelling.
+The rest of the body follows the current lead's stride. During a strike the
+weapon takes over both contact points for the bat and only the right palm
+for the baton. The phone stays parented to the right wrist.
+
+With the pinned private tables installed, run the mounted checks from the
+repository root. The fixture sends input to the normal controller. It
+leaves the game camera, rig and item transforms alone.
+
+```sh
+node scripts/check-mixamo.mjs --required
+node scripts/capture-west-action.mjs stride-charles-trace-carry
+node scripts/capture-west-action.mjs stride-reggie-trace-carry
+node scripts/check-carry.mjs test-results/west-stride-{charles,reggie}-trace-carry
+```
+
+For gameplay screenshots use `stride-charles-carry`. For a 15 fps sequence
+use `stride-charles-film-carry`. Both call the game's presentation function.

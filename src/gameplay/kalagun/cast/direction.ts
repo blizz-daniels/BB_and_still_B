@@ -38,10 +38,15 @@ export function gaitWeights(speed: number) {
     run = fade(speed, 3.12, 4.92);
   return { walk: 1 - jog, jog: jog - run, run };
 }
+// Use the same speed bands for playback and the footfall clock.
+export function speedTier(speed: number) {
+  return speed < 1.88 ? "walk" : speed < 3.35 ? "jog" : "run";
+}
 export function strideRate(speed: number, reggie = false, take?: string) {
   if (speed <= 0) return 0;
-  const role = take ?? (speed < 1.88 ? (reggie ? "QuickWalk" : "Stroll")
-    : speed < 3.35 ? "Walk" : speed < 4.83 ? (reggie ? "StreetRun" : "Run") : "Dash");
+  const tier = speedTier(speed);
+  const role = take ?? (tier === "walk" ? (reggie ? "QuickWalk" : "Stroll")
+    : tier === "jog" ? "Walk" : reggie ? "StreetRun" : "Run");
   return 1 / seconds(role);
 }
 export function directionalPose(root: T.Group) {
@@ -452,12 +457,12 @@ export function travelIntent(
   forward: number,
   yaw: number,
   walk: boolean,
-  sprint: boolean,
+  run: boolean,
 ) {
   const d = Math.max(1, Math.hypot(right, forward));
   // Pulling down walks toward the camera. Run is available in every direction.
   const back = T.MathUtils.smoothstep(-forward / Math.max(0.001, Math.hypot(right,forward)),0.72,0.99);
-  const pace = walk ? 1.4 : sprint ? 5.3 : 2.35-0.95*back;
+  const pace = walk ? 1.4 : run ? 4.35 : 2.35-0.95*back;
   const gain = pace / d;
   const c = Math.cos(yaw),
     s = Math.sin(yaw);

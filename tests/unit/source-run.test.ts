@@ -13,7 +13,7 @@ it.runIf(westActive).each(["charles","reggie"] as const)("plays every captured j
   const anim=perform(root,0);
   for(const speed of [1.4,2.35,4.35,5.3]){
     anim.reset();
-    const name=speed<2?(lead==="charles"?"Stroll":"QuickWalk"):speed<3?"Walk":speed>5?"Dash":lead==="charles"?"Run":"StreetRun";
+    const name=speed<2?(lead==="charles"?"Stroll":"QuickWalk"):speed<3?"Walk":lead==="charles"?"Run":"StreetRun";
     const clip=bodyTake(name), frames=runRoots[name]!.length-1;
     const dt=clip.duration/frames;
     for(let i=0;i<frames*3;i++){

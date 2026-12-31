@@ -1,6 +1,6 @@
 import {runOffsets} from "./run-offsets.mjs";
 // Input is the extracted private Phase 8 MotionReview directory. Only
-// these five takes and the two fitted prop tracks go into the player.
+// selected takes, arm channels and fitted prop tracks go into the player.
 import { readFileSync as read, writeFileSync as write } from "node:fs";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
@@ -23,6 +23,12 @@ for (const [role,[id,key,start,n]] of Object.entries(plan)) {
   const strike = role.endsWith("Slash");
   if (Math.abs(meta.length * 30 - meta.frames + 1) > .001 || n >= samples.length)
     throw Error("Unexpected timing for " + key);
+  if (role.startsWith("Carry")) {
+    // Preserve only the sword arm. The free arm and legs use the lead's gait.
+    sockets[role] = Array.from({length:n+1}, (_,i) =>
+      samples[start+i%n].rot.slice(10,14).flatMap(q => q.toArray().map(x=>Math.round(x*20000))));
+    continue;
+  }
   const packed = Buffer.alloc((n+1)*182);
   if (strike) sockets[role] = [];
   const frame = f => samples[M.euclideanModulo(f,meta.frames-1)];

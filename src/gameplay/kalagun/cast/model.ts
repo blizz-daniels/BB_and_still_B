@@ -240,6 +240,10 @@ export function createSkin(p: Recipe, name: string) {
   root.add(body);
   root.updateMatrixWorld(true);
   body.bind(new T.Skeleton(bones));
+  // A shadow pass can cache the skeleton under the next colour pass's
+  // frame number. Upload the final pose before drawing the skin so it
+  // always agrees with wrist children and world-space equipment.
+  body.onBeforeRender = () => body.skeleton.update();
   body.boundingSphere = geometry.boundingSphere!.clone();
   body.boundingSphere.radius += 0.8;
   body.castShadow = true;

@@ -1,11 +1,12 @@
 import { acting } from "./acting";
-import { indexMotion, motionSearch, inertialPose } from "./motion-search";
+import { inertialPose } from "./transition";
 import { kalaMotion, cycles, runRoots } from "./kalos-rig";
 import {
   directionalPose,
   gaitWeights,
   localVelocity,
   strideRate,
+  speedTier,
   type Travel,
 } from "./direction";
 import { layers } from "./layers";
@@ -37,7 +38,7 @@ export function adapt(clip: T.AnimationClip) {
   return result;
 }
 // Keep the original role index available for fallback checks. Build Three
-// tracks only when a role first participates in a pose or a motion bank.
+// tracks only when a role first participates in a pose.
 const lookup = {
   set: library.set.bind(library),
   has(name: string) {
@@ -93,7 +94,6 @@ export function bodyTake(name: string) {
   if (!clip) throw Error("Unknown body take " + name);
   return clip;
 }
-const banks = new Map<string, ReturnType<typeof indexMotion>>();
 export type Reaction =
   | "AdjustL"
   | "AdjustR"
@@ -121,9 +121,7 @@ export type Reaction =
   | "BankR";
 export function perform(root: T.Group, start: number, seatFade = 0) {
   const mixer = new T.AnimationMixer(root);
-  let search: ReturnType<typeof motionSearch> | undefined;
   let inertia: ReturnType<typeof inertialPose> | undefined;
-  let matched: { name: string; time: number } | undefined;
   let overlay: ReturnType<typeof layers> | undefined;
   let current: Gait = "Idle",
     phase = start % 1,
@@ -149,6 +147,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       : "Stroll";
   const jog = resident && variant === 1 ? "StreetJog" : "Walk";
   const run = reggie || resident ? "StreetRun" : "Run";
+  const tiers = { walk, jog, run };
   root.userData.animationSet = "kala-glb-v2";
   let launch = 0;
   const groundedReaction = () =>
@@ -174,7 +173,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
   const goal = new Map<string, number>();
   // The contact clock seeds a new cycle. After entry every action,
   // including outgoing actions, has its own 1x clock.
-  const cyclic = (name: string) => name.startsWith("Travel") || cycles.has(name) ||
+  const cyclic = (name: string) => cycles.has(name) ||
     ["HurtWalk","HurtRun","Carry","Formal"].includes(name);
   function blend(
     dt: number,
@@ -185,6 +184,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     cut = false,
     lateral = 0,
     hurt = 0,
+    travelTake?: string,
   ) {
     const previous = root.userData.motion;
     const seat = name === "Sit" || previous === "Sit";
@@ -193,9 +193,9 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       playing.clear();
     }
     goal.clear();
-    if (matched) {
+    if (travelTake) {
       const move = T.MathUtils.smoothstep(speed, 0.1, 0.72);
-      goal.set(matched.name, move);
+      goal.set(travelTake, move);
       goal.set(standing, 1 - move);
     } else if (gait) {
       // Weight the measured local velocity, including inertia after key-up.
@@ -207,15 +207,13 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       const straight = moving * (1 - side);
       const forward = straight * (1 - reverse);
       const fast = ramp(speed, 1.45, 2.65);
-      const dash = name === "Dash" ? 1 : ramp(speed, 4.35, 5.22);
       const push = forward * 0.78 * ramp(launch, 0, 0.28);
       const stride = forward - push;
       goal.set(standing, 1 - moving);
       goal.set("Start", push);
       goal.set(walk, stride * w.walk);
       goal.set(jog, stride * w.jog);
-      goal.set(run, stride * w.run * (1 - dash));
-      goal.set("Dash", stride * w.run * dash);
+      goal.set(run, stride * w.run);
       goal.set("Backstep", straight * reverse * (1 - fast));
       goal.set("ReverseJog", straight * reverse * fast);
       goal.set(lateral < 0 ? "StepL" : "StepR", moving * side * (1 - fast));
@@ -258,9 +256,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       a.clampWhenFinished = once;
       if (key === standing) a.time = start % a.getClip().duration;
       if (cyclic(key)) {
-        const seed = key.startsWith("Travel") && runRoots[key.slice(6)]
-          ? phase : matched?.name === key ? matched.time : phase;
-        a.time = T.MathUtils.euclideanModulo(seed * a.getClip().duration - dt, a.getClip().duration);
+        a.time = T.MathUtils.euclideanModulo(phase * a.getClip().duration - dt, a.getClip().duration);
       }
       playing.set(key, a);
     }
@@ -277,7 +273,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       if (amount > dominant) {
         dominant = amount;
         selected = a;
-        const take = key.startsWith("Travel") ? key.slice(6) : key;
+        const take = key;
         root.userData.motionTake = take;
         root.userData.motionSource = kalaMotion.sources[take]?.join("+");
       }
@@ -308,12 +304,11 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     reset() {
       overlay?.reset();
       root.userData.sourceRun = false;
+      root.userData.cadenceTake = undefined;
       current = "Idle";
       actingLayer.restore();
       correction?.reset();
       inertia?.reset();
-      search?.reset();
-      matched = undefined;
       phase = start % 1;
       root.userData.stridePhase = phase;
       transient = undefined;
@@ -328,7 +323,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       contact?: number,
       backward = false,
       travel?: Travel | number,
-      sprint = false,
+      _run = false,
     ) {
       const velocity = typeof travel === "number" ? undefined : travel;
       const lateral = typeof travel === "number" ? travel : 0;
@@ -430,32 +425,20 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
             ? "ReverseJog"
             : gait && backward && speed < 0.66
               ? "CarefulBackstep"
-              : sprint && name === "Run"
-                ? "Dash"
-                : reverse > 0.5 && name === "Stroll"
+              : reverse > 0.5 && name === "Stroll"
                   ? "Backstep"
                   : name;
       const active = velocity?.control && ground && !transient && !gesture;
-      matched = undefined;
-      if (active && gait) {
-        const bankId = walk + "/" + jog + "/" + run;
-        let bank = banks.get(bankId);
-        if (!bank) {
-          bank = indexMotion(lookup, walk, jog, run);
-          banks.set(bankId, bank);
-        }
-        search ??= motionSearch(root, bank);
-        matched = search.select(dt, velocity, phase);
-      } else search?.reset();
+      const travelTake = active && gait ? tiers[speedTier(speed)] : undefined;
       const hurt = active ? T.MathUtils.clamp(velocity.control?.hurt ?? 0, 0, 1) : 0;
       const cadence = name === "Carry" || name === "Formal" ? name :
         hurt > 0.5 && lookup.has("HurtWalk") ? (speed > 1.85 ? "HurtRun" : "HurtWalk") :
-        matched?.name.slice(6);
+        travelTake;
       root.userData.cadenceTake = cadence;
-      blend(dt, take, gait, speed, reverse, false, side, hurt);
+      blend(dt, take, gait, speed, reverse, false, side, hurt, travelTake);
       // The locomotion FBXs already contain the complete body pose. Keep the
       // mixer transition, then leave every sampled joint and root track alone.
-      const sourceRun = !!(active && matched && speed >= 1.05 && !hurt && runRoots[matched.name.slice(6)] &&
+      const sourceRun = !!(travelTake && speed >= 1.05 && !hurt && runRoots[travelTake] &&
         velocity?.control && Math.hypot(velocity.control.x, velocity.control.z) > .3);
       root.userData.sourceRun = sourceRun;
       if (sourceRun) {
@@ -469,7 +452,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       }
       if (active) {
         inertia ??= inertialPose(root);
-        inertia.apply(dt, matched?.name ?? standing);
+        inertia.apply(dt, travelTake ?? standing);
       } else inertia?.reset();
       if (
         velocity &&

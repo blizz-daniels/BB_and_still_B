@@ -46,7 +46,7 @@ export function acting(root: T.Group, seed: number, reggie: boolean) {
       energy = T.MathUtils.damp(energy, free ? 1 : 0, 15, dt);
       // Forward running already includes the recorded arm drive and torso lean.
       if (!free || !bones.every(Boolean) ||
-          (root.userData.match && /^(Stroll|QuickWalk)$/.test(root.userData.motionTake)) ||
+          (root.userData.cadenceTake && /^(Stroll|QuickWalk)$/.test(root.userData.motionTake)) ||
           (speed >= 1.88 && /^(Walk|Run|StreetRun|Dash)$/.test(root.userData.motionTake))) return;
       bones.forEach((b, i) => saved[i]!.copy(b.quaternion));
       applied = true;

@@ -48,7 +48,7 @@ for (const lead of ["charles", "reggie"] as const) {
       expect(sample(0.6, true)).toBe("CarefulBackstep");
       expect(sample(0.76, true)).toBe("Backstep");
       expect(sample(2.65, true)).toBe("ReverseJog");
-      expect(sample(5.3, false, 0, true)).toBe("Dash");
+      expect(sample(5.3, false, 0, true)).toBe("Run");
       expect(sample(0)).toBe("Idle");
       for (let i = 0; i < 84; i++) actor.update(1 / 60, 1, false);
       // Time alone cannot turn a stationary, low fall into a knockdown.

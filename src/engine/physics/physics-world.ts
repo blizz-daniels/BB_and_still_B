@@ -227,6 +227,26 @@ export class CharacterMotor {
       RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
     );
     const actual = this.controller.computedMovement();
+    // At large world coordinates the capsule can lose a stride against a
+    // flat deck. Recover only floor-only stalls with a clear capsule sweep.
+    const dx = motion.x * seconds, dz = motion.z * seconds;
+    if (this.grounded && !motion.jump && Math.abs(actual.y) < .006 &&
+        Math.hypot(dx, dz) > .035 && Math.hypot(actual.x, actual.z) < .5 * Math.hypot(dx, dz)) {
+      const count = this.controller.numComputedCollisions();
+      let floorOnly = count > 0;
+      for (let i = 0; i < count && floorOnly; i++) {
+        const hit = this.controller.computedCollision(i);
+        floorOnly = !!hit && hit.normal1.y > .999 && !!hit.collider?.parent()?.isFixed();
+      }
+      if (floorOnly && !this.world.castShape(
+        this.collider.translation(), identity, { x: dx, y: actual.y, z: dz },
+        this.collider.shape, 0, 1, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+        this.collider.collisionGroups(), this.collider, this.body,
+      )) {
+        actual.x = dx;
+        actual.z = dz;
+      }
+    }
     const previous = this.grounded;
     this.grounded = this.controller.computedGrounded();
     if (!this.grounded && this.verticalSpeed <= 0) {

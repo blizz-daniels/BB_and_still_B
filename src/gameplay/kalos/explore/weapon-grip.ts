@@ -1,3 +1,4 @@
+import {weaponSockets} from "../../kalagun/cast/kalos-rig";
 import {Group, Matrix4, MathUtils, Object3D, Quaternion, Vector3} from "three";
 import {solve} from "./contact";
 import type {Device} from "./equipment";
@@ -78,10 +79,10 @@ export function gripDevice(root:Group,obj:Group,d:Device,ready:number,cell:Vecto
     obj.position.sub(a).clampLength(0,r.span).add(a);
   }
   obj.position.lerp(base,1-left);
-  if(d.kind==="swing" && support && delta){
+  if((d.kind==="swing" && support && delta) || d.kind==="baton"){
     // Solve the wrists behind the grip, aligning the row of knuckles
     // with the bat. A point-only solve leaves the shaft free to swivel.
-    const shaft=delta.clone().normalize();
+    const shaft=delta?.clone().normalize() ?? new V(0,0,-1).applyQuaternion(obj.quaternion);
     const orient=(chain:ReturnType<typeof arm>,target:Vector3)=>{
       const reach=target.clone().sub(at(chain.shoulder)).normalize();
       const across=new V().crossVectors(shaft,reach).normalize();
@@ -89,11 +90,11 @@ export function gripDevice(root:Group,obj:Group,d:Device,ready:number,cell:Vecto
       const along=new V().crossVectors(across,shaft);
       return new Q().setFromRotationMatrix(new Matrix4().makeBasis(across,along.negate(),shaft));
     };
-    const qr=orient(r,obj.position), ql=orient(l,obj.position.clone().add(delta));
+    const qr=orient(r,obj.position), ql=delta ? orient(l,obj.position.clone().add(delta)) : qr;
     const dr=r.palm.clone().applyQuaternion(qr), dl=l.palm.clone().applyQuaternion(ql);
     const cr=a.clone().add(dr), cl=b.clone().add(dl);
     for(let pass=0;pass<8;pass++){
-      if(left>0)obj.position.sub(cl).clampLength(0,l.upper+l.fore-.002).add(cl);
+      if(delta && left>0)obj.position.sub(cl).clampLength(0,l.upper+l.fore-.002).add(cl);
       obj.position.sub(cr).clampLength(0,r.upper+r.fore-.002).add(cr);
     }
     const seat=(chain:ReturnType<typeof arm>,q:Quaternion,goal:Vector3,w:number,sign:number)=>{
@@ -103,9 +104,9 @@ export function gripDevice(root:Group,obj:Group,d:Device,ready:number,cell:Vecto
     };
     seat(r,qr,obj.position.clone().sub(dr),right,1);
     obj.position.lerp(palmPoint(root,"R"),right);
-    seat(l,ql,obj.position.clone().add(delta).sub(dl),left,-1);
+    if(delta)seat(l,ql,obj.position.clone().add(delta).sub(dl),left,-1);
     closeHand(r.wrist,"R",right,true);
-    closeHand(l.wrist,"L",left,true);
+    if(delta)closeHand(l.wrist,"L",left,true);
     return;
   }
   hold(root,"R",r,obj.position,right);
@@ -118,4 +119,45 @@ export function gripDevice(root:Group,obj:Group,d:Device,ready:number,cell:Vecto
 // Shared Creator hand contact, independent of equipment state.
 export function placePalm(root:Group, side:Side, goal:Vector3, weight:number) {
   hold(root,side,arm(root,side),goal,weight);
+}
+
+// Sample only the weapon side of the sword takes. Keep the free arm and
+// lower body on the lead's locomotion clock, including when changing speed.
+function armKey(track:number[][],phase:number,index:number){
+  const frame=(phase%1)*(track.length-1), i=Math.floor(frame);
+  const key=(n:number)=>new Q().fromArray(track[n]!,index*4).normalize();
+  return key(i).slerp(key(i+1),frame-i);
+}
+
+export function carryMelee(root:Group,obj:Group,d:Device,ready:number,cell:Vector3,service:number,speed:number,w:number){
+  const right=["clavicleR","shoulderR","elbowR","handR"].map(n=>root.getObjectByName(n)!);
+  const walk=weaponSockets.CarryWalk,run=weaponSockets.CarryRun;
+  const phase=root.userData.stridePhase ?? 0;
+  const blend=MathUtils.smoothstep(speed,1.45,2.35);
+  const target=right.map((bone,i)=>walk && run && d.kind!=="pulse"
+    ? armKey(walk,phase,i).slerp(armKey(run,phase,i),blend)
+    : bone.quaternion.clone());
+  if(w<1){
+    const left=arm(root,"L");
+    const free=[left.shoulder,left.elbow,left.wrist];
+    const gait=free.map(b=>b.quaternion.clone());
+    gripDevice(root,obj,d,ready,cell,service);
+    free.forEach((b,i)=>b.quaternion.slerp(gait[i]!,w));
+    if(d.support)closeHand(left.wrist,"L",1-w,true);
+  }
+  right.forEach((b,i)=>b.quaternion.slerp(target[i]!,w));
+  const wrist=right[3]!;
+  closeHand(wrist,"R",1,true);
+  const socket=wrist.getWorldQuaternion(new Q());
+  if(d.kind!=="pulse")socket.multiply(new Q().setFromAxisAngle(new V(0,1,0),Math.PI));
+  obj.quaternion.slerp(socket,w);
+  obj.position.copy(palmPoint(root,"R"));
+}
+
+export function mountPhone(root:Group,phone:Object3D){
+  const wrist=root.getObjectByName("handR")!;
+  wrist.add(phone);
+  phone.position.copy(marker(wrist));
+  phone.position.x-=.01;
+  phone.rotation.set(Math.PI,Math.PI/2,0);
 }
