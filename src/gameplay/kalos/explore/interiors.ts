@@ -1,3 +1,5 @@
+import { serviceLift } from "./serviceLift";
+import { construction, plan, rearOffset } from "./storeys";
 import * as T from "three";
 import type { PhysicsWorld } from "../../../engine/physics/physics-world";
 import { batch, cube } from "../street";
@@ -41,6 +43,7 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
   });
   const pane = new T.Mesh(cube, glass);
   const apron = new T.MeshLambertMaterial({ color: "#c0a98e" });
+  const proxies = new Map<Venue, T.Group>();
   for (const p of places) {
     const x = Math.floor(p.x / 108) * 108 + 54,
       z = Math.floor(p.z / 108) * 108 + 54,
@@ -56,42 +59,31 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
       { add } = b,
       { w, l, r, floor, accent, h } = p,
       f = l / 2;
-    const residence=p.code.startsWith("WI-H-");
+    const dx = rearOffset(p);
+    const residence = p.code.startsWith("WI-H-");
     b.set(p.x, p.z, r, false, floor);
     windows.set(p.x, p.z, r, false, floor);
     add(0, -0.88, 0, w, 1.76, l, "#9c8d78");
-    add(0, 1.55, -f + 0.08, w, 3.1, 0.16, ivory);
+    for (const side of [-1, 1])
+      add(
+        side * (w / 4 + 0.55) + dx / 2,
+        1.55,
+        -f + 0.08,
+        w / 2 - 1.1 - side * dx,
+        3.1,
+        0.16,
+        ivory,
+      );
+    add(dx, 2.81, -f + 0.08, 2.2, 0.58, 0.16, accent);
     add(0, 3.19, 0, w + 0.48, 0.24, l + 0.47, ivory);
     for (const s of [-1, 1]) {
       add(s * (w / 2 - 0.08), 1.55, 0, 0.16, 3.1, l, ivory);
       const span = w / 2 - 1.34,
         c = s * (1.34 + span / 2);
-      add(c, 1.55, f - 0.08, span, 3.1, 0.16, p.paint);
-      if(residence){
-        add(c,1.76,f+.07,2.35,1.55,.14,ivory);
-        add(c,1.76,f+.16,2.06,1.28,.09,"#365669");
-        add(c,1.76,f+.23,.075,1.35,.07,ivory);
-        add(c,1.76,f+.23,2.1,.07,.07,ivory);
-        add(c,1.04,f+.2,2.5,.13,.45,accent);
-      }else{
-        add(c, 1.55, f + 0.015, span - 0.65, 1.99, 0.08, "#385b67");
-        for (let j = 0; j < 5; j++)
-          add(c + ((j - 2) * span) / 5, 1.55, f + 0.09, 0.09, 2.08, 0.17, steel);
-      }
-      if (p.kind !== "fire" && !residence) {
-        // Backlit clerestory panels remain readable from the road.
-        windows.add(c, 2.29, f + 0.07, span - 0.82, 0.34, 0.038, "#425966");
-        for (const offset of [-1, 1])
-          windows.add(
-            c + offset * span * 0.282,
-            1.25,
-            f + 0.07,
-            span * 0.135,
-            1.22,
-            0.04,
-            "#374c56",
-          );
-      }
+      add(c, 0.45, f - 0.08, span, 0.9, 0.16, p.paint);
+      add(c, 2.84, f - 0.08, span, 0.52, 0.16, p.paint);
+      for (const t of [-1, 0, 1])
+        add(c + t * (span / 2 - 0.1), 1.72, f - 0.08, 0.17, 1.7, 0.17, steel);
       add(c, 0.51, f + 0.12, span, 0.095, 0.41, accent);
       add(s * 1.38, 1.54, f + 0.04, 0.14, 3.08, 0.31, steel);
       add(c, 2.84, f + 0.37, span, 0.14, 1.04, accent);
@@ -101,59 +93,33 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
     windows.add(0, 2.785, f + 0.82, 6.73, 0.074, 0.62, "#f7dbb2");
     add(0, 3.69, f + 0.58, 7.29, 0.09, 1.49, gold);
     if (h > 3.31) {
-      add(0, (h + 3.31) / 2, 0, w, h - 3.31, l, p.paint);
-      const cols = Math.floor(w / 3);
+      const proxy = new T.Group();
+      block.group.add(proxy);
+      proxies.set(p, proxy);
+      const shell = batch(proxy);
+      shell.set(p.x, p.z, r, false, floor);
+      shell.add(0, (h + 3.31) / 2, 0, w, h - 3.31, l, p.paint);
       for (let y = 4.98; y < h; y += 3.3) {
-        if(residence){
-          for(let i=0;i<cols;i++){
-            const dx=w*((i+.5)/cols-.5);
-            add(dx,y,f+.08,1.85,1.58,.12,ivory);
-            windows.add(dx,y,f+.17,1.64,1.34,.09,"#415f6a");
-            add(dx,y,f+.24,.08,1.38,.08,ivory);
-            add(dx,y-.85,f+.26,2.12,.14,.55,accent);
-          }
-          for(const side of [-1,1]){
-            const x=w*.25*side;
-            add(x,y-.86,f+.64,2.9,.19,1.43,ivory);
-            add(x,y-.43,f+1.26,2.9,.09,.11,accent);
-            for(let k=-3;k<=3;k++)add(x+k*.42,y-.64,f+1.26,.045,.47,.052,steel);
-            add(x,y+.84,f+.44,2.95,.13,1.04,accent);
-          }
-        }else add(0, y, 0, w + 0.12, 1.56, l + 0.12, "#345564");
-        add(0, y - 0.86, 0, w + 0.48, 0.16, l + 0.48, ivory);
-        for (let i = 0; i < cols; i++) {
-          const dx = w * ((i + 0.5) / cols - 0.5);
-          add(dx, y, f + 0.085, 0.23, 1.63, 0.22, p.paint);
-          if ((i + p.seed + Math.floor(y * 3)) % 3 === 0)
-            windows.add(
-              dx + (w / cols) * 0.42,
-              y,
-              f + 0.09,
-              (w / cols) * 0.65,
-              1.41,
-              0.06,
-              "#45616c",
+        shell.add(0, y, 0, w + 0.06, 1.6, l + 0.06, "#385466");
+        shell.add(0, y - 1.6, 0, w + 0.3, 0.17, l + 0.3, accent);
+        for (const side of [-1, 1]) {
+          for (let i = -2; i <= 2; i++)
+            shell.add(w * 0.19 * i, y, f * side, 0.24, 2, 0.19, ivory);
+          if (residence)
+            shell.add(
+              side * w * 0.25,
+              y - 1.6,
+              f + 1.1,
+              w * 0.48,
+              0.18,
+              2.4,
+              ivory,
             );
         }
       }
-      for (let y = 4.98; y < h; y += 3.3) {
-        for (const s of [-1, 1]) {
-          const dz = (((p.seed + Math.floor(y)) % 5) - 2) * l * 0.139;
-          windows.add(s * (w / 2 + 0.081), y, dz, 0.06, 1.32, 1.75, "#415664");
-        }
-      }
-      for (const s of [-1, 1])
-        add(
-          s * (w / 2 - 0.28),
-          (h + 3.32) / 2,
-          f + 0.15,
-          0.49,
-          h - 3.32,
-          0.55,
-          accent,
-        );
+      shell.finish();
     }
-    add(0, h + 0.21, 0, w + 0.52, 0.41, l + 0.52, accent);
+    if (h < 3.31) add(0, h + 0.21, 0, w + 0.52, 0.41, l + 0.52, accent);
     if (p.category === "Emergency") {
       add(-w * 0.27, h + 1.03, 0, 4.15, 1.63, 5.42, ivory);
       add(-w * 0.27, h + 1.89, 0, 4.41, 0.17, 5.76, accent);
@@ -184,6 +150,7 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
     for (const m of group.children.slice(start))
       if (m instanceof T.InstancedMesh) m.material = glow;
   }
+  const openPanes = new Map<Venue, number[]>();
   function open(p: Venue) {
     const room = new T.Group(),
       b = batch(room),
@@ -212,7 +179,122 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
     };
     solid(0, -0.89, 0, p.w, 1.78, p.l);
     solid(0, 3.19, 0, p.w, 0.24, p.l);
-    solid(0, 1.55, -f + 0.08, p.w, 3.1, 0.16);
+    const dx = rearOffset(p);
+    const build = construction(room, b, solid, p.r),
+      floors = plan(p),
+      w = p.w;
+    const { wall } = build;
+    const service =
+      floors.length >= 3
+        ? serviceLift(p, scene, physics, floors.length, bodies)
+        : undefined;
+    if (service) services.add(service);
+    const proxy = proxies.get(p);
+    if (proxy) proxy.visible = false;
+    for (const side of [-1, 1])
+      solid(
+        side * (w / 4 + 0.55) + dx / 2,
+        1.55,
+        -f + 0.08,
+        w / 2 - 1.1 - side * dx,
+        3.1,
+        0.16,
+      );
+    build.door(dx, 0, -f, "Rear");
+    if (floors.length > 1) {
+      build.stair(dx, -f, 0, floors.length, 3.3);
+      for (const [i, level] of floors.entries()) {
+        if (!i) continue;
+        const y = level.y;
+        wall(0, y + 3.18, 0, w, 0.24, p.l, ivory);
+        for (const side of [-1, 1]) {
+          b.add(
+            0,
+            y + 0.034,
+            -f + 1.52 + side * 0.77,
+            w - 0.4,
+            0.01,
+            0.04,
+            gold,
+          );
+          b.add(side * w * 0.25, y + 2.99, -f + 1.52, 1.79, 0.09, 0.52, steel);
+          b.add(
+            side * w * 0.25,
+            y + 2.94,
+            -f + 1.52,
+            1.7,
+            0.03,
+            0.44,
+            "#fff2cb",
+          );
+        }
+        b.add(0, y + 0.016, -f + 1.52, w - 0.4, 0.025, 1.72, p.accent);
+        b.sign(p.code + " / " + i, 0, y + 2.73, -f + 0.2, 3.4, 0.43, p.accent);
+        wall(0, y + 1.53, 1.5, 0.16, 3.06, p.l - 3, ivory);
+        for (const unit of level.units) {
+          const x = (unit.side * w) / 4;
+          wall(
+            unit.side * (w / 2 - 0.08),
+            y + 1.53,
+            0,
+            0.16,
+            3.06,
+            p.l,
+            p.paint,
+          );
+          wall(
+            unit.side * (w / 4 + 0.55) + dx / 2,
+            y + 1.53,
+            -f + 0.08,
+            w / 2 - 1.1 - unit.side * dx,
+            3.06,
+            0.16,
+            p.paint,
+          );
+          for (const t of [-1, 1])
+            wall(
+              x + t * (w / 8 + 0.48),
+              y + 1.53,
+              -f + 3,
+              w / 4 - 0.96,
+              3.06,
+              0.16,
+              ivory,
+            );
+          wall(x, y + 2.7, -f + 3, 1.92, 0.72, 0.16, p.accent);
+          build.door(x, y, -f + 3, String(unit.number));
+          b.set(x, -f + 2.88, Math.PI, false, y);
+          b.sign(unit.use + " " + unit.number, 0, 2.68, 0, 2.8, 0.46, p.accent);
+          b.set(0, 0, 0, false, 0);
+          build.windowBay(x, y, f, w / 2, 1, level.sleep);
+          build.suite(
+            x,
+            y,
+            1.5,
+            w / 2,
+            p.l - 3.3,
+            (p.seed + i + unit.side) % 3 ? p.accent : "#b35534",
+            level.sleep,
+            unit.layout,
+          );
+        }
+      }
+      const top = floors.length * 3.3;
+
+      for (const side of [-1, 1]) {
+        wall(side * (w / 2 - 0.09), top + 0.53, 0, 0.18, 1.06, p.l, p.accent);
+        wall(
+          side * (w / 4 + 0.55) + dx / 2,
+          top + 0.53,
+          -f,
+          w / 2 - 1.1 - side * dx,
+          1.06,
+          0.15,
+          p.accent,
+        );
+      }
+      wall(0, top + 0.53, f, w, 1.06, 0.15, p.accent);
+    }
     const end = address(p, 0, f + 5.2),
       drop = p.floor - elevation(end.x, end.z) + 0.15;
     const tilt = Math.atan2(drop, 5.2),
@@ -237,7 +319,21 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
     const leaves = [-1, 1].map((s) => {
       solid(s * (p.w / 2 - 0.08), 1.55, 0, 0.16, 3.1, p.l);
       const span = p.w / 2 - 1.34;
-      solid(s * (1.34 + span / 2), 1.55, f - 0.08, span, 3.1, 0.18);
+      const center = s * (1.34 + span / 2);
+      if (p.kind === "fire") {
+        solid(center, 1.55, f - 0.08, span, 3.1, 0.18);
+      } else {
+        solid(center, 0.45, f - 0.08, span, 0.9, 0.16);
+        solid(center, 2.84, f - 0.08, span, 0.52, 0.16);
+        solid(center, 1.73, f - 0.08, 0.17, 1.7, 0.17);
+        for (const t of [-1, 1])
+          build.slidingPair(
+            center + (t * span) / 4,
+            1.74,
+            f - 0.08,
+            span / 2 - 0.17,
+          );
+      }
       const hinge = new T.Group(),
         door = batch(hinge);
       hinge.position.set(s * 1.31, 0, f);
@@ -255,12 +351,21 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
       door.finish();
       return { s, hinge, body: solid(s * 0.66, 1.37, f, 1.3, 2.74, 0.09) };
     });
+    build.glazing();
+    const saved = openPanes.get(p);
+    if (saved) build.restore(saved);
+    b.finish();
     furnish(room, p, solid);
     let angle = 0;
     return {
-      update(q: Point, dt: number) {
+      windowControl: build.windowControl,
+      update(q: Point & { y?: number }, dt: number) {
         const a = local(p, q);
-        const active = Math.abs(a.x) < 2.55 && Math.abs(a.z - f) < 3.45;
+        build.update(new T.Vector3(a.x, (q.y ?? p.floor) - p.floor, a.z), dt);
+        const active =
+          (q.y ?? p.floor) < p.floor + 3 &&
+          Math.abs(a.x) < 2.55 &&
+          Math.abs(a.z - f) < 3.45;
         if (!active && !angle) return;
         angle = T.MathUtils.clamp(
           angle + (active ? 4.4 : -2.5) * dt,
@@ -279,25 +384,42 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
         }
       },
       close() {
+        const opened = build.opened();
+        if (opened.length) openPanes.set(p, opened);
+        else openPanes.delete(p);
         for (const body of bodies) physics.world.removeRigidBody(body);
+        if (service) {
+          services.delete(service);
+          scene.remove(service.root);
+          service.root.traverse(disposePart);
+        }
+        if (proxy) proxy.visible = true;
         scene.remove(room);
-        room.traverse((o) => {
+        room.traverse(disposePart);
+        function disposePart(o: T.Object3D) {
           if (o instanceof T.InstancedMesh) o.dispose();
           else if (o instanceof T.Mesh && o.material.map) {
             o.material.map.dispose();
             o.material.dispose();
             o.geometry.dispose();
           }
-        });
+        }
       },
     };
   }
+  const services = new Set<ReturnType<typeof serviceLift>>();
   const loaded = new Map<Venue, ReturnType<typeof open>>();
   const lights = [-1, 1].map(() => new T.PointLight(0xffdeb0, 0, 14, 1.45));
   scene.add(...lights);
   let anchor: Point = { x: Infinity, z: Infinity };
   return {
-    update(q: Point, dt: number, night: number) {
+    services,
+    get windowControl() {
+      for (const room of loaded.values())
+        if (room.windowControl.label) return room.windowControl;
+      return undefined;
+    },
+    update(q: Point & { y?: number }, dt: number, night: number) {
       glow.emissiveIntensity = night * 0.76;
       if (range(anchor, q) > 5) {
         anchor = { x: q.x, z: q.z };
@@ -313,7 +435,7 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
       let inside: Venue | undefined, near: Venue | undefined;
       for (const [p, v] of loaded) {
         v.update(q, dt);
-        if (inRoom(p, q)) inside = p;
+        if (inRoom(p, q) && (q.y ?? p.floor) < p.floor + p.h - 0.05) inside = p;
         if (range(p.door, q) < 9) near = p;
       }
       const active = inside ?? near;
@@ -326,7 +448,17 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
             ? "#e6faff"
             : "#ffdfae",
         );
-        l.position.set(pos.x, active.floor + 2.78, pos.z);
+        l.position.set(
+          pos.x,
+          active.floor +
+            Math.max(
+              0,
+              Math.floor(((q.y ?? active.floor) - active.floor) / 3.3),
+            ) *
+              3.3 +
+            2.78,
+          pos.z,
+        );
       }
       return { inside, near };
     },

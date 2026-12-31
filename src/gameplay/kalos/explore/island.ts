@@ -1,3 +1,4 @@
+import {names,roomType} from "./storeys";
 import { compoundWorld } from "./parcelRender";
 import { allBays, parcelSurface, localLanes, localLinks, publicSpaces } from "./parcelPlan";
 import { parked as parkedShell } from "../models/creator";
@@ -45,7 +46,7 @@ import { PatrolRoads, distance, facing, pursuitInput } from "./patrol";
 import { advanceClock, skyState, cityLights } from "./daylight";
 import { accessAction, type Authority } from "./access";
 import { addresses } from "./navigation";
-import { stations, address, places } from "./places";
+import { stations, address, places, local as venueLocal } from "./places";
 import { atTable, takeSeat, type Dining } from "./dining";
 import { interiors } from "./interiors";
 import { atCounter, visit, range, type Venue } from "./places";
@@ -148,6 +149,7 @@ export type RadarPose = {
 };
 import {defaults, type Preferences} from "./preferences";
 export type Controls = {
+  liftStop?:number;
   prefs?: Preferences;
   steer?:number;
   rearView?:boolean;
@@ -187,6 +189,9 @@ export type Controls = {
   paused: boolean;
 };
 export type Display = {
+  liftAt?:number;
+  stops?:string[];
+  liftName?:string;
   ride?:boolean;
   panelHealth?:number;
   direction?:string;
@@ -359,7 +364,7 @@ export function play(
     renderer.shadowMap.type = T.PCFShadowMap;
   }
 
-  // Keep island physics live while the closed hotel occludes the exterior.
+  // Keep the live street visible from upper rooms and balconies.
   const exterior = new T.Scene();
   world.add(exterior);
   const sky = gl ? skyAndWater(exterior, 630, false, false) : () => {};
@@ -386,6 +391,13 @@ export function play(
   const rooms = interiors(exterior, physics);
   const locals = venueLife(world);
   let venue: Venue | undefined;
+  let storey=0;
+  function floorGuide(p:Venue) {
+    const q=venueLocal(p,foot()), level="Level "+storey;
+    if (q.z < 3-p.l/2) return level+" · "+(storey*100+1)+" / "+(storey*100+2)+" · Rear stairs";
+    const use=roomType(p);
+    return use+" "+(storey*100+(q.x<0?1:2))+" · "+level;
+  }
   let meal: Dining | undefined;
   function closeMeal(){
     if(!meal) return;
@@ -407,7 +419,20 @@ export function play(
   }
   const seen = new Set<string>();
   const hotel = grand(world, physics),
-    lift = passengerLift(hotel, physics);
+    grandLift = passengerLift(hotel, physics);
+  let lift=grandLift;
+  function updateLifts(dt:number){
+    let active=grandLift;
+    let arrived=grandLift.update(dt);
+    for(const service of rooms.services){
+      const cab=service.lift;
+      const done=cab.update(dt);
+      if(done||cab.riding||cab.available())active=cab;
+      arrived ||= done;
+    }
+    lift=active;
+    return arrived;
+  }
   const removeGrain = gl ? streetFinish(exterior) : undefined;
   const paintCar = coachwork();
   if (gl) warmInterior(hotel.root);
@@ -1612,9 +1637,15 @@ export function play(
   const inHotel = ({ x, z }: { x: number; z: number }) =>
     Math.abs(x - grandX) < 21 && z > grandZ - 13 && z < grandZ + 13;
   function ground(p: T.Vector3): Ground {
-    if (!inHotel(p)) return weather.water>.18 ? "wet" : "stone";
+    if (venue) {
+      const a = venueLocal(venue,p);
+      if(!storey)return "tile";
+      if(a.z < 3-venue.l/2)return "soft";
+      return roomType(venue)==="Flat" || venue.category==="Hospitality" ? "board" : "tile";
+    }
+    if (!inHotel(p) || p.y>grandY+28.2) return weather.water>.18 ? "wet" : "stone";
     if (Math.abs(p.x - grandX) < 1.84 && p.z < grandZ - 2.1) return "metal";
-    if (p.y > grandY + guestY)
+    if (p.y > grandY + 3)
       return Math.abs(p.z - grandZ) < 2 ? "soft" : "board";
     return "tile";
   }
@@ -1856,12 +1887,17 @@ export function play(
         haven.crowd.greet() ?? "Kalagun · Map & pause for West Island",
       );
     }
-    if (!current && lift.board()) {
+    const stop=input.liftStop; input.liftStop=undefined;
+    if (!current && lift.board(stop)) {
       input.stick = undefined;
       stopTravel();
       nextHud = 0;
       return;
     }
+    if(!current&&(hotel.windowControl.use()||rooms.windowControl?.use())){
+      input.audio?.door(foot(),true,false);nextHud=0;return;
+    }
+    if(storey&&venue&&!current)return say(venue.name+" · "+floorGuide(venue));
     if (current) {
       const { motor } = current;
       if (passenger || rearPassenger)
@@ -2276,12 +2312,12 @@ export function play(
       landingBuffer = 0;
     }
     input.jump = false;
-    if (lift.update(dt)) {
+    if (updateLifts(dt)) {
       input.audio?.interact("switch");
-      yaw = Math.PI;
+      yaw = lift.heading;
       say(
-        hotel.car.position.y > 0
-          ? "Floor 6 · Room 601 to your left"
+        lift!==grandLift ? "Landing "+lift.index : hotel.car.position.y > 0
+          ? names[Math.round(hotel.car.position.y/3.15)]!+" · Kalos Grand"
           : "Lobby · Grand Court ahead",
       );
     }
@@ -2813,6 +2849,8 @@ export function play(
       reply = 0;
       const suite = input.suite;
       input.suite = false;
+      if(lift!==grandLift)lift.reset(0);
+      lift=grandLift;
       lift.reset(suite ? guestY : 0);
       input.pitch = 0;
       input.look = 0;
@@ -2856,10 +2894,11 @@ export function play(
     );
     venue = building.inside;
     const visitor = foot();
+    storey=venue?Math.max(0,Math.floor((visitor.y-venue.floor+.06)/3.3)):0;
     locals.update(
       dt,
       visitor,
-      venue ?? building.near,
+      storey?undefined:venue ?? building.near,
       !!venue || inHotel(visitor),
       minute,
       !meal && !keys.has("KeyJ") &&
@@ -3100,7 +3139,7 @@ export function play(
         callPhase,
       );
       if (lift.riding)
-        ik.ground(() => grandY + hotel.car.position.y + 0.038, hotel.car);
+        ik.ground(() => lift.base + lift.platform.position.y + 0.038, lift.platform);
       else if (!root.userData.stance && physics.primary.isGrounded && walkSpeed < 0.19)
         ik.ground(terrain);
       else if (free && !root.userData.sourceRun && clock - lastGround < 0.125 && walkSpeed > 2.2)
@@ -3118,18 +3157,19 @@ export function play(
     canvas.dataset.balance = balance.state;
     const { x, z } = target;
     if (target.y < -3) input.reset = true;
-    const inside = inHotel(target);
+    const inside = inHotel(target) && (root.position.y<grandY+28.25 || Math.abs(x-grandX)<2 && z<grandZ-2 && z>grandZ-6);
     input.audio?.island(
       input.volume ?? 0.72,
-      inside,
+      inside || !!venue,
       cycle.night > 0.22,
       current && !boarding?.exit && poseTime >= travelSeconds
         ? current.motor.telemetry
         : undefined,
       bus?.speed,
+      hotel.windowControl.openness || rooms.windowControl?.openness || 0,
     );
     exterior.visible =
-      !market && (!inside || (target.y < grandY + 4 && z > grandZ + 5));
+      !market;
     if (exterior.visible) street.update(0, false, target);
     const wet = weather.rain>.12;
     for(const [mat,dry] of roadPaint) mat.color.copy(dry).multiplyScalar(1-.32*weather.water);
@@ -3178,8 +3218,9 @@ export function play(
     const first=!!input.firstPerson && standing && !locals.dialogue && meeting.state==="none";
     target.y += current ? 1.24 : T.MathUtils.lerp(1.29 - cameraDip, .65, pinWeight);
 
-    const high = target.y > grandY + guestY;
-    const cabin = inside && Math.abs(x - grandX) < 1.84 && z < grandZ - 2.1;
+    const level=T.MathUtils.clamp(Math.round((root.position.y-grandY)/3.15),0,9);
+    const high = level>0;
+    const cabin = inside && Math.abs(x - grandX) < 1.84 && z < grandZ - 2.1 && z>grandZ-6;
     lamp.intensity = venue
       ? 9
       : building.near
@@ -3487,7 +3528,7 @@ export function play(
         road = cabin
           ? "Kalos Grand · Lift"
           : high
-            ? "Kalos Grand · Floor 6"
+            ? "Kalos Grand · "+level+" / "+names[level]
             : "Kalos Grand · Lobby";
       }
       canvas.dataset.y = root.position.y.toFixed(2);
@@ -3588,7 +3629,9 @@ export function play(
       canvas.dataset.occupants = String(locals.count);
       canvas.dataset.venue = venue?.code ?? "";
       canvas.dataset.visited = String(seen.size);
+      const service=lift===grandLift?undefined:[...rooms.services].find(s=>s.lift===lift);
       hud({
+        liftAt:lift.available()?lift.index:undefined,stops:service?.labels,liftName:service?.title,
         ride:!!bus,
         direction:current?(current.motor.telemetry.gear<0?"R":"D"+current.motor.telemetry.gear):undefined,
         panelHealth:current?Math.round(100*(1-current.condition.parts.body)):undefined,
@@ -3678,7 +3721,7 @@ export function play(
                 : undefined
             : undefined,
         dialogue: locals.dialogue,
-        action: meal ? "Finish" : venue && atTable(venue,foot()) && !locals.dialogue
+        action: (!current&&(hotel.windowControl.label||rooms.windowControl?.label)) || (storey?"Info":"") || (meal ? "Finish" : venue && atTable(venue,foot()) && !locals.dialogue
           ? foodReady(venue) ? venue.kind==="Cafe" ? "Drink" : "Eat" : "Table 1"
           : custody.locked
           ? custody.hold?.stage ?? custody.stage
@@ -3728,9 +3771,9 @@ export function play(
                                       : "Wait"
                                     : !inside && life.closest(foot())
                                       ? "Greet"
-                                      : "Find car"),
+                                      : "Find car")),
         speed: current || bus ? km + " km/h" : "On foot",
-        hint: meal ? meal.label : venue && foodReady(venue) && !locals.dialogue && until<=clock
+        hint: storey && venue ? floorGuide(venue) : meal ? meal.label : venue && foodReady(venue) && !locals.dialogue && until<=clock
           ? atTable(venue,foot()) ? "Table 1 · "+venue.sale![0] : tableGuide
           : until > clock
                 ? alert
@@ -3773,10 +3816,10 @@ export function play(
                                     ? "Lift in motion"
                                     : "Select your destination"
                                   : high
-                                    ? "Room 601 · Follow the runner to the lift"
+                                    ? "East stairs · Lift in central gallery"
                                     : lift.moving
                                       ? "Lift called"
-                                      : "Lift to floor 6 · Grand Court outside"
+                                      : "Lift ahead · East stairs"
                                 : current
                                   ? current.taken
                                     ? "Taken · " +

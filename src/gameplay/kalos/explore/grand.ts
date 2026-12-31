@@ -1,3 +1,4 @@
+import { construction, stops, names } from "./storeys";
 import * as T from "three";
 import { characterFootOffset } from "../../../engine/physics/physics-world";
 import { batch, cube, disc } from "../street";
@@ -44,11 +45,12 @@ export function grand(scene: T.Scene, physics?: PhysicsWorld) {
     w: number,
     h: number,
     d: number,
+    q = new T.Quaternion(),
   ) =>
     physics?.addBox(
       { x: x + grandX, y: grandY + y, z: z + grandZ },
       { x: w, y: h, z: d },
-      { x: 0, y: 0, z: 0, w: 1 },
+      q,
     );
   function wall(
     x: number,
@@ -187,38 +189,165 @@ export function grand(scene: T.Scene, physics?: PhysicsWorld) {
     wall(0, y, -9.5, 3.8, h, 7, color);
     wall(0, y, 5.5, 3.8, h, 15, color);
   }
-  slab(12.47, 12.47, "#eec28d");
-  a(0, 25.2, 0, 42, 6.3, 26, "#eec28d");
-  a(0, 28.49, 0, 42.66, 0.35, 26.76, walnut);
-  for (let j = -2; j <= 2; j++) {
-    a(6 * j, 29.32, -3, 4.8, 1.48, 4.1, "#937763");
-    for (let i = -2; i <= 2; i++)
-      a(6 * j, 29.31 + i * 0.19, -0.93, 4.11, 0.092, 0.15, dark);
-  }
-  for (let i = 2; i < 9; i++) {
-    const y = i * 3.15;
-    for (const s of [-1, 1]) {
-      a(0, y + 0.02, 13.25 * s, 42.6, 0.28, 1.24, "#a8552e");
-      for (let j = -5; j <= 5; j++) {
-        a(j * 3.78, y + 1.66, s * 13.07, 2.94, 1.94, 0.18, glass);
-        a(j * 3.78, y + 1.66, s * 13.18, 0.066, 2, 0.095, brass);
-        a(j * 3.78, y + 0.65, s * 13.18, 3.2, 0.11, 0.54, bone);
-        a(j * 3.78 - 1.74, y + 1.56, s * 13.22, 0.29, 3.13, 0.58, sand);
+  const build = construction(root, k, fixed, 0);
+  build.stair(21, 0, -Math.PI / 2, 9, 3.15);
+  physics?.primary.useStairRamps();
+  for (const [i, y] of stops.entries()) {
+    if (i === 9) {
+      slab(y - 0.12, 0.24, bone);
+      for (const s of [-1, 1]) {
+        wall(s * 1.86, y + 1.51, -4, 0.18, 3.04, 4.1, walnut);
+        wall(s * 1.56, y + 1.51, -2, 0.72, 3.04, 0.18, teal);
       }
-      for (let j = -3; j <= 3; j++)
-        a(s * 21.01, y + 1.57, 3.55 * j, 0.18, 1.84, 2.52, glass);
+      wall(0, y + 1.51, -6, 3.8, 3.04, 0.18, teal);
+      wall(0, y + 2.7, -2, 2.4, 0.68, 0.18, teal);
+      wall(0, y + 3.12, -4, 4.4, 0.2, 4.6, walnut);
+      sign("09  /  SKY", 0, y + 2.68, -1.88, 2.5, 0.48);
+      for (const s of [-1, 1]) {
+        wall(0, y + 0.53, s * 12.91, 42, 1.06, 0.18, teal);
+        for (const t of [-1, 1])
+          wall(s * 20.9, y + 0.53, t * 7.1, 0.16, 1.06, 11.8, teal);
+        wall(s * 13, y + 0.43, -6, 7, 0.86, 4, walnut);
+        for (let j = -3; j <= 3; j++)
+          a(s * 13, y + 0.9 + j * 0.086, -3.98, 6.9, 0.04, 0.08, brass);
+        // Shaded seating facing the skyline. Keep the east landing clear.
+        for (const u of [-1, 1])
+          for (const v of [-1, 1]) {
+            wall(s * 6 + u * 2.35, y + 1.5, 8 + v * 2.1, 0.14, 3, 0.14, walnut);
+            a(s * 6 + u * 2.35, y + 2.65, 8 + v * 2.1, 0.17, 0.16, 0.17, brass);
+          }
+        for (let j = -6; j <= 6; j++)
+          a(s * 6 + j * 0.42, y + 3, 8, 0.24, 0.14, 4.65, walnut);
+        for (const v of [-1, 1])
+          a(s * 6, y + 2.92, 8 + v * 2.1, 5.3, 0.18, 0.16, teal);
+        wall(s * 6, y + 0.29, 9.65, 1.72, 0.58, 0.72, walnut);
+        a(s * 6, y + 0.61, 9.65, 1.81, 0.07, 0.8, bone);
+        a(s * 6, y + 0.83, 7.55, 3, 0.68, 0.18, teal);
+        for (let j = -1; j <= 1; j++)
+          a(s * 6 + j * 0.96, y + 0.71, 8, 0.91, 0.16, 0.89, bone);
+        planter(s * 9, y, 7, 1.5);
+        wall(s * 6, y + 0.32, 8, 3, 0.64, 1.1, jade);
+      }
+      wall(-20.9, y + 0.53, 0, 0.16, 1.06, 2.6, teal);
+      continue;
+    }
+    if (i === 1) {
+      // Retain the double-height reception atrium and chandelier.
+      wall(0, y - 0.11, -9.5, 42, 0.22, 7, sand);
+      for (const s of [-1, 1])
+        wall(s * 11.45, y - 0.11, -2.25, 19.1, 0.22, 7.5, sand);
+      wall(0, y - 0.11, -0.25, 3.8, 0.22, 3.5, sand);
+      wall(0, y + 0.55, 1.45, 42, 1.1, 0.11, teal);
+    } else slab(y - 0.115, 0.23, i % 2 ? bone : sand);
+    wall(-20.94, y + 1.51, 0, 0.17, 3.04, 26, sand);
+    for (const s of [-1, 1])
+      wall(20.94, y + 1.51, s * 7.1, 0.17, 3.04, 11.8, sand);
+    wall(20.94, y + 2.79, 0, 0.17, 0.52, 2.4, sand);
+    if (!i) {
+      wall(-7, 1.5, -12.94, 28, 3, 0.16, walnut);
+      wall(15, 1.5, -12.94, 12, 3, 0.16, walnut);
+      wall(8, 2.69, -12.94, 2, 0.68, 0.16, teal);
+
+      for (const x of [-11, 11]) build.door(x, 0, -2, "Staff");
+      for (const x of [-16, -6, 15]) wall(x, 0.52, -9, 4, 1.04, 1.3, teal);
+      for (const x of [-16, -6, 15]) {
+        a(x, 1.07, -9, 4.12, 0.08, 1.42, bone);
+        for (let j = -2; j <= 2; j++)
+          for (let r = 0; r < 2; r++)
+            a(
+              x + j * 0.68,
+              1.2 + r * 0.2,
+              -9,
+              0.62,
+              0.18,
+              0.84,
+              (j + r) % 2 ? bone : sand,
+            );
+      }
+      build.door(8, 0, -12.93, "Deliveries");
+      sign("SERVICE  /  EXIT", 8, 2.66, -12.75, 3.8, 0.53);
+      continue;
+    }
+    if (i !== 6) {
+      for (const s of [-1, 1]) {
+        wall(s * 1.86, y + 1.51, -4, 0.18, 3.04, 4.1, walnut);
+        wall(s * 1.56, y + 1.51, -2, 0.72, 3.04, 0.18, teal);
+      }
+      wall(0, y + 1.51, -6, 3.8, 3.04, 0.18, teal);
+      wall(0, y + 2.7, -2, 2.4, 0.68, 0.18, teal);
+      sign(i + "  /  " + names[i], 0, y + 2.68, -1.88, 3.3, 0.48);
+      a(0, y + 0.018, 0, 41.8, 0.03, 1.99, teal);
+      for (let j = -9; j <= 9; j++)
+        a(j * 2, y + 0.04, 0, 0.42, 0.02, 0.42, brass, cube, Math.PI / 4);
+    }
+    for (const dir of [-1, 1]) {
+      if (i === 1 && dir === 1) continue;
+      const rear = dir === -1;
+      if (rear) {
+        build.windowBay(0, y, -12.95, 3.8, -1, false);
+        if (i !== 6) {
+          wall(-1.86, y + 1.51, -9.5, 0.16, 3.04, 7, bone);
+          wall(1.86, y + 1.51, -11.27, 0.16, 3.04, 3.46, bone);
+          wall(1.86, y + 1.51, -6.73, 0.16, 3.04, 1.46, bone);
+          wall(0, y + 0.47, -12.25, 3.5, 0.94, 0.81, walnut);
+          for (const side of [-1, 1])
+            a(side * 0.86, y + 0.99, -12.25, 0.95, 0.08, 0.46, bone);
+        }
+      }
+      const w = rear ? 9.55 : 10.5;
+      for (const side of [-1, 1])
+        for (const j of [0, 1]) {
+          const x = side * (21 - w * (j + 0.5)),
+            z = dir * 2;
+          build.windowBay(x, y, dir * 12.95, w, dir, i >= 4);
+          if (i === 6 && rear) continue;
+          if (j === 0 || (!rear && side === 1))
+            wall(x - (side * w) / 2, y + 1.51, dir * 7.5, 0.14, 3.04, 11, sand);
+          for (const t of [-1, 1])
+            wall(
+              x + t * (w / 4 + 0.48),
+              y + 1.51,
+              z,
+              w / 2 - 0.96,
+              3.04,
+              0.16,
+              sand,
+            );
+          wall(x, y + 2.69, z, 1.92, 0.7, 0.16, walnut);
+          const number =
+            i * 100 + (rear ? 1 : 5) + (side === 1 ? 0 : 2) + 1 - j;
+          build.door(x, y, z, String(number));
+          sign(
+            String(number),
+            x + 1.58,
+            y + 1.57,
+            z - dir * 0.1,
+            1,
+            0.38,
+            !rear,
+          );
+          build.suite(
+            x,
+            y,
+            dir * 7.5,
+            w,
+            10.7,
+            (j + i) % 2 ? teal : rust,
+            i >= 4,
+            names[i]!,
+            dir,
+          );
+        }
     }
   }
-  for (const y of [0, G]) {
-    const h = y ? 3.1 : 6.18;
-    slab(y - 0.115, 0.23, sand);
-    slab(y + h + 0.08, 0.22, bone);
-    for (const s of [-1, 1]) wall(s * 20.96, y + h / 2, 0, 0.2, h, 26, sand);
-    wall(0, y + h / 2, -12.95, 42, h, 0.23, walnut);
-    if (y) wall(0, y + h / 2, 12.93, 42, h, 0.2, sand);
-  }
   for (const s of [-1, 1]) {
-    wall(s * 11.52, 2.99, 12.95, 18.96, 6.1, 0.16, glass);
+    fixed(s * 11.52, 0.405, 12.95, 18.96, 0.81, 0.16);
+    fixed(s * 11.52, 4.3, 12.95, 18.96, 3.56, 0.16);
+    for (let j = 1; j < 9; j++) {
+      build.slidingPair(s * (0.15 + 2.16 * (j + 0.5)), 1.67, 12.95, 2.05);
+      fixed(s * (0.15 + 2.16 * j), 1.67, 12.95, 0.19, 1.74, 0.16);
+    }
+    fixed(s * 20.27, 1.67, 12.95, 1.5, 1.74, 0.16);
     for (let i = 1; i <= 9; i++) {
       const x = s * (0.15 + 2.16 * i);
       a(x, 3, 13, 0.19, 6, 0.39, gold);
@@ -277,7 +406,9 @@ export function grand(scene: T.Scene, physics?: PhysicsWorld) {
     a(x, 1.29, 2.43, 0.93, 0.043, 0.36, dark);
   }
   sign("R E C E P T I O N", 11, 3.97, -1.73, 7.31, 0.94);
-  art(-11, 2.55, -1.76, 8.16);
+  art(-16.4, 1.55, -1.76, 6.45);
+  art(-6.72, 1.55, -1.76, 5.34);
+  for (const side of [-1, 1]) sign("STAFF", 11 * side, 2.66, -1.76, 1.8, 0.39);
   for (let j = -1; j <= 1; j++) {
     const x = -11.8 + j * 4.2;
     for (const s of [-1, 1])
@@ -312,7 +443,7 @@ export function grand(scene: T.Scene, physics?: PhysicsWorld) {
   for (const x of [-17, -6.52, 6.52, 17]) planter(x, 0, 8.85, 1.31);
   // Level six. Four furnished guest suites share an inlaid gallery.
   wall(0, G + 1.55, -9.45, 0.18, 3.1, 6.95, walnut);
-  wall(0, G + 1.55, 2.14, 42, 3.1, 0.28, sand);
+
   a(0, G + 0.016, 0, 41.76, 0.03, 2.26, teal);
   for (let j = -32; j <= 32; j++) {
     a(
@@ -330,13 +461,19 @@ export function grand(scene: T.Scene, physics?: PhysicsWorld) {
       a(j * 0.63, G + 0.038, s * 0.89, 0.43, 0.015, 0.1, brass);
   }
   for (const s of [-1, 1]) {
-    if (s > 0) a(0, G + 0.12, s * 1.91, 41.8, 0.23, 0.098, walnut);
     a(0, G + 2.94, s * 1.82, 41.85, 0.14, 0.25, light);
   }
   for (let j = -4; j <= 4; j++) {
     const x = j * 4.45;
     pendant(x, G + 3.04, 0, 0.48);
-    if (j % 2) art(x, G + 1.58, 1.91, 2.73, -1);
+    if (j % 2)
+      art(
+        Math.sign(x) * (Math.abs(j) === 1 ? 2.5 : 10.5),
+        G + 1.58,
+        1.91,
+        2.48,
+        -1,
+      );
     else if (j !== 0) planter(x, G, 1.38, 0.68);
   }
   sign("06    /    LIFTS", 0, G + 2, 1.91, 2.6, 0.52, true);
@@ -357,7 +494,7 @@ export function grand(scene: T.Scene, physics?: PhysicsWorld) {
       a(hx, G + 0.91, -6.42, 2.9, 0.14, 0.67, rust);
       for (const b of [-1, 1])
         a(hx + b * 0.64, G + 0.96, -8, 1.18, 0.22, 0.62, sand);
-      art(x, G + 1.73, -12.74, 4.4);
+
       sofa(x - s * 2.1, G, -10.1, 2.5, 1, jade);
       planter(x - s * 2.49, G, -4, 0.92);
       for (let n = -1; n < 2; n++)
@@ -386,8 +523,8 @@ export function grand(scene: T.Scene, physics?: PhysicsWorld) {
   }
   // Shaft, service walls and landing surrounds.
   for (const y of [0, G]) {
-    const h = y ? 3.04 : 6.11;
-    const holes = y ? [-16.45, -8, 0, 8, 16.45] : [0];
+    const h = 3.04;
+    const holes = y ? [-16.45, -8, 0, 8, 16.45] : [-11, 0, 11];
     let edge = -21;
     for (const x of [...holes, 22]) {
       const w = x === 0 ? 1.2 : 1;
@@ -440,6 +577,7 @@ export function grand(scene: T.Scene, physics?: PhysicsWorld) {
     );
   }
   crest(0, 4.42, -1.67, 1.31);
+  build.glazing();
   k.finish();
   // Physically moving leaves and cab. Update kinematics from the same poses as the film.
   const car = new T.Group();
@@ -480,8 +618,8 @@ export function grand(scene: T.Scene, physics?: PhysicsWorld) {
   c.add(0, 1.46, -5.54, 0.46, 0.045, 0.046, brass);
   // Illuminated floor position in the cabin.
   c.add(0.84, 1.75, -5.62, 0.35, 1.47, 0.07, dark);
-  for (let i = 0; i <= 6; i++)
-    c.add(0.84, 1.18 + i * 0.19, -5.56, 0.16, 0.042, 0.025, gold);
+  for (let i = 0; i <= 9; i++)
+    c.add(0.84, 1.18 + i * 0.135, -5.56, 0.16, 0.042, 0.025, gold);
   const marker = new T.Mesh(
     new T.BoxGeometry(0.21, 0.071, 0.032),
     new T.MeshBasicMaterial({ color: light }),
@@ -497,7 +635,7 @@ export function grand(scene: T.Scene, physics?: PhysicsWorld) {
       w: 1,
       kind: "suite",
     })),
-    ...[0, G].map((y) => ({ x: 0, y, z: -2, w: 1.2, kind: "lift" })),
+    ...stops.map((y) => ({ x: 0, y, z: -2, w: 1.2, kind: "lift" })),
     { x: 0, y: 0, z: 13, w: 2.06, kind: "entry" },
   ].map(({ x, y, z, w, kind }) => {
     const h = kind === "entry" ? 2.93 : 2.36;
@@ -561,22 +699,30 @@ export function grand(scene: T.Scene, physics?: PhysicsWorld) {
   inner.visible = false;
   const deck = fixed(0, -0.05, -4, 3.72, 0.14, 3.98);
   function setHeight(y: number) {
-    inner.visible = y > 0 && y < guestY;
+    inner.visible = !stops.includes(y);
     car.position.y = y;
-    marker.position.y = 1.18 + 0.19 * Math.round((6 * y) / guestY);
+    marker.position.y = 1.18 + 0.135 * Math.round(y / 3.15);
     deck?.setTranslation(
       { x: grandX, y: grandY + y - 0.05, z: grandZ - 4 },
       true,
     );
   }
-  return { root, car, doors, setHeight };
+  return {
+    root,
+    car,
+    doors,
+    setHeight,
+    windowControl: build.windowControl,
+    updateRooms: build.update,
+  };
 }
 
 // A single passenger lift. Only the landing occupied by the car can unlock.
 // Move the rider with the cabin while the character controller is suspended.
 export function passengerLift(
-  hotel: ReturnType<typeof grand>,
+  hotel: Omit<ReturnType<typeof grand>, "windowControl">,
   physics: PhysicsWorld,
+  levels = stops,
 ) {
   const motor = physics.primary;
   let from = 0,
@@ -585,8 +731,18 @@ export function passengerLift(
     height = 0;
   let rider: T.Vector3 | undefined;
   const local = () =>
-    new T.Vector3().copy(motor.body.translation()).sub(hotel.root.position);
-  const landing = (p: T.Vector3) => (p.y > guestY / 2 ? guestY : 0);
+    new T.Vector3()
+      .copy(motor.body.translation())
+      .sub(hotel.root.position)
+      .applyQuaternion(hotel.root.quaternion.clone().invert());
+  const landing = (p: T.Vector3) =>
+    levels[
+      T.MathUtils.clamp(
+        Math.round((p.y - characterFootOffset) / levels[1]!),
+        0,
+        levels.length - 1,
+      )
+    ]!;
   function inCab(p: T.Vector3) {
     return Math.abs(p.x) < 1.56 && p.z < -2.88 && p.z > -5.93;
   }
@@ -604,11 +760,12 @@ export function passengerLift(
     to = level;
     elapsed = 0;
   }
-  function board() {
+  function board(index = height === 0 ? Math.min(6, levels.length - 1) : 0) {
+    if (levels[index] === undefined || levels[index] === height) return false;
     if (!available()) return false;
     rider = local();
     rider.y = characterFootOffset + 0.02;
-    call(height === 0 ? guestY : 0);
+    call(levels[index]!);
     return true;
   }
   function reset(y: number) {
@@ -621,8 +778,13 @@ export function passengerLift(
   function update(dt: number) {
     const p = local(),
       level = landing(p);
+    hotel.updateRooms(p, dt);
     const near =
-      Math.abs(p.x) < 2.38 && p.z < 1.87 && p.z > -6.05 && !motor.isSeated;
+      Math.abs(p.x) < 2.38 &&
+      p.z < 1.87 &&
+      p.z > -6.05 &&
+      !motor.isSeated &&
+      Math.abs(p.y - characterFootOffset - level) < 0.42;
     if (near && from === to && level !== height) call(level);
     let arrived = false;
     const active = from !== to;
@@ -655,7 +817,10 @@ export function passengerLift(
         }
       }
       if (rider) {
-        const pos = rider.clone().add(hotel.root.position);
+        const pos = rider
+          .clone()
+          .applyQuaternion(hotel.root.quaternion)
+          .add(hotel.root.position);
         pos.y += height;
         motor.setSeated(!arrived, pos);
         if (arrived) rider = undefined;
@@ -665,13 +830,21 @@ export function passengerLift(
   }
   function prompt() {
     if (rider) return "Riding";
-    if (available()) return height === 0 ? "Floor 6" : "Lobby";
+    if (available())
+      return height === 0 ? "Floor " + Math.min(6, levels.length - 1) : "Lobby";
     return "";
   }
   return {
     reset,
     update,
     board,
+    available,
+    get index() {
+      return levels.indexOf(height);
+    },
+    platform: hotel.car,
+    base: hotel.root.position.y,
+    heading: hotel.root.rotation.y + Math.PI,
     prompt,
     get riding() {
       return !!rider;

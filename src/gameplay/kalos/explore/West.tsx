@@ -1,3 +1,4 @@
+import {names} from "./storeys";
 import { controller } from "./controller";
 import {
   bindings,
@@ -299,6 +300,11 @@ export default function West({
         e.code !== "Escape"
       )
         return;
+      if(e.type==="keydown" && !e.repeat && !controls.paused && /^(Digit|Numpad)[0-9]$/.test(e.code) && canvas.current?.parentElement?.querySelector(".grandStops")){
+        const button=canvas.current?.parentElement?.querySelectorAll<HTMLButtonElement>(".grandStops button")[Number(e.code.slice(-1))];
+        if(button&&!button.disabled)button.click();
+        return;
+      }
       const map = controls.prefs!.bindings;
       const remap = Object.keys(map).find((k) => map[k] === e.code);
       const code = remap ?? (map[e.code] ? "" : movementCode(e.code));
@@ -513,6 +519,10 @@ export default function West({
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
+      {!controls.paused && display?.liftAt!==undefined && <div className="grandStops" aria-label={(display.liftName??"Kalos Grand")+" lift"}>
+        <strong>{display.liftName??"KALOS GRAND"}　 /　 {display.liftAt||"G"}</strong>
+        {(display.stops??names).map((n,i)=><button key={i} disabled={i===display.liftAt} onClick={()=>{controls.liftStop=i; controls.action=true}}>{i}　{n}</button>)}
+      </div>}
       <canvas
         aria-label={
           display?.market ? "Kalagun free roam" : "West Island free roam"

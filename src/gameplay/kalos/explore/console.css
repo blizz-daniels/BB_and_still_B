@@ -277,3 +277,13 @@
     max-height: 16vh;
   }
 }
+
+.westPlay .grandStops{position:absolute;z-index:15;top:6%;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(340px,47vw);padding:10px;background:#092d2cef;color:#ffd691;border:1px solid #cc9e62;border-radius:12px;gap:5px;pointer-events:auto}
+.westPlay .grandStops strong{grid-column:1/-1;padding:6px;font:700 12px system-ui;letter-spacing:2px}
+.westPlay .grandStops button{font:600 13px system-ui;text-align:left;color:#fff5da;padding:5px 8px;height:clamp(34px,10vh,48px);background:#27504e;border:0;border-radius:6px}
+.westPlay .grandStops button:disabled,.grandStops button:hover{color:#192a28;background:#ffc87a}
+
+.westPlay .grandStops{max-height:83dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#eac983 #092d2c}
+.westPlay .grandStops button{touch-action:manipulation;line-height:1.15}
+.westPlay .grandStops button:focus-visible{outline:2px solid #ffda91;outline-offset:1px}
+@media(max-width:670px){.westPlay .grandStops{width:min(340px,61vw)}.westPlay .grandStops button{font-size:11px}}

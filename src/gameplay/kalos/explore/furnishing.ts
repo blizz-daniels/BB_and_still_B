@@ -1,3 +1,4 @@
+import {rearOffset} from "./storeys";
 import * as T from "three";
 import { batch, cube, disc, stone } from "../street";
 import { counterZ, type Venue } from "./places";
@@ -107,10 +108,11 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
   screen(1.82, 1.1, z0);
   add(1.35, 1.17, z0 + 0.2, 0.22, 0.15, 0.26, ebony);
   add(1.35, 1.26, z0 + 0.2, 0.12, 0.04, 0.06, chalk);
-  add(0, 1.53, -f + 0.18, 7.4, 3.06, 0.16, bar);
-  for (let j = -14; j <= 14; j++)
-    add(j * 0.24, 1.52, -f + 0.28, 0.075, 3, 0.08, cool ? steel : wood);
-  sign(p.name, 0, 2.23, -f + 0.34, 6.54, 0.93, accent);
+  for (const side of [-1,1]) {
+    add(rearOffset(p)+side*2.55,1.53,-f+.18,2.6,3.06,.16,bar);
+    for(let j=-5;j<=5;j++)add(rearOffset(p)+side*2.55+j*.22,1.52,-f+.28,.075,3,.08,cool?steel:wood);
+  }
+  sign(p.name,0,2.81,-f+.34,5.1,.46,accent);
   const title =
     k === "hospital"
       ? "TRIAGE   /   01"
@@ -493,6 +495,23 @@ export function furnish(room: T.Group, p: Venue, solid: Solid) {
         chair(x + j, z0 + 1.22, 1, ebony);
       }
       lounge(x, 2);
+    } else if (g === "Housing" || p.code.startsWith("WI-H-")) {
+      // Leave the path behind the concierge open to the shared stair.
+      lounge(x, .35);
+      pendant(x, 1.38);
+      const u = s * (side - .43);
+      block(u, z0, .48, 2.15, 2.32, walnut);
+      for (let j = 0; j < 4; j++) {
+        for (let col = -1; col <= 1; col++) {
+          const v = z0 + col * .73;
+          add(u - s * .26, .56 + j * .43, v, .06, .39, .69, j % 2 ? accent : wood);
+          add(u - s * .3, .59 + j * .43, v, .04, .07, .47, ebony);
+          add(u - s * .32, .48 + j * .43, v + .15, .04, .05, .09, brass);
+        }
+      }
+      const px = s * Math.max(4.85, side * .67);
+      art(px, -f + .21, s < 0 ? 2 : 4);
+      sign(s < 0 ? "RESIDENTS" : "MAIL", px, 2.66, -f + .31, 2.27, .42, accent);
     } else if (g === "Workplaces" || k === "Travel agency") {
       for (const z of [z0, 1.1]) {
         block(x, z, 3.03, 0.81, 0.89, wood);

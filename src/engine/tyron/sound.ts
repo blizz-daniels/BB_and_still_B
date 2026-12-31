@@ -288,10 +288,10 @@ export class StreetSound {
   }
   // The island has no campaign generator or scripted shuttle. Its active
   // driver supplies the same wheel, impact and RPM telemetry as Free Drive.
-  island(volume: number, inside: boolean, evening: boolean, car?: State, busSpeed?: number) {
+  island(volume: number, inside: boolean, evening: boolean, car?: State, busSpeed?: number, openWindow = 0) {
     this.automate(this.master.gain, unit(volume), 0.025);
-    this.automate(this.outside.frequency, inside ? 990 : 10600, 0.13);
-    const wall = inside ? 0.32 : 1;
+    this.automate(this.outside.frequency, inside ? 990 + 7200 * unit(openWindow) : 10600, 0.13);
+    const wall = inside ? 0.32 + 0.5 * unit(openWindow) : 1;
     this.bed("city", wall * 0.09, 1, -0.18, 0.4);
     this.bed("birds", evening ? 0 : wall * 0.065, 0.92, 0.43, 0.4);
     this.bed("night", evening ? wall * 0.11 : 0, 1, -0.46, 0.4);
