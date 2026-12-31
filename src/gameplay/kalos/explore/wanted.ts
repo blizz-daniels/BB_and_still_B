@@ -14,13 +14,14 @@ export const offences = {
 } as const;
 export type Offence = keyof typeof offences;
 export type Witness = Point & {
+  id?: number;
   enabled: boolean;
   aboard: number;
   name: string;
   visits: number;
   yaw: number;
 };
-type Account = { name: string; quality: number };
+type Account = { residentId?: number; name: string; quality: number };
 export function accounts(
   crowd: Witness[],
   at: Point,
@@ -50,7 +51,7 @@ export function accounts(
           (p.visits ? 0.13 : 0),
       ),
     );
-    seen.push({ name: p.name, quality });
+    seen.push({ residentId: p.id, name: p.name, quality });
   }
   return seen.sort((a, b) => b.quality - a.quality).slice(0, 4);
 }

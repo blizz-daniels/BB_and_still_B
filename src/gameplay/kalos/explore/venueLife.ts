@@ -1,4 +1,4 @@
-import { chairIdle } from "./pose";
+import { sitAt, type SeatKind } from "./pose";
 import * as T from "three";
 import { createSkin, neighbourRecipe } from "../../kalagun/cast/model";
 import { neighbours } from "../../kalagun/neighbours";
@@ -24,7 +24,7 @@ type Job =
   | "Clerk"
   | "Customer"
   | "Attendant";
-type Spot = Point & { job: Job; yaw: number; seat?: number; to?: Point };
+type Spot = Point & { job: Job; yaw: number; seat?: number; kind?:SeatKind; to?: Point };
 const front = (j: Job) => j === "Reception" || j === "Host";
 export function occupants(room: Room, minute: number) {
   const plan: Spot[] = [];
@@ -35,7 +35,10 @@ export function occupants(room: Room, minute: number) {
     yaw = Math.PI,
     seat?: number,
     to?: Point,
-  ) => plan.push({ job, x, z, yaw, seat, to });
+  ) => {
+ const kind:SeatKind|undefined=!seat?undefined:room==="lobby"?"grand":seat>.56?"lounge":job==="Diner"?"dining":job==="Clerk"?"desk":typeof room!=="string"&&["Cinema","Event centre"].includes(room.kind)?"cinema":"waiting";
+ plan.push({job,x,z,yaw,seat,kind,to});
+ };
   const daytime = minute >= 420 && minute < 1320;
   if (room === "gallery") {
     add("Attendant", -17, 0.33, -Math.PI / 2, undefined, { x: -4, z: 0.33 });
@@ -96,7 +99,7 @@ export function occupants(room: Room, minute: number) {
       room.kind === "Clubhouse"
     ) {
       for (const side of [-1, 1])
-        add(hospitality ? "Guest" : "Visitor", side * x, -0.46, Math.PI, 0.585);
+        add(hospitality ? "Guest" : "Visitor", side * x, room.category==="Housing"||room.code.startsWith("WI-H-")?.35:-.5, Math.PI, 0.585);
     } else if (room.kind === "Salon") {
       add("Customer", x + 1, desk + 1.22, 0, 0.52);
     }
@@ -244,8 +247,7 @@ function cast(spot: Spot, id: number) {
   anim.reset();
   root.position.set(spot.x, 0.025, spot.z);
   root.rotation.y = spot.yaw;
-  const hip = root.getObjectByName("hipR")!,
-    anchor = new T.Vector3();
+  const seatAnchor=new T.Vector3(spot.x,0,spot.z);
   let phase = id * 1.719,
     back = !!spot.to && id % 2 === 0,
     pause = spot.to ? (back ? 5 + (id % 5) : (id % 5) * 0.48) : 0;
@@ -298,9 +300,7 @@ function cast(spot: Spot, id: number) {
       const handoff = this.asking && pause < 1.1 && !focus;
       if (spot.seat) {
         root.userData.motion = "Sit";
-        chairIdle(root,spot.seat,phase,speaking);
-        hip.getWorldPosition(anchor);
-        pos.y += spot.seat + .103 - (anchor.y - root.parent!.position.y);
+        sitAt(root,spot.kind!,seatAnchor,phase,speaking);
         return;
       }
       anim.update(
@@ -336,7 +336,7 @@ function cast(spot: Spot, id: number) {
   };
 }
 
-export function venueLife(world: T.Scene) {
+export function venueLife(world: T.Scene, reservedDining?:string) {
   const group = new T.Group(),
     seen = new Set<string>();
   world.add(group);
@@ -467,7 +467,9 @@ export function venueLife(world: T.Scene) {
             v?.z ?? grandZ,
           );
           group.rotation.y = v?.r ?? 0;
-          people = occupants(room, minute).map((spot, i) =>
+          people = occupants(room, minute)
+            .filter(spot=>!v||v.code!==reservedDining||spot.job!=="Diner"||spot.z>1)
+            .map((spot, i) =>
             cast(spot, (v?.seed ?? 22) + i * 9),
           );
           group.add(...people.map((a) => a.root));

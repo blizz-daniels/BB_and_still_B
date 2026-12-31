@@ -423,3 +423,61 @@ export function navigatorFor(market: boolean, door: Point) {
     return result;
   };
 }
+
+// Share the GPS graph. A cost field gives each possible turn a remaining
+// distance, without assigning an itinerary or moving a car along a spline.
+export function drivingSurface() {
+  const g = cache.get(false) ?? graph(false);
+  cache.set(false, g);
+  const bins = new Map<number, Edge[]>(),
+    key = (x: number, z: number) => x * 10000 + z;
+  for (const e of g.edges) {
+    const k = key(Math.floor(e.a.x / 16), Math.floor(e.a.z / 16));
+    if (!bins.has(k)) bins.set(k, []);
+    bins.get(k)!.push(e);
+  }
+  function nearest(p: Point) {
+    let best: Snap | undefined;
+    const x = Math.floor(p.x / 16),
+      z = Math.floor(p.z / 16);
+    for (let i = x - 1; i <= x + 1; i++)
+      for (let j = z - 1; j <= z + 1; j++)
+        for (const edge of bins.get(key(i, j)) ?? []) {
+          const point = closest(p, edge),
+            distance = range(p, point);
+          if (!best || distance < best.distance)
+            best = { edge, point, distance };
+        }
+    return best;
+  }
+  const fields = new Map<string, Float64Array>();
+  return (p: Point, goal?: Point) => {
+    const s = nearest(p);
+    if (!s) return;
+    const { a, b, road } = s.edge;
+    let cost = 0;
+    if (goal) {
+      const id = goal.x + "/" + goal.z;
+      let costs = fields.get(id);
+      if (!costs) {
+        const target = nearest(goal);
+        if (target) {
+          costs = solve(g.nodes, target).costs;
+          fields.set(id, costs);
+        }
+      }
+      if (costs)
+        cost = Math.min(
+          costs[a.id]! + range(s.point, a),
+          costs[b.id]! + range(s.point, b),
+        );
+      if (!Number.isFinite(cost) || !costs) cost = range(p, goal);
+    }
+    return {
+      offset: s.distance,
+      width: westRoads[road]!.width,
+      cost,
+      point: s.point,
+    };
+  };
+}

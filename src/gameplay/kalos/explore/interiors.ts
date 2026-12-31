@@ -359,10 +359,11 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
     let angle = 0;
     return {
       windowControl: build.windowControl,
-      update(q: Point & { y?: number }, dt: number) {
+      update(q: Point & { y?: number }, dt: number, people:(Point&{y:number})[]) {
         const a = local(p, q);
-        build.update(new T.Vector3(a.x, (q.y ?? p.floor) - p.floor, a.z), dt);
-        const active =
+        const nearby=people.filter(b=>range(b,p)<p.w+p.l).map(b=>{const v=local(p,b);return new T.Vector3(v.x,b.y-p.floor+1,v.z)});
+        build.update(new T.Vector3(a.x, (q.y ?? p.floor) - p.floor, a.z), dt,nearby);
+        const active = nearby.some(b=>b.y<3&&Math.abs(b.x)<2.55&&Math.abs(b.z-f)<3.45)||
           (q.y ?? p.floor) < p.floor + 3 &&
           Math.abs(a.x) < 2.55 &&
           Math.abs(a.z - f) < 3.45;
@@ -419,7 +420,7 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
         if (room.windowControl.label) return room.windowControl;
       return undefined;
     },
-    update(q: Point & { y?: number }, dt: number, night: number) {
+    update(q: Point & { y?: number }, dt: number, night: number, people:(Point&{y:number})[]=[]) {
       glow.emissiveIntensity = night * 0.76;
       if (range(anchor, q) > 5) {
         anchor = { x: q.x, z: q.z };
@@ -434,7 +435,7 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
       }
       let inside: Venue | undefined, near: Venue | undefined;
       for (const [p, v] of loaded) {
-        v.update(q, dt);
+        v.update(q, dt, people);
         if (inRoom(p, q) && (q.y ?? p.floor) < p.floor + p.h - 0.05) inside = p;
         if (range(p.door, q) < 9) near = p;
       }

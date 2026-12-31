@@ -179,8 +179,8 @@ export function neighbourRecipe(n: Neighbour) {
 
 // One material and one draw per detailed actor. Indexed positions stay shared within a panel.
 // Rotate the entire bind pose through pi about Y, preserving triangle winding and left/right.
-export function createSkin(p: Recipe, name: string) {
-  const model = Kala.build(p);
+export function createSkin(p: Recipe, name: string, build: typeof Kala.build = Kala.build) {
+  const model = build(p);
   const vertices: number[] = [],
     colors: number[] = [],
     indices: number[] = [],

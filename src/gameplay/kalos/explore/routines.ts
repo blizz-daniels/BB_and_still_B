@@ -18,18 +18,19 @@ export function routine(minute: number, id: number, role: string) {
 }
 export function rememberWitnesses(
   people: Resident[],
-  witnesses: { name: string }[],
+  witnesses: { name: string; residentId?: number }[],
   kind: string,
 ) {
   if (!["assault", "hijack", "theft", "pulse", "serious"].includes(kind))
     return;
-  const names = new Set(witnesses.map((w) => w.name));
+  const ids = new Set(witnesses.map((w) => w.residentId));
+  const names = new Set(witnesses.filter(w => w.residentId === undefined).map(w => w.name));
   for (const p of people) {
     if (
       p.brain.tier === "ambient" ||
       !p.enabled ||
       p.aboard >= 0 ||
-      !names.has(p.name)
+      (!ids.has(p.id) && !names.has(p.name))
     )
       continue;
     p.wary = Math.min(3, p.wary + 1);
@@ -38,9 +39,9 @@ export function rememberWitnesses(
 export function relationships(people: Resident[]) {
   const staff = people.filter((p) => p.brain.tier === "significant");
   return {
-    contacts: Object.fromEntries(staff.map((p) => [p.name, p.visits])),
+    contacts: Object.fromEntries(staff.map((p) => [`street:${p.id}`, p.visits])),
     caution: Object.fromEntries(
-      staff.filter((p) => p.wary).map((p) => [p.name, p.wary]),
+      staff.filter((p) => p.wary).map((p) => [`street:${p.id}`, p.wary]),
     ),
   };
 }
@@ -50,7 +51,7 @@ export function recall(
 ) {
   for (const p of people)
     if (p.brain.tier === "significant") {
-      p.visits = data.contacts?.[p.name] ?? 0;
-      p.wary = data.caution?.[p.name] ?? 0;
+      p.visits = data.contacts?.[`street:${p.id}`] ?? data.contacts?.[p.name] ?? 0;
+      p.wary = data.caution?.[`street:${p.id}`] ?? data.caution?.[p.name] ?? 0;
     }
 }

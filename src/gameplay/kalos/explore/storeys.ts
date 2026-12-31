@@ -357,7 +357,7 @@ export function construction(
       body: solid(x, y + 1.17, z, 1.86, 2.34, 0.1),
     });
   }
-  function update(p: T.Vector3, dt: number) {
+  function update(p: T.Vector3, dt: number, neighbours:T.Vector3[]=[]) {
     const indoor = Math.abs(p.x) < 22 && Math.abs(p.z) < 16;
     for (const part of detail)
       part.node.visible = !indoor || Math.abs(p.y - part.y - 1) < 5;
@@ -398,10 +398,11 @@ export function construction(
       );
     }
     for (const d of leaves) {
-      const near =
+      const atDoor=(p:T.Vector3)=>
         Math.abs(p.x - d.x) < 1.72 &&
         Math.abs(p.z - d.z) < 2.6 &&
         Math.abs(p.y - d.y - 1) < 1.55;
+      const near=atDoor(p)||neighbours.some(atDoor);
       const t = T.MathUtils.clamp(d.t + dt * (near ? 2.3 : -1.5), 0, 1);
       if (t === d.t) continue;
       d.t = t;
@@ -492,24 +493,25 @@ export function construction(
     }
     if (sleep) {
       if (depth > 10) {
-        block(left + 0.9, y + 0.27, front + 3.25, 1.25, 0.54, 2.9, accent);
+        block(left + 0.9, y + 0.185, front + 3.25, 1.25, 0.37, 2.9, accent);
         add(left + 0.4, y + 0.75, front + 3.25, 0.25, 0.63, 2.93, wood);
-        for (const s of [-1, 1])
-          add(left + 0.99, y + 0.66, front + 3.25 + s, 1, 0.21, 0.65, cream);
+        for (const s of [-1, 0, 1])
+          add(left + 0.99, y + 0.45, front + 3.25 + s*.95, 1, 0.16, 0.93, cream);
         block(left + 2.45, y + 0.21, front + 3.25, 0.74, 0.42, 1.9, wood);
         add(right - 0.21, y + 1.35, front + 3.4, 0.09, 1.24, 1.9, ink);
       }
       if (depth <= 10) {
+        add(right-.16,y+1.62,front+2.69,.07,.87,1.26,ink);
         // Compact island flats leave a corridor alongside the bed partition.
-        block(left + 0.78, y + 0.23, front + 1.95, 1.02, 0.46, 1.94, wood);
+        block(left + 0.78, y + 0.18, front + 1.95, 1.02, 0.36, 1.94, wood);
         add(left + 0.36, y + 0.72, front + 1.95, 0.19, 0.74, 1.94, accent);
         for (const t of [-1, 1]) {
           add(
             left + 0.87,
-            y + 0.54,
+            y + 0.435,
             front + 1.95 + t * 0.45,
             0.87,
-            0.19,
+            0.15,
             0.85,
             cream,
           );

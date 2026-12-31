@@ -550,3 +550,39 @@ See [sports sites, canopy constraints and review procedure](WEST_INFILL.md#west-
 ## 30 December 2026 · Interface review
 
 The public Start Game action opens West Island through #play. Camera, PC, touch, HUD, map directory and layout changes live in the shared free-roam screen. The existing sunset backdrop, isometric map projection, routes, save files, locomotion, traffic, buildings and native motion tables remain in place. The player package can be built with npm run build:player using the usual verified motion files.
+
+## 31 December 2026 · West Island neighbourhood pilot
+
+The opt-in district cohort adds 23 residents around Emeka, bounded service state, shared travel and a read-only local follow camera. See [scope and tests](WEST_NEIGHBOURHOOD.md).
+
+## Street trials
+
+The opt-in population now checks nearby street actors, slows vehicles and tests pedestrian clearance. The three standalone controller trials cover a van, a passable footpath and a blocked footpath.
+
+## West Island daily life
+
+The district pilot now includes a development inspector, time controls, 23 bed endpoints plus the separate Emeka system, an optional home lift route, service gestures, shared-bay checks, a limited kerb dispatch trial, household accounting and court rotations. See WEST_DAILY_LIFE.md for acceptance evidence. Keep production and other districts unchanged.
+
+## 31 December 2026 · West Island contact and homes
+
+See WEST_CONTACT.md for the trial URLs, census and review boundaries. Started at c3dd987. Added indoor rotation, scheduled visitors, near-field collision checks, seated drivers, short greetings and court breaks. Tests are in tests/unit/west-contact-pass.test.ts. Original untracked game assets remain outside the checkpoint.
+
+## 31 December 2026 · West Island patrol and seat review
+
+Added randomized local police responses, furniture-specific sitting, assigned diner seats and a standing court spectator in the West Island worktree. See WEST_PATROL.md for launch and verification scope.
+
+## 31 December 2026 · Intent-driven pursuits
+
+Replaced the timed motorcade with driver profiles, local steering, obstacle response, damage and cover selection. Compared clear and congested street fixtures in the engine renderer. Production build passed. See WEST_PURSUIT.md.
+
+## 31 December 2026 · West Island response decisions
+
+Added changing destinations, independent search, patrol reassignment, contact direction and fixture release. Reviewed rendered chases and lamp release. All 19 focused checks and production build passed. See WEST_RESPONSE.md.
+
+## 31 December 2026 · West Island standoff animation
+
+Installed the private Mixamo cover selection locally. Inspected rendered crouches, raised fire and withdrawal beside the vehicle. See WEST_STANDOFF.md for the clip list and installer.
+
+## 31 December 2026 • West Island shore release
+
+See [coast and working week](WEST_SHORE.md) for cast scope, persistence, release checks and outstanding limits.

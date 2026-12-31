@@ -293,3 +293,39 @@ See [sports sites, canopy constraints and review procedure](WEST_INFILL.md#west-
 ## 30 December 2026 · Interface preview
 
 Hardware performance and gyroscope behaviour still need physical Android testing. Driver and hood framing depend on the vehicle model. The UI reports actual vehicle condition and device charge. There are no separate player health, armour and stamina readings in the West Island display contract. Existing dialogue choices remain available in immersive mode. Older browser specs for legacy menu links and Play Kalos need migration. Only the interface-tour browser spec is targeted for this review.
+
+## 31 December 2026 · West Island neighbourhood pilot
+
+The development cohort can overlap legacy roles. Additional vehicles follow geometry without active driving physics. See [the phase register](WEST_NEIGHBOURHOOD.md) for uncovered interactions and existing animation failures.
+
+## Street trials
+
+A long obstruction can queue a resident indefinitely. The projected cohort cannot force legacy traffic to yield. Crossing prediction uses short linear extrapolation, and fixed geometry is sampled by rays for detours. Complex corners, stacked surfaces and sustained gridlock still need in-game checks.
+
+## Daily life acceptance
+
+Physical sedan guidance remains experimental. Dedicated route playback excludes moving legacy traffic. Lift paths are geometric and do not control the passenger cabin. Hotel suite 405 is a logical booking, with no assignment to room 601. The service batch has booking IDs and no physical taxi rider transfer. The pilot can still overlap legacy venue staff. Phone performance and complete street-to-interior passages remain unverified.
+
+## 31 December 2026 · West Island contact trial
+
+A solid wall can stop a journey indefinitely. Shape sweeps test translations using the initial orientation. Vehicle corner rotation and seat alignment still need full-route review. Legacy extras and the address register remain separate. Check apartment and crossing contention on target devices before release. See WEST_CONTACT.md.
+
+## West Island trial limitations
+
+Heavy traffic can delay a witnessed stop. Incident fire is visual. Seating was checked by profile, with no exhaustive per-instance mesh or physical Android certification. See WEST_PATROL.md.
+
+## West Island pursuit limits
+
+The visual exchange changes ammunition and pressure only. Ambient vehicles use kinematic contact checks. Static geometry and agents are less detailed beyond streaming range. A dense wreck can delay access to a door or an arrest. Full district and physical Android performance remain unverified.
+
+## West Island | Response review
+
+Simplified fixture recordings exclude secondary contact between a falling lamp and the rendered car. Kinematic chase bodies, streamed scenery and visual gunfire remain limitations. See WEST_RESPONSE.md.
+
+## Standoff playback
+
+The rise over a bonnet is blended from recorded poses. Vehicle sight checks approximate the bonnet and cabin. The private cache must be prepared before building on a clean checkout. See WEST_STANDOFF.md.
+
+## 31 December 2026 • West Island shore release
+
+See [coast and working week](WEST_SHORE.md) for cast scope, persistence, release checks and outstanding limits.

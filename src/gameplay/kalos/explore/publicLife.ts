@@ -119,6 +119,7 @@ export function resident(
     walking: false,
     pause: 0,
     talk: 0,
+    hello:0, socialCooldown:0,
     alarm: 0,
     attention: 0,
     temperament: ((id * 71 + 29) % 101) / 101,
@@ -440,6 +441,8 @@ export function advancePeople(
     p.anger = Math.max(0, p.anger - dt);
     if (first || range > 82) p.enabled = p.tier <= tier;
     if (!p.enabled) continue;
+    p.hello=Math.max(0,p.hello-dt);
+    p.socialCooldown=Math.max(0,p.socialCooldown-dt);
     p.talk = Math.max(0, p.talk - dt);
     p.pause = Math.max(0, p.pause - dt);
     p.attention = Math.max(0, p.attention - dt);
@@ -458,6 +461,21 @@ export function advancePeople(
     if (flee) {
       dest = dist(threat, p.a) > dist(threat, p.b) ? p.a : p.b;
       p.pause = p.talk = p.alarm = 0;
+    }
+    // Only idle sidewalk walkers can accept an interruption. Keep the original
+    // destination and yield immediately to alarms, the player and traffic.
+    if(reacting||p.alarm||(foot&&dist(foot,p)<1.6)){
+      if(p.hello)p.talk=0;
+      p.hello=0;
+    }
+    if(!first&&range<42&&p.role==="walk"&&!p.socialCooldown&&!p.pause&&!p.talk&&!reacting&&!p.alarm&&(!foot||dist(foot,p)>2)){
+      const friend=local.find(q=>q.id>p.id&&q.enabled&&q.role==="walk"&&!held?.has(q.id)&&!q.alarm&&!q.brain.remaining&&!q.pause&&!q.talk&&!q.socialCooldown&&
+      (p.id*13+q.id+Math.floor(minute/15))%5===0&&dist(q,p)>1.04&&dist(q,p)<2&&
+      !cars.some(c=>dist(c,p)<c.radius+2.3||dist(c,q)<c.radius+2.3));
+      if(friend){
+        for(const who of [p,friend]){who.socialCooldown=85;who.talk=who.hello=2.4}
+        p.notice={x:friend.x,z:friend.z};friend.notice={x:p.x,z:p.z};
+      }
     }
     const crossing = p.role === "cross";
     if (
@@ -533,7 +551,7 @@ export function advancePeople(
     if (weather === "rain" && moving && !crossing)
       speed *= 1.1 + 0.11 * p.temperament;
     if (weather === "evening" && p.role === "walk") speed *= 0.93;
-    if (p.attention > 0 && !p.talk) face = p.notice;
+    if (p.hello || (p.attention > 0 && !p.talk)) face = p.notice;
     if (reacting && !crossing) {
       speed = flee && here > 0.08 ? 3.3 + 1.6 * b.fear : 0;
       face = speed ? dest : threat;

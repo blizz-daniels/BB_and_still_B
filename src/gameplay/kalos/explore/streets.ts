@@ -16,7 +16,7 @@ import RAPIER from "@dimforge/rapier3d-compat";
 import type { PhysicsWorld } from "../../../engine/physics/physics-world";
 import { createSkin, neighbourRecipe } from "../../kalagun/cast/model";
 import { perform } from "../../kalagun/cast/performance";
-import { neighbours } from "../../kalagun/neighbours";
+import {look} from "./identity";
 import { creatorRig, parked, platform } from "../models/creator";
 import { elevation } from "../roads";
 import { surface } from "../motor";
@@ -160,7 +160,7 @@ function vehicle(
   return { rig, driver, brakes, used: false };
 }
 function actor(p: Resident) {
-  const profile = neighbours[(p.id * 9 + 3) % neighbours.length]!;
+  const profile = look("WI-STREET-"+p.id,p.role);
   const { root } = createSkin(neighbourRecipe(profile), p.name),
     anim = perform(root, p.id * 0.23, seatFade);
   anim.reset();
@@ -477,8 +477,10 @@ export function streets(
     weather: "day" | "rain" | "evening" = "day",
     walker?: Walker,
     minute = 780,
+    visitors:Obstacle[]=[],
   ) {
     time += dt;
+    obstacles.push(...visitors);
     const vehicles = fleet
       .filter((c) => c.enabled && c.speed > 0.08 && distance(c, focus) < 44)
       .map((c) => ({
@@ -492,6 +494,7 @@ export function streets(
         vz: c.dz * c.speed,
       }));
     reactions(focus, obstacles);
+    const before=people.filter(p=>p.enabled&&p.aboard<0&&distance(p,focus)<58).map(p=>({p,x:p.x,z:p.z}));
     advancePeople(
       people,
       dt,
@@ -506,6 +509,12 @@ export function streets(
       crowd.held,
       minute,
     );
+    for(const {p,x,z} of before){
+      const step=new T.Vector3(p.x-x,0,p.z-z),len=step.length();
+      if(len<.0001||len>2)continue;
+      const hit=physics.world.castShape({x,y:elevation(x,z)+1.04,z},new T.Quaternion(),step,new RAPIER.Capsule(.39,.29),0,1,false,RAPIER.QueryFilterFlags.EXCLUDE_SENSORS);
+      if(hit){p.x=x;p.z=z;p.pace=0;p.blocked+=dt}
+    }
     const nearbyCars = [...obstacles, ...vehicles];
     const items = props.step(
       dt,

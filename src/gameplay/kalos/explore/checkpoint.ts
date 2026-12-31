@@ -1,9 +1,16 @@
+import {validDispatch,type DispatchSave} from "./bystander";
+import {validDistrict,type DistrictSave} from "./neighbour";
+import { validWeek, type WeekSave } from "./week";
 import {validWeather,type WeatherState} from "./climate";
 import { impactZones, vehicleComponents, type Condition } from "../../vehicles/vehicle-condition";
 import { markets, policeBond } from "./economy";
 
 export type IslandSave = {
   version: 1;
+  pilotWeek?: WeekSave;
+  neighbourhood?:DistrictSave;
+  response?:DispatchSave;
+  pilotVehicle?: {condition: Condition; wrecked:boolean};
   climate?:WeatherState;
   caution?: Record<string,number>;
   contacts?: Record<string,number>;
@@ -20,10 +27,17 @@ export const islandKey = "kala.west.checkpoint.v1";
 const slot=(actor:IslandSave["actor"])=>actor==="charles"?islandKey:islandKey+".reggie";
 
 function valid(s: IslandSave) {
+  if(s.response!==undefined&&!validDispatch(s.response))return false;
+  if(s.neighbourhood!==undefined && (!s.pilotWeek || !validDistrict(s.neighbourhood) || Math.abs(s.neighbourhood.time-s.pilotWeek.time)>.001))return false;
+  if(s.pilotWeek!==undefined && !validWeek(s.pilotWeek))return false;
   if(s.climate!==undefined && !validWeather(s.climate))return false;
   const w = s.wallet;
   const c = s.car;
   const fraction = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1;
+  const pilot = s.pilotVehicle;
+  if (pilot !== undefined && (!s.pilotWeek || typeof pilot.wrecked !== "boolean" ||
+      !impactZones.every(k => fraction(pilot.condition.panels[k])) ||
+      !vehicleComponents.every(k => fraction(pilot.condition.parts[k])))) return false;
   if (c !== undefined && (c.id !== "WI-P0" ||
       ![c.x,c.y,c.z,c.yaw].every(Number.isFinite) ||
       c.x < 150 || c.x > 1720 || c.y < -1 || c.y > 80 || c.z < 2800 || c.z > 5100 ||

@@ -775,7 +775,7 @@ export function passengerLift(
     hotel.setHeight(y);
     for (const d of hotel.doors) d.pose(0);
   }
-  function update(dt: number) {
+  function update(dt: number, guests: {x:number;y:number;z:number}[] = []) {
     const p = local(),
       level = landing(p);
     hotel.updateRooms(p, dt);
@@ -792,7 +792,9 @@ export function passengerLift(
       const open =
         d.kind === "lift"
           ? !active && near && d.y === height
-          : !motor.isSeated &&
+          : (d.kind === "entry" && guests.some(g => Math.abs(g.x-grandX)<2.65 &&
+              Math.abs(g.z-grandZ-d.z)<3.44 && Math.abs(g.y-grandY)<1.3)) ||
+            !motor.isSeated &&
             level === d.y &&
             Math.abs(p.x - d.x) < (d.kind === "suite" ? 1.56 : 2.65) &&
             Math.abs(p.z - d.z) < 3.44;

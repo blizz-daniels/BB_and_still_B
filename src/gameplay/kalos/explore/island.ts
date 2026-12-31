@@ -1,3 +1,13 @@
+import { streetCars } from "./pursuit";
+import {sites as neighbourhoodSites} from "./neighbourPlan";
+import {responseScene} from "./responseScene";
+import {bodySpace} from "./bodySpace";
+import {inspector} from "./citizenInspector";
+import {dispatch as dispatchDuties,traceDriver} from "./dutyBoard";
+import {commuteInput} from "./commuteMotor";
+import type {Traffic} from "./routeSafety";
+import {neighbourScene} from "./neighbourScene";
+import { weekScene } from "./weekScene";
 import {names,roomType} from "./storeys";
 import { compoundWorld } from "./parcelRender";
 import { allBays, parcelSurface, localLanes, localLinks, publicSpaces } from "./parcelPlan";
@@ -89,7 +99,7 @@ import {
   vehicleYaw,
   parked,
 } from "../../vehicles/vehicle-physics";
-import { freshCondition, applyImpact } from "../../vehicles/vehicle-condition";
+import { freshCondition, applyImpact, impactZone } from "../../vehicles/vehicle-condition";
 import {
   fromExport,
   type Surface,
@@ -133,7 +143,19 @@ import {
 import { grand, grandX, grandY, grandZ, guestY, passengerLift } from "./grand";
 const up = new T.Vector3(0, 1, 0);
 const down = { x: 0, y: -1, z: 0 };
-const spawn = () =>
+// Optional QA start beside the driver's side at the office during the late shift.
+function weekOnly(){return import.meta.env.DEV && new URLSearchParams(location.search).get("population")==="week"}
+function neighbourhoodTrial(){
+  return import.meta.env.DEV && new URLSearchParams(location.search).get("population")==="district";
+}
+function courtTrial(){return neighbourhoodTrial() && new URLSearchParams(location.search).get("start")==="court"}
+function officeTrial() {
+  if (!import.meta.env.DEV) return false;
+  const query=new URLSearchParams(location.search);
+  return query.get("population")==="week" && query.get("start")==="office";
+}
+const spawn = () => courtTrial() ? new T.Vector3(1054.2,elevation(1054.2,3977.7)+characterFootOffset+.3,3977.7) : officeTrial()
+  ? new T.Vector3(1210.6, elevation(1210.6,4074.5)+characterFootOffset+.32,4074.5) :
   new T.Vector3(
     928.65,
     elevation(928, 4120) + characterFootOffset + 0.22,
@@ -389,7 +411,7 @@ export function play(
   hotelBay(exterior,physics);
   expressStop(exterior, westStop, elevation(928, 4088), false);
   const rooms = interiors(exterior, physics);
-  const locals = venueLife(world);
+  const locals = venueLife(world,!weekOnly()?neighbourhoodSites.food:undefined);
   let venue: Venue | undefined;
   let storey=0;
   function floorGuide(p:Venue) {
@@ -423,7 +445,7 @@ export function play(
   let lift=grandLift;
   function updateLifts(dt:number){
     let active=grandLift;
-    let arrived=grandLift.update(dt);
+    let arrived=grandLift.update(dt,market?[]:district?.footprints().filter(b=>!b.vehicle));
     for(const service of rooms.services){
       const cab=service.lift;
       const done=cab.update(dt);
@@ -771,7 +793,151 @@ export function play(
     ended = false;
   const still = new T.Vector3();
   let minute = 15 * 60;
-  let conditions: "day"|"rain"|"evening" = "day";
+  const trial = neighbourhoodTrial() || import.meta.env.DEV && new URLSearchParams(location.search).get("population")==="week";
+  if (trial) minute = courtTrial()?722:officeTrial() ? 1020 : 7 * 60 + 9;
+  const pilot = weekScene(exterior, minute, canvas);
+  const district=!weekOnly()?neighbourScene(exterior,minute,canvas):undefined;
+  const localPolice=district?responseScene(exterior,canvas):undefined;
+  const physicalDrive=trial&&new URLSearchParams(location.search).get("motor")==="physical";
+  const observeMotor=(v:ActiveCar)=>{
+    const a=v.motor.body.translation();
+    return {x:a.x,y:a.y-chassisHeight+.13,z:a.z,yaw:vehicleYaw(v.motor.body),speed:Math.abs(v.motor.speed())};
+  };
+  let refreshTraffic = 0;
+  const solidsForPeople=bodySpace(physics.world,id=>id==="WI-PILOT-01"?pilotVehicle?.motor.body:undefined);
+  const traffic: Traffic = {
+    sweep(id,from,to,vehicle){
+      const eye=current?.motor.body.translation()??physics.probe.translation();
+      return Math.hypot(from.x-eye.x,from.z-eye.z)>85||!!solidsForPeople?.sweep(id,from,to,vehicle);
+    },
+    items: [],
+    clear(a, b) {
+      const ray = new T.Vector3(b.x - a.x, 0, b.z - a.z),
+        length = ray.length();
+      return (
+        length < 0.001 ||
+        physics.firstFixedHit(
+          new T.Vector3(a.x, a.y + 0.8, a.z),
+          ray.normalize(),
+          length + 0.28,
+        ) === undefined
+      );
+    },
+  };
+  function streetTraffic(delta: number) {
+    if (market || delta > 0.35) {
+      refreshTraffic = 0;
+      return;
+    }
+    refreshTraffic -= delta;
+    if (refreshTraffic > 0) return traffic;
+    refreshTraffic = 0.12;
+    const items = traffic.items;
+    items.length = 0;
+    const player = foot(),
+      center = current?.motor.body.translation() ?? player;
+    const near = (p: { x: number; z: number }) =>
+      Math.abs(p.x - center.x) < 95 && Math.abs(p.z - center.z) < 95;
+    if (!current && !life.wallet.ride)
+      items.push({
+        id: "Charles",
+        x: player.x,
+        y: player.y - characterFootOffset,
+        z: player.z,
+        radius: 0.41,
+      });
+    for (const p of life.people)
+      if (p.enabled && p.aboard < 0 && near(p))
+        items.push({
+          id: "walk-" + p.id,
+          x: p.x,
+          z: p.z,
+          y: elevation(p.x, p.z),
+          radius: 0.36,
+        });
+    for (const d of life.drivers)
+      if (d.enabled && !d.claimed && near(d)) {
+        for (const offset of [-1, 0, 1])
+          items.push({
+            id: "traffic-" + d.id,
+            x: d.x + d.dx * offset * (d.half - 0.95),
+            z: d.z + d.dz * offset * (d.half - 0.95),
+            y: elevation(d.x, d.z),
+            radius: 1.04,
+            vx: d.dx * d.speed,
+            vz: d.dz * d.speed,
+          });
+      }
+    for (const v of vehicles) {
+      const q = v.motor.body.translation();
+      if (!near(q)) continue;
+      const vel = v.motor.body.linvel(),
+        yaw = vehicleYaw(v.motor.body);
+      const { width, length } = v.data.dimensions;
+      for (const offset of [-1, 0, 1])
+        items.push({
+          id:
+            v === pilotVehicle && v !== current && !v.taken
+              ? "WI-PILOT-01"
+              : v.id,
+          x: q.x + (offset * Math.sin(yaw) * (length - width)) / 2,
+          z: q.z + (offset * Math.cos(yaw) * (length - width)) / 2,
+          y: q.y - chassisHeight,
+          radius: width * 0.54,
+          vx: vel.x,
+          vz: vel.z,
+        });
+    }
+    return traffic;
+  }
+  function advancePilot(dt:number) {
+    if (!pilot) return;
+    observePilotVehicle();
+    const elapsed = (minute - (pilot.save().time % 1440) + 1440) % 1440;
+    if (elapsed > 1e-7 && elapsed < 1440 - 1e-7) {
+      let street = streetTraffic(elapsed);
+      const eye=foot().copy(current?.motor.body.translation()??physics.probe.translation());
+      if(street&&localPolice){
+        localPolice.sim.step(dt,eye,wanted.level>0||custody.locked||!!current?.wrecked,
+          {...street,items:[...street.items,...(district?.sim.obstacles()??[])],impact(id,x,z,speed){
+            const v=vehicles.find(v=>v.id===id);if(!v)return;
+            const body=v.motor.body, impulse=body.mass()*Math.min(6,speed*.36);
+            body.applyImpulse({x:x*impulse,y:0,z:z*impulse},true);
+            v.condition=applyImpact(v.condition,{zone:impactZone(-x,-z,vehicleYaw(body)),speed});
+          }});
+        const nearby=localPolice.footprints();
+        if(nearby.length)street={...street,items:[...street.items,...nearby.map(p=>({...p,radius:p.vehicle?2.3:.37}))]};
+      }
+      if(street&&district)district.sample(elapsed,eye,street,weather.rain>.35);
+      pilot.advance(
+        elapsed,
+        street && district
+          ? { ...street, items: [...street.items, ...district.sim.obstacles()] }
+          : street,
+          physicalDrive&&pilotVehicle&&pilotVehicle!==current?observeMotor(pilotVehicle):undefined,
+      );
+      const v = pilot.view();
+      district?.sim.advance(
+        elapsed,
+        { rain: weather.rain > 0.35 },
+        street && {
+          ...street,
+          items: [
+            ...street.items,
+            { ...v.person, id: "Emeka", radius: v.driving ? 2.2 : 0.36 },
+          ],
+        },
+      );
+    if(solidsForPeople){
+      const v=pilot.view();
+      const bodies=[...(district?.footprints()??[]),...(localPolice?.footprints()??[])];
+      if(!v.driving||!pilotVehicle)bodies.push({...v.person,id:"WI-PILOT-01",vehicle:v.driving});
+      solidsForPeople.update(street?bodies.filter(p=>Math.hypot(eye.x-p.x,eye.z-p.z)<65):[]);
+      canvas.dataset.citizenBodies=JSON.stringify({active:solidsForPeople.count,blocked:solidsForPeople.contacts})
+    }
+    }
+  }
+  let conditions: "day" | "rain" | "evening" = "day";
   const density = () => input.density ?? "normal";
   life.reset(density());
   let nextShadow = 0;
@@ -808,6 +974,43 @@ export function play(
       }
     | undefined;
   type ActiveCar = (typeof vehicles)[number];
+  // Exactly one representation owns the sedan. Stream a normal private
+  // vehicle into the fleet while parked, and observe it before each transition.
+  let pilotVehicle: ActiveCar | undefined;
+  let pilotDamage={condition:freshCondition(),wrecked:false};
+  function observePilotVehicle() {
+    const v=pilotVehicle;
+    if(!v||!pilot)return;
+    const q=v.motor.body.translation();
+    pilot.observeCar({x:q.x,y:q.y-chassisHeight,z:q.z,yaw:vehicleYaw(v.motor.body)},v.taken||v===current,v.wrecked||gear.emp.has(v));
+    pilotDamage={condition:v.condition,wrecked:v.wrecked};
+  }
+  function clearPilotVehicle(){
+    const v=pilotVehicle;
+    if(!v)return;
+    if(nearest===v)nearest=undefined;
+    const index=vehicles.indexOf(v);
+    if(index>=0){vehicles.splice(index,1);removeExtra(v);}
+    pilotVehicle=undefined;
+  }
+  function streamPilotVehicle(at:Planar) {
+    if(!pilot)return;
+    const state=pilot.view(),car=state.car;
+    const dist=Math.hypot(at.x-car.x,at.z-car.z);
+    if(pilotVehicle){
+      if(physicalDrive&&state.driving&&!market&&dist<130)return;
+      if(pilotVehicle!==current && (state.driving || (dist>115 && pilotVehicle.motor.speed()<.35 && !gear.emp.has(pilotVehicle))))clearPilotVehicle();
+      return;
+    }
+    if((state.driving&&!physicalDrive) || dist>76 || market)return;
+    const floor=state.displaced?car.y:car.y-.13;
+    const v=spawnVehicle([2,car.x,car.z,"#cbd0d1",state.driving&&!state.chassis?car.yaw+Math.PI:car.yaw,floor],"private",pilot.carId);
+    v.taken=!!state.displaced?.taken;
+    v.wrecked=pilotDamage.wrecked;
+    v.condition=pilotDamage.condition;
+    vehicles.push(v);
+    pilotVehicle=v;
+  }
   let trafficCar: ReturnType<typeof life.stopped>;
   let displacement:
     | {
@@ -2187,7 +2390,7 @@ export function play(
     const at = foot();
     let dist = 3.85;
     for (const v of vehicles) {
-      if (v.fleet === "Tank" || v.wrecked) continue;
+      if (v.fleet === "Tank" || v.wrecked || (v===pilotVehicle && pilot?.view().driving)) continue;
       const d = at.distanceTo(v.motor.body.translation());
       if (d < dist && v.motor.speed() < 0.7) {
         dist = d;
@@ -2247,6 +2450,9 @@ export function play(
   function step(dt: number) {
     clock += dt;
     minute = advanceClock(minute, dt);
+    const beginPilot=panel?performance.now():0;
+    advancePilot(dt);
+    if(panel)cpu+=performance.now()-beginPilot;
     gear.shoulder=input.prefs?.shoulder?-1:1;
     consumeInput();
     if(meal){
@@ -2499,6 +2705,10 @@ export function play(
     }
     const parkingAt=current?.motor.body.translation() ?? start;
     if(!market)streamParking(parkingAt);
+    if(pilot)streamPilotVehicle(parkingAt);
+    const guidance=physicalDrive?pilot?.guidance():undefined;
+    if(guidance&&pilotVehicle&&pilotVehicle!==current&&!pilotVehicle.taken&&!market)
+      orders.set(pilotVehicle,commuteInput(observeMotor(pilotVehicle),guidance));
     for (const v of vehicles) {
       v.motor.prepare(
         dt,
@@ -2535,11 +2745,12 @@ export function play(
     motion.x += recoil.x;
     motion.z += recoil.z;
     recoil.multiplyScalar(Math.exp(-dt * 6.5));
+    if(district&&!market)dispatchDuties(district.sim.state.duties,life.drivers);
     life.step(
       dt,
       focus,
       current || bus ? undefined : start,
-      vehicles.map((v, id) => {
+      [...vehicles.map((v, id) => {
         const { x, y, z } = v.motor.body.translation();
         const { width, length } = v.data.dimensions;
         const velocity = v.motor.body.linvel();
@@ -2564,13 +2775,16 @@ export function play(
           vx: velocity.x,
           vz: velocity.z,
         };
-      }),
+      }), ...(!market && localPolice?.sim.state.active?.chase ? streetCars(localPolice.sim.state.active.chase).filter(c=>Math.hypot(c.x-focus.x,c.z-focus.z)<65) : [])],
       density(),
       conditions,
       vault.active || custody.locked || current || bus || lift.riding
         ? undefined
         : { p: start, v: motion, hit: impactActor, down: balance.active },
       minute,
+      market || !pilot ? [] : [...(district?.footprints()??[]),...(localPolice?.footprints().filter(b=>!b.vehicle)??[]), ...((v)=>v.driving&&pilotVehicle?[]:[{...v.person,vehicle:v.driving}])(pilot.view())]
+        .filter(b=>Math.hypot(b.x-focus.x,b.z-focus.z)<65&&Math.abs(b.y-elevation(b.x,b.z))<1.4)
+        .map(b=>({x:b.x,z:b.z,radius:b.vehicle?1.1:.38,halfLength:b.vehicle?2.4:undefined,yaw:b.yaw})),
     );
     if (balance.active) {
       balance.step(dt);
@@ -2762,7 +2976,17 @@ export function play(
     }
   }
   const lastShadow = new T.Vector3(0, 0, 0);
+  let cpu=0,previousFrame=0;
+  const panel=import.meta.env.DEV&&district&&new URLSearchParams(location.search).has("inspect")?inspector(canvas,delta=>{
+    if(!pilot||market||loading||current===pilotVehicle&&pilotVehicle||input.paused)return;
+    observePilotVehicle();
+    if(pilotVehicle)clearPilotVehicle();
+    pilot.advance(delta);district.sim.advance(delta,{rain:weather.rain>.35});
+    minute=pilot.view().time%1440;
+    refreshTraffic=0;
+  }):undefined;
   function frame(now: number) {
+    cpu=0;
     raf = requestAnimationFrame(frame);
     const dt = Math.max(0, Math.min(0.12, (now - last) / 1000));
     last = now;
@@ -2865,6 +3089,8 @@ export function play(
             )
           : spawn(),
       );
+      observePilotVehicle();
+      clearPilotVehicle();
       for (const extra of vehicles.splice(parking.length)) removeExtra(extra);
       resetLotParking();
       compounds.update(spawn(),!!grading);
@@ -2891,6 +3117,7 @@ export function play(
       current?.frame.position ?? foot(),
       dt,
       cycle.night,
+      market||!pilot?[]:[...(district?.footprints()??[]).filter(v=>!v.vehicle),...(pilot.view().driving?[]:[pilot.view().person])],
     );
     venue = building.inside;
     const visitor = foot();
@@ -3170,6 +3397,9 @@ export function play(
     );
     exterior.visible =
       !market;
+    if (!market) district?.render(dt,target);
+    if(!market)localPolice?.render(dt,target);
+    if (!market) pilot?.render(dt, target, pilotVehicle);
     if (exterior.visible) street.update(0, false, target);
     const wet = weather.rain>.12;
     for(const [mat,dry] of roadPaint) mat.color.copy(dry).multiplyScalar(1-.32*weather.water);
@@ -3426,6 +3656,7 @@ export function play(
       root.visible=!driver;
     }
     cam.lookAt(target);
+    if(!market)district?.camera(cam);
     canvas.dataset.meal=meal?.label??"";
     canvas.dataset.view=first?"first":"third";
     canvas.dataset.energy=String(gear.energy);
@@ -3491,6 +3722,10 @@ export function play(
     lighting.draw(target, cam, current?.frame);
     debug?.update();
     present();
+    if(panel&&district){
+      panel.sample(now,previousFrame?now-previousFrame:0,cpu,renderer instanceof T.WebGLRenderer?renderer.info.render.calls:0,district.sim.state);
+      previousFrame=now;
+    }
     const carrier = current;
     input.radar = {
       x,
@@ -3580,6 +3815,11 @@ export function play(
         : current?.taken
           ? "taken"
           : "normal";
+      if(district&&!market){
+       const duties=district.sim.state.duties;
+       canvas.dataset.trips=JSON.stringify({duties,local:life.drivers.filter(c=>c.enabled&&!c.claimed&&Math.hypot(c.x-target.x,c.z-target.z)<65).slice(0,24).map(c=>traceDriver(c,duties))});
+      }
+      if (pilot) canvas.dataset.pilot = JSON.stringify({...pilot.view(),physical:!!pilotVehicle,instances:vehicles.filter(v=>v.id===pilot.carId).length});
       canvas.dataset.mode = bus
         ? "bus"
         : handover()
@@ -3849,14 +4089,20 @@ export function play(
       const body = personal.motor.body;
       if (personal.motor.speed() > 0.5) throw Error("Wait for your car to stop.");
       const at = body.translation();
+      observePilotVehicle();
       writeIsland(store, { version: 1, actor, x,y,z,yaw, minute,
         car: {id:"WI-P0", x:at.x,y:at.y,z:at.z,yaw:vehicleYaw(body),condition:personal.condition},
         rain: weather.rain>.12, climate:{...weather,mode:input.weather==="evening"?"day":input.weather??"auto"}, seen: [...seen], pin: input.pin ?? "",
+        pilotWeek: pilot?.save(),
+        neighbourhood:district?.sim.save(),
+        response:localPolice?.sim.save(),
+        pilotVehicle: pilot ? pilotDamage : undefined,
         ...relationships(life.people),
         wallet: life.wallet.snapshot() });
       return "West Island saved · " + skyState(minute).label;
     }
     const {data, recovered} = readIsland(store,actor);
+    if(district&&data.neighbourhood?.registry&&district.sim.state.registry!==data.neighbourhood.registry)throw Error("Changed homes or stations. Current session unchanged.");
     const point = new T.Vector3(data.x,data.y,data.z);
     const floor = physics.firstFixedHit(point, down, characterFootOffset + 0.18);
     if (floor === undefined || Math.abs(floor-characterFootOffset) > 0.18)
@@ -3888,6 +4134,11 @@ export function play(
     Object.assign(weather,data.climate??{...climate(),mode:data.rain?"rain":"day",rain:data.rain?.68:0,water:data.rain?1:0});
     input.weather=weather.mode;
     minute = data.minute;
+    clearPilotVehicle();
+    pilotDamage=data.pilotVehicle??{condition:freshCondition(),wrecked:false};
+    pilot?.restore(data.pilotWeek, minute);
+    localPolice?.clear();localPolice?.sim.restore(data.response);
+    district?.sim.restore(data.neighbourhood,data.pilotWeek?.time??minute);
     input.setMinute = undefined;
     life.wallet.restore(data.wallet);
     recall(life.people,data);
@@ -3911,6 +4162,9 @@ export function play(
     balance.reset();
     life.crowd.reset();
     closeMeal();
+    localPolice?.clear();solidsForPeople?.dispose();panel?.dispose();district?.dispose();
+    pilot?.dispose();
+    delete canvas.dataset.trips;delete canvas.dataset.pilot;
     locals.dispose();
     rooms.dispose();
     compounds.dispose();

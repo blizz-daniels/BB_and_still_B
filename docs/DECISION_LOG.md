@@ -466,3 +466,39 @@ See [sports sites, canopy constraints and review procedure](WEST_INFILL.md#west-
 ## 30 December 2026 · Navigation and controls
 
 The public launch menu exposes one playable entry. Direct historical routes remain available to the developer. Use F2 to hide information while leaving H for grapple or horn and C for crouch. Preserve the independent pause affordance on touch. Store preferences and per-state pad geometry separately from character checkpoints. Keep the projection and hit testing aligned, and use the same shoulder side for both rendering and device fire.
+
+## 31 December 2026 · West Island neighbourhood pilot
+
+Preserve the live fleet and staffing until the pilot passes physical routes and occupancy tests. Fixed five-minute service events use the same clock as continuous route interpolation.
+
+## West Island commute delays
+
+Use a separate travel delay for each trip and keep the city clock running. Sample nearby street actors on the simulation clock. Reuse the delayed location for the assigned car, shift attendance and inspection. Older v1 checkpoints default to clear routes.
+
+## Daily life
+
+Keep a sorted registry assignment record in the optional district save. Reject incompatible new registry records before changing the player. Reuse the existing driver controls and kerb braking for the Grand trial. Start physical sedan guidance only on the development branch with the motor flag. Keep observed simulation costs separate from software WebGL frame times.
+
+## 31 December 2026 · West Island population
+
+Allocate one primary resident per mapped flat, keep the 24 established residents and use a separate guest register. Derive everyday schedules from stable IDs. Store sparse travel delays and greeting cooldowns on the existing district save. Existing snapshots initialize missing fields. Keep the expanded census in the district development trial.
+
+## West Island ambient patrols
+
+Keep calls independent of player wanted and custody state. Use a single saved incident with randomized quiet time. Share a skeleton-based seated pose solver across venues and flats. See WEST_PATROL.md.
+
+## West Island | Independent pursuits
+
+Use the shared street graph as a distance estimate for live steering. Keep driver intentions and officer decisions in the checkpoint. Reserve the legacy loop for migrating earlier saves. See WEST_PURSUIT.md.
+
+## West Island | Officer sightings and contact
+
+Choose response roles from position, visibility and condition. Keep a separate sighting per car and transfer incoming velocity into existing street contacts. See WEST_RESPONSE.md.
+
+## Standoff motion sources
+
+Retarget Mixamo K167 and K206 for ambient cover only. Keep the existing player role assignments and original procedural fallback. Use independent per-actor phases and simulated visibility. See WEST_STANDOFF.md.
+
+## 31 December 2026 • West Island shore release
+
+See [coast and working week](WEST_SHORE.md) for cast scope, persistence, release checks and outstanding limits.
