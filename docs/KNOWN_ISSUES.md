@@ -329,3 +329,7 @@ The rise over a bonnet is blended from recorded poses. Vehicle sight checks appr
 ## 31 December 2026 • West Island shore release
 
 See [coast and working week](WEST_SHORE.md) for cast scope, persistence, release checks and outstanding limits.
+
+### West Island household simulation
+
+Work and school can occur offscreen. The commuter pool represents local trip demand and does not maintain one physical vehicle per person through an entire trip. Some households leave cars parked all day. Scheduled parking changes wait until the player moves away. Parking totals vary with reserved bays and nearby vehicles. Mobile browser checks do not measure physical Android performance.

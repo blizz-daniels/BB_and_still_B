@@ -275,7 +275,7 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
             p.l - 3.3,
             (p.seed + i + unit.side) % 3 ? p.accent : "#b35534",
             level.sleep,
-            unit.layout,
+            unit.layout,1,unit.use==="Flat",
           );
         }
       }

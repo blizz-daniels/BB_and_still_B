@@ -342,6 +342,7 @@ function lane(dir: number, index: number) {
           : 8.6 + ((id * 17) % 29) * 0.1,
       speed: 7,
       braking: false,
+      commuter:false,householdDriver:"",
       enabled: true,
       claimed: false,
       shift: 0,
@@ -360,6 +361,7 @@ function lane(dir: number, index: number) {
 export type Driver = ReturnType<typeof lane>[number];
 function wanted(c: Driver, d: Density) {
   if (c.claimed) return false;
+  if(c.commuter)return !!c.householdDriver && (d!=="quiet"||c.id%3===0);
   return (
     c.model === 8 ||
     d === "busy" ||

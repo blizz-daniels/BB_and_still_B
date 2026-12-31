@@ -75,7 +75,7 @@ export function plan(p: Venue) {
             side,
             use: roomType(p),
             layout: upperLayout(p, i, side),
-            capacity: sleep ? 2 : 0,
+            capacity: home ? 4 : sleep ? 2 : 0,
             rooms: sleep
               ? ["living", "bedroom", "bathroom", "kitchen", "balcony"]
               : [upperLayout(p, i, side)],
@@ -428,6 +428,7 @@ export function construction(
     sleep: boolean,
     use: string,
     dir = 1,
+    residential=false,
   ) {
     const node = new T.Group();
     node.name = "Interior / " + use;
@@ -535,6 +536,18 @@ export function construction(
       add(bx, y + 0.75, back - 1.96, 1.98, 0.09, 1.65, accent);
       for (const s of [-1, 1])
         add(bx + s * 0.46, y + 0.79, back - 0.82, 0.79, 0.17, 0.48, cream);
+      if(residential){
+        // Two additional berths within the footprint of the existing double.
+        for(const dx of [-.94,.94])for(const dz of [-1.19,1.19])
+          add(bx+dx,y+1.24,back-1.65+dz,.075,2.48,.075,wood)
+        block(bx,y+1.65,back-1.65,1.96,.12,2.46,wood)
+        for(const s of [-1,1]){
+          add(bx+s*.47,y+1.78,back-1.65,.92,.14,2.34,cream)
+          add(bx+s*.47,y+1.88,back-.8,.78,.09,.45,accent)
+          add(bx+s*.94,y+2.12,back-1.36,.065,.11,1.82,wood)
+        }
+        for(let step=0;step<5;step++)add(bx+.96,y+.29+step*.3,back-2.56,.09,.055,.5,brass)
+      }
       block(left + 1.33, y + 1.48, back - 3.25, 2.66, 2.96, 0.12, accent);
       block(right - 1.18, y + 1.48, front + 2.45, 2.36, 2.96, 0.12, cream);
       block(right - 2.36, y + 1.48, front + 0.51, 0.12, 2.96, 1.02, cream);

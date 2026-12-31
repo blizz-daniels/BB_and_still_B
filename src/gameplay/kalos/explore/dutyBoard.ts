@@ -56,7 +56,7 @@ export function dispatch(s: Board, drivers: Driver[]) {
     const release = () => s.runs.splice(s.runs.indexOf(r), 1);
     if (
       !c ||
-      !c.enabled ||
+      !c.enabled || c.commuter ||
       c.route !== 0 ||
       c.claimed ||
       c.evacuated >= 0 ||
@@ -88,7 +88,7 @@ export function dispatch(s: Board, drivers: Driver[]) {
   }
   for (const c of drivers) {
     if (
-      !c.enabled ||
+      !c.enabled || c.commuter ||
       c.claimed ||
       c.evacuated >= 0 ||
       c.changingRoad ||

@@ -13,7 +13,9 @@ Run `npm run dev` and use a separate test save. Open `/?population=district&insp
 
 ## Population
 
-The census assigns one primary resident to each of 502 mapped flats. Emeka and the original 23 neighbours retain their addresses. The remaining 478 have individual records and simpler routines. The calculation uses addresses, not the maximum number of people a room can sleep. It excludes hotel rooms. The legacy ambient cast remains a separate pool and is not included in that count.
+At the street contact checkpoint, the census assigned one primary resident to each of 502 mapped flats. Emeka and the original 23 neighbours retain their addresses. The remaining 478 have individual records and simpler routines. The calculation uses addresses, not the maximum number of people a room can sleep. It excludes hotel rooms. The legacy ambient cast remains a separate pool and is not included in that count.
+
+The current census keeps these addresses and adds 998 household members. The 502 flats include 74 solo homes, 285 families and 143 roommate households. Each person has a weekly routine and reciprocal contacts. See tests/unit/west-households.test.ts for occupancy, travel and parking checks.
 
 The 22 scheduled visitors arrive through the Grand stop, enter the lobby and return to the stop. Eleven have Old Town as their origin. Their travel beyond the stop is offstage. The address and origin register is included in the CSV. IDs, not display names, distinguish people.
 

@@ -1,3 +1,4 @@
+import {commuterSlots} from "./householdTravel";
 import { mountPhone } from "./weapon-grip";
 import {localTraffic} from "./local-traffic";
 import {junctionTraffic} from "./junction-traffic";
@@ -217,7 +218,7 @@ export function streets(
   const rotation = new T.Quaternion(),
     up = new T.Vector3(0, 1, 0);
   let junctions = junctionTraffic();
-  let lines = motorRoutes.map((_, i) => traffic("normal", i)),
+  let lines = motorRoutes.map((_, i) => commuterSlots(traffic("normal", i),i)),
     fleet = lines.flatMap((l) => l.cars),
     wallet = trading(),
     people = population(),
@@ -266,7 +267,7 @@ export function streets(
     returned.clear();
     deferred.fill(0);
     junctions = junctionTraffic();
-    lines = motorRoutes.map((_, i) => traffic(density, i));
+    lines = motorRoutes.map((_, i) => commuterSlots(traffic(density, i),i));
     fleet = lines.flatMap((l) => l.cars);
     wallet = trading();
     first = true;

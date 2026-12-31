@@ -586,3 +586,7 @@ Installed the private Mixamo cover selection locally. Inspected rendered crouche
 ## 31 December 2026 • West Island shore release
 
 See [coast and working week](WEST_SHORE.md) for cast scope, persistence, release checks and outstanding limits.
+
+### West Island residential expansion
+
+Retained all 502 addresses and grew the resident count to 1,500. Added shared flats, household contacts, staggered school and work routines, commuter traffic and long-stay parking. TypeScript and 56 tests in ten suites passed. A local touch-viewport smoke test loaded 1,500 residents and 22 visitors.

@@ -1,6 +1,6 @@
 # West Island • coast and working week
 
-Normal play loads the district, Emeka and ambient police independently of the debug camera. The weekday shift calendar uses Monday as day zero. The 23 route-based neighbours retain their IDs. There are 46 new named participants (four groups of eight plus fourteen workplace, hotel and café participants). The 502-person household registry and 22 scheduled Grand visitors remain separate. The additional cast uses timed destinations, with offscreen gaps for travel. Only nearby participants get skinned meshes. This does not triple the number of rendered people on every street.
+Normal play loads the district, Emeka and ambient police independently of the debug camera. The weekday shift calendar uses Monday as day zero. The 23 route-based neighbours retain their IDs. There are 46 new named participants (four groups of eight plus fourteen workplace, hotel and café participants). The registry counts 1,500 residents across 502 flats. The 22 scheduled Grand visitors are tracked separately. The additional cast uses timed destinations, with offscreen gaps for travel. Only nearby participants get skinned meshes. This does not triple the number of rendered people on every street.
 
 ## Where to look
 

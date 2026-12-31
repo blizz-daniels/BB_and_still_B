@@ -502,3 +502,7 @@ Retarget Mixamo K167 and K206 for ambient cover only. Keep the existing player r
 ## 31 December 2026 • West Island shore release
 
 See [coast and working week](WEST_SHORE.md) for cast scope, persistence, release checks and outstanding limits.
+
+### West Island household travel
+
+Keep a stable roster independent of the visible crowd budget. Use reciprocal links across homes, separate sleeping spots within each flat and individual trip windows. Assign commuter demand to pooled cars with a preference for nearby corridors. Defer parking changes while a car is visible or in use. Preserve existing service reservations and leave a portion of bays vacant.

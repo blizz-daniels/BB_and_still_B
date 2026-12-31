@@ -1,3 +1,5 @@
+import {demand,journey,householdParking} from "./householdTravel";
+import type {Citizen} from "./westCensus";
 import { streetCars } from "./pursuit";
 import {sites as neighbourhoodSites} from "./neighbourPlan";
 import {responseScene} from "./responseScene";
@@ -745,20 +747,25 @@ export function play(
       "WI-P" + i,
     ),
   );
-  type LotCar = { initial: (typeof parking)[number]; row: (typeof parking)[number]; id:string; active?: (typeof vehicles)[number]; shell?: T.Mesh; condition?: ReturnType<typeof freshCondition>; wrecked?:boolean };
+  type LotCar = { owner?:Citizen; present?:boolean; initial: (typeof parking)[number]; row: (typeof parking)[number]; id:string; active?: (typeof vehicles)[number]; shell?: T.Mesh; condition?: ReturnType<typeof freshCondition>; wrecked?:boolean };
   const lotColors=["#cbd0d1","#414d5c","#1b3444","#933b35","#a89b80"];
   const lotCars: LotCar[]=allBays.filter(b=>b.occupied && !parking.some(row=>Math.hypot(row[1]-b.x,row[2]-b.z)<5.2)).map((b,i)=>{
     const row:(typeof parking)[number]=[[1,2,3,4,5][i%5]!,b.x,b.z,lotColors[Math.floor(i/5)%lotColors.length]!,b.yaw,b.kind==="hotel"?elevation(928,4088)+.035:elevation(b.x,b.z)-.13];
     return {id:"WI-Y-"+b.id,row,initial:[...row]};
   });
+  const pinnedCars=new Set<string>();
+  let parkingMinute=-1;
   const lotShells=new T.Group();exterior.add(lotShells);
   let parkingFocus={x:Infinity,z:Infinity};
   function resetLotParking(){
-    for(const c of lotCars){c.shell?.removeFromParent();c.shell=undefined;c.active=undefined;c.row=[...c.initial];c.condition=undefined;c.wrecked=undefined;}
+    for(const c of lotCars){c.shell?.removeFromParent();c.shell=undefined;c.active=undefined;c.row=[...c.initial];c.present=undefined;c.condition=undefined;c.wrecked=undefined;}
     parkingFocus={x:Infinity,z:Infinity};
   }
   function streamParking(p:{x:number;z:number},force=false){
-    if(!force&&Math.hypot(p.x-parkingFocus.x,p.z-parkingFocus.z)<9)return;
+    const clock=district?.sim.state.time??minute
+    if(!force&&Math.floor(clock)===parkingMinute&&Math.hypot(p.x-parkingFocus.x,p.z-parkingFocus.z)<9)return;
+    parkingMinute=Math.floor(clock)
+    pinnedCars.clear()
     parkingFocus={x:p.x,z:p.z};
     for(const c of lotCars){
       const at=c.active?.motor.body.translation()??{x:c.row[1],z:c.row[2]},d=Math.hypot(at.x-p.x,at.z-p.z);
@@ -766,6 +773,13 @@ export function play(
         const v=c.active;
         c.row=[c.row[0],v.frame.position.x,v.frame.position.z,c.row[3],vehicleYaw(v.motor.body),v.frame.position.y];c.condition=v.condition;c.wrecked=v.wrecked;
         vehicles.splice(vehicles.indexOf(v),1);removeExtra(v);c.active=undefined;
+      }
+      if(c.owner){
+        const wanted=c.owner.mode!=="drive"||journey(c.owner,clock)==="home"
+        // Delay offscreen transfers while observed, occupied, displaced or damaged.
+        if(c.present===undefined||(!c.active&&!c.shell&&d>220&&!c.wrecked&&Math.hypot(c.row[1]-c.initial[1],c.row[2]-c.initial[2])<.6))c.present=wanted
+        if(!c.present)continue
+        pinnedCars.add(c.owner.id)
       }
       if(!c.active&&d<74){
         c.shell?.removeFromParent();c.shell=undefined;
@@ -797,6 +811,19 @@ export function play(
   if (trial) minute = courtTrial()?722:officeTrial() ? 1020 : 7 * 60 + 9;
   const pilot = weekScene(exterior, minute, canvas);
   const district=!weekOnly()?neighbourScene(exterior,minute,canvas):undefined;
+  const householdDemand=district?demand(district.directory.people):undefined;
+  if(district){
+    const reserved=new Set(["WI-H-987-4025-B0","WI-1200-4081-B0","WI-843-3891-B1","curb-Garden Boulevard-75--1"])
+    for(const r of district.plan.residents)if(r.motor){reserved.add(r.motor.start.id);reserved.add(r.motor.end.id)}
+    const vacant=allBays.filter(b=>!b.occupied&&!parking.some(row=>Math.hypot(row[1]-b.x,row[2]-b.z)<5.2))
+    const owners=householdParking(vacant,district.directory.people,reserved)
+    for(const b of vacant){
+      const owner=owners.get(b.id)
+      if(!owner)continue
+      const row:(typeof parking)[number]=[1+owner.seed%5,b.x,b.z,lotColors[(owner.seed>>>6)%lotColors.length]!,b.yaw,elevation(b.x,b.z)-.13]
+      lotCars.push({id:"WI-Y-"+b.id,row,initial:[...row],owner})
+    }
+  }
   const localPolice=district?responseScene(exterior,canvas):undefined;
   const physicalDrive=trial&&new URLSearchParams(location.search).get("motor")==="physical";
   const observeMotor=(v:ActiveCar)=>{
@@ -2705,6 +2732,7 @@ export function play(
     }
     const parkingAt=current?.motor.body.translation() ?? start;
     if(!market)streamParking(parkingAt);
+    if(!market&&district)householdDemand?.(district.sim.state.time,life.drivers,pinnedCars);
     if(pilot)streamPilotVehicle(parkingAt);
     const guidance=physicalDrive?pilot?.guidance():undefined;
     if(guidance&&pilotVehicle&&pilotVehicle!==current&&!pilotVehicle.taken&&!market)

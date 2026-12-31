@@ -1,3 +1,9 @@
+import {
+  households,
+  outing,
+  type Arrangement,
+  type Contact,
+} from "./households";
 import { plan, rearOffset } from "./storeys";
 import { places, address } from "./places";
 import { onWest } from "./parcelPlan";
@@ -57,6 +63,11 @@ function record(
     : Math.min(departure, Math.max(250, 1215 - stay - 2 * minutes));
   return {
     rooms: undefined as Rooms | undefined,
+    slot: 0,
+    household: "solo" as Arrangement,
+    contacts: [] as Contact[],
+    off: 0,
+    mode: "walk" as "walk" | "transit" | "remote" | "school" | "drive",
     id,
     home,
     seed,
@@ -93,6 +104,8 @@ type Rooms = {
   aisle: Position;
   talk: Position;
   angle: number;
+  own?: Position;
+  bunk?: Position;
   partner?: string;
   days: Stop[][];
 };
@@ -179,14 +192,14 @@ export function census(n: Neighbourhood) {
         people.push(person);
       }
   }
-  const byHome = new Map(people.map((p) => [p.home, p]));
+  const directory = households(n, people, record);
+  const byHome = new Map(people.filter((p) => !p.slot).map((p) => [p.home, p]));
   for (const p of people) {
     const r = p.rooms!,
       mate = byHome.get(
         p.home.slice(0, -1) + (p.home.endsWith("1") ? "2" : "1"),
       );
-    r.partner = mate?.id;
-    for (let day = 0; day < 7; day++) r.days.push(homeDay(p, day));
+    if (!p.slot) r.partner = mate?.id;
   }
   const local = people.length + assigned.size;
   const hub = stops.find((s) => s.name === "Grand")!;
@@ -208,6 +221,7 @@ export function census(n: Neighbourhood) {
     );
   }
   return {
+    ...directory,
     people,
     local,
     excluded,
@@ -222,6 +236,55 @@ function homeDay(p: Citizen, day: number) {
   const stops: Stop[] = [];
   const add = (at: number, state: string, path: Position[], yaw = r.angle) =>
     stops.push({ at, state, path: [r.hub, ...path], yaw });
+  if (p.slot) {
+    const seat = p.slot === 1;
+    const activity = (t: number, label: string) => {
+      const path = seat ? [r.aisle, r.approach, r.own!] : [r.own!];
+      add(
+        t,
+        label,
+        path,
+        seat ? r.angle : r.angle + (p.slot === 2 ? 0 : Math.PI),
+      );
+    };
+    const school = p.mode === "school";
+    const night = school ? 1290 : 1340;
+    add(0, "Sleeping", []);
+    activity((school ? 325 : 267) + offset, seat ? "Eating" : "Getting ready");
+    activity(
+      386 + offset,
+      seat ? "Reading" : school ? "Studying" : "Housework",
+    );
+    activity(
+      526 + offset,
+      p.mode === "remote"
+        ? "Working from home"
+        : seat
+          ? "Watching a film"
+          : "Reading",
+    );
+    activity(700 + offset, seat ? "Eating" : "Lunch break");
+    activity(
+      775 + offset,
+      p.mode === "remote"
+        ? "Working from home"
+        : school
+          ? "Homework"
+          : "Housework",
+    );
+    activity(
+      986 + offset,
+      seat ? "Lounging" : school ? "Homework" : "Phone call",
+    );
+    activity(1125, seat ? "Eating" : "Dinner");
+    activity(1170 + p.slot * 5, "Household chat");
+    activity(
+      1230,
+      seat ? "Watching a film" : school ? "Reading" : "Phone call",
+    );
+    add(night + offset, "Sleeping", []);
+    return stops;
+  }
   const rest = (at: number) =>
     add(at, "Resting by bed", [r.bed], r.angle - Math.PI);
   const meal = (at: number) => {
@@ -243,6 +306,8 @@ function homeDay(p: Citizen, day: number) {
   rest(920 + offset);
   meal(1045 + offset);
   relax(1110 + offset);
+  if (p.household !== "solo")
+    add(1180, "Household chat", [r.aisle, r.approach, r.seat]);
   if (r.partner && p.start + 2 * p.minutes + p.stay < 1240) {
     const hall = p.points[3]!;
     add(
@@ -260,13 +325,24 @@ function indoors(p: Citizen, t: number) {
   const r = p.rooms!,
     day = Math.floor(t / 1440),
     m = t - day * 1440;
-  const stops = r.days[((day % 7) + 7) % 7]!;
+  const weekday = ((day % 7) + 7) % 7;
+  const stops = r.days[weekday] ?? (r.days[weekday] = homeDay(p, weekday));
   let i = 0;
   while (i + 1 < stops.length && stops[i + 1]!.at <= m) i++;
-  const tripEnd = p.start + 2 * p.minutes + p.stay;
+  const { start, stay } = outing(p, day);
+  const tripEnd = start + 2 * p.minutes + stay;
   const task = stops[i]!,
     a = Math.max(task.at, m >= tripEnd ? tripEnd : 0),
-    b = Math.min(stops[i + 1]?.at ?? 1440, m < p.start ? p.start : 1440);
+    b = Math.min(stops[i + 1]?.at ?? 1440, m < start ? start : 1440);
+  if (task.state === "Sleeping" && r.bunk) {
+    return {
+      id: p.id,
+      state: task.state,
+      ...r.bunk,
+      y: r.bunk.y + (p.slot > 1 ? 2.02 : 0.96),
+      yaw: r.angle - Math.PI / 2,
+    };
+  }
   const path = task.path;
   let d = Math.max(0, Math.min(m - a, b - m)) * 0.96;
   const reverse = b - m < m - a;
@@ -296,9 +372,10 @@ function indoors(p: Citizen, t: number) {
   };
 }
 export function itinerary(p: Citizen, t: number) {
-  const m = (t % 1440) - p.start,
-    back = m >= p.minutes + p.stay;
-  const inactive = m < 0 || m >= p.minutes * 2 + p.stay;
+  const { start, stay } = outing(p, Math.floor(t / 1440));
+  const m = (t % 1440) - start,
+    back = m >= p.minutes + stay;
+  const inactive = m < 0 || m >= p.minutes * 2 + stay;
   if (inactive && p.rooms) return indoors(p, t);
   const state = inactive
     ? p.visitor
@@ -310,12 +387,14 @@ export function itinerary(p: Citizen, t: number) {
         ? "back"
         : p.visitor
           ? "hotel"
-          : "leisure";
+          : p.slot
+            ? "away"
+            : "leisure";
   const d = inactive
     ? 0
     : Math.max(
         0,
-        Math.min(1, (back ? p.minutes * 2 + p.stay - m : m) / p.minutes),
+        Math.min(1, (back ? p.minutes * 2 + stay - m : m) / p.minutes),
       ) * p.lengths.at(-1)!;
   let i = 1;
   while (i < p.points.length - 1 && p.lengths[i]! < d) i++;
@@ -373,12 +452,12 @@ export function localStep(
   for (const [id, m] of Object.entries(j.meetings))
     if (m.cooldown <= t) delete j.meetings[id];
   for (const p of people) {
-    const prev = j.motions[p.id] ?? neutral();
     if (
       p.rooms &&
       Math.hypot(p.rooms.hub.x - centre.x, p.rooms.hub.z - centre.z) > 115
     )
       continue;
+    const prev = j.motions[p.id] ?? neutral();
     const base = itinerary(p, t - prev.lag);
     if (p.rooms && Math.abs(base.y - centre.y) > 5.5) continue;
     if (
@@ -398,7 +477,7 @@ export function localStep(
       z: base.z + prev.dz,
       radius: 0.36,
     };
-    items.push(q);
+    if (base.state !== "Sleeping") items.push(q);
     result.push({ p, q, base, prev });
   }
   for (const { p, q, base, prev } of result) {
@@ -428,7 +507,8 @@ export function localStep(
               Math.hypot(r.q.x - q.x, r.q.z - q.z) > 1.1 &&
               !r.p.visitor &&
               !p.visitor &&
-              Math.abs(r.p.seed - p.seed) % 3 === 0 &&
+              (p.contacts.some((c) => c.id === r.p.id) ||
+                Math.abs(r.p.seed - p.seed) % 3 === 0) &&
               (!traffic.clear || traffic.clear(q, r.q)),
           );
     if (friend) meet(j, p.id, friend.p.id, t);

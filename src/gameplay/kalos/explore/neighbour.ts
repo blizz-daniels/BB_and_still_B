@@ -104,7 +104,7 @@ export function validDistrict(s: DistrictSave) {
         new Set(s.claims.map((c) => c.driver)).size !== s.claims.length)) ||
     (s.duties !== undefined && !validBoard(s.duties)) ||
     (s.street!==undefined&&(!s.street||!s.street.motions||!s.street.meetings||
-      Object.keys(s.street.motions).length>1024||Object.keys(s.street.meetings).length>1024||
+      Object.keys(s.street.motions).length>2048||Object.keys(s.street.meetings).length>2048||
       !Object.values(s.street.motions).every(m=>validMotion(m,s.time))||
       !Object.values(s.street.meetings).every(g=>g&&typeof g.other==="string"&&Number.isFinite(g.until)&&Number.isFinite(g.cooldown)&&g.until<=g.cooldown)))||
     s.version !== 1 ||

@@ -208,6 +208,7 @@ export function neighbourScene(
   return {
     sim,
     directory,
+    plan,
     sample(delta: number, eye: T.Vector3, traffic: Traffic, rain = false) {
       const t = sim.state.time;
       if (t < previous || t - previous > 0.15) {
@@ -275,7 +276,7 @@ export function neighbourScene(
           const q = position(p);
           return { ...q, id: p.id, vehicle: q.driving };
         }),
-        ...local.map((r) => r.q),
+        ...local.filter((r) => r.q.state !== "Sleeping").map((r) => r.q),
         ...vehiclesAt(plan, s.time, s.motion)
           .filter((c) => c.mode === "parked")
           .map((c) => ({
@@ -438,11 +439,20 @@ export function neighbourScene(
           if (spawned) continue;
           spawned = true;
           a = actor(p);
+          if (p.age < 18) a.root.scale.setScalar(0.69 + p.age * 0.015);
           extras.set(p.id, a);
           scene.add(a.root);
         }
         const greeting = m.reason === "Greeting" && friend;
         a.root.position.set(q.x, q.y + 0.02, q.z);
+        if (q.state === "Sleeping") {
+          a.pose.update(dt, 0, true, "Formal");
+          a.pose.layer(dt, undefined);
+          a.carry();
+          a.root.rotation.set(Math.PI / 2, q.yaw, 0, "YXZ");
+          continue;
+        }
+        a.root.rotation.x = 0;
         a.root.rotation.y = greeting
           ? Math.atan2(q.x - greeting.x, q.z - greeting.z)
           : q.yaw + Math.PI;
@@ -452,18 +462,28 @@ export function neighbourScene(
             q.state === "Moving indoors") &&
           !greeting &&
           m.rate > 0.01;
-        const conversation =
-          q.state === "Hall conversation" &&
+        const family =
+          q.state === "Household chat" &&
           local.some(
             (other) =>
-              other.p.id === p.rooms?.partner && other.q.state === q.state,
+              other.p.home === p.home &&
+              other.p.id !== p.id &&
+              other.q.state === q.state,
           );
-        const seated = [
-          "Watching a film",
-          "Lounging",
-          "Eating",
-          "Resting by bed",
-        ].includes(q.state);
+        const conversation =
+          family ||
+          (q.state === "Hall conversation" &&
+            local.some(
+              (other) =>
+                other.p.id === p.rooms?.partner && other.q.state === q.state,
+            ));
+        const seated =
+          (p.slot === 1 &&
+            !["Moving indoors", "out", "back"].includes(q.state)) ||
+          (!p.slot && q.state === "Household chat") ||
+          ["Watching a film", "Lounging", "Eating", "Resting by bed"].includes(
+            q.state,
+          );
         const preparing = q.state === "Preparing food";
         a.pose.update(
           dt,
@@ -513,12 +533,15 @@ export function neighbourScene(
             bed ? "bedside" : p.rooms.deep ? "deep" : "compact",
             base,
             s.time,
-            false,
+            family,
             settle,
             q.state === "Eating",
           );
         }
-        a.pose.layer(dt, greeting ? "Greet" : undefined);
+        a.pose.layer(
+          dt,
+          greeting ? "Greet" : q.state === "Phone call" ? "Call" : undefined,
+        );
       }
       for (let i = films; i < screens.length; i++) screens[i]!.visible = false;
       ball.visible =
@@ -579,6 +602,9 @@ export function neighbourScene(
             home: p.home,
             origin: p.origin,
             task: m.reason || q.state,
+            household: p.household,
+            role: p.role,
+            contacts: p.contacts,
           })),
           active: actors.size + extras.size + groups.size,
           clusters: spots.map((q) => [q.id, q.task]),

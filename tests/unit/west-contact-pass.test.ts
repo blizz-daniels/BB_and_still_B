@@ -31,7 +31,7 @@ it("sweeps whole steps against fixed walls and pedestrians, ignoring self", asyn
   expect(b.count).toBe(0);
   w.free();
 });
-it("allocates unique homes and stable appearances, with round trip visits", () => {
+it("allocates unique residents, shared homes and stable appearances, with round trip visits", () => {
   const plan = neighbourhoodPlan(),
     d = census(plan);
   const all = [
@@ -55,7 +55,7 @@ it("allocates unique homes and stable appearances, with round trip visits", () =
     unique.size,
   );
   expect(new Set(all.map((p) => p.id)).size).toBe(d.local + d.visitors);
-  expect(new Set(all.map((p) => p.home)).size).toBe(d.local + 1);
+  expect(new Set(all.map((p) => p.home)).size).toBe(d.homes.size + 1);
   expect(unique.size).toBeGreaterThan(all.length * 0.98);
   for (const p of d.people.filter((p) => p.visitor)) {
     expect(itinerary(p, p.start + p.minutes + 1).state).toBe("hotel");
