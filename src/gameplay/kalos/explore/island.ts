@@ -19,6 +19,8 @@ import {weatherFX} from "./weatherFX";
 import {rememberWitnesses,relationships,recall} from "./routines";
 import { DanfoRide } from "./danfo";
 import { Handset } from "./handset";
+import {beachFittings} from "./shoreProps";
+import {lodges,beachOrder} from "./beachPlan";
 import { hotelBay } from "./forecourt";
 import { sight, armView } from "./perspective";
 import { navigation, destinations, type Guide } from "./accessRoute";
@@ -402,6 +404,7 @@ export function play(
   const boom = cameraBoom(physics,cam);
   const vault = new Traversal(physics);
   const debug = import.meta.env?.DEV ? collisionDebug(world, physics, vault) : undefined;
+  const waterfront=beachFittings(exterior);
   const materials = solids(exterior, physics);
   const roadPaint=new Map<T.MeshLambertMaterial,T.Color>();
   exterior.traverse(o=>{
@@ -753,6 +756,11 @@ export function play(
     const row:(typeof parking)[number]=[[1,2,3,4,5][i%5]!,b.x,b.z,lotColors[Math.floor(i/5)%lotColors.length]!,b.yaw,b.kind==="hotel"?elevation(928,4088)+.035:elevation(b.x,b.z)-.13];
     return {id:"WI-Y-"+b.id,row,initial:[...row]};
   });
+  for (const lodge of lodges) for(const [i,bay] of lodge.bays.entries()){
+    if(!bay.occupied)continue;
+    const row:(typeof parking)[number]=[1+i%5,bay.x,bay.z,lotColors[i%lotColors.length]!,bay.yaw,elevation(bay.x,bay.z)-.13];
+    lotCars.push({id:bay.id,row,initial:[...row]});
+  }
   const pinnedCars=new Set<string>();
   let parkingMinute=-1;
   const lotShells=new T.Group();exterior.add(lotShells);
@@ -2100,6 +2108,16 @@ export function play(
       return say("Stop requested · " + to?.name);
     }
     if (lift.riding || handover() || meeting.state !== "none") return;
+    const beach=!market&&!current?beachOrder(foot(),minute):undefined;
+    if(beach){
+      if(!beach.price)return say(beach.product);
+      const before=wallet.basket.length;
+      const message=wallet.order(beach.product,beach.price);
+      if(wallet.basket.length>before){
+        reply=1.45;reach=true;input.audio?.interact("cash");
+      }
+      return say(message);
+    }
     if (nearExpress()) {
       input.destination = market ? "west" : "kalagun";
       return;
@@ -3425,7 +3443,7 @@ export function play(
     );
     exterior.visible =
       !market;
-    if (!market) district?.render(dt,target);
+    if (!market) {waterfront.update(target);district?.render(dt,target);}
     if(!market)localPolice?.render(dt,target);
     if (!market) pilot?.render(dt, target, pilotVehicle);
     if (exterior.visible) street.update(0, false, target);
@@ -3800,6 +3818,7 @@ export function play(
       const shop =
         !inside && !current && !bus ? life.market(foot()) : undefined;
       const wallet = life.wallet;
+      const snack=!market&&!current&&!bus&&!handover()&&!custody.locked?beachOrder(foot(),minute):undefined;
       const destinationStop = bus
         ? (wallet.requested ?? nextStop(bus.route, bus.s))
         : undefined;
@@ -3989,7 +4008,7 @@ export function play(
                 : undefined
             : undefined,
         dialogue: locals.dialogue,
-        action: (!current&&(hotel.windowControl.label||rooms.windowControl?.label)) || (storey?"Info":"") || (meal ? "Finish" : venue && atTable(venue,foot()) && !locals.dialogue
+        action: (snack?(snack.price?"Buy":"Closed"):"") || (!current&&(hotel.windowControl.label||rooms.windowControl?.label)) || (storey?"Info":"") || (meal ? "Finish" : venue && atTable(venue,foot()) && !locals.dialogue
           ? foodReady(venue) ? venue.kind==="Cafe" ? "Drink" : "Eat" : "Table 1"
           : custody.locked
           ? custody.hold?.stage ?? custody.stage
@@ -4041,7 +4060,7 @@ export function play(
                                       ? "Greet"
                                       : "Find car")),
         speed: current || bus ? km + " km/h" : "On foot",
-        hint: storey && venue ? floorGuide(venue) : meal ? meal.label : venue && foodReady(venue) && !locals.dialogue && until<=clock
+        hint: snack && until<=clock ? (snack.price ? snack.product+" · ₦"+snack.price : snack.product) : storey && venue ? floorGuide(venue) : meal ? meal.label : venue && foodReady(venue) && !locals.dialogue && until<=clock
           ? atTable(venue,foot()) ? "Table 1 · "+venue.sale![0] : tableGuide
           : until > clock
                 ? alert

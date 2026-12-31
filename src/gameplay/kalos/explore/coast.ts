@@ -1,4 +1,14 @@
-import { elevation, westShore } from "../roads";
+import {
+  shores,
+  openBeaches,
+  lodges,
+  counters,
+  shorePoint,
+  seaLevel,
+  type Frame,
+} from "./beachPlan";
+export { shores } from "./beachPlan";
+import { elevation } from "../roads";
 import { places } from "./places";
 import { grandX, grandZ, grandY } from "./grand";
 import { fixture } from "./weekPlan";
@@ -13,17 +23,6 @@ export const roster = cast.map(([id, name, role, look], i) => ({
   seed: 701 + i,
 }));
 export const byId = new Map(roster.map((p) => [p.id, p]));
-export const shores = [24, 64, 112, 160].map((i, j) => {
-  const [x, z] = westShore[i]!,
-    [u, v] = westShore[i + 1]!,
-    r = Math.atan2(z - v, u - x);
-  return {
-    x: x + 12 * Math.sin(r),
-    z: z + 12 * Math.cos(r),
-    r,
-    name: ["North", "East", "South", "West"][j]!,
-  };
-});
 const office = places.find((p) => p.code === fixture.office)!,
   food = places.find((p) => p.code === "WI-854-4227")!;
 type Action = "Formal" | "Talk" | "Sit" | "Stroll" | "Reach";
@@ -62,7 +61,9 @@ export function clusters(
       id: roster[23 + i]!.id,
       x: px,
       z: pz,
-      y: site.floor ?? elevation(px, pz) + 0.045,
+      y:
+        site.floor ??
+        elevation(px, pz) + (shores.some((s) => s === site) ? -0.045 : 0.045),
       yaw: site.r + turn,
       action,
       task,
@@ -79,10 +80,10 @@ export function clusters(
     for (let k = 0; k < 2; k++) {
       if (k === 0 ? m >= 845 : m < 785) continue;
       const watch = (m < 815 ? 0 : 1) === k;
-      const sweep = phase * 0.24;
+      const sweep = phase * 0.117;
       // Guards meet at opposite sides of the post instead of exchanging positions.
-      const x = (k ? 1 : -1) * (2.7 + 2 * Math.sin(sweep));
-      const velocity = (k ? 1 : -1) * 0.648 * Math.cos(sweep);
+      const x = (k ? 1 : -1) * (6.4 + 5.4 * Math.sin(sweep));
+      const velocity = (k ? 1 : -1) * 0.853 * Math.cos(sweep);
       at(
         base + k,
         site,
@@ -94,9 +95,8 @@ export function clusters(
         Math.abs(velocity),
       );
     }
-    if (rain) return;
     const peak = weekend ? 60 : 0;
-    if (m >= 560 + 17 * j - peak && m < 1065 - j * 11 + peak) {
+    if (!rain && m >= 560 + 17 * j - peak && m < 1065 - j * 11 + peak) {
       const talking = phase % 91 < 21;
       for (let k = 0; k < 2; k++)
         at(
@@ -110,7 +110,7 @@ export function clusters(
         );
     }
     if (m >= 505 && m < 1090) {
-      const sale = phase % 74 < (weekend ? 46 : 27);
+      const sale = !rain && phase % 74 < (weekend ? 46 : 27);
       at(
         base + 4,
         site,
@@ -122,6 +122,7 @@ export function clusters(
       );
       if (sale) at(base + 5, site, 4, 2.9, 0, "Talk", "Ordering refreshments");
     }
+    if (rain) return;
     if (m < 600 || m > 935 || weekend) {
       const pause = phase % 65 < 10;
       for (let k = 0; k < 2; k++) {
@@ -275,4 +276,250 @@ export function clusters(
       place(45, lobby, -6, 6.6, 0, "Talk", "Asking for directions");
   }
   return people;
+}
+
+// Day trippers and staying guests have stable visitor IDs outside the housing
+// census. Only assemble the groups in walking distance of the camera.
+export function beachVisitors(
+  time: number,
+  rain = false,
+  eye?: { x: number; z: number },
+) {
+  const day = Math.floor(time / 1440),
+    m = time % 1440,
+    weekend = day % 7 >= 5;
+  const result: Spot[] = [];
+  const near = (p: Frame) => !eye || Math.hypot(eye.x - p.x, eye.z - p.z) < 103;
+  function actor(
+    site: Frame,
+    id: string,
+    look: number,
+    x: number,
+    z: number,
+    turn: number,
+    action: Action,
+    task: string,
+    speed = 0,
+    height = 0,
+  ) {
+    if (!byId.has(id)) {
+      const seed = [...id].reduce(
+        (n, c) => (Math.imul(31, n) + c.charCodeAt(0)) >>> 0,
+        7,
+      );
+      const first = [
+        "Ife",
+        "Obi",
+        "Nkechi",
+        "Ayo",
+        "Uche",
+        "Zainab",
+        "Tomi",
+        "Ibrahim",
+        "Ngozi",
+        "Tunde",
+        "Tola",
+        "Chuka",
+      ];
+      const last = [
+        "Abiola",
+        "Oni",
+        "Eze",
+        "Yusuf",
+        "Bello",
+        "Ekanem",
+        "Ibe",
+        "Danjuma",
+        "Adeleke",
+        "Ojo",
+        "Okafor",
+      ];
+      byId.set(id, {
+        id,
+        seed,
+        name:
+          first[seed % first.length] + " " + last[(seed >>> 7) % last.length],
+        role: "Beach visitor",
+        look,
+      });
+    }
+    const p = shorePoint(site, x, z);
+    result.push({
+      ...p,
+      id,
+      y: seaLevel(p) + 0.045 + height,
+      yaw: site.r + turn,
+      action,
+      task,
+      speed,
+      friday: day % 7 === 4,
+    });
+  }
+  if (!rain && m >= 365 && m < 1140)
+    for (const a of openBeaches) {
+      if (!near(a)) continue;
+      const i = a.index,
+        phase = (day * 13 + i * 37) % 83;
+      const group = "DAY-" + i + "-";
+      const peak = weekend || m > 940;
+      // Overlapping, staggered visits leave quieter sand between busy areas.
+      if (
+        m >= 382 + phase &&
+        m < 1125 - phase &&
+        ((Math.floor((m + phase) / 71) + i) % 5 !== 0 || peak)
+      ) {
+        const t = (m + phase) * 0.078;
+        const dist = Math.min(12, a.length * 0.39),
+          vx = dist * 0.1053 * Math.cos(t);
+        const x = dist * Math.sin(t);
+        const count = 1 + Number((i + day) % 3 === 0 || weekend);
+        for (let k = 0; k < count; k++)
+          actor(
+            a,
+            group + k,
+            k ? 81 : 80,
+            x,
+            2.85 + k * 1.33,
+            (-Math.sign(vx) * Math.PI) / 2,
+            Math.abs(vx) < 0.16 ? "Formal" : "Stroll",
+            "Walking the shore",
+            Math.abs(vx),
+          );
+      }
+      if (m < 528 + phase || m >= 1105 - phase) continue;
+      if (i % 4 === 1 && a.depth >= 15) {
+        for (let k = 0; k < (peak || i % 3 ? 2 : 1); k++)
+          actor(
+            a,
+            group + (2 + k),
+            33 + ((i + k) % 5),
+            k ? 0.81 : -0.81,
+            11,
+            k ? 0.13 : -0.13,
+            "Sit",
+            "Under the parasol",
+          );
+      } else if ((i + Math.floor((m + phase) / 96)) % 3 === 0 || weekend) {
+        const x = 4 * Math.sin(i),
+          z = Math.min(a.depth - 2, 6.8 + (i % 5));
+        for (let k = 0; k < 2; k++)
+          actor(
+            a,
+            group + (2 + k),
+            33 + ((i + k) % 5),
+            x + 1.56 * k,
+            z,
+            k ? Math.PI / 2 : -Math.PI / 2,
+            "Talk",
+            "Meeting friends",
+          );
+      }
+    }
+  for (const [i, l] of lodges.entries()) {
+    if (!near(l)) continue;
+    const c = counters[4 + i]!,
+      prefix = "STAY-" + i + "-";
+    actor(
+      l,
+      prefix + "desk",
+      65,
+      -4.1,
+      -2.35,
+      Math.PI,
+      m % 53 < 10 ? "Reach" : "Formal",
+      "Reception",
+    );
+    if (m >= 505 && m < 1090)
+      actor(
+        c,
+        prefix + "cook",
+        63,
+        0,
+        -0.95,
+        Math.PI,
+        "Reach",
+        "Grilling lunch",
+      );
+    for (let j = 0; j < 3; j++) {
+      const id = prefix + j,
+        look = [35, 1, 37][j]!,
+        x = -16.1 + j * 4;
+      const wake = 382 + j * 34,
+        bed = 1280 + j * 39;
+      if (m < wake || m >= bed) {
+        actor(
+          l,
+          id,
+          look,
+          x - 0.5,
+          -3.58,
+          Math.PI,
+          "Formal",
+          "Sleeping at hotel",
+          0,
+          0.91,
+        );
+      } else if (rain || m < wake + 45 || m >= 1180) {
+        actor(l, id, look, x + 1.07, -3, Math.PI, "Formal", "In guest room");
+      } else if (m >= 553 + j * 18 && m < 1035 - j * 33) {
+        const meal = 695 + j * 34;
+        const walkX = (t: number) => 9.8 * Math.sin(0.074 * t + j * 1.63);
+        const z = -24 + j * 1.64;
+        if (m >= meal - 27 && m < meal + 40) {
+          // The customer approaches from the west end of the counter.
+          const path = [
+            [walkX(meal - 27), z, -27],
+            [3, -19, -12],
+            [3, -13.6, -6],
+            [5.6, -13.6, 0],
+            [5.6, -13.6, 13],
+            [3, -13.6, 19],
+            [3, -19, 25],
+            [walkX(meal + 40), z, 40],
+          ] as const;
+          const k = path.findIndex((q) => q[2] > m - meal);
+          const [a, b, t] = path[k - 1]!,
+            [u, v, h] = path[k]!,
+            f = (m - meal - t) / (h - t);
+          const speed = (Math.hypot(u - a, v - b) * 1.35) / (h - t);
+          actor(
+            l,
+            id,
+            look,
+            a + (u - a) * f,
+            b + (v - b) * f,
+            speed ? Math.atan2(a - u, b - v) : 0,
+            speed ? "Stroll" : "Talk",
+            speed ? "Visiting the counter" : "Buying refreshments",
+            speed,
+          );
+        } else {
+          const velocity = Math.cos(0.074 * m + j * 1.63);
+          actor(
+            l,
+            id,
+            look,
+            walkX(m),
+            z,
+            (-Math.sign(velocity) * Math.PI) / 2,
+            Math.abs(velocity) < 0.14 ? "Formal" : "Stroll",
+            "Hotel beach walk",
+            0.98 * Math.abs(velocity),
+          );
+        }
+      } else if (m >= 1070 && m < 1160) {
+        actor(
+          l,
+          id,
+          look,
+          x + 1,
+          1.6,
+          Math.PI,
+          "Formal",
+          "Evening on the veranda",
+        );
+      }
+    }
+  }
+  return result;
 }

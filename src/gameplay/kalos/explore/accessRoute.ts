@@ -1,3 +1,4 @@
+import { beachDestinations } from "./beachPlan";
 import { grandParcel, worldPoint, publicSpaces } from "./parcelPlan";
 import { navigatorFor } from "./navigation";
 import { graph, distance } from "./patrol";
@@ -6,6 +7,7 @@ import { stops } from "./flow";
 import { westShore } from "../roads";
 
 export const destinations = [
+  ...beachDestinations,
   ...directory,
   ...publicSpaces.map(s=>({code:s.code,name:s.name,category:s.kind==="sports"||s.kind==="court"?"Sports":"Parks & gardens",door:s.door})),
   {code:"grand",category:"Landmarks",name:"Kalos Grand",door:worldPoint(grandParcel,0,13)},
@@ -40,6 +42,18 @@ export function navigation(clear: Clear) {
       driving:drive,
     });
     if (!drive && distance(start,end)<35 && clear(start,end,false)) return finish([start,end]);
+    const lodge = beachDestinations.find(d=>d.code===id)?.lodge;
+    if (lodge) {
+      const court = worldPoint(lodge,0,4);
+      const entry = worldPoint(lodge.drive,0,lodge.drive.d/2);
+      const tail = drive ? [] : id.startsWith("WI-LODGE-") ? [end] : [worldPoint(lodge,0,-13.6),end];
+      if (distance(start,court)<lodge.drive.d && clear(start,court,drive))
+        return finish([start,court,...tail]);
+      if(!fallback || fallback.id!==id || fallback.drive!==drive)
+        fallback={id,drive,route:navigatorFor(false,entry)};
+      const route=fallback.route(start);
+      if(route) return finish([...route.points,court,...tail]);
+    }
     const building = directory.find(p=>p.code===id);
     const park=publicSpaces.find(s=>s.code===id);
     const porch = park?park.connector:building
@@ -47,7 +61,7 @@ export function navigation(clear: Clear) {
     // For surveyed rear sites the open gate and path are guaranteed by the
     // layout. A closed interior door/temporary ray contact must not erase the
     // player's entire road route; the final marker stays at the entrance.
-    const surveyed=id.startsWith("WI-H-")||!!park;
+    const surveyed=id.startsWith("WI-H-")||!!park||id.startsWith("WI-COAST-");
     function surveyedRoute(): Guide|undefined {
       if(!surveyed)return;
       if(!fallback||fallback.id!==id||fallback.drive!==drive)

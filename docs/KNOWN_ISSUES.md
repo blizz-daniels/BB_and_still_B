@@ -337,3 +337,7 @@ Work and school can occur offscreen. The commuter pool represents local trip dem
 ### Pedestrian route coverage
 
 The audit covers ambient footpaths and samples 25 longer routes at half-metre intervals. Necessary crossings remain, including unsignalised crossings on commutes. The traffic check predicts nearby vehicles for five seconds. A collision or a sudden change in vehicle direction can still put someone in a lane.
+
+### Beach hotel scope
+
+Six ground-floor guest rooms support timed NPC stays. Upper floors are exterior models. Charles cannot book a room. Some changes between the guest rooms and shore happen offscreen or immediately when rain begins. The original seawall still limits water access. Mobile performance on the expanded shore needs a physical device check.

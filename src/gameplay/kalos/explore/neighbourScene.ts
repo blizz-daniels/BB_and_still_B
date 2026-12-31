@@ -1,6 +1,6 @@
 import kit from "./islandKit.js";
-import { byId, clusters, type Spot } from "./coast";
-import { beachFittings } from "./shoreProps";
+import { byId, clusters, beachVisitors, type Spot } from "./coast";
+
 import { sitAt } from "./pose";
 import { watchPlay, prepareFood, shotPose, possession } from "./courtMotion";
 import { look } from "./identity";
@@ -88,7 +88,7 @@ export function neighbourScene(
     ),
     sim = district(plan, minute);
   const directory = census(plan);
-  const shore = beachFittings(scene);
+
   const groups = new Map<string, ReturnType<typeof actor>>();
   let spots: Spot[] = [];
   let previous = -1;
@@ -221,6 +221,7 @@ export function neighbourScene(
           sim.state.life.hiring.until > t,
           sim.state.life.hiring.pending,
         )
+          .concat(beachVisitors(t, rain, eye))
           .filter(
             (p) =>
               Math.hypot(p.x - eye.x, p.z - eye.z) < 72 &&
@@ -228,6 +229,10 @@ export function neighbourScene(
           )
           .map((p) => {
             const prev = old.find((a) => a.id === p.id);
+            // A room change (including shelter from rain) is a schedule cut.
+            // Never interpolate through the walls, bed or reception desk.
+            if (prev && p.id.startsWith("STAY-") && prev.task !== p.task &&
+              [prev.task,p.task].some(t=>t==="Sleeping at hotel" || t==="In guest room")) return p;
             if (prev && span > 0 && span < 1) {
               const dx = p.x - prev.x,
                 dz = p.z - prev.z;
@@ -271,7 +276,7 @@ export function neighbourScene(
       const s = sim.state;
       return [
         ...spots,
-        ...shore.fixtures,
+
         ...plan.residents.map((p) => {
           const q = position(p);
           return { ...q, id: p.id, vehicle: q.driving };
@@ -303,7 +308,7 @@ export function neighbourScene(
           Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-12 * dt));
       }
       let spawned = false;
-      shore.update(eye);
+
       for (const [id, a] of groups)
         if (!spots.some((q) => q.id === id)) {
           a.dispose();
@@ -325,6 +330,13 @@ export function neighbourScene(
           Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-7 * dt));
         a.root.position.set(q.x, q.y, q.z);
         a.root.userData.activity = q.task;
+        if (q.task === "Sleeping at hotel") {
+          a.pose.update(dt, 0, true);
+          a.pose.layer(dt, undefined);
+          a.root.rotation.set(Math.PI / 2, q.yaw, 0, "YXZ");
+          continue;
+        }
+        a.root.rotation.x = 0;
         a.pose.update(dt, q.speed, true, q.action);
         if (q.action === "Sit")
           sitAt(
@@ -672,7 +684,7 @@ export function neighbourScene(
       panel.dispose();
       for (const a of extras.values()) a.dispose();
       for (const a of actors.values()) a.dispose();
-      shore.dispose();
+
       for (const a of groups.values()) a.dispose();
       for (const car of fleet.values()) car.frame.removeFromParent();
       for (const o of [...panels, ball]) {

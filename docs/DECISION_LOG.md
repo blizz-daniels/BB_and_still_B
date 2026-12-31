@@ -510,3 +510,7 @@ Keep a stable roster independent of the visible crowd budget. Use reciprocal lin
 ### Walking commutes and household stops
 
 Keep the original home allocation and vehicle navigation. For walking, use the width and tangent of the mapped road to choose a continuous pavement route with a penalty for asphalt exposure. Check approaching traffic at the kerb. Consecutive indoor tasks sharing the same destination keep the resident there until departure.
+
+### Beach visitors and hotel guests
+
+Keep the 1,500 household records stable. Assign separate visitor IDs to usable shoreline sections and overnight rooms. Use the same local coordinates for guest positions, models, counter orders and destinations. Route arriving cars to the court and continue to the counter on foot. Clip West Island yacht piers at the seawall.

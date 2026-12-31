@@ -21,3 +21,9 @@ In Character Creator open Cast and scroll to West Island. The 69 presets share t
 The production build uses a sensitive Vercel variable for two delta-compressed crouching clips and six tracks from the pinned player table. The offline assembly check recovered the same compressed file byte for byte. Never commit raw clips or local runtime tables. Developer builds without the supplement use procedural cover.
 
 Typecheck and Vite build passed. A touch viewport in Chromium loaded the normal foot spawn with 27 reported residents and four traffic vehicles. Checked the North scene in isolation. Six district and pursuit suites passed 36 tests. The broad local run had 555 passes, 18 skips and eight failures. Corrected idle diner hand placement and reran that test successfully. Seven known baseline stride and equipment failures remain in the local fallback configuration. Full player E2E stops locally at the missing private Mixamo supplement. Physical handset performance and every route remain unverified.
+
+## Visiting the waterfront
+
+Look up South Pearl Hotel or Palm Tide Hotel in Landmarks. Each approach has six marked spaces, four initially occupied. Each hotel has a staffed lobby and three guest rooms. Guests sleep, walk, stop for lunch and return in the evening. Their identities and the day visitors are separate from the resident registry.
+
+Find Palm & Pepper under Food at each hotel and the four rescue stations. Approach the left side on foot for a ₦100 drink or the right for a ₦250 meal from 08:25 to 18:10. Purchases use the existing wallet and basket. Dry afternoons and weekends bring out more pairs of walkers, friends and seated guests. The shoreline plan screens out roads and narrow banks, and only nearby groups get character meshes.

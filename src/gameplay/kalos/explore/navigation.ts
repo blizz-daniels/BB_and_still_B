@@ -1,3 +1,4 @@
+import { beachDestinations } from "./beachPlan";
 import { contains, gatePoint, parcelForPoint, propertyByKey, grandParcel, worldPoint, localLanes, localLinks, publicSpaces } from "./parcelPlan";
 import {
   districtBounds,
@@ -97,6 +98,7 @@ export const marketBlocks: Site[] = [
   },
 ];
 export const westPoints = [
+  ...beachDestinations,
   hotel.address,
   ...publicSpaces.map(s=>landmark(s.code,s.name,s.door,s.kind==="sports"||s.kind==="court"?"Sports":"Parks & gardens")),
   landmark("west-express", "Kalagun express", westStop),

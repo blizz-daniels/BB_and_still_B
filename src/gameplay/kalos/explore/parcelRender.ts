@@ -1,4 +1,5 @@
 import * as T from "three";
+import {beachLand} from "./beachPlan";
 import {
   batch,
   cube,
@@ -883,6 +884,7 @@ export function compoundWorld(scene: T.Scene, physics: PhysicsWorld) {
   // Coherent leafy green belts are rendered with simplified batched crowns
   // (not the heavier street tree mesh) and a clear central lawn corridor.
   for(const w of woodlands){
+    if(beachLand(w.rect,15))continue;
     const p=w.rect,t=tile(p);
     for(const side of [-1,1]){
       const patch={...worldPoint(p,side*p.w*.245,0),r:p.r,w:p.w*.39,d:p.d*.92};
@@ -905,6 +907,7 @@ export function compoundWorld(scene: T.Scene, physics: PhysicsWorld) {
     }
   }
   for(const q of canopyTrees){
+    if(beachLand(q,2))continue;
     const t=tile(q),h=3.6*q.scale,y=elevation(q.x,q.z)-.15;
     t.b.set(q.x,q.z,q.seed%63/10,false,y);
     t.b.add(0,h/2,0,.36,h,.36,"#674737",pole,0,0,false);
@@ -916,6 +919,7 @@ export function compoundWorld(scene: T.Scene, physics: PhysicsWorld) {
   // Low, irregular beds of wild grass soften the grass-plane without adding
   // collision obstacles or expensive individual draw calls.
   for (const a of meadows) {
+    if(beachLand(a,6))continue;
     const t = tile(a),
       p = { ...a, r: (a.seed % 628) / 100 };
     for (let i = 0; i < 10; i++) {
@@ -955,6 +959,7 @@ export function compoundWorld(scene: T.Scene, physics: PhysicsWorld) {
   }
   // Pocket greens break up the leftover land between the perimeter roads.
   for (const grove of groves) {
+    if(beachLand(grove,8))continue;
     const tile0 = tile(grove);
     for (const a of grove.trees)
       tree(tile0, { ...a, r: 0 }, 0, 0, a.scale, a.palm);

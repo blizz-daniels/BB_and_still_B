@@ -594,3 +594,7 @@ Retained all 502 addresses and grew the resident count to 1,500. Added shared fl
 ### West Island pedestrian and indoor movement
 
 Reworked pedestrian commutes and the three short routes that crossed the kerb. Restored idle animation at zero speed and removed redundant walks between activities at the same spot. The kitchen replay showed Oluchi idle beside Amaka preparing breakfast. TypeScript and 68 tests across 13 suites passed.
+
+### West Island waterfront
+
+Added a curved strand with staggered visitor groups, furnished lifeguard stations, six working Palm & Pepper counters, South Pearl and Palm Tide hotels, Shore Drive approaches and twelve parking bays. Tested the wallet and inspected the north, west and south sites in Chromium. Waterfront tests cover daytime distribution, overnight guests, wet weather, prices, parking and directions.

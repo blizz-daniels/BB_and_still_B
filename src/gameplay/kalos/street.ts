@@ -1,3 +1,4 @@
+import { beachLand } from "./explore/beachPlan";
 import { inLandscape } from "./explore/parcelPlan";
 import { streetBox, type StreetBox } from "./collision";
 import {exterior} from './models/facades';
@@ -276,7 +277,7 @@ function streetChunk(id: number,upper:boolean,interactive=false) {
         add(side * 3.65, .045, 0, .1, .016, 2, ivory);
       const driveX = p.x+Math.cos(p.part.yaw)*(x+side*3);
       const driveZ = p.z-Math.sin(p.part.yaw)*(x+side*3);
-      if(inApron(driveX,driveZ,1.8))continue;
+      if(beachLand({x:driveX,z:driveZ},2)||inApron(driveX,driveZ,1.8))continue;
       add(x, .085, 0, .29, .18, 4.04, (s % 8 === 2) ? '#eee4c8' : '#292d29');
       add(x + side * 1.7, .06, 0, 3.2, .12, 4.16, '#b5a592');
       if (water) {
@@ -440,7 +441,13 @@ export function createStreet(scene: T.Scene,island=false) {
     for(const old of [true,false]){
       const x=old?2014-i*4:829+i*43,z=old?4310+i*40:5044;
       set(x,z,old?-Math.PI/2:0,false,0);
-      add(0,.01,38,4,.88,119,'#946c4b');
+      // Keep the offshore end fixed and start the decking at the curved seawall.
+      let start=-21.5;
+      if(!old)for(let j=1;j<westShore.length;j++){
+        const [a,b]=westShore[j-1]!,[u,v]=westShore[j]!;
+        if((a>x)!==(u>x))start=Math.max(start,b+(x-a)*(v-b)/(u-a)-z);
+      }
+      add(0,.01,(start+97.5)/2,4,.88,97.5-start,'#946c4b');
       for(let j=0;j<4;j++){
         b.attach(buildBoat(vessels[old?2:4]!),6,-.56,32+j*17);
       }
@@ -536,17 +543,21 @@ export function createStreet(scene: T.Scene,island=false) {
         if(blocksRoad(X,Z,6)||inApron(X,Z,7)||!clear(X,Z)||
           (Math.abs(X-928)<48&&Z>4060&&Z<4160)||
           [0,1,2,3].some(i=>!clear(X+5*Math.cos(i*1.57),Z+5*Math.sin(i*1.57))))continue;
+        // Sample before culling so inland vegetation keeps its original seed.
+        const angle=rng()*6.28,tufts=Array.from({length:4},()=>[.29+rng()*.27,rng()<.5?'#9db94b':'#749934',rng()*6] as const);
+        const tree=rng()<.13 ? {size:1+rng()*.55,palm:rng()<.28} : undefined;
+        const flowers=rng()<.19;
+        if(beachLand({x:X,z:Z},4))continue;
         const cx=Math.floor(X/104)*104+52,cz=Math.floor(Z/104)*104+52,key=cx*10000+cz;
         if(!tiles.has(key)){
           const group=new T.Group();base.add(group);
           tiles.set(key,{cx,cz,group,builder:batch(group)});
         }
         const q=tiles.get(key)!.builder;
-        q.set(X,Z,rng()*6.28,true);
-        for(let k=0;k<4;k++)q.add(k%2?2:-2,-.21,k<2?2:-2,1,.29+rng()*.27,1,
-          rng()<.5?'#9db94b':'#749934',grass,rng()*6,0,false);
-        if(rng()<.13)plant(q,0,0,1+rng()*.55,rng()<.28);
-        if(rng()<.19)for(let k=-2;k<=2;k++){
+        q.set(X,Z,angle,true);
+        tufts.forEach(([h,color,r],k)=>q.add(k%2?2:-2,-.21,k<2?2:-2,1,h,1,color,grass,r,0,false));
+        if(tree)plant(q,0,0,tree.size,tree.palm);
+        if(flowers)for(let k=-2;k<=2;k++){
           const dz=.26*k*k;
           q.add(k,.17,dz,1.55,.89,1.44,k%2?'#487832':'#689537',crown);
           q.add(k,.57,dz,.39,.24,.44,k%2?'#ffc751':'#ed7964',stone);
