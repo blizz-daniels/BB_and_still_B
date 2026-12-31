@@ -36,6 +36,7 @@ export function revMix(rpm: number) {
 export class StreetSound {
   private readonly master: GainNode;
   private readonly effects: GainNode;
+  private wetShoe?: Channel;
   private readonly outside: BiquadFilterNode;
   private readonly loops = new Map<string, Channel>();
   private readonly samples = new Map<string, AudioBuffer>();
@@ -143,13 +144,15 @@ export class StreetSound {
     this.automate(loop.src.playbackRate, rate, 0.035);
     this.automate(loop.pan.pan, pan, 0.095);
   }
-  private play(buffer: AudioBuffer, volume: number, pan: number, rate: number, bus: AudioNode) {
+  private play(buffer: AudioBuffer, volume: number, pan: number, rate: number, bus: AudioNode, wetShoe = false) {
     const v = this.channel(buffer, bus);
+    if (wetShoe) this.wetShoe = v;
     v.gain.gain.value = volume;
     v.pan.pan.value = pan;
     v.src.playbackRate.value = rate;
     this.voices.add(v.src);
     v.src.onended = () => {
+      if (this.wetShoe === v) this.wetShoe = undefined;
       this.voices.delete(v.src);
       v.src.disconnect();
       v.gain.disconnect();
@@ -175,10 +178,16 @@ export class StreetSound {
     )
       return false;
     this.last.set(name, now);
-    this.play(buffer, level, pan, rate, bus);
+    this.play(buffer, level, pan, rate, bus, name === "wet0" || name === "wet1");
     return true;
   }
+  private endSplash() {
+    if (!this.wetShoe) return;
+    this.automate(this.wetShoe.gain.gain, 0, .008);
+    this.wetShoe = undefined;
+  }
   footstep({ foot, strength }: Footfall, ground: Ground) {
+    this.endSplash();
     const i = this.step++,
       pan = foot === "left" ? -0.14 : 0.14;
     if (
@@ -289,6 +298,7 @@ export class StreetSound {
   // The island has no campaign generator or scripted shuttle. Its active
   // driver supplies the same wheel, impact and RPM telemetry as Free Drive.
   island(volume: number, inside: boolean, evening: boolean, car?: State, busSpeed?: number, openWindow = 0) {
+    if (inside) this.endSplash();
     this.automate(this.master.gain, unit(volume), 0.025);
     this.automate(this.outside.frequency, inside ? 990 + 7200 * unit(openWindow) : 10600, 0.13);
     const wall = inside ? 0.32 + 0.5 * unit(openWindow) : 1;

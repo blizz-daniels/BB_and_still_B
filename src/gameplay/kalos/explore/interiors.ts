@@ -415,6 +415,10 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
   let anchor: Point = { x: Infinity, z: Infinity };
   return {
     services,
+    covered(q: Point & { y?: number }) {
+      for (const p of loaded.keys()) if (inRoom(p,q) && (q.y ?? p.floor) < p.floor + p.h - .05) return true;
+      return false;
+    },
     get windowControl() {
       for (const room of loaded.values())
         if (room.windowControl.label) return room.windowControl;

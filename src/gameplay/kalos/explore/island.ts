@@ -20,7 +20,8 @@ import {rememberWitnesses,relationships,recall} from "./routines";
 import { DanfoRide } from "./danfo";
 import { Handset } from "./handset";
 import {beachFittings} from "./shoreProps";
-import {lodges,beachOrder} from "./beachPlan";
+import { shoeContacts } from "./shoeContact";
+import {lodges,beachOrder,beachShelter} from "./beachPlan";
 import { hotelBay } from "./forecourt";
 import { sight, armView } from "./perspective";
 import { navigation, destinations, type Guide } from "./accessRoute";
@@ -1870,18 +1871,22 @@ export function play(
   const inspectResidents=()=>console.table(life.inspect(foot()));
   if(import.meta.env.DEV) canvas.addEventListener("inspect-citizens",inspectResidents);
   const feet = new FootfallClock();
+  const sampleShoes = shoeContacts(root);
   let air = 0,
     lastGround = 0;
   const inHotel = ({ x, z }: { x: number; z: number }) =>
     Math.abs(x - grandX) < 21 && z > grandZ - 13 && z < grandZ + 13;
-  function ground(p: T.Vector3): Ground {
+  function ground(p: T.Vector3, indoors: boolean): Ground {
     if (venue) {
       const a = venueLocal(venue,p);
       if(!storey)return "tile";
       if(a.z < 3-venue.l/2)return "soft";
       return roomType(venue)==="Flat" || venue.category==="Hospitality" ? "board" : "tile";
     }
-    if (!inHotel(p) || p.y>grandY+28.2) return weather.water>.18 ? "wet" : "stone";
+    if (!inHotel(p) || p.y>grandY+28.2) {
+      if (indoors || rooms.covered(p) || (!market && beachShelter(p))) return "tile";
+      return effects.puddleAt(p) ? "wet" : "stone";
+    }
     if (Math.abs(p.x - grandX) < 1.84 && p.z < grandZ - 2.1) return "metal";
     if (p.y > grandY + 3)
       return Math.abs(p.z - grandZ) < 2 ? "soft" : "board";
@@ -2955,13 +2960,12 @@ export function play(
     }
     if (walking && physics.primary.isGrounded && walkSpeed > 0.3) {
       const gait = strideGait(walkSpeed);
-      const hit = feet.advance(
+      feet.advance(
         gait,
         dt,
         walkSpeed / (gait === "sprint" ? 4.35 : gait === "walk" ? 1.5 : 2.7),
         strideRate(walkSpeed, root.userData.assetId === "CHR-REGGIE-001", root.userData.cadenceTake),
       );
-      if (hit) input.audio?.footstep(hit, ground(foot()));
     } else feet.stop(walking && physics.primary.isGrounded && steering);
     for (const v of vehicles) {
       const { motor, frame } = v;
@@ -3431,9 +3435,10 @@ export function play(
     const { x, z } = target;
     if (target.y < -3) input.reset = true;
     const inside = inHotel(target) && (root.position.y<grandY+28.25 || Math.abs(x-grandX)<2 && z<grandZ-2 && z>grandZ-6);
+    sheltered = inside || !!venue || havenInside || (!market && beachShelter(target)) || rooms.covered(target);
     input.audio?.island(
       input.volume ?? 0.72,
-      inside || !!venue,
+      sheltered,
       cycle.night > 0.22,
       current && !boarding?.exit && poseTime >= travelSeconds
         ? current.motor.telemetry
@@ -3449,11 +3454,18 @@ export function play(
     if (exterior.visible) street.update(0, false, target);
     const wet = weather.rain>.12;
     for(const [mat,dry] of roadPaint) mat.color.copy(dry).multiplyScalar(1-.32*weather.water);
-    effects.update(dt,weather,target,inside||!!venue||havenInside,current,life.drivers,(x,z)=>terrain(x,z,elevation(x,z)));
+    effects.update(dt,weather,target,sheltered,current,life.drivers,(x,z)=>{
+      const p = {x,z};
+      if (inHotel(p) || rooms.covered(p) || (!market && beachShelter(p))) return;
+      return terrain(x,z,elevation(x,z));
+    });
     canvas.dataset.weather=[weather.mode,weather.rain.toFixed(2),weather.water.toFixed(2),...effects.stats()].join(",");
     lighting.prepare(cycle);
     exposureStep = dt;
-    sheltered = inside || !!venue || havenInside;
+    const stepping = !!input.audio && walkSpeed > .3 && physics.primary.isGrounded &&
+      !current && !bus && !meal && !lift.riding && !balance.active && !custody.locked &&
+      !vault.active && !displacement && !boarding;
+    sampleShoes(dt, stepping, (hit, point) => input.audio?.footstep(hit,ground(point,sheltered)), walkSpeed);
     daylight.setMinutes(minute, sheltered);
     daylight.sky.material.uniforms.rain!.value = weather.rain;
     daylight.positionLights(target, []);

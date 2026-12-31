@@ -598,3 +598,7 @@ Reworked pedestrian commutes and the three short routes that crossed the kerb. R
 ### West Island waterfront
 
 Added a curved strand with staggered visitor groups, furnished lifeguard stations, six working Palm & Pepper counters, South Pearl and Palm Tide hotels, Shore Drive approaches and twelve parking bays. Tested the wallet and inspected the north, west and south sites in Chromium. Waterfront tests cover daytime distribution, overnight guests, wet weather, prices, parking and directions.
+
+### West Island shoe contacts
+
+Moved player footstep triggers to the animated shoe landings after pose blending and IK. Checked both leads across walk, jog and sprint. In a full-water storm run, seven consecutive contacts on the approach to the Grand produced two stone steps, three puddle steps and two more stone steps.

@@ -341,3 +341,7 @@ The audit covers ambient footpaths and samples 25 longer routes at half-metre in
 ### Beach hotel scope
 
 Six ground-floor guest rooms support timed NPC stays. Upper floors are exterior models. Charles cannot book a room. Some changes between the guest rooms and shore happen offscreen or immediately when rain begins. The original seawall still limits water access. Mobile performance on the expanded shore needs a physical device check.
+
+### Footstep verification limits
+
+Shoe contact sampling follows rendered frames. Extremely low frame rates can skip a short lift. Timing checks cover the animation and sound trigger, with device audio latency outside the simulation.

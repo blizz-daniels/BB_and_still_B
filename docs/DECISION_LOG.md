@@ -514,3 +514,7 @@ Keep the original home allocation and vehicle navigation. For walking, use the w
 ### Beach visitors and hotel guests
 
 Keep the 1,500 household records stable. Assign separate visitor IDs to usable shoreline sections and overnight rooms. Use the same local coordinates for guest positions, models, counter orders and destinations. Route arriving cars to the court and continue to the counter on foot. Clip West Island yacht piers at the seawall.
+
+### Footstep timing and rain
+
+Keep the existing stride clock for animation. Emit sound from each ankle after a lift and descent, and sample the landing shoe against the same rotated pool planes and irregular edges as the rain shader. Covered areas suppress splashes and fade any remaining wet shoe sample. Vehicle spray remains independent.

@@ -96,7 +96,7 @@ export const strand = coastEdges.map((a) => {
     }
   }
   // The two surveyed hotel forecourts replace the old planted shore setback.
-  if (lodges.some(l=>l.index===a.index)) depth=20;
+  if (lodges.some((l) => l.index === a.index)) depth = 20;
   return { ...a, depth };
 });
 const grid = new Map<number, typeof strand>();
@@ -161,3 +161,16 @@ export const beachDestinations = [
     lodge: lodges[i - shores.length],
   })),
 ];
+
+const roofs = [
+  ...lodges.map((l) => ({
+    ...worldPoint(l, -10.1, -2.1),
+    r: l.r,
+    w: 16.2,
+    d: 8.6,
+  })),
+  ...counters.map((c) => ({ ...worldPoint(c, 0, -1), r: c.r, w: 5.2, d: 3.5 })),
+];
+export function beachShelter(p: { x: number; z: number }) {
+  return roofs.some((roof) => contains(roof, p));
+}

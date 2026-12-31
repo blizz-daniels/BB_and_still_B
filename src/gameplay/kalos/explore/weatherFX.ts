@@ -17,6 +17,37 @@ type Vehicle = {
 const fract = (v: number) => v - Math.floor(v);
 const rand = (i: number) => fract(Math.sin(i * 137.37 + 3) * 39813.41);
 
+type Pool = { x: number; y: number; z: number; i: number };
+const poolSize = (i: number, water: number) =>
+  water > 0.02 && rand(i + 6) > 0.42
+    ? Math.sqrt(water) * (0.85 + rand(i + 72) * 2.4)
+    : 0;
+
+// Invert the rendered plane's rotation and nonuniform scale, then apply
+// the same irregular shoreline as its fragment shader. Ignore faded edges.
+export function inPool(
+  a: Pool,
+  p: Pick<T.Vector3, "x" | "y" | "z">,
+  water: number,
+) {
+  const dx = p.x - a.x,
+    dz = p.z - a.z;
+  if (Math.abs(dx) > 1.7 || Math.abs(dz) > 1.7 || Math.abs(p.y - a.y) > 0.12)
+    return false;
+  const size = poolSize(a.i, water);
+  if (!size) return false;
+  const c = Math.cos(a.i),
+    s = Math.sin(a.i);
+  const u = (2 * (dx * c - dz * s)) / size,
+    v = (2 * (dx * s + dz * c)) / (size * 0.54);
+  const edge =
+    0.09 * Math.sin(p.x * 5 + Math.sin(p.z * 4)) +
+    0.05 * Math.cos(9 * p.z + p.x);
+  return (
+    Math.abs(u) <= 1 && Math.abs(v) <= 1 && Math.hypot(u, v) + edge <= 0.83
+  );
+}
+
 export function weatherFX(scene: T.Scene, compact: boolean) {
   const group = new T.Group();
   scene.add(group);
@@ -133,7 +164,7 @@ export function weatherFX(scene: T.Scene, compact: boolean) {
     new T.MeshLambertMaterial({ side: T.DoubleSide }),
     121,
   );
-  const grid: { x: number; y: number; z: number; i: number }[] = [];
+  const grid: Pool[] = [];
   let cx = Infinity,
     cz = Infinity;
   const color = new T.Color();
@@ -193,8 +224,8 @@ export function weatherFX(scene: T.Scene, compact: boolean) {
       bits = 0;
     for (const a of grid) {
       const { x, y, z, i } = a;
-      if (rand(i + 6) > 0.42 && s.water > 0.02) {
-        const size = Math.sqrt(s.water) * (0.85 + rand(i + 72) * 2.4);
+      const size = poolSize(i, s.water);
+      if (size) {
         vec.position.set(x, y + 0.014, z);
         vec.rotation.set(0, i, 0);
         vec.scale.set(size, 1, size * 0.54);
@@ -352,6 +383,9 @@ export function weatherFX(scene: T.Scene, compact: boolean) {
   }
   return {
     update,
+    puddleAt: (point: T.Vector3) =>
+      group.visible &&
+      grid.some((a) => inPool(a, point, mat.uniforms.amount!.value)),
     stats: () => [
       pools.count,
       tracks.count,
