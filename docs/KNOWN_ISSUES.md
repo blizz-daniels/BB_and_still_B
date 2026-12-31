@@ -333,3 +333,7 @@ See [coast and working week](WEST_SHORE.md) for cast scope, persistence, release
 ### West Island household simulation
 
 Work and school can occur offscreen. The commuter pool represents local trip demand and does not maintain one physical vehicle per person through an entire trip. Some households leave cars parked all day. Scheduled parking changes wait until the player moves away. Parking totals vary with reserved bays and nearby vehicles. Mobile browser checks do not measure physical Android performance.
+
+### Pedestrian route coverage
+
+The audit covers ambient footpaths and samples 25 longer routes at half-metre intervals. Necessary crossings remain, including unsignalised crossings on commutes. The traffic check predicts nearby vehicles for five seconds. A collision or a sudden change in vehicle direction can still put someone in a lane.

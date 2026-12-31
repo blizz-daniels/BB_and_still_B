@@ -1,3 +1,4 @@
+import { blocksRoad } from "../blocks";
 import * as T from "three";
 import type { PhysicsWorld } from "../../../engine/physics/physics-world";
 import { Balance, hitReaction } from "../../physics/balance";
@@ -32,13 +33,16 @@ export function crowdPhysics(physics: PhysicsWorld, cast: Map<number, Actor>) {
   const contacts = new Contacts(),
     states = new Map<number, Drift>(),
     held = new Set<number>();
-  function move(p: Resident, v: T.Vector3, dt: number) {
+  function move(p: Resident, v: T.Vector3, dt: number, impulse = false) {
     const d = v.length() * dt;
     if (d < 0.0001) return;
     const origin = new T.Vector3(p.x, elevation(p.x, p.z) + 0.74, p.z);
     const dir = v.clone().normalize();
     const hit = physics.firstFixedHit(origin, dir, d + 0.26);
     const step = hit === undefined ? d : Math.max(0, hit - 0.26);
+    // Yield on the path. Physical impacts can still push someone over a kerb.
+    if (!impulse && !p.walking && !blocksRoad(p.x,p.z,.32) &&
+        blocksRoad(p.x+dir.x*step,p.z+dir.z*step,.32)) return;
     p.x += dir.x * step;
     p.z += dir.z * step;
   }
@@ -270,7 +274,7 @@ export function crowdPhysics(physics: PhysicsWorld, cast: Map<number, Actor>) {
           move(p, n.multiplyScalar(-Math.min(1, h.depth * 8)), dt);
           if (!obstacle) move(b.p, n.negate(), dt);
         }
-        move(p, state.v, dt);
+        move(p, state.v, dt, true);
         state.v.multiplyScalar(Math.exp(-4.6 * dt));
         state.lock = Math.max(0, state.lock - dt);
         if (state.lock > 0) held.add(p.id);

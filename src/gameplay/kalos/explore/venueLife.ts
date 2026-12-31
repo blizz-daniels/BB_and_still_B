@@ -274,7 +274,8 @@ function cast(spot: Spot, id: number) {
           face = goal;
           if (d < 0.035) {
             back = !back;
-            pause = back ? 5 + (id % 5) : 2 + (id % 3);
+            // Finish the visit at the counter, then linger before the next errand.
+            pause = back ? 9 + (id % 9) : 45 + Math.floor((phase * 7 + id) % 71);
           } else {
             const stride = Math.min(d, dt * (1.05 + (id % 4) * 0.085));
             const x = pos.x + ((goal.x - pos.x) * stride) / d,

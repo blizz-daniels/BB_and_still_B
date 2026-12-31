@@ -3,6 +3,7 @@ import { places, address, type Venue, type Point } from "./places";
 import { plan, rearOffset } from "./storeys";
 import { publicSpaces, onWest, type Bay } from "./parcelPlan";
 import { navigatorFor } from "./navigation";
+import { pavement } from "./pavement";
 import { elevation } from "../roads";
 
 export type Position = Point & { y: number };
@@ -74,11 +75,11 @@ function interior(p: Venue, b: Bay, home: boolean) {
     ],
   };
 }
-function route(a: Point, b: Point) {
+function route(a: Point, b: Point, walking = false) {
   const path = navigatorFor(false, b)(a);
   if (!path || !path.points.every(onWest))
     throw Error("No West Island connection");
-  return path.points.map(ground);
+  return (walking ? pavement(path.points) : path.points).map(ground);
 }
 export function buildWeek() {
   const h = building(fixture.home),
@@ -90,7 +91,7 @@ export function buildWeek() {
   const court = publicSpaces.find(
     (p) => p.code === fixture.court && p.kind === "court",
   )!;
-  const walk = route(h.door, court.door);
+  const walk = route(h.door, court.door, true);
   const out = route(a, b),
     back = route(b, a);
   return {
@@ -100,7 +101,7 @@ export function buildWeek() {
     b,
     out,
     back,
-    footCommute: [home.points.at(-1)!, ...route(h.door,w.door), office.points.at(-1)!],
+    footCommute: [home.points.at(-1)!, ...route(h.door,w.door,true), office.points.at(-1)!],
     leisure: [
       ...home.points.slice(0, -1),
       ...walk.slice(1),

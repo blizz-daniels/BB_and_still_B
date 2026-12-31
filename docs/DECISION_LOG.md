@@ -506,3 +506,7 @@ See [coast and working week](WEST_SHORE.md) for cast scope, persistence, release
 ### West Island household travel
 
 Keep a stable roster independent of the visible crowd budget. Use reciprocal links across homes, separate sleeping spots within each flat and individual trip windows. Assign commuter demand to pooled cars with a preference for nearby corridors. Defer parking changes while a car is visible or in use. Preserve existing service reservations and leave a portion of bays vacant.
+
+### Walking commutes and household stops
+
+Keep the original home allocation and vehicle navigation. For walking, use the width and tangent of the mapped road to choose a continuous pavement route with a penalty for asphalt exposure. Check approaching traffic at the kerb. Consecutive indoor tasks sharing the same destination keep the resident there until departure.

@@ -1,3 +1,4 @@
+import { blocksRoad } from "../blocks";
 import { minutesPerSecond } from "../../society/schedule";
 type Point = { x: number; y: number; z: number };
 export type Barrier = Point & {
@@ -54,6 +55,19 @@ export function steer(
   const fx = Math.sin(base.yaw),
     fz = Math.cos(base.yaw);
   const here = { x: base.x + prev.dx, y: base.y, z: base.z + prev.dz };
+  // Check the approach before leaving the pavement. Compare predicted
+  // positions in the same time frame, including the front and rear of cars.
+  if (!car && !blocksRoad(here.x, here.z, .28) &&
+      blocksRoad(here.x + fx * 1.2, here.z + fz * 1.2, 0)) {
+    for (const b of traffic.items) {
+      if (b.id === id || b.radius < .7 || Math.abs(b.y - here.y) > 1.45) continue;
+      const dx = b.x - here.x, dz = b.z - here.z;
+      const vx = (b.vx ?? 0) - fx * speed, vz = (b.vz ?? 0) - fz * speed;
+      const eta = Math.max(0, Math.min(5, -(dx*vx + dz*vz) / (vx*vx + vz*vz || 1)));
+      if (Math.hypot(dx + eta*vx, dz + eta*vz) < b.radius + radius + .55)
+        return {...prev, lag: prev.lag + delta, rate: 0, reason: b.id};
+    }
+  }
   const nearby = traffic.items.filter(
     (b) =>
       b.id !== id &&
@@ -110,6 +124,7 @@ export function steer(
           y: to.y,
           z: to.z + fz * (along + 0.55),
         };
+        if (blocksRoad(to.x,to.z,.36) || blocksRoad(ahead.x,ahead.z,.36)) continue;
         if (
           traffic.clear &&
           (!traffic.clear(here, to) || !traffic.clear(to, ahead))

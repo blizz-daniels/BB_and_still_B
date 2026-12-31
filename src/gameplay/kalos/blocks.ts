@@ -125,3 +125,29 @@ for(let s=40;s<campus.marks[18]!;s+=campus.inOld(s)?34:43){
     if(!blocksRoad(x,z,3))hillStalls.push({s:at,side,x,z});
   }
 }
+
+// Sample both pavements from the width and tangent of the mapped carriageway.
+export function kerbs(x: number, z: number) {
+  const edges = bins.get(Math.floor(x / 64) * 1024 + Math.floor(z / 64));
+  let distance = Infinity;
+  let best: Span | undefined;
+  let cx = x, cz = z;
+  for (const edge of edges ?? []) {
+    const { a, dx, dz, len2 } = edge;
+    const t = Math.max(0, Math.min(1, ((x-a[0])*dx+(z-a[1])*dz)/len2));
+    const u = a[0]+t*dx, v = a[1]+t*dz;
+    const d = (x-u)**2 + (z-v)**2;
+    if (d < distance) {
+      best = edge;
+      distance = d;
+      cx = u;
+      cz = v;
+    }
+  }
+  if (!best || distance > (best.half + .5)**2) return [];
+  const w = (best.half + 1.04) / Math.sqrt(best.len2);
+  return [-1,1].map(sign => ({
+    x: cx - sign*w*best.dz,
+    z: cz + sign*w*best.dx,
+  }));
+}

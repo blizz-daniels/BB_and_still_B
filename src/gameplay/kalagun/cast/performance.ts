@@ -387,6 +387,8 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
             : current === "Walk" && strideGait(speed) === "walk"
               ? "Stroll"
               : current;
+      // Formal and Stroll are strides, even when played at zero speed.
+      if (speed < .19 && (gesture === "Formal" || gesture === "Stroll")) gesture = undefined;
       const name =
         transient && groundedReaction()
           ? transient

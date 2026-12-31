@@ -1,3 +1,4 @@
+import { pavement } from "./pavement";
 import {doorPath} from "./doorPath";
 import {travelSeconds} from "./carTake";
 import { places, address, counterZ, type Venue, type Point } from "./places";
@@ -127,13 +128,14 @@ export function neighbourhoodPlan(outage = false) {
     const walk = navigatorFor(false, points.at(-2)!)(end);
     if (!walk) throw Error("Missing last stretch");
     const approach=doorPath(start,points[15]!);
-    const leave=doorPath(end,ground(walk.points[1]!)).reverse();
+    const lastMile = pavement(walk.points);
+    const leave=doorPath(end,ground(lastMile[1]!)).reverse();
     const line = [
       ...points.slice(0, 16),...approach,
       start,
       ...road.points.slice(1, -1).map(ground),
       end,...leave,
-      ...walk.points.slice(1).map(ground),
+      ...lastMile.slice(1).map(ground),
       points.at(-1)!,
     ];
     const durations = [0];
@@ -202,29 +204,23 @@ export function neighbourhoodPlan(outage = false) {
     for (const h of homes) {
       const trip = route(h.p.door);
       if (!trip || !trip.points.every(onWest)) continue;
-      const points = [
-        ...h.points,
-        ...trip.points.slice(1).map(ground),
-        station,
-      ];
-      const distances = [0];
-      points.slice(1).forEach((b, j) => {
-        const a = points[j]!;
-        distances.push(
-          distances[j]! + Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z),
-        );
-      });
-      const length = distances.at(-1)!,
-        minutes = Math.ceil((length * 1.35) / 1.55);
-      if (
-        minutes >
-        Math.min(
-          start - 30,
-          (1435 + start - end) / 2,
-          end > 1440 ? 460 : 1435 - end,
-        )
-      )
-        continue;
+      // Keep household assignment independent of pavement geometry. Use the
+      // original trip budget to pick a flat, then time the actual footpath.
+      function measure(route: Point[]) {
+        const points = [...h.points, ...route.slice(1).map(ground), station];
+        const distances = [0];
+        for (const [j,b] of points.slice(1).entries()) {
+          const a = points[j]!;
+          distances.push(distances[j]! + Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z));
+        }
+        const length = distances.at(-1)!;
+        return {points, distances, length, minutes: Math.ceil(length * 1.35 / 1.55)};
+      }
+      const budget = Math.floor(Math.min(start-30, (1435+start-end)/2, end>1440 ? 460 : 1435-end));
+      if (measure(trip.points).minutes > budget) continue;
+      const path = measure(pavement(trip.points));
+      const {points,distances,length} = path;
+      const minutes = Math.min(budget,path.minutes);
       homes.splice(homes.indexOf(h), 1);
       const motor = motorPlan(role, h.id, points);
       return {

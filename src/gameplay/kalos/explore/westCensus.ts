@@ -331,9 +331,7 @@ function indoors(p: Citizen, t: number) {
   while (i + 1 < stops.length && stops[i + 1]!.at <= m) i++;
   const { start, stay } = outing(p, day);
   const tripEnd = start + 2 * p.minutes + stay;
-  const task = stops[i]!,
-    a = Math.max(task.at, m >= tripEnd ? tripEnd : 0),
-    b = Math.min(stops[i + 1]?.at ?? 1440, m < start ? start : 1440);
+  const task = stops[i]!;
   if (task.state === "Sleeping" && r.bunk) {
     return {
       id: p.id,
@@ -343,9 +341,16 @@ function indoors(p: Citizen, t: number) {
       yaw: r.angle - Math.PI / 2,
     };
   }
+  // Consecutive tasks can share a chair or standing spot. Keep the
+  // resident there until an actual departure or change of station.
   const path = task.path;
-  let d = Math.max(0, Math.min(m - a, b - m)) * 0.96;
-  const reverse = b - m < m - a;
+  let left = i, right = i;
+  while (left > 0 && stops[left - 1]!.path.at(-1) === path.at(-1)) left--;
+  while (right + 1 < stops.length && stops[right + 1]!.path.at(-1) === path.at(-1)) right++;
+  const arrival = Math.max(stops[left]!.at, m >= tripEnd ? tripEnd : 0);
+  const departure = Math.min(stops[right + 1]?.at ?? 1440, m < start ? start : 1440);
+  let d = Math.max(0, Math.min(m - arrival, departure - m)) * 0.96;
+  const reverse = departure - m < m - arrival;
   for (let k = 1; k < path.length; k++) {
     const from = path[k - 1]!,
       to = path[k]!,
