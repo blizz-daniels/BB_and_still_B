@@ -8,4 +8,4 @@
 - Keep unimplemented destinations hidden or clearly unavailable. Record blockers and test coverage honestly.
 - Update the permanent documentation and record a Git checkpoint for each completed phase. Run `npm run check` and `npm run test:e2e` for changes to the application foundation.
 
-- For district work, read [the district development standard](docs/district-development/DISTRICT_DEVELOPMENT_STANDARD.md). Check the actual local address inventory and carry the district-specific acceptance results into the handoff.
+- For district work, start with the [West Island transformation formula](docs/district-development/WEST_ISLAND_TRANSFORMATION_FORMULA.md). Use its local identity, journey and handoff checks alongside [the district development standard](docs/district-development/DISTRICT_DEVELOPMENT_STANDARD.md). Check the actual local address inventory and carry the district-specific acceptance results into the handoff.

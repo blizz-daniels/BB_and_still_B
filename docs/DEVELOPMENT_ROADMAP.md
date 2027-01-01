@@ -41,3 +41,7 @@ See the [progress tracker](PROGRESS_TRACKER.md) for the active phase and verifie
 ## District replication checkpoint
 
 Follow the [district development standard](district-development/DISTRICT_DEVELOPMENT_STANDARD.md) for changes to shared systems. Prove the West Island reference day and carry it across one connected Old Town neighbourhood before wider expansion. Keep the existing campaign and guided routes accessible according to their current rollout state.
+
+## 1 January 2027 · District transformation formula
+
+Use the [West Island transformation formula](district-development/WEST_ISLAND_TRANSFORMATION_FORMULA.md) to survey the Quayside and Landing Street pilot. Resolve local care, delivery eligibility and return travel before opening it. Preserve the guided routes.

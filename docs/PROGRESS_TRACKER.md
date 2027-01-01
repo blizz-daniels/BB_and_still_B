@@ -634,3 +634,9 @@ Implemented a first pass in each area of the [district standard](district-develo
 Verified the production web build with the existing bundle size warning. The final West Island and related test selection passed 351 checks, skipped seven and reported zero failures across 55 files. Two moving bat checks and a repeated Reggie footfall failed on the previous checkout as well. Normalising the wrist chain and rejecting repeated heel contact brought all three within their original checks. The local workspace lacks the private West motion table.
 
 Browser smoke runs loaded #play at Kalos Grand, saved and restored at 15:01 and reached driving mode. The software-rendering run included the Daily life menu. These checks do not qualify an entire populated day, device frame rate or a new district for release. No production deployment was performed.
+
+## 1 January 2027 · District transformation formula
+
+Recorded the [West Island transformation formula](district-development/WEST_ISLAND_TRANSFORMATION_FORMULA.md) from the first chauffeur preview through 855aebf. Recounted the generated West registry and surveyed 50 Old Town candidate lots near Quayside. This documentation checkpoint changes no playable boundary. The full-day and hardware checks remain open.
+
+The targeted command in the formula passed 294 tests with seven conditional skips and no failures. Two separate inventory probes passed. Verified the 16 cited revisions against main and checked the new documentation links. No new playthrough or device benchmark was performed.

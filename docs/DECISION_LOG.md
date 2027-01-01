@@ -548,3 +548,7 @@ Apply tyre impulses to nearby traffic so the physics engine can retain momentum 
 The actual West Island registry includes eight co-working hubs and eleven accountants’ offices. Neither print works nor post offices occur there. Select courier origins from the actual registry and retain both types for other districts. A single ticket belongs to the active lead and pays once within the existing wallet ceiling. Repair and fuel use the same service call so a stranded player can walk to a counter. Use a provisional 42 km full tank under undamaged driving, with additional fuel use for fuel system damage. Health gates pace and treatment. It does not create an additional death or campaign reset rule.
 
 World detail uses the existing batches. Keep road signals and smoke within two instanced meshes. Bin road samples in 50 m cells and preserve the original nearest-point tie order. Use the Kalagun workshop as a second service consumer. Old Town uses the exterior rules along its guided road and remains guided.
+
+## 1 January 2027 · District transformation formula
+
+Carry shared behaviour across districts through one complete local journey. Derive each district’s architecture, routines and trade from existing sites and local demand. Treat West Island counts as measurements. The [formula](district-development/WEST_ISLAND_TRANSFORMATION_FORMULA.md) separates surveyed facts from proposed play.

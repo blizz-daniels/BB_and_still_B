@@ -2,6 +2,8 @@
 
 West Island supplies the shared behaviours. Each district supplies its own places, residents, roads, economy and atmosphere. Expand a single connected neighbourhood at a time. Keep guided areas labelled until a player can actually explore and return.
 
+Use the [West Island transformation formula](WEST_ISLAND_TRANSFORMATION_FORMULA.md) for the historical baseline, district identity proposals, Old Town survey and implementation sequence. Apply the checks below to each connected block.
+
 ## Start with the survey
 
 1. Read the master prompt, current tracker, known issues and relevant district notes. Run the current build through the game menu. Record the branch, test results, asset availability and hardware.
