@@ -21,7 +21,21 @@ const revs = [
 ] as const;
 const engines = [...revs.map(([name]) => name), "roll", "air", "skid"];
 const vehicles = ["horn", "start", "stop", "splash", "shift", "bump", "crash"];
-const district = ["city", "birds", "night", "gen", "bus"];
+const district = ["city", "birds", "night", "gen", "bus", "rain"];
+
+// A seeded wash plus individual drops. Generated once for each audio context.
+export function rainBed() {
+  const samples=new Float32Array(24000*3);
+  let seed=23, low=0, drop=0;
+  for(let i=0;i<samples.length;i++){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const noise=seed/2147483648-1;
+    low+=.32*(noise-low);
+    drop=Math.abs(noise)>.998?.48:drop*.918;
+    samples[i]=(low*.48+noise*(.09+drop))*Math.min(1,i/256,(samples.length-1-i)/256);
+  }
+  return samples;
+}
 const unit = (v: number) => Math.max(0, Math.min(1, v));
 type Channel = { src: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode };
 type State = Motor["telemetry"];
@@ -93,7 +107,7 @@ export class StreetSound {
             try { buffer = await this.decode("contacts/" + name + ".wav"); }
             catch { /* a missing override falls back to the compiled mix */ }
           }
-          const wave = bank.get(name);
+          const wave = name==="rain"?rainBed():bank.get(name);
           if (!buffer && wave) {
             buffer = c.createBuffer(1, wave.length, 24000);
             buffer.copyToChannel(wave, 0);
@@ -297,12 +311,21 @@ export class StreetSound {
   }
   // The island has no campaign generator or scripted shuttle. Its active
   // driver supplies the same wheel, impact and RPM telemetry as Free Drive.
+  streetField(listener:XZ,yaw:number,rain:number,traffic:XZ|undefined,plant:XZ|undefined,inside:boolean){
+    this.location=listener;
+    this.yaw=yaw;
+    const source=traffic&&this.near(traffic,28),motor=plant&&this.near(plant,18);
+    const wall=inside?.34:1;
+    this.bed("rain",unit(rain)*wall*.32,.97,0,.38);
+    this.bed("gen",(motor?.amp??0)*.18*wall,.92,motor?.pan,.18);
+    this.bed("city",wall*(.072+.19*(source?.amp??0)),1,source?.pan??0,.14);
+  }
   island(volume: number, inside: boolean, evening: boolean, car?: State, busSpeed?: number, openWindow = 0) {
     if (inside) this.endSplash();
     this.automate(this.master.gain, unit(volume), 0.025);
     this.automate(this.outside.frequency, inside ? 990 + 7200 * unit(openWindow) : 10600, 0.13);
     const wall = inside ? 0.32 + 0.5 * unit(openWindow) : 1;
-    this.bed("city", wall * 0.09, 1, -0.18, 0.4);
+
     this.bed("birds", evening ? 0 : wall * 0.065, 0.92, 0.43, 0.4);
     this.bed("night", evening ? wall * 0.11 : 0, 1, -0.46, 0.4);
     this.bed("bus", busSpeed === undefined ? 0 : 0.38, 0.79 + unit((busSpeed ?? 0) / 13) * 0.89);
@@ -334,6 +357,7 @@ export class StreetSound {
     this.automate(this.master.gain, unit(volume), 0.025);
     this.automate(this.outside.frequency, indoor ? 990 : 10600, 0.13);
     const wall = indoor ? 0.32 : 1;
+    this.bed("rain",0);
     const localTime = minute % 1440;
     const daylight = unit(Math.min(localTime - 330, 1150 - localTime) / 55);
     this.bed("city", wall * (0.055 + daylight * 0.051), 1, -0.18, 0.4);

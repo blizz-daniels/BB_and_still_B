@@ -120,7 +120,7 @@ function exchange(room: Room, job: Job, returning: boolean) {
   const venue = v?.name ?? "Kalos Grand";
   const options: [string, string][] = [];
   let greeting = returning
-    ? "Good to see you again, Charles."
+    ? "Good to see you again."
     : "Welcome to " + venue + ". How can I help?";
   if (front(job)) {
     if (!v) {
@@ -363,7 +363,9 @@ export function venueLife(
     chat: typeof near;
   let dialogue: Dialogue | undefined,
     checkedIn = false;
+  let serviceOffer=false;
   const close = () => {
+    serviceOffer=false;
     chat = undefined;
     dialogue = undefined;
   };
@@ -394,7 +396,7 @@ export function venueLife(
       return dialogue;
     },
     close,
-    begin() {
+    begin(offer?:(v:Venue)=>string|undefined) {
       if (!near || !active) return;
       chat = near;
       const {
@@ -403,6 +405,11 @@ export function venueLife(
       } = chat;
       const key = (typeof active === "string" ? active : active.code) + name;
       const { greeting, options } = exchange(active, job, seen.has(key));
+      if(typeof active!=="string" && front(job)){
+        const service=offer?.(active);
+        serviceOffer=!!service;
+        if(service)options[0]=[service,""];
+      }
       seen.add(key);
       if (active === "lobby" && front(job) && checkedIn)
         options[0]![0] = "Find my suite";
@@ -435,7 +442,8 @@ export function venueLife(
         };
         return;
       }
-      if (!text && n === 0 && typeof active !== "string") {
+      if (n === 0 && typeof active !== "string" && front(chat.spot.job) &&
+        (!text || serviceOffer)) {
         text = order(active);
         dialogue = { ...dialogue, text, choices: ["Thanks"] };
         return;

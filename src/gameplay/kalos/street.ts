@@ -1,3 +1,4 @@
+import {wallPlant} from "./explore/districtRules";
 import { beachLand } from "./explore/beachPlan";
 import { inLandscape } from "./explore/parcelPlan";
 import { streetBox, type StreetBox } from "./collision";
@@ -280,6 +281,11 @@ function streetChunk(id: number,upper:boolean,interactive=false) {
       if(beachLand({x:driveX,z:driveZ},2)||inApron(driveX,driveZ,1.8))continue;
       add(x, .085, 0, .29, .18, 4.04, (s % 8 === 2) ? '#eee4c8' : '#292d29');
       add(x + side * 1.7, .06, 0, 3.2, .12, 4.16, '#b5a592');
+      if(!water&&!zebra&&s%(inOld(s)?28:40)===6){
+        // Flush storm grates between the kerb and the outside edge line.
+        add(x-side*.34,.052,0,.34,.022,.91,'#253537');
+        for(let j=-2;j<=2;j++)add(x-side*.34,.066,j*.16,.32,.014,.042,inOld(s)?'#896b53':'#778384');
+      }
       if (water) {
         add(x+side*2,-.36,0,1.2,1,4.35,'#797974');
         add(x + side * 2, .67, 0, .29, 1.28, .27, '#b4c4bc');
@@ -406,7 +412,7 @@ function streetChunk(id: number,upper:boolean,interactive=false) {
     if(station(b,lot.x,lot.z))continue;
     if(inOld(lot.at)){
       if(capitalTypes[lot.id]!.family==='Housing')compound(b,lot);
-      else workshop(b,lot);
+      else {workshop(b,lot);wallPlant(b,'old',Math.round(lot.x*27+lot.z*43),lot.w/2,lot.l/2+.2,capitalTypes[lot.id]!.family);}
     }
     else if(upper)college(b,lot);
     else building(b,lot.id);

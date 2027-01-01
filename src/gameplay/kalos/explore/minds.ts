@@ -83,10 +83,11 @@ export function think(m: Mind, dt: number, blocked = false) {
   } else if (!m.delay) {
     if (m.remaining < 1.4) m.action = "recover";
     else if (m.driving) {
+      // Do not accelerate through the impact site in response to crash noise.
       m.action =
         m.fear > 0.67 && blocked
           ? "evacuate"
-          : m.fear > 0.42
+          : m.memories[0]?.kind==="collision" ? "yield" : m.fear > 0.42
             ? "escape"
             : "yield";
     } else if (m.fear > 0.49) m.action = "escape";

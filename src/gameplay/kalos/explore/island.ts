@@ -17,6 +17,10 @@ import { compoundWorld } from "./parcelRender";
 import { allBays, parcelSurface, localLanes, localLinks, publicSpaces } from "./parcelPlan";
 import { parked as parkedShell } from "../models/creator";
 import {climate,advanceWeather,type Forecast} from "./climate";
+import {afterDrive,desk,quote,purchase,newVitals,nourish,exert,wound,paceLimit} from "./districtRules";
+import {deliveryDesk} from "./errands";
+import {streetIndex} from "./streetIndex";
+import {roadSignals} from "./roadSignals";
 import {weatherFX} from "./weatherFX";
 import {rememberWitnesses,relationships,recall} from "./routines";
 import { DanfoRide } from "./danfo";
@@ -139,6 +143,7 @@ import {
   expressStop,
   westStop,
   havenStop,
+  havenStops,
 } from "./newHaven";
 import { tide } from "../models/marine";
 
@@ -225,6 +230,9 @@ export type Display = {
   liftName?:string;
   ride?:boolean;
   panelHealth?:number;
+  fuel?:number;
+  status?:string;
+  daily?: {health:number; energy:number; stamina:number; fuel:number; cash:number; job?:{to:string;pay:number}};
   direction?:string;
   market: boolean;
   device?: string;
@@ -400,10 +408,12 @@ export function play(
   world.add(exterior);
   const sky = gl ? skyAndWater(exterior, 630, false, false) : () => {};
   const street = createStreet(exterior, true);
+  const streetName=streetIndex("west",networks,[...localLanes,...localLinks]);
   street.update(0, false, spawn());
   const wave = tide(exterior);
   const weather=climate();
   const effects=weatherFX(world,compact);
+  const signalsFX=roadSignals(world);
   let lastHorn = -2;
   const physics = new PhysicsWorld(spawn());
   const boom = cameraBoom(physics,cam);
@@ -443,7 +453,47 @@ export function play(
   function foodReady(v?:Venue){
     return !!v?.sale && v.category==="Food" && life.wallet.basket.includes(v.sale[0]);
   }
+  const vitals=newVitals();
+  let nextInjury=0, nextCrash=0;
+  let audioScan=0, nearbyMotor:Planar|undefined, nearbyPlant:Planar|undefined;
+  function serviceFor(v:Venue){
+    return quote(desk(v.kind,v.category),vitals,vehicles[0]!,"west");
+  }
+  function offer(v:Venue){
+    const q=serviceFor(v);
+    return deliveries.offer(v) ?? (q && (q.label+(q.price?" · ₦"+q.price:" · Check")));
+  }
+  function workshop(){
+    if(!market||current||nearest||range(foot(),havenStops[3]!)>4)return;
+    const car=vehicles.filter(v=>v.owner==="personal" && v.frame.position.z<1000)
+      .sort((a,b)=>range(a.frame.position,havenStops[3]!)-range(b.frame.position,havenStops[3]!))[0];
+    if(car)return {car,q:quote("Mobile repair",vitals,car,"kalagun")!};
+  }
   function order(v:Venue){
+    const parcel=deliveries.use(v,input.pinFood);
+    if(parcel){
+      if(parcel.startsWith("Envelope delivered"))input.audio?.interact("cash");
+      nextHud=0;
+      return parcel;
+    }
+    const q=serviceFor(v);
+    if(q){
+      if(wanted.level||custody.locked||fight.engaged)return "Come back when it’s safe";
+      const car=vehicles[0]!;
+      if(q.service==="Mobile repair" && (gear.emp.has(car)||Math.abs(car.motor.speed())>.4))return "Wait until your personal car is stopped and unlocked";
+      const result=purchase(q,vitals,car,life.wallet.charge);
+      if(result.minutes){
+        observePilotVehicle();
+        pilot?.advance(result.minutes);
+        district?.sim.advance(result.minutes,{rain:weather.rain>.35});
+        minute=(minute+result.minutes)%1440;
+        refreshTraffic=0;
+      }
+      if(result.minutes||vitals.health===100)soreUntil=0;
+      if(result.message.includes("₦"))input.audio?.interact("cash");
+      nextHud=0;
+      return result.message;
+    }
     if(!v.sale)return visit(v);
     const result=life.wallet.order(...v.sale);
     if(result==="Not enough cash")return result;
@@ -745,6 +795,7 @@ export function play(
       at,
       angle,
       brakes,
+      fuel:1,
       condition: freshCondition(),
       door: 0,
     };
@@ -760,6 +811,7 @@ export function play(
     bay?: (typeof allBays)[number];
     trip?: ReturnType<typeof homeDrive>;
     occupant?: ReturnType<typeof atWheel>;
+    transfer?:{time:number;exit:boolean};
     owner?: Citizen;
     present?: boolean;
     initial: (typeof parking)[number];
@@ -782,6 +834,8 @@ export function play(
   }
   const movingHomes = new Set<LotCar>();
   const pinnedCars=new Set<string>();
+  const seatedResidents=new Set<string>();
+  const occupiedDoors=new Set<ActiveCar>();
   let parkingMinute=-1;
   const lotShells=new T.Group();exterior.add(lotShells);
   let parkingFocus={x:Infinity,z:Infinity};
@@ -789,9 +843,11 @@ export function play(
     for (const c of movingHomes) {
       c.occupant?.dispose();
       c.occupant = undefined;
+      c.transfer=undefined;
       c.trip = undefined;
     }
     movingHomes.clear();
+    seatedResidents.clear();
     for(const c of lotCars){c.shell?.removeFromParent();c.shell=undefined;c.active=undefined;c.row=[...c.initial];c.present=undefined;c.condition=undefined;c.wrecked=undefined;}
     parkingFocus={x:Infinity,z:Infinity};
   }
@@ -855,6 +911,8 @@ export function play(
               c.present = true;
               c.trip = trip;
               c.occupant = atWheel(c.owner, c.active);
+              seatedResidents.add(c.owner.id);
+              c.transfer=inbound?undefined:{exit:false,time:0};
               movingHomes.add(c);
               pinnedCars.add(c.owner.id);
               continue;
@@ -889,8 +947,28 @@ export function play(
       const far =
         distance(eye, body) > 140 &&
         (!trip.inbound || distance(eye, c.bay!) > 150);
+      if(!interrupted&&!far&&c.transfer){
+        const t=c.transfer;
+        if(t.time===0){
+          const at=v.frame.position.clone();
+          at.y+=.94;
+          const side=new T.Vector3(1.5,.94,0).applyQuaternion(v.frame.quaternion).add(v.frame.position);
+          if(!doorClear(physics,at,side)||distance(eye,side)<.72 ||
+             vehicles.some(other=>other!==v && distance(other.frame.position,side)<1.14)){
+            orders.set(v,parked);
+            if(t.exit)c.occupant?.update(dt);
+            continue;
+          }
+        }
+        t.time=Math.min(travelSeconds,t.time+dt);
+        c.occupant?.update(dt,t);
+        orders.set(v,parked);
+        if(t.time<travelSeconds)continue;
+        if(distance(eye,body)<12)input.audio?.board(false);
+        if(!t.exit){c.transfer=undefined;continue;}
+      }
       const command =
-        interrupted || far
+        interrupted || far || c.transfer
           ? undefined
           : trip.control(
               body,
@@ -913,7 +991,14 @@ export function play(
         orders.set(v, command);
         continue;
       }
+      if(trip.inbound&&!c.transfer&&!interrupted&&!far){
+        c.transfer={exit:true,time:0};
+        orders.set(v,parked);
+        continue;
+      }
       c.occupant?.dispose();
+      if(c.owner)seatedResidents.delete(c.owner.id);
+      c.transfer=undefined;
       c.occupant = undefined;
       c.trip = undefined;
       movingHomes.delete(c);
@@ -927,7 +1012,7 @@ export function play(
         c.active = undefined;
         c.row = [...c.initial];
       } else {
-        v.door = 0.55;
+        v.door = 0;
         orders.set(v, parked);
       }
     }
@@ -1080,7 +1165,7 @@ export function play(
         const nearby=localPolice.footprints();
         if(nearby.length)street={...street,items:[...street.items,...nearby.map(p=>({...p,radius:p.vehicle?2.3:.37}))]};
       }
-      if(street&&district)district.sample(elapsed,eye,street,weather.rain>.35);
+      if(street&&district)district.sample(elapsed,eye,street,weather.rain>.35,seatedResidents);
       pilot.advance(
         elapsed,
         street && district
@@ -1112,6 +1197,7 @@ export function play(
   let conditions: "day" | "rain" | "evening" = "day";
   const density = () => input.density ?? "normal";
   life.reset(density());
+  let deliveries=deliveryDesk(places,life.wallet);
   let nextShadow = 0;
   const keys = input.keys;
   let passenger: ReturnType<typeof rideAlong> | undefined;
@@ -2265,6 +2351,13 @@ export function play(
       return;
     }
     if (market && !current && !nearest && haven) {
+      const work=workshop();
+      if(work){
+        if(wanted.level||custody.locked||Math.abs(work.car.motor.speed())>.4||gear.emp.has(work.car))return say("Wait for a safe repair");
+        const result=purchase(work.q,vitals,work.car,wallet.charge);
+        if(result.message.includes("₦"))input.audio?.interact("cash");
+        return say(result.message);
+      }
       const sale = stallAt(foot());
       if (sale) {
         reply = 1.15;
@@ -2352,7 +2445,7 @@ export function play(
       return;
     }
     if (locals.available) {
-      locals.begin();
+      locals.begin(offer);
       const speaker = locals.speaker;
       if (speaker) yaw = facing(foot(), speaker);
       nextHud = 0;
@@ -2550,6 +2643,11 @@ export function play(
   function impactActor(strike: Strike) {
     if (current || life.wallet.ride || lift.riding || custody.locked) return;
     const { reaction: hit, serious } = playerImpact(strike);
+    if(serious && clock>=nextInjury){
+      wound(vitals,hit.strength);
+      nextInjury=clock+1.5;
+      if(vitals.health<25 && !market)callMedic(foot());
+    }
     if (hit.strength >= 3.55) {
       injuredOnRise = serious;
       if (!balance.active) root.position.copy(foot()).y -= characterFootOffset;
@@ -2638,6 +2736,7 @@ export function play(
   }
   function step(dt: number) {
     clock += dt;
+    exert(vitals,dt,current||life.wallet.ride?0:walkSpeed);
     minute = advanceClock(minute, dt);
     const beginPilot=panel?performance.now():0;
     advancePilot(dt);
@@ -2646,6 +2745,7 @@ export function play(
     consumeInput();
     if(meal){
       meal.time+=dt;
+      if(meal.done && !custody.locked && !balance.active && venue)nourish(vitals);
       if(meal.done || custody.locked || balance.active || !venue)closeMeal();
     }
     const passengerBoarding = passenger?.state === "boarding";
@@ -2852,6 +2952,8 @@ export function play(
       const grounded = climbing || physics.primary.isGrounded || clock - lastGround < 0.09;
       const command = { ...goal, jump: motion.jump };
       limitInjuredStride(command, soreUntil - clock);
+      const cap=paceLimit(vitals), effort=Math.hypot(command.x,command.z);
+      if(!climbing && effort>cap){command.x*=cap/effort;command.z*=cap/effort;}
       const targeting = input.firstPerson || (gear.item && !gear.tool &&
         (gear.aim>.06 || keys.has("KeyZ") || keys.has("KeyJ") || gear.shot || gear.kick>.12));
       const fighting =
@@ -2904,6 +3006,12 @@ export function play(
     if(guidance&&pilotVehicle&&pilotVehicle!==current&&!pilotVehicle.taken&&!market)
       orders.set(pilotVehicle,commuteInput(observeMotor(pilotVehicle),guidance));
     for (const v of vehicles) {
+      if(v===current && v.owner==="personal" && !handover()){
+        const before=v.fuel;
+        v.fuel=afterDrive(before,v.motor.speed(),dt,v.condition.parts.fuelSystem);
+        if(before>.15 && v.fuel<=.15)say("Low fuel · Visit a repair shop");
+        if(before>0 && !v.fuel)say("Tank empty · Order fuel at a repair shop");
+      }
       v.motor.prepare(
         dt,
         gear.emp.has(v) || v.wrecked
@@ -2931,7 +3039,7 @@ export function play(
               }
             : (orders.get(v) ?? parked),
         v.condition,
-        1,
+        v.fuel,
       );
     }
     keys.sampled?.();
@@ -3121,7 +3229,17 @@ export function play(
         .applyQuaternion(frame.quaternion)
         .add(motor.body.translation());
       const impact = v.motor.impact();
-      if (impact) v.condition = applyImpact(v.condition, impact);
+      if (impact) {
+        v.condition = applyImpact(v.condition, impact);
+        if(v===current && impact.speed>=5 && clock>=nextCrash){
+          nextCrash=clock+2;
+          if(!market)life.notify("collision",frame.position,clearView);
+          if(impact.speed>=10){
+            wound(vitals,impact.speed*.55);
+            if(!market && vitals.health<25)callMedic(frame.position);
+          }
+        }
+      }
     }
     // Commit the handoff against the just-resolved chassis transform.
     if (displacement) {
@@ -3267,6 +3385,9 @@ export function play(
       input.surrender = false;
       locals.reset();
       life.reset(density());
+      deliveries=deliveryDesk(places,life.wallet);
+      Object.assign(vitals,newVitals());
+      nextCrash=nextInjury=audioScan=0;
       shuttle.clear();
       reply = 0;
       const suite = input.suite;
@@ -3299,6 +3420,7 @@ export function play(
         v.motor.body.setTranslation(v.at, true);
         v.motor.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
         v.motor.parkAt(v.at, v.angle);
+        v.fuel=1;
         v.wrecked = false;
         v.condition = freshCondition();
         v.taken = false;
@@ -3358,8 +3480,16 @@ export function play(
     }
     if(!market){const at=current?.motor.body.translation()??foot();compounds.update(at,!!grading);compounds.tickGate(at,dt,cycle.night>.33,life.drivers.filter(c=>c.enabled));}
     simulation.advance(dt, step);
+    occupiedDoors.clear();
+    for(const c of movingHomes)if(c.active&&c.transfer)occupiedDoors.add(c.active);
+    signalsFX.begin(clock);
     for (const v of vehicles) {
       const { motor, rig } = v;
+      if(v.frame.visible && v.fleet!=="Tank" && Math.hypot(v.frame.position.x-visitor.x,v.frame.position.z-visitor.z)<55){
+        const {width,height,length}=v.data.dimensions;
+        signalsFX.car(v.frame,width,height,length,-1,motor.telemetry.steer,
+          motor.telemetry.gear<0&&Math.abs(motor.speed())>.08,v.condition.parts.engine,v.wrecked);
+      }
       v.brakes.visible = !v.wrecked && motor.telemetry.braking > 200;
       for (const { mount, wheel, base, index } of v.wheels) {
         const w = motor.telemetry.wheels[index]!;
@@ -3369,7 +3499,7 @@ export function play(
       }
       v.door = Math.max(0, v.door - dt);
       const door = rig.doors.find((d) => d.door.name === "door_front_left");
-      if (door && v !== current && v !== displacement?.v)
+      if (door && v !== current && v !== displacement?.v && !occupiedDoors.has(v))
         door.door.rotation.y =
           Math.sin((v.door / 0.55) * Math.PI) *
           T.MathUtils.degToRad(door.angle);
@@ -3584,6 +3714,20 @@ export function play(
     if (target.y < -3) input.reset = true;
     const inside = inHotel(target) && (root.position.y<grandY+28.25 || Math.abs(x-grandX)<2 && z<grandZ-2 && z>grandZ-6);
     sheltered = inside || !!venue || havenInside || (!market && beachShelter(target)) || rooms.covered(target);
+    if(input.audio && clock>=audioScan){
+      audioScan=clock+.2;
+      nearbyMotor=nearbyPlant=undefined;
+      let nearestEngine=28;
+      if(!market)for(const car of life.drivers){
+        if(!car.enabled||car.speed<1)continue;
+        const d=distance(target,car);
+        if(d<nearestEngine){nearestEngine=d;nearbyMotor=car;}
+      }
+      if(market)nearbyPlant=havenStops[3];
+      else if(venue?.category==="Industry"||venue?.category==="Food")nearbyPlant=venue.door;
+      else if(building.near?.category==="Industry")nearbyPlant=building.near.door;
+    }
+    input.audio?.streetField(target,yaw,weather.rain,nearbyMotor,nearbyPlant,sheltered);
     input.audio?.island(
       input.volume ?? 0.72,
       sheltered,
@@ -3608,7 +3752,7 @@ export function play(
       return terrain(x,z,elevation(x,z));
     });
     canvas.dataset.weather=[weather.mode,weather.rain.toFixed(2),weather.water.toFixed(2),...effects.stats()].join(",");
-    lighting.prepare(cycle);
+    lighting.prepare(cycle,weather.rain);
     exposureStep = dt;
     const stepping = !!input.audio && walkSpeed > .3 && physics.primary.isGrounded &&
       !current && !bus && !meal && !lift.riding && !balance.active && !custody.locked &&
@@ -3624,7 +3768,7 @@ export function play(
     }
     if (!gl) daylight.fog.density = 0.009;
     const activity = exterior.visible
-      ? life.draw(dt, target, !!grading, cam, conditions, lighting.car)
+      ? life.draw(dt, target, !!grading, cam, conditions, lighting.car,(r,w,h,l,s)=>signalsFX.car(r,w,h,l,1,s,false,0,false))
       : undefined;
     if(bus){
       const rig=life.shuttle(bus.id);
@@ -3925,6 +4069,7 @@ export function play(
       const { width, height, length } = current.data.dimensions;
       lighting.car(current.frame, width, height, length, true);
     }
+    signalsFX.end();
     lighting.draw(target, cam, current?.frame);
     debug?.update();
     present();
@@ -3948,19 +4093,9 @@ export function play(
       lastWarning=fight.warning;
       nextHud = clock + (custody.contest ? .05 : .16);
       canvas.dataset.district = market ? "kalagun" : "west";
+      const repair=workshop();
       const sale = market && !current ? stallAt(foot()) : undefined;
-      let road = market ? "Kalagun · New Haven" : "West Island",
-        d = 50;
-      for (const r of networks)
-        if (r.district === "west")
-          for (const [u, v] of r.v) {
-            const a = Math.hypot(x - u, z - v);
-            if (a < d) {
-              d = a;
-              road = r.name;
-            }
-          }
-      if(!market) for(const l of [...localLanes,...localLinks]) for(const p of l.points){const a=Math.hypot(x-p.x,z-p.z);if(a<d){d=a;road=l.name;}}
+      let road = market ? "Kalagun · New Haven" : streetName(x,z)??"West Island";
       if(!market) for(const s of publicSpaces) if(Math.hypot(x-s.rect.x,z-s.rect.z)<10)road=s.name;
       if (Math.abs(x - 928) < 32 && Math.abs(z - 4119) < 24)
         road = "Kalos Grand";
@@ -4081,6 +4216,13 @@ export function play(
         liftAt:lift.available()?lift.index:undefined,stops:service?.labels,liftName:service?.title,
         ride:!!bus,
         direction:current?(current.motor.telemetry.gear<0?"R":"D"+current.motor.telemetry.gear):undefined,
+        daily:{health:Math.ceil(vitals.health),energy:Math.ceil(vitals.energy),
+          stamina:Math.ceil(vitals.stamina),fuel:Math.ceil(vehicles[0]!.fuel*100),
+          cash:life.wallet.balance,job:deliveries.save()},
+        status:vitals.health<100||vitals.stamina<40||vitals.energy<35
+          ? "Health "+Math.ceil(vitals.health)+" · Energy "+Math.ceil(vitals.energy)+" · Stamina "+Math.ceil(vitals.stamina)
+          : undefined,
+        fuel:current?.owner==="personal"?Math.ceil(current.fuel*100):undefined,
         panelHealth:current?Math.round(100*(1-current.condition.parts.body)):undefined,
         traverse:
           !current && !custody.locked ? vault.label : undefined,
@@ -4188,7 +4330,7 @@ export function play(
                 : nearExpress()
                   ? "Travel"
                   : market && !nearest
-                    ? sale
+                    ? repair ? "Repair" : sale
                       ? "Buy"
                       : haven?.crowd.closest
                         ? "Greet"
@@ -4201,7 +4343,7 @@ export function play(
                           ? atCounter(venue, foot())
                             ? venue.kind === "police" && wanted.level
                               ? "Give statement"
-                              : venue.sale
+                              : deliveries.offer(venue) ? "Delivery" : desk(venue.kind,venue.category) ? "Service" : venue.sale
                                 ? "Order"
                                 : "Enquire"
                             : "Map"
@@ -4229,7 +4371,7 @@ export function play(
                     ? "Express · West Island"
                     : "Express · Kalagun"
                   : market && !current && !nearest
-                    ? sale
+                    ? repair ? repair.q.label+" · ₦"+repair.q.price : sale
                       ? sale[0] + " · ₦" + sale[1] + " / ₦" + wallet.balance
                       : (haven?.crowd.closest ??
                         "New Haven · ₦" + wallet.balance)
@@ -4240,7 +4382,7 @@ export function play(
                           venue.sale[1] +
                           " / ₦" +
                           wallet.balance
-                        : venue.code + " · Walk to the desk"
+                        : offer(venue) ?? (venue.code + " · Walk to the desk")
                       : building.near
                         ? "Entrance · " + building.near.name
                         : bus
@@ -4298,6 +4440,7 @@ export function play(
       const at = body.translation();
       observePilotVehicle();
       writeIsland(store, { version: 1, actor, x,y,z,yaw, minute,
+        personalFuel:personal.fuel,delivery:deliveries.save(),vitals:{...vitals},personalWrecked:personal.wrecked,recovery:Math.max(0,soreUntil-clock),
         car: {id:"WI-P0", x:at.x,y:at.y,z:at.z,yaw:vehicleYaw(body),condition:personal.condition},
         rain: weather.rain>.12, climate:{...weather,mode:input.weather==="evening"?"day":input.weather??"auto"}, seen: [...seen], pin: input.pin ?? "",
         pilotWeek: pilot?.save(),
@@ -4309,6 +4452,7 @@ export function play(
       return "West Island saved · " + skyState(minute).label;
     }
     const {data, recovered} = readIsland(store,actor);
+    if(!deliveries.accepts(data.delivery))throw Error("Delivery address unavailable. Current session unchanged.");
     if(district&&data.neighbourhood?.registry&&district.sim.state.registry!==data.neighbourhood.registry)throw Error("Changed homes or stations. Current session unchanged.");
     const point = new T.Vector3(data.x,data.y,data.z);
     const floor = physics.firstFixedHit(point, down, characterFootOffset + 0.18);
@@ -4334,6 +4478,8 @@ export function play(
           !personal.motor.parkAt(spot, car.yaw))
         throw Error("Saved parking space unavailable. Current session unchanged.");
       personal.condition = car.condition;
+      personal.fuel=data.personalFuel??1;
+      personal.wrecked=data.personalWrecked??false;
     }
     seen.clear();
     for (const id of data.seen) seen.add(id);
@@ -4347,6 +4493,10 @@ export function play(
     localPolice?.clear();localPolice?.sim.restore(data.response);
     district?.sim.restore(data.neighbourhood,data.pilotWeek?.time??minute);
     input.setMinute = undefined;
+    deliveries.restore(data.delivery);
+    Object.assign(vitals,data.vitals??newVitals());
+    soreUntil=clock+(data.recovery??0);
+    nextCrash=nextInjury=0;
     life.wallet.restore(data.wallet);
     recall(life.people,data);
     yaw = data.yaw;
@@ -4372,6 +4522,7 @@ export function play(
     localPolice?.clear();solidsForPeople?.dispose();panel?.dispose();district?.dispose();
     pilot?.dispose();
     delete canvas.dataset.trips;delete canvas.dataset.pilot;
+    signalsFX.dispose();
     locals.dispose();
     rooms.dispose();
     compounds.dispose();

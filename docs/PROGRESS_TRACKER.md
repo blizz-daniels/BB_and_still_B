@@ -626,3 +626,11 @@ Reviewed four animated NPCs in WebGL. The web build and all new NPC checks passe
 ## 1 January 2027 — West Island traffic and standing poses
 
 Replaced unsupported Fold idles for West NPCs. Added rain-aware traffic, axle grip, impact response and household parking. Verified 92 tests across 14 suites and the production build. Checked four standing poses in an isolated WebGL render. Wet parking tests used three sedans on flat fixtures with West Island entrance and side fence geometry.
+
+## 1 January 2027 — West Island expansion foundation
+
+Implemented a first pass in each area of the [district standard](district-development/DISTRICT_DEVELOPMENT_STANDARD.md). Added lot equipment and drains, household driver transfers, shopping and queue behaviour, signalling, smoke, fuel, desk services, courier work, vitals, impact consequences, rain lighting and sound, checkpoint fields and indexed road labels. Reused exterior details on the Old Town guided route and service pricing at Kalagun's workshop. See KALOS_PLAY for the controls and KNOWN_ISSUES for scope.
+
+Verified the production web build with the existing bundle size warning. The final West Island and related test selection passed 351 checks, skipped seven and reported zero failures across 55 files. Two moving bat checks and a repeated Reggie footfall failed on the previous checkout as well. Normalising the wrist chain and rejecting repeated heel contact brought all three within their original checks. The local workspace lacks the private West motion table.
+
+Browser smoke runs loaded #play at Kalos Grand, saved and restored at 15:01 and reached driving mode. The software-rendering run included the Daily life menu. These checks do not qualify an entire populated day, device frame rate or a new district for release. No production deployment was performed.

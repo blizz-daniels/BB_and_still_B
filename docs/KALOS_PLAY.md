@@ -40,3 +40,15 @@ The player loads its movement and sound data from the game bundle. The developme
 ## Rebuilding after an asset change
 
 Use the pinned import in [Kings of Kala motion](KALA_MOTION.md). For audio work see [the sound bank](KALAGUN_AUDIO.md).
+
+## Daily life on West Island
+
+Map & pause → Game shows the active character's condition, cash, West Island fuel and delivery. To earn money after spending, speak to reception at a co-working hub or accountants’ office. Accept an envelope, follow the pin and hand it to the marked front desk. If you change destinations, use **Pin delivery**. You can restore an active job from the same character’s West Island checkpoint.
+
+- **Food** — Order and finish the meal at a table. Standing up early gives no recovery.
+- **Care** — A hospital, clinic, medical centre or pharmacy can treat injuries for ₦80. A healthy character pays nothing.
+- **Hospitality** — Rest for six game hours for ₦120. Kalos Grand retains its own check-in.
+- **Services** — Ask at a repair shop for service on the stopped personal car. The quote includes missing fuel and component damage. The car stays where it was left. The workshop in Kalagun uses the nearest personal car in that district.
+- **Workplaces** — Delivery pay is capped at ₦160 and the free capacity in the existing ₦1,000 wallet including any police bond.
+
+The settings above are initial tuning values. Save before using Reset at hotel, which starts a new session.

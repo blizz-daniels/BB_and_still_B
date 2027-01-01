@@ -144,6 +144,14 @@ export function trading() {
       balance += amount;
       return amount;
     },
+    earn(amount:number){
+      if(!Number.isSafeInteger(amount)||amount<=0||balance+bond+amount>1000)return false;
+      balance+=amount;return true;
+    },
+    charge(amount:number){
+      if(!Number.isSafeInteger(amount)||amount<=0||amount>balance)return false;
+      balance-=amount;return true;
+    },
     order(product: string, price: number) {
       if (price > balance) return "Not enough cash";
       balance -= price;

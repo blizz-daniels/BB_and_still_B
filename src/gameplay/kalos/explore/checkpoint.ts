@@ -1,3 +1,5 @@
+import {validTicket,type Ticket} from "./errands";
+import {validVitals,type Vitals} from "./districtRules";
 import {validDispatch,type DispatchSave} from "./bystander";
 import {validDistrict,type DistrictSave} from "./neighbour";
 import { validWeek, type WeekSave } from "./week";
@@ -7,6 +9,11 @@ import { markets, policeBond } from "./economy";
 
 export type IslandSave = {
   version: 1;
+  delivery?:Ticket;
+  vitals?:Vitals;
+  personalWrecked?:boolean;
+  personalFuel?:number;
+  recovery?:number;
   pilotWeek?: WeekSave;
   neighbourhood?:DistrictSave;
   response?:DispatchSave;
@@ -27,6 +34,10 @@ export const islandKey = "kala.west.checkpoint.v1";
 const slot=(actor:IslandSave["actor"])=>actor==="charles"?islandKey:islandKey+".reggie";
 
 function valid(s: IslandSave) {
+  if(s.delivery!==undefined&&!validTicket(s.delivery))return false;
+  if(s.vitals!==undefined && !validVitals(s.vitals))return false;
+  if(s.personalWrecked!==undefined && typeof s.personalWrecked!=="boolean")return false;
+  if(s.recovery!==undefined && (!Number.isFinite(s.recovery)||s.recovery<0||s.recovery>10))return false;
   if(s.response!==undefined&&!validDispatch(s.response))return false;
   if(s.neighbourhood!==undefined && (!s.pilotWeek || !validDistrict(s.neighbourhood) || Math.abs(s.neighbourhood.time-s.pilotWeek.time)>.001))return false;
   if(s.pilotWeek!==undefined && !validWeek(s.pilotWeek))return false;
@@ -34,6 +45,7 @@ function valid(s: IslandSave) {
   const w = s.wallet;
   const c = s.car;
   const fraction = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1;
+  if(s.personalFuel!==undefined&&!fraction(s.personalFuel))return false;
   const pilot = s.pilotVehicle;
   if (pilot !== undefined && (!s.pilotWeek || typeof pilot.wrecked !== "boolean" ||
       !impactZones.every(k => fraction(pilot.condition.panels[k])) ||

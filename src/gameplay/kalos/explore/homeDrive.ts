@@ -184,12 +184,13 @@ export function atWheel(owner: Citizen, car: Cabin) {
     seat = rider(root);
   pose.reset();
   return {
-    update(dt: number) {
+    update(dt: number, transfer?:{exit:boolean;time:number}) {
       pose.update(dt, 0, true);
       pose.layer(dt, "Steer");
-      seat.sit(car, dt);
+      seat.sit(car, dt, transfer);
     },
     dispose() {
+      seat.reset(car.frame);
       root.removeFromParent();
       pose.dispose();
       root.traverse((o) => {

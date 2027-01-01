@@ -148,9 +148,15 @@ export function carryMelee(root:Group,obj:Group,d:Device,ready:number,cell:Vecto
   right.forEach((b,i)=>b.quaternion.slerp(target[i]!,w));
   const wrist=right[3]!;
   closeHand(wrist,"R",1,true);
-  const socket=wrist.getWorldQuaternion(new Q());
+  // Quantised clips can accumulate non-unit rotations through the shoulder chain.
+  // Renormalise before decomposing the world transform for the held prop.
+  for(let joint:Object3D|null=wrist;joint;joint=joint.parent){
+    joint.quaternion.normalize();
+    if(joint===root)break;
+  }
+  const socket=wrist.getWorldQuaternion(new Q()).normalize();
   if(d.kind!=="pulse")socket.multiply(new Q().setFromAxisAngle(new V(0,1,0),Math.PI));
-  obj.quaternion.slerp(socket,w);
+  obj.quaternion.slerp(socket,w).normalize();
   obj.position.copy(palmPoint(root,"R"));
 }
 

@@ -796,6 +796,7 @@ export default function West({
                 (!!display.field && display.field !== "Foot pursuit")
               }
             >
+              {p.condition && display.status && <span>{display.status}</span>}
               {driving && p.speed && (
                 <strong>
                   {display.direction}　{display.speed}
@@ -803,7 +804,7 @@ export default function West({
               )}
               {driving && p.condition && (
                 <span>
-                  {display.mode} · Body {display.panelHealth}%
+                  {display.mode} · Body {display.panelHealth}%{display.fuel!==undefined && " · Fuel "+display.fuel+"%"}
                 </span>
               )}
               {guide && p.gps && <span className="westGuide">{guide}</span>}
@@ -1024,6 +1025,30 @@ export default function West({
             )}
             {tab === "Game" && (
               <>
+                {display?.daily && (
+                  <>
+                    <h3>Daily life</h3>
+                    <p>Health {display.daily.health}% · Energy {display.daily.energy}% · Stamina {display.daily.stamina}%</p>
+                    <p>Cash ₦{display.daily.cash} · West Island car fuel {display.daily.fuel}%</p>
+                    {display.daily.job && (
+                      <p>Deliver the envelope to {addresses[0]!.find(place=>place.code===display.daily?.job?.to)?.name} for ₦{display.daily.job.pay}.</p>
+                    )}
+                    {!inMarket && display.daily.job && (
+                      <button onClick={()=>{
+                        select(addresses[0]!.find(place=>place.code===display.daily?.job?.to));
+                        page("Map");
+                      }}>Pin delivery</button>
+                    )}
+                    <details>
+                      <summary>Work, rest and repairs</summary>
+                      <p>Ask at a co-working hub or accountants’ office for a delivery.
+                        Take the envelope to the marked desk to collect your pay.
+                        Keep room in your wallet for the reward.</p>
+                      <p>Finish a meal at a table for energy. Ask at a clinic for treatment or at a neighbourhood hotel to rest for six hours.</p>
+                      <p>Visit a repair shop to have your personal car serviced and refuelled where you left it.</p>
+                    </details>
+                  </>
+                )}
                 {display && <CaseLog law={display.law} />}
                 <details>
                   <summary>Getting around</summary>
@@ -1150,7 +1175,7 @@ export default function West({
                   <>
                     <h3>West Island checkpoint</h3>
                     <p>
-                      Save position, personal car, time, weather, wallet,
+                      Save position, health, energy, personal car, time, weather, wallet, delivery,
                       purchases and map on this device. Hotel reset clears the
                       session. Your checkpoint, case history and Chapter One
                       saves stay separate.

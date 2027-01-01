@@ -11,6 +11,7 @@ export function shoeContacts(root: Object3D) {
     lifted: false,
   }));
   let elapsed = Infinity;
+  let last: "left" | "right" | undefined;
   return (
     dt: number,
     moving: boolean,
@@ -18,6 +19,7 @@ export function shoeContacts(root: Object3D) {
     speed: number,
   ) => {
     elapsed += dt;
+    if (!moving) last = undefined;
     for (const leg of legs) {
       if (!moving) {
         leg.lifted = false;
@@ -30,7 +32,9 @@ export function shoeContacts(root: Object3D) {
       if (height > 0.024) leg.lifted = true;
       if (!leg.lifted || height > 0.014) continue;
       leg.lifted = false;
-      if (elapsed < 0.14) continue;
+      // A clip blend can lift the same planted heel twice. Allow resync after a missed stride.
+      if (elapsed < 0.14 || (last === leg.foot && elapsed < 1.25)) continue;
+      last = leg.foot;
       elapsed = 0;
       emit(
         {

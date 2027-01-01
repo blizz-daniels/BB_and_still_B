@@ -103,6 +103,7 @@ export function resident(
     storefront: undefined as Place | undefined,
     errand: -1,
     retries: 0,
+    shopping:false,
     behind: 0,
     route: 0,
     market: -1,
@@ -557,7 +558,8 @@ export function advancePeople(
         p.role === "porter" ||
         p.role === "shop";
     const here = dist(p, dest);
-    if (!flee && moving && here < 0.05) {
+    if (!flee && moving && here < 0.05 && !p.pause && !p.talk && !reacting) {
+      if(p.role==="shop" && p.back)p.shopping=false;
       if (p.errand >= 0 && !p.pause && !reacting) {
         const reserved = local
           .filter((q) => q !== p && q.enabled && q.errand >= 0 && q.pace > 0)
@@ -596,6 +598,7 @@ export function advancePeople(
           dist(seller, p) < 3.4 &&
           (!space || space.sight(p, seller, true))
         ) {
+          p.shopping=true;
           seller.partner = p.id;
           p.partner = seller.id;
           seller.notice = { x: p.x, z: p.z };
@@ -606,7 +609,7 @@ export function advancePeople(
       p.back = !p.back;
       p.pause = crossing ? 5 : p.role === "shop" ? 5 : 1 + (p.id % 4);
       if (p.storefront && p.back)
-        p.pause = weather === "rain" ? 2 : 5 + (p.id % 6);
+        p.pause = weather === "rain" ? 12+p.id%9 : 5 + (p.id % 6);
       p.walking = false;
     }
     let speed =
@@ -682,6 +685,14 @@ export function advancePeople(
       speed = flee && here > 0.08 ? 3.3 + 1.6 * b.fear : 0;
       face = speed ? dest : threat;
     }
+    // Queue on the last stretch of the existing approach. Never steer
+    // onto the road to bypass a customer who is still being served.
+    const waiting=p.role==="shop" && !p.back && !reacting && here<3.6 &&
+      local.some(q=>q!==p && q.enabled && q.market===p.market && (
+        (q.role==="sell" && q.talk>0 && q.partner!==p.id) ||
+        (q.role==="shop" && !q.back && dist(q,p)<1.35 && (dist(q,q.b)<here || (dist(q,q.b)===here && q.id<p.id)))
+      ));
+    if(waiting)speed=0;
     if (range < 50) {
       for (const car of cars) {
         const d = dist(car, p),
@@ -720,7 +731,7 @@ export function advancePeople(
           speed = 0;
     }
     p.blocked =
-      !reacting && moving && !speed && !p.pause && !p.talk ? p.blocked + dt : 0;
+      !waiting && !reacting && moving && !speed && !p.pause && !p.talk ? p.blocked + dt : 0;
     if (p.blocked > 2.6 && !crossing && !p.alarm) {
       p.back = !p.back;
       p.blocked = 0;

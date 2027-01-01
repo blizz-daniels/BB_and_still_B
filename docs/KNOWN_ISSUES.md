@@ -369,3 +369,10 @@ The local Reggie footstep test at 1.4 m/s still reports two initial right contac
 ## 1 January 2027 — Parking coverage
 
 Remote trips remain abstracted. Unassigned roadside spaces still use streaming. Blocked entrances and unavailable routes can prevent a manoeuvre. Full-island and Android drive-throughs remain unverified.
+
+## 1 January 2027 — Remaining expansion checks
+
+- The household model still pools distant trips. Close drivers use the existing door transfer when safe. A permanently blocked exit can leave an occupant waiting. Continuous pedestrian travel from every parked vehicle through each home, shared lifts and private rooms remains open.
+- Rest is a time skip at reception. The new courier uses a saved ticket and map pin. Room occupancy, animated parcel handoff, complete business opening hours, general banking and a physical petrol station remain separate work.
+- Indicators currently reflect actual manoeuvres. Predictive signalling, animated wipers, comprehensive visible panel damage, recovery trucks and full emergency scene clearance remain open. The added rain wash and proximity mix require a listening pass on speakers and headphones.
+- Verify the standard's full two-character day and the 30-minute hardware runs before treating the district as a validated template. Old Town exterior reuse and Kalagun workshop reuse do not constitute full Old Town free roam.

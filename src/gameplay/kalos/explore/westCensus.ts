@@ -446,6 +446,7 @@ export function localStep(
   delta: number,
   centre: Position,
   traffic: Traffic,
+  inVehicle?:ReadonlySet<string>,
 ) {
   const items = traffic.items.slice();
   const result: {
@@ -458,6 +459,7 @@ export function localStep(
   for (const [id, m] of Object.entries(j.meetings))
     if (m.cooldown <= t) delete j.meetings[id];
   for (const p of people) {
+    if(inVehicle?.has(p.id))continue;
     if (
       p.rooms &&
       Math.hypot(p.rooms.hub.x - centre.x, p.rooms.hub.z - centre.z) > 115

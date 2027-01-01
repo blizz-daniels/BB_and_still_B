@@ -1,3 +1,4 @@
+import {wallPlant} from "./districtRules";
 import {
   foodHall,
   glazing,
@@ -73,6 +74,9 @@ export function interiors(scene: T.Scene, physics: PhysicsWorld) {
     const residence = p.code.startsWith("WI-H-");
     b.set(p.x, p.z, r, false, floor);
     windows.set(p.x, p.z, r, false, floor);
+    b.set(p.x,p.z,r+Math.PI,false,floor);
+    wallPlant(b,"west",p.seed,w/2,f,p.category);
+    b.set(p.x,p.z,r,false,floor);
     add(0, -0.88, 0, w, 1.76, l, "#9c8d78");
     for (const side of [-1, 1])
       add(

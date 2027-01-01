@@ -37,3 +37,7 @@ The requirements and acceptance guidance for each phase are in [master specifica
 
 See the [progress tracker](PROGRESS_TRACKER.md) for the active phase and verified status.
 
+
+## District replication checkpoint
+
+Follow the [district development standard](district-development/DISTRICT_DEVELOPMENT_STANDARD.md) for changes to shared systems. Prove the West Island reference day and carry it across one connected Old Town neighbourhood before wider expansion. Keep the existing campaign and guided routes accessible according to their current rollout state.

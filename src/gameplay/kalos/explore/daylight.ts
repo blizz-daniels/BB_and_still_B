@@ -98,8 +98,8 @@ export function cityLights(scene: T.Scene, pieces: Fixtures) {
   const active: Car[] = [];
   let amount = 0;
   return {
-    prepare(state: ReturnType<typeof skyState>) {
-      amount = state.night;
+    prepare(state: ReturnType<typeof skyState>, rain=0) {
+      amount = Math.max(state.night, T.MathUtils.smoothstep(rain,.24,.78)*.45);
       active.length = 0;
     },
     car(

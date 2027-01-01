@@ -224,7 +224,7 @@ export function neighbourScene(
     sim,
     directory,
     plan,
-    sample(delta: number, eye: T.Vector3, traffic: Traffic, rain = false) {
+    sample(delta: number, eye: T.Vector3, traffic: Traffic, rain = false, inVehicle?:ReadonlySet<string>) {
       visible = traffic.visible;
       const t = sim.state.time;
       if (t < previous || t - previous > 0.15) {
@@ -286,6 +286,7 @@ export function neighbourScene(
             ...spots.map((p) => ({ ...p, radius: 0.38 })),
           ],
         },
+        inVehicle,
       );
     },
     footprints(): Footprint[] {

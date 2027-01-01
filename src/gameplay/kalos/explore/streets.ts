@@ -176,6 +176,8 @@ function actor(p: Resident) {
   );
   phone.visible = false;
   mountPhone(root,phone);
+  const bag=p.role==="shop"?new T.Mesh(new T.BoxGeometry(.245,.28,.15),new T.MeshLambertMaterial({color:0xd9b77a})):undefined;
+  if(bag){root.add(bag);bag.visible=false;}
   const parcel =
     p.role === "porter"
       ? new T.Mesh(
@@ -191,6 +193,7 @@ function actor(p: Resident) {
     root,
     anim,
     phone,
+    bag,
     parcel,
     carry:parcel ? new PoseLayer() : undefined,
     elapsed: 0,
@@ -254,6 +257,7 @@ export function streets(
         a.anim.dispose();
         a.phone.geometry.dispose();
         a.phone.material.dispose();
+        a.bag?.geometry.dispose();a.bag?.material.dispose();
         a.parcel?.geometry.dispose();
         a.parcel?.material.dispose();
         a.root.traverse((o) => {
@@ -664,6 +668,7 @@ export function streets(
       height: number,
       length: number,
     ) => void,
+    signals?: (root:T.Group,w:number,h:number,l:number,turn:number)=>void,
   ) {
     if (camera) {
       camera.updateMatrixWorld();
@@ -740,6 +745,7 @@ export function streets(
       m.brakes.visible = c.braking;
       const dims = platform(c.model);
       headlights?.(root, dims.width, dims.height, dims.length);
+      if(range<48)signals?.(root,dims.width,dims.height,dims.length,c.changingRoad||c.passing||Math.abs(steer)>.25?steer:0);
     }
     for (const p of people) {
       if (p.aboard === Number.MAX_SAFE_INTEGER) continue;
@@ -748,6 +754,7 @@ export function streets(
         const a = cast.get(p.id)!;
         a.root.visible = true;
         a.phone.visible = false;
+        if(a.bag)a.bag.visible=false;
         if (a.parcel) a.parcel.visible = false;
         walkers++;
         continue;
@@ -764,6 +771,7 @@ export function streets(
             a.anim.dispose();
             a.phone.geometry.dispose();
             a.phone.material.dispose();
+            a.bag?.geometry.dispose();a.bag?.material.dispose();
             a.parcel?.geometry.dispose();
             a.parcel?.material.dispose();
             a.root.traverse((o) => {
@@ -789,6 +797,15 @@ export function streets(
         group.add(a.root);
       }
       const { root, anim } = a;
+      if(a.bag){
+        const hand=root.getObjectByName("handL");
+        a.bag.visible=!!hand && !bus && p.shopping && !p.talk && !p.alarm;
+        if(a.bag.visible){
+          root.worldToLocal(hand!.getWorldPosition(a.bag.position));
+          a.bag.position.y-=.16;
+          a.bag.position.x+=Math.sign(a.bag.position.x)*.075;
+        }
+      }
       root.visible = true;
       if (bus) {
         a.phone.visible = false;
