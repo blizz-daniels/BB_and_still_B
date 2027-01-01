@@ -6,6 +6,7 @@ export type Guidance = {
   end: CarPose;
   remaining: number;
   rate: number;
+  parking?: boolean;
 };
 // Rapier's local forward is -Z. The route yaw uses +Z.
 export function commuteInput(body: Observation, g: Guidance): DriveInput {
@@ -13,8 +14,11 @@ export function commuteInput(body: Observation, g: Guidance): DriveInput {
     dz = g.target.z - body.z;
   const forward = -dx * Math.sin(body.yaw) - dz * Math.cos(body.yaw);
   const right = dx * Math.cos(body.yaw) - dz * Math.sin(body.yaw);
-  const reverse = forward < -0.5;
-  const error = Math.atan2(right, Math.max(0.1, Math.abs(forward)));
+  const reverse = forward < -0.5 && g.parking !== false;
+  const error = Math.atan2(
+    right,
+    g.parking === false ? forward : Math.max(0.1, Math.abs(forward)),
+  );
   const steering = Math.max(-1, Math.min(1, error * 1.75));
   const distance = Math.hypot(g.end.x - body.x, g.end.z - body.z);
   const desired = Math.min(

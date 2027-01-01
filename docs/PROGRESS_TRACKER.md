@@ -618,3 +618,11 @@ The local web build passed with a bundle size warning. All 120 tests across 24 f
 ### 1 January 2027 • NPC movement and conversation
 
 Reviewed four animated NPCs in WebGL. The web build and all new NPC checks passed. Across 35 targeted suites, 181 tests passed, two lead character tests reproduced existing failures and two required the private West table. See WEST_ISLAND_ANIMATION.md and KNOWN_ISSUES.md for scope.
+
+## 1 January 2027 · West Island injury pacing and height-based traversal
+
+102 of 103 checks passed across 12 suites. The existing Reggie normal-walk contact test failed. The controller cleared 3.2, 6.4 and 22 m test drops, rejected a closed pane, and retained slide and hotel course coverage. Verified 0.62 m of travel over one second of sustained diagonal input during recovery. Inspected Charles in WebGL during BoxPass, RunningLeap and HurtWalk.
+
+## 1 January 2027 — West Island traffic and standing poses
+
+Replaced unsupported Fold idles for West NPCs. Added rain-aware traffic, axle grip, impact response and household parking. Verified 92 tests across 14 suites and the production build. Checked four standing poses in an isolated WebGL render. Wet parking tests used three sedans on flat fixtures with West Island entrance and side fence geometry.

@@ -1,3 +1,4 @@
+import {driveHeading} from "./driveway";
 import {travelSeconds} from "./carTake";
 import {emptyStreet} from "./westCensus";
 import {checkedStep} from "./routeSafety";
@@ -241,9 +242,7 @@ export function locate(p: Resident, time: number) {
     x: a.x + (b.x - a.x) * f,
     y: a.y + (b.y - a.y) * f,
     z: a.z + (b.z - a.z) * f,
-    yaw:
-      Math.atan2(b.x - a.x, b.z - a.z) +
-      (journey.state === "back" ? Math.PI : 0),
+    yaw: driveHeading(a,b,f,journey.state==="back"),
   };
 }
 export function liveLocate(

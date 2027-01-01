@@ -361,7 +361,8 @@ export function perform(
       travel?: Travel | number,
       _run = false,
     ) {
-      if (westNPC && gesture === "Stroll") gesture = undefined;
+      // Fold is a supported lean. Free-standing residents need planted feet.
+      if (westNPC && (gesture === "Stroll" || gesture === "Fold")) gesture = undefined;
       const velocity = typeof travel === "number" ? undefined : travel;
       const lateral = typeof travel === "number" ? travel : 0;
       overlay?.restore();

@@ -17,3 +17,7 @@
 - Full autonomous AI vehicle parking/retrieval, a physical-Android performance pass and full E2E suite remain unverified/not implemented. Open property gates intentionally leave access unobstructed. The local source checkpoint is not a production deployment.
 
 Review capture: scripts/parcel-review.mjs with scripts/parcel-review-fixture.mjs; launch with WEST_CHROMIUM set to an installed Chromium binary. The recording adds no music or external game assets.
+
+## 1 January 2027 — Household parking
+
+Assigned bays use the gate opening and bay orientation to plan arrivals and departures. Nearby household drivers can pull forward and reverse to straighten. Up to six live manoeuvres start within 85 m of their bays. More distant trips retain pooled traffic. Named commutes use gate waypoints and slower corner timing.

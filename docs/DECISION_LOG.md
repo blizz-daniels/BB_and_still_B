@@ -534,3 +534,11 @@ Keep the authored routes, population order and household schedules. Check live p
 ### 1 January 2027 • West Island NPC animation
 
 Opt into NPC-specific playback at the scene boundary. Preserve both leads' controllers, route speeds, private motion pins and native clip durations. Use one captured conversation gesture per speaker and animate only the relevant face vertices. Ship together with the approved street navigation and interaction changes.
+
+## 1 January 2027 · West Island player impacts and crossings
+
+Separate pedestrian contact, chassis approach and hard landings before applying player recovery. Use the movement controller to limit the actual injured stride. Measure the hit collider directly so taller structures above a sill do not mask its height. Hand deep exits back to gravity beyond the edge.
+
+## 1 January 2027 — Traffic control
+
+Apply tyre impulses to nearby traffic so the physics engine can retain momentum and rotation after contact. Keep pitch and roll visual on planar traffic bodies. Reduce wet driving speed and increase following distance. Apply the wet grip penalty once. Limit live household manoeuvres to six for simulation cost.

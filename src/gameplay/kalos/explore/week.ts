@@ -1,3 +1,4 @@
+import { driveTime, driveHeading } from "./driveway";
 import {travelSeconds} from "./carTake";
 import {checkedStep} from "./routeSafety";
 import type { Observation, Guidance } from "./commuteMotor";
@@ -106,13 +107,33 @@ function path(points: Position[], speed: number) {
     const a = points[i - 1]!,
       b = points[i]!;
     distances.push(
-      distances[i - 1]! + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z),
+      distances[i - 1]! +
+        (speed === 9
+          ? driveTime(a, b, speed) * speed
+          : Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)),
     );
   }
   const length = distances.at(-1)!;
   if (!(length > 0)) throw Error("Empty path");
   return {
     duration: (length / speed) * minutesPerSecond,
+    ahead(u: number, metres: number) {
+      // Time is weighted through bends. Follow actual metres of road, so
+      // slowing for a corner never shrinks the lookahead inside the axle.
+      let d = u * length;
+      for (let i = 1; i < points.length && metres > 0; i++) {
+        if (distances[i]! <= d) continue;
+        const a = points[i - 1]!,
+          b = points[i]!;
+        const scale =
+          (distances[i]! - distances[i - 1]!) /
+          Math.max(0.0001, Math.hypot(b.x - a.x, b.z - a.z));
+        const advance = Math.min(distances[i]! - d, metres * scale);
+        d += advance;
+        metres -= advance / Math.max(0.001, scale);
+      }
+      return this.at(Math.min(1, d / length));
+    },
     at(t: number) {
       const d = length * t;
       let i = 1;
@@ -124,7 +145,7 @@ function path(points: Position[], speed: number) {
         x: a.x + (b.x - a.x) * f,
         y: a.y + (b.y - a.y) * f,
         z: a.z + (b.z - a.z) * f,
-        yaw: Math.atan2(b.x - a.x, b.z - a.z),
+        yaw: driveHeading(a, b, f),
       };
     },
   };
@@ -247,7 +268,8 @@ export function week(layout: Layout, minute = 0) {
       u = (s.time - s.start) / (s.end - s.start);
     const length = (path.duration * 9) / minutesPerSecond;
     return {
-      target: path.at(Math.min(1, u + 4 / length)),
+      target: path.ahead(u, 4),
+      parking: u < 0.18 || u > 0.75,
       end: path.at(1),
       remaining: (1 - u) * length,
       rate: s.motion?.rate ?? 1,

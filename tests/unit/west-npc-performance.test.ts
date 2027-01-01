@@ -82,3 +82,15 @@ it("uses one talk take and restores only the speaker's facial vertices after eac
   expect(Array.from(pos.array)).toEqual(original);
   pose.dispose();
 });
+
+it("keeps unsupported hotel and queue idles upright", () => {
+  for (const seed of [0, 0.23, 0.46]) {
+    const { root, pose } = actor(seed);
+    for (let n = 0; n < 125; n++) pose.update(1 / 60, 0, true, "Fold");
+    expect(["Idle", "Waiting", "Breathe"]).toContain(root.userData.motionTake);
+    const head = root.getObjectByName("head")!.getWorldPosition(new Vector3());
+    const foot = root.getObjectByName("footL")!.getWorldPosition(new Vector3());
+    expect(head.y - foot.y).toBeGreaterThan(1.15);
+    pose.dispose();
+  }
+});

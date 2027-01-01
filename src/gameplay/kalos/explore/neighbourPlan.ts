@@ -1,3 +1,4 @@
+import { drivePath, driveTime } from "./driveway";
 import { coreZ, hallZ, lobbyPath } from "./floorPlan";
 import { pavement } from "./pavement";
 import {doorPath} from "./doorPath";
@@ -130,24 +131,28 @@ export function neighbourhoodPlan(outage = false) {
     const approach=doorPath(start,points[15]!);
     const lastMile = pavement(walk.points);
     const leave=doorPath(end,ground(lastMile[1]!)).reverse();
+    const drive = drivePath(road.points, start, end);
     const line = [
-      ...points.slice(0, 16),...approach,
-      start,
-      ...road.points.slice(1, -1).map(ground),
-      end,...leave,
+      ...points.slice(0, 16),
+      ...approach,
+      ...drive,
+      ...leave,
       ...lastMile.slice(1).map(ground),
       points.at(-1)!,
     ];
     const durations = [0];
-    const first = 16+approach.length,
-      last = first + road.points.length - 1;
+    const first = 16 + approach.length,
+      last = first + drive.length - 1;
     for (let j = 1; j < line.length; j++) {
       const a = line[j - 1]!,
         b = line[j]!;
       durations.push(
         durations[j - 1]! +
-          (j===first||j===last+1?1.35*travelSeconds:(1.35 * Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)) /
-            (j > first && j <= last ? 7 : 1.55)),
+          (j === first || j === last + 1
+            ? 1.35 * travelSeconds
+            : j > first && j <= last
+              ? 1.35 * driveTime(a, b, 7)
+              : (1.35 * Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)) / 1.55),
       );
     }
     return {

@@ -2,7 +2,7 @@ import * as T from "three";
 import { createSkin, neighbourRecipe } from "../../kalagun/cast/model";
 import { neighbours } from "../../kalagun/neighbours";
 import { performResident as perform } from "../../kalagun/cast/performance";
-import { passengerCar, rider, type Cabin } from "./boarding";
+import { animateCar, passengerCar, rider, type Cabin } from "./boarding";
 import { buildWeek, fixture } from "./weekPlan";
 import { week } from "./week";
 
@@ -59,6 +59,7 @@ export function weekScene(
         object.rotation.y +=
           Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-12 * dt));
       }
+      if(car.visible)animateCar(projection,dt,v.driving);
       if (body.visible) {
         motion.update(
           dt,

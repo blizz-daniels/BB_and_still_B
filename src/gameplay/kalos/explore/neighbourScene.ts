@@ -8,7 +8,7 @@ import { census, localStep } from "./westCensus";
 import type { Traffic } from "./routeSafety";
 import type { Footprint } from "./bodySpace";
 import { activity } from "./community";
-import { passengerCar, rider } from "./boarding";
+import { animateCar, passengerCar, rider } from "./boarding";
 import * as T from "three";
 import { createSkin, neighbourRecipe } from "../../kalagun/cast/model";
 import { performResident as perform } from "../../kalagun/cast/performance";
@@ -324,6 +324,7 @@ export function neighbourScene(
           car.pose.yaw + (car.mode === "drive" ? Math.PI : 0) - mesh.rotation.y;
         mesh.rotation.y +=
           Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-12 * dt));
+        animateCar(fleet.get(car.id)!,dt,car.mode==="drive");
       }
       let spawned = false;
 

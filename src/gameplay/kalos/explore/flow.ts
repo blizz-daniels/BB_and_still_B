@@ -390,6 +390,7 @@ export function traffic(density: Density = "normal", index = 0) {
     density: Density,
     crossing: boolean,
     holds: number[] = [],
+    wet = 0,
   ) {
     time += dt;
     const phase = time % 28,
@@ -529,7 +530,10 @@ export function traffic(density: Density = "normal", index = 0) {
         const previousShift = c.shift;
         think(b, dt, c.held > 0.65 || c.evacuated >= 0);
         const urgent = b.action === "escape";
-        let target = cruise * (urgent ? 1.19 : b.action === "yield" ? 0.54 : 1);
+        let target =
+          cruise *
+          (1 - 0.2 * wet) *
+          (urgent ? 1.19 : b.action === "yield" ? 0.54 : 1);
         if (c.evacuated >= 0 || b.action === "evacuate") target = 0;
         // Service calls use a clear kerb on the wide Grand Court straight.
         // Other trips proceed through their waypoint without stopping in lane.
@@ -557,7 +561,8 @@ export function traffic(density: Density = "normal", index = 0) {
           const k = Math.abs(bend[wrap(station + dir * d)]!);
           if (k < 0.016) continue;
           const limit = Math.sqrt(
-            (2.6 + 1.1 * (1 - b.patience)) / k + 5 * Math.max(0, d - 2),
+            (1 - 0.26 * wet) *
+              ((2.6 + 1.1 * (1 - b.patience)) / k + 5 * Math.max(0, d - 2)),
           );
           target = Math.min(target, Math.max(c.speed - 3.8 * dt, limit));
         }
@@ -565,7 +570,7 @@ export function traffic(density: Density = "normal", index = 0) {
           target = Math.min(
             target,
             Math.max(0, gap * 1.7),
-            Math.sqrt(speed * speed + 8 * Math.max(0, gap)),
+            Math.sqrt(speed * speed + (8 - 2 * wet) * Math.max(0, gap)),
           );
         }
         for (let n = 1; n < lane.length; n++) {
@@ -575,7 +580,10 @@ export function traffic(density: Density = "normal", index = 0) {
           brake(gap, next.speed);
           target = Math.min(
             target,
-            Math.max(0, next.speed + 0.65 * (gap - c.speed * 0.8)),
+            Math.max(
+              0,
+              next.speed + 0.65 * (gap - c.speed * (0.8 + 0.5 * wet)),
+            ),
           );
           break;
         }
@@ -687,7 +695,10 @@ export function traffic(density: Density = "normal", index = 0) {
         target = Math.min(target, c.trafficLimit);
         c.held = target < 0.22 ? c.held + dt : 0;
         c.braking = target < c.speed - 0.12 || target < 0.4;
-        c.speed = Math.min(target, c.speed + dt * (urgent ? 3.6 : 2.35));
+        c.speed = Math.min(
+          target,
+          c.speed + dt * (1 - 0.22 * wet) * (urgent ? 3.6 : 2.35),
+        );
         const step = c.speed * dt;
         if (!step) {
           c.shift = previousShift;

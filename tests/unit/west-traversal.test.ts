@@ -88,7 +88,7 @@ it.each([
   [0.93, "climbable"],
   [1.72, "vaultable"],
 ] as const)(
-  "respects the authored policy of a thin %s m rail",
+  "uses measured height despite a mismatched tag on a thin %s m rail",
   (height, allowed) => {
     const a = course(height, 0.09);
     expect(a.plan(0, 4)).toBeDefined();
@@ -99,7 +99,7 @@ it.each([
           [allowed]: true,
         };
     });
-    expect(a.plan(0, 4)).toBeUndefined();
+    expect(a.plan(0, 4)?.kind).toBe(height > 1.23 ? "Fence climb" : "Speed vault");
     a.physics.dispose();
   },
 );
@@ -225,3 +225,53 @@ it.each([0, Math.PI / 2, Math.PI, -Math.PI / 2])(
     w.dispose();
   },
 );
+
+function terrace(height: number, window = false, closed = false) {
+  const w = new PhysicsWorld({ x: 0, y: height + characterFootOffset, z: 0 });
+  const box = (y: number, z: number, h: number, d: number) =>
+    w.addBox({ x: 0, y, z }, { x: 5, y: h, z: d }, new Quaternion());
+  box(-0.1, 0, 0.2, 20);
+  box(height - 0.09, 1.1, 0.18, 4);
+  const rail = window ? 0.8 : 1.04;
+  box(height + rail / 2, -0.82, rail, 0.16).userData = streetBox("metal", 5, rail, 0.16);
+  if (window) box(height + 2.76, -0.82, 0.42, 0.16);
+  if (closed) box(height + 1.67, -0.82, 1.7, 0.05);
+  for (let n = 0; n < 20; n++) w.step(1/60, { x: 0, z: 0, jump: false });
+  return new Traversal(w);
+}
+
+it.each([[3.2, true], [6.4, false], [22, false]] as const)(
+  "vaults over a %s m drop with open window = %s and lands under gravity",
+  (height, window) => {
+    const a = terrace(height, window);
+    const w = a.physics;
+    expect(a.tick(1/60, 0, 0, false, true)).toBe(false);
+    expect(a.tick(1/60, 0, 0, true)).toBe(true);
+    expect(a.label).toBe("Speed vault");
+    expect(a.route?.drop).toBe(true);
+    for (let i = 0; i < 150 && a.active; i++) {
+      a.tick(1/60, 0, 0, false);
+      w.step(1/60, { x: 0, z: 0, jump: false });
+    }
+    expect(a.hint).not.toBe("Path blocked");
+    expect(a.active).toBe(false);
+    expect(a.motor.body.translation().z).toBeLessThan(-1.4);
+    expect(a.motor.isGrounded).toBe(false);
+    for (let i = 0; i < 200 && !a.motor.isGrounded; i++) w.step(1/60, { x: 0, z: 0, jump: false });
+    expect(a.motor.landingSpeed).toBeGreaterThan(9);
+    expect(a.motor.body.translation().y).toBeCloseTo(characterFootOffset, 1);
+    w.dispose();
+  },
+);
+
+it("keeps a closed pane solid even with a valid sill and drop", () => {
+  const a = terrace(3.2, true, true);
+  expect(a.plan(0, 4)).toBeUndefined();
+  a.physics.dispose();
+});
+
+it("detects a narrow horizontal top bar between the old probe heights", () => {
+  const a = course(0.06, 0.08, 1.12);
+  expect(a.plan(0, 0)?.kind).toBe("Speed vault");
+  a.physics.dispose();
+});

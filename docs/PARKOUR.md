@@ -43,3 +43,11 @@ A vertex check against the test boxes measured these maximum overlaps in centime
 | Reggie | 0 | 2.1 | 1.6 | 2.9 | 0 | 3.0 |
 
 The remaining overlaps include hands near the lip and shoes on the surface. Hands can lift from a high edge during release. The camera view and measurements cover default outfits and straight approaches. Oblique approaches, moving obstacles, other outfits, real mobile hardware and the 4 GB Windows target need separate review. No level, menu, save schema or Creator preset changes are required for this pass.
+
+## West Island exits and injury recovery · 1 January 2027
+
+Jump toward a clear obstacle to select the crossing by measured height. Steps start at 0.35 m, vaults at 0.68 m, and climbs above 1.23 m through 2.38 m. Obstacle tags no longer choose the move. Support still needs to be walkable. Closed glass, insufficient headroom, moving hazards and blocked paths can prevent a crossing.
+
+For drops over 1.1 m, the player must request the crossing. A downward probe checks for support within 200 m. The vault ends in air at takeoff elevation and the normal character motor handles gravity, landing speed and the resulting impact. An open window with 1.75 m clearance uses less lift under the header.
+
+Pedestrian bumps and contact with a parked car allow brief recoil. A moving car needs at least 3 m/s approach into the player and 3.55 impact strength for lasting injury. Fall strength starts recovery at 2.75 (8.2 m/s on level ground). After a knockdown the timer starts on rising. Injured travel is capped at 0.62 m/s with a gradual release near the end of 4.8 seconds. Vehicle condition and save formats are unchanged.

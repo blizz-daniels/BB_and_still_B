@@ -327,10 +327,19 @@ export function createVehiclePhysics(
       const [grip, rolling] = surfaces[w.surface];
       w.rolling = rolling;
       w.friction =
-        (t.height > .65 && w.surface==="asphalt" ? 1.02 : grip) *
+        (t.height > 0.65 && w.surface === "asphalt" ? 1.02 : grip) *
         clamp(p.grip / 10, 0.78, 1.22) *
-        (1 - 0.49 * parts.tyres) * (1 + .35 * pivot) *
-        (1 - (w.surface==="grass"?.32:w.surface==="asphalt"?.17:.38) * clamp(data.wetness ?? 0,0,1)) *
+        (1 - 0.49 * parts.tyres) *
+        (1 + 0.35 * pivot) *
+        (1 -
+          (w.surface === "wet"
+            ? 0
+            : w.surface === "grass"
+              ? 0.32
+              : w.surface === "asphalt"
+                ? 0.17
+                : 0.25) *
+            clamp(data.wetness ?? 0, 0, 1)) *
         clamp((w.width / 0.19) ** 0.14, 0.78, 1.18) *
         (w.front ? t.frontGrip : t.rearGrip) *
         clamp(1.055 - (0.055 * w.load) / staticLoad, 0.82, 1.055);
@@ -400,7 +409,9 @@ export function createVehiclePhysics(
       const inertia = 0.61 * t.wheelMass * w.radius * w.radius,
         eq = inertia / (w.radius * w.radius);
       const bias = drive === "AWD" ? (w.front ? 0.41 : 0.59) : 0.5;
-      let axle = driven ? (engine * (drive === "AWD" ? bias * 2 : 1)) / powered.length : 0;
+      let axle = driven
+        ? (engine * (drive === "AWD" ? bias * 2 : 1)) / powered.length
+        : 0;
       // Limited-slip torque exchange on a driven axle. The lock is tighter on 4WD.
       const other = (w.front ? front : rear).find((a) => a !== w);
       if (driven && other)
@@ -411,11 +422,18 @@ export function createVehiclePhysics(
         );
       if (!w.front) axle *= 1 - h.hand;
       if (!w.ground || w.load < 1) {
-        w.omega = brake || locked ? 0 : clamp(w.omega + (axle * dt) / inertia, -200, 270) * 0.997;
+        w.omega =
+          brake || locked
+            ? 0
+            : clamp(w.omega + (axle * dt) / inertia, -200, 270) * 0.997;
         w.spin += w.omega * dt;
         continue;
       }
-      const fwd = nose.clone().applyAxisAngle(up, w.steer).projectOnPlane(w.normal).normalize();
+      const fwd = nose
+        .clone()
+        .applyAxisAngle(up, w.steer)
+        .projectOnPlane(w.normal)
+        .normalize();
       const side = fwd.clone().cross(w.normal),
         velocity = vec(body.velocityAtPoint(w.point));
       const u = velocity.dot(fwd),
@@ -424,47 +442,97 @@ export function createVehiclePhysics(
       w.angle = Math.atan2(lat, ref);
       w.ratio = (w.omega * w.radius - u) / ref;
       const capacity = w.load * w.friction;
-      if (t.tc && Math.abs(w.ratio) > 0.16 && Math.sign(w.ratio) === Math.sign(axle)) {
+      // At rest a locked tyre supports the downhill component of gravity.
+      // The slip-angle model alone requires a sliding car to produce grip.
+      if (
+        input.brake &&
+        !input.forward &&
+        !paired &&
+        speed() < 0.32 &&
+        up.y > 0.8
+      ) {
+        const hold = new V(0, 9.81, 0)
+          .addScaledVector(velocity, -0.48 / dt)
+          .projectOnPlane(w.normal)
+          .multiplyScalar((mass * w.load) / Math.max(1, totalN));
+        hold.clampLength(0, capacity);
+        w.force.copy(w.normal).multiplyScalar(w.load).add(hold);
+        w.traction = hold.length() / capacity;
+        w.omega = w.tyreSpeed = 0;
+        continue;
+      }
+      if (
+        t.tc &&
+        Math.abs(w.ratio) > 0.16 &&
+        Math.sign(w.ratio) === Math.sign(axle)
+      ) {
         axle *= clamp(0.15 / Math.abs(w.ratio), 0.18, 1);
         h.tc = true;
       }
       const share = w.load / Math.max(1, w.front ? frontN : rearN);
-      const demand = mass * t.brake * h.pressure * (w.front ? h.bias : 1 - h.bias) * share;
-      const engineBrake = driven ? ((1 - h.throttle) * mass * (0.19 + 0.000118 * h.rpm)) / powered.length : 0;
+      const demand =
+        mass * t.brake * h.pressure * (w.front ? h.bias : 1 - h.bias) * share;
+      const engineBrake = driven
+        ? ((1 - h.throttle) * mass * (0.19 + 0.000118 * h.rpm)) / powered.length
+        : 0;
       let stopping = demand + engineBrake + w.rolling * w.load;
       // Reserve a portion of the friction circle before commanding brake
       // torque. Otherwise the patch integrator winds a rolling wheel to lock.
       const need = Math.min(1, (Math.abs(w.angle) * t.tyre) / w.friction);
-      const reserve = Math.max(pivot*(w.front?.89:.72),Math.min(0.89, trail * (w.front ? 0.79 : 0.83) * (0.46 + 0.54 * need)));
+      const reserve = Math.max(
+        pivot * (w.front ? 0.89 : 0.72),
+        Math.min(0.89, trail * (w.front ? 0.79 : 0.83) * (0.46 + 0.54 * need)),
+      );
       const ceiling = capacity * Math.sqrt(1 - reserve * reserve) * 0.975;
-      if (demand > 0 && Math.abs(u) > 1.5 && stopping > ceiling && (t.abs || reserve > 0)) {
+      if (
+        demand > 0 &&
+        Math.abs(u) > 1.5 &&
+        stopping > ceiling &&
+        (t.abs || reserve > 0)
+      ) {
         stopping = ceiling;
         h.abs = t.abs;
       }
-      const brakeForce = clamp((u * (mass / wheels.length) * 0.72) / dt, -stopping, stopping);
+      const brakeForce = clamp(
+        (u * (mass / wheels.length) * 0.72) / dt,
+        -stopping,
+        stopping,
+      );
 
       // Backward Euler tyre patch. Integrate spin against the actual force that
       // fits inside the friction ellipse, leaving excess engine torque as wheelspin.
       const patch = (t.longitudinal * w.load) / ref;
       let longitudinalForce =
-        (axle / w.radius - brakeForce + ((w.omega * w.radius - u) * eq) / dt) / (1 + eq / (dt * patch));
+        (axle / w.radius - brakeForce + ((w.omega * w.radius - u) * eq) / dt) /
+        (1 + eq / (dt * patch));
       // Brush approximation. Approach peak force progressively, then lose
       // adhesion gradually with slip angle rather than raw torque demand.
-      const stiffness = t.tyre * (w.front ? 1 : t.rearStiffness) * (1 - 0.22 * parts.suspension);
+      const stiffness =
+        t.tyre *
+        (w.front ? 1 : t.rearStiffness) *
+        (1 - 0.22 * parts.suspension);
       const normalized = (stiffness * w.angle) / w.friction;
       const pastPeak = Math.max(0, Math.abs(w.angle) - t.peakSlip);
       const limit = capacity * (1 - (0.16 * pastPeak) / (pastPeak + 0.27));
       let lateralForce =
-        -limit * clamp(normalized / Math.sqrt(Math.sqrt(1 + normalized ** 4)), -cornerCeiling, cornerCeiling);
-      if (!w.front) lateralForce *= 1 - .12 * pivot;
+        -limit *
+        clamp(
+          normalized / Math.sqrt(Math.sqrt(1 + normalized ** 4)),
+          -cornerCeiling,
+          cornerCeiling,
+        );
+      if (!w.front) lateralForce *= 1 - 0.12 * pivot;
       if (!w.front && h.hand > 0) {
         const pull = Math.min(1, h.hand * t.handStrength);
-        longitudinalForce += (-capacity * Math.tanh(u * 2) - longitudinalForce) * pull;
+        longitudinalForce +=
+          (-capacity * Math.tanh(u * 2) - longitudinalForce) * pull;
         lateralForce *= 1 - 0.91 * slide;
       }
       if (t.abs && demand > 0 && !locked && longitudinalForce * u < 0) {
         longitudinalForce = clamp(longitudinalForce, -ceiling, ceiling);
-        const room = Math.sqrt(Math.max(0, limit ** 2 - longitudinalForce ** 2));
+        const room = Math.sqrt(
+          Math.max(0, limit ** 2 - longitudinalForce ** 2),
+        );
         lateralForce = clamp(lateralForce, -room, room);
       }
       const requested = Math.hypot(longitudinalForce, lateralForce);
@@ -475,9 +543,16 @@ export function createVehiclePhysics(
       h.braking += w.brake;
       w.traction = Math.hypot(fx, fy) / capacity;
       w.slip = Math.max(Math.abs(w.ratio), Math.abs(w.angle));
-      const next = w.omega + ((axle - (fx + brakeForce) * w.radius) * dt) / inertia;
+      const next =
+        w.omega + ((axle - (fx + brakeForce) * w.radius) * dt) / inertia;
       w.omega = locked ? 0 : brake && next * u < 0 ? 0 : clamp(next, -160, 270);
-      if (t.abs && !locked && demand > 0 && Math.abs(u) > 1.5 && (w.omega * w.radius) / u < 0.87) {
+      if (
+        t.abs &&
+        !locked &&
+        demand > 0 &&
+        Math.abs(u) > 1.5 &&
+        (w.omega * w.radius) / u < 0.87
+      ) {
         w.omega = (0.87 * u) / w.radius;
         h.abs = true;
       }
@@ -487,11 +562,18 @@ export function createVehiclePhysics(
         const free = u / w.radius;
         w.omega =
           Math.sign(free) *
-          Math.min(Math.abs(free) * (1 - h.hand * h.hand), Math.max(0, w.omega * Math.sign(free)));
+          Math.min(
+            Math.abs(free) * (1 - h.hand * h.hand),
+            Math.max(0, w.omega * Math.sign(free)),
+          );
       }
       w.tyreSpeed = w.radius * w.omega;
       w.spin += dt * w.omega;
-      w.force.copy(w.normal).multiplyScalar(w.load).addScaledVector(fwd, fx).addScaledVector(side, fy);
+      w.force
+        .copy(w.normal)
+        .multiplyScalar(w.load)
+        .addScaledVector(fwd, fx)
+        .addScaledVector(side, fy);
     }
     const slipMean = (axle: typeof wheels) => axle.reduce((sum, w) => sum + w.angle, 0) / axle.length;
     h.frontSlip = slipMean(front);

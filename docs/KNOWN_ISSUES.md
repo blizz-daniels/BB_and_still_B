@@ -361,3 +361,11 @@ The static route audit uses streamed compound and street colliders. It excludes 
 ### 1 January 2027 • Local animation checks
 
 The local workspace has the v2 and Mixamo tables but lacks mixamo-west.local.bin. Charles sprint arm opposition and Reggie's 1.4 m/s footstep alternation failed with identical values on both the unchanged 943ba29 tree and the NPC revision. Two private-track gait tests skipped. The hosted build checks the pinned private table separately. The speech animation is procedural and has no voice synchronisation.
+
+## 1 January 2027 · Recovery and ledge checks
+
+The local Reggie footstep test at 1.4 m/s still reports two initial right contacts, as on the preceding build. Drop tests use representative window and rail colliders. Individual balconies, oblique approaches and mobile devices have not been exhaustively tested.
+
+## 1 January 2027 — Parking coverage
+
+Remote trips remain abstracted. Unassigned roadside spaces still use streaming. Blocked entrances and unavailable routes can prevent a manoeuvre. Full-island and Android drive-throughs remain unverified.

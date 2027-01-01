@@ -147,7 +147,7 @@ export function crowdPhysics(physics: PhysicsWorld, cast: Map<number, Actor>) {
             s.closing > 0.12 &&
             contacts.touch("v" + (car.id ?? i) + ":" + id)
           ) {
-            hit({ ...s, height: 0.74 });
+            hit({ ...s, contact: "vehicle", height: 0.74 });
             const impulse = Math.min(720, s.strength * 65);
             car.recoil?.(s, impulse, p);
             if (id >= 0 && s.closing > 3.5)
@@ -213,6 +213,7 @@ export function crowdPhysics(physics: PhysicsWorld, cast: Map<number, Actor>) {
               );
               a.hit({ ...h, strength: h.gain * (1.32 + 0.28 * twist) });
               lead.hit({
+                contact: "pedestrian",
                 x: -h.x,
                 z: -h.z,
                 strength: h.loss * (h.closing > 5 ? 1.29 : 1),

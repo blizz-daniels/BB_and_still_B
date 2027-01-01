@@ -6,6 +6,8 @@ export type Strike = {
   strength: number;
   height?: number;
   shot?: boolean;
+  contact?: "vehicle" | "pedestrian" | "fall";
+  vehicleApproach?: number;
 };
 export type Chassis = Planar & {
   onIncident?: (
@@ -121,16 +123,15 @@ export function sweep(
   }
   const x = (which ? s : c) * sign,
     z = (which ? c : -s) * sign;
-  const closing = Math.max(
-    0,
-    -ax * x - az * z + (car.spin ?? 0) * (dz * x - dx * z),
-  );
+  const vehicleApproach = vx * x + vz * z + (car.spin ?? 0) * (dz * x - dx * z);
+  const closing = Math.max(0, vehicleApproach - v.x * x - v.z * z);
   const mass = car.mass ?? 1350;
   return {
     x,
     z,
     depth: Math.max(0, depth),
     closing,
+    vehicleApproach,
     strength: Math.min(12, (closing * mass) / (mass + 70)),
     time: Math.max(0, enter),
   };

@@ -57,3 +57,19 @@ export function rider(root: T.Group) {
   };
 }
 export const seatFade = 0.46;
+
+// Signed travel keeps the tyres rolling backwards when reversing into a bay.
+const wheelHistory = new WeakMap<Cabin,{x:number;z:number;yaw:number}>();
+export function animateCar(c:Cabin, dt:number, moving:boolean) {
+  const {position:{x,z},rotation:{y:yaw}}=c.frame;
+  const old=wheelHistory.get(c);
+  wheelHistory.set(c,{x,z,yaw});
+  const distance=old && moving ? -(x-old.x)*Math.sin(yaw)-(z-old.z)*Math.cos(yaw):0;
+  const turn=old ? Math.atan2(Math.sin(yaw-old.yaw),Math.cos(yaw-old.yaw)):0;
+  const rolling=Math.abs(distance)>.0001&&Math.abs(distance)<Math.max(1,dt*14);
+  const steer=rolling?T.MathUtils.clamp(Math.atan(-2.6*turn/distance),-.58,.58):0;
+  for(const w of c.rig.wheels){
+    if(rolling)w.wheel.rotation.x+=distance/w.radius;
+    if(w.end===1)w.mount.rotation.y=T.MathUtils.damp(w.mount.rotation.y,steer,9,dt);
+  }
+}

@@ -1,3 +1,4 @@
+import { homeDrive, homeRoad, atWheel } from "./homeDrive";
 import {coreZ,hallDepth} from "./floorPlan";
 import {demand,journey,householdParking} from "./householdTravel";
 import type {Citizen} from "./westCensus";
@@ -69,6 +70,7 @@ import { interiors } from "./interiors";
 import { atCounter, visit, range, type Venue } from "./places";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { cornerLead } from "../../vehicles/chase";
+import { playerImpact, limitInjuredStride, recoverySeconds, recoveryWeight } from "./recovery";
 import { Balance, hitReaction } from "../../physics/balance";
 import { landing, type Strike, type Planar } from "../../physics/impact";
 import { stride } from "../../kalagun/cast/stride";
@@ -754,7 +756,20 @@ export function play(
       "WI-P" + i,
     ),
   );
-  type LotCar = { owner?:Citizen; present?:boolean; initial: (typeof parking)[number]; row: (typeof parking)[number]; id:string; active?: (typeof vehicles)[number]; shell?: T.Mesh; condition?: ReturnType<typeof freshCondition>; wrecked?:boolean };
+  type LotCar = {
+    bay?: (typeof allBays)[number];
+    trip?: ReturnType<typeof homeDrive>;
+    occupant?: ReturnType<typeof atWheel>;
+    owner?: Citizen;
+    present?: boolean;
+    initial: (typeof parking)[number];
+    row: (typeof parking)[number];
+    id: string;
+    active?: (typeof vehicles)[number];
+    shell?: T.Mesh;
+    condition?: ReturnType<typeof freshCondition>;
+    wrecked?: boolean;
+  };
   const lotColors=["#cbd0d1","#414d5c","#1b3444","#933b35","#a89b80"];
   const lotCars: LotCar[]=allBays.filter(b=>b.occupied && !parking.some(row=>Math.hypot(row[1]-b.x,row[2]-b.z)<5.2)).map((b,i)=>{
     const row:(typeof parking)[number]=[[1,2,3,4,5][i%5]!,b.x,b.z,lotColors[Math.floor(i/5)%lotColors.length]!,b.yaw,b.kind==="hotel"?elevation(928,4088)+.035:elevation(b.x,b.z)-.13];
@@ -765,11 +780,18 @@ export function play(
     const row:(typeof parking)[number]=[1+i%5,bay.x,bay.z,lotColors[i%lotColors.length]!,bay.yaw,elevation(bay.x,bay.z)-.13];
     lotCars.push({id:bay.id,row,initial:[...row]});
   }
+  const movingHomes = new Set<LotCar>();
   const pinnedCars=new Set<string>();
   let parkingMinute=-1;
   const lotShells=new T.Group();exterior.add(lotShells);
   let parkingFocus={x:Infinity,z:Infinity};
   function resetLotParking(){
+    for (const c of movingHomes) {
+      c.occupant?.dispose();
+      c.occupant = undefined;
+      c.trip = undefined;
+    }
+    movingHomes.clear();
     for(const c of lotCars){c.shell?.removeFromParent();c.shell=undefined;c.active=undefined;c.row=[...c.initial];c.present=undefined;c.condition=undefined;c.wrecked=undefined;}
     parkingFocus={x:Infinity,z:Infinity};
   }
@@ -781,13 +803,64 @@ export function play(
     parkingFocus={x:p.x,z:p.z};
     for(const c of lotCars){
       const at=c.active?.motor.body.translation()??{x:c.row[1],z:c.row[2]},d=Math.hypot(at.x-p.x,at.z-p.z);
+      if (c.trip && c.owner) {
+        pinnedCars.add(c.owner.id);
+        continue;
+      }
       if(c.active && d>113 && c.active!==current && !c.active.taken && c.active.motor.speed()<.35 && !gear.emp.has(c.active)){
         const v=c.active;
         c.row=[c.row[0],v.frame.position.x,v.frame.position.z,c.row[3],vehicleYaw(v.motor.body),v.frame.position.y];c.condition=v.condition;c.wrecked=v.wrecked;
         vehicles.splice(vehicles.indexOf(v),1);removeExtra(v);c.active=undefined;
       }
       if(c.owner){
-        const wanted=c.owner.mode!=="drive"||journey(c.owner,clock)==="home"
+        const phase = journey(c.owner, clock);
+        const wanted = c.owner.mode !== "drive" || phase === "home";
+        const inbound =
+          phase === "return" || (phase === "home" && c.present === false);
+        // Resolve the observed leg with the actual chassis. Offscreen
+        // ownership changes remain available for distant neighbourhoods.
+        if (
+          c.bay?.kind === "property" &&
+          c.owner.mode === "drive" &&
+          d < 85 &&
+          movingHomes.size < 6 &&
+          !c.wrecked &&
+          !c.active?.taken &&
+          !c.active?.wrecked &&
+          (inbound
+            ? !c.present && !c.active
+            : phase === "out" &&
+              c.active &&
+              c.active !== current &&
+              distance(at, c.bay) < 1.2 &&
+              c.active.motor.speed() < 0.3)
+        ) {
+          const road = homeRoad(c.bay, p);
+          if (road) {
+            const trip = homeDrive(road, inbound);
+            const { first, startYaw } = trip;
+            if (!inbound || openRoad(first)) {
+              if (!c.active) {
+                const v = spawnVehicle(
+                  [c.row[0], first.x, first.z, c.row[3], startYaw, first.y],
+                  "private",
+                  c.id,
+                );
+                if (c.condition) v.condition = c.condition;
+                c.active = v;
+                vehicles.push(v);
+              }
+              c.shell?.removeFromParent();
+              c.shell = undefined;
+              c.present = true;
+              c.trip = trip;
+              c.occupant = atWheel(c.owner, c.active);
+              movingHomes.add(c);
+              pinnedCars.add(c.owner.id);
+              continue;
+            }
+          }
+        }
         // Delay offscreen transfers while observed, occupied, displaced or damaged.
         if(c.present===undefined||(!c.active&&!c.shell&&d>220&&!c.wrecked&&Math.hypot(c.row[1]-c.initial[1],c.row[2]-c.initial[2])<.6))c.present=wanted
         if(!c.present)continue
@@ -804,6 +877,59 @@ export function play(
         mesh.position.set(c.row[1],c.row[5],c.row[2]);mesh.rotation.y=c.row[4]+Math.PI;mesh.castShadow=false;
         lotShells.add(mesh);c.shell=mesh;
       }else if(c.shell&&d>220){c.shell.removeFromParent();c.shell=undefined;}
+    }
+  }
+  function driveHomes(dt: number, eye: Planar) {
+    for (const c of movingHomes) {
+      const v = c.active!,
+        trip = c.trip!;
+      const body = observeMotor(v);
+      const interrupted =
+        v === current || v.taken || v.wrecked || gear.emp.has(v);
+      const far =
+        distance(eye, body) > 140 &&
+        (!trip.inbound || distance(eye, c.bay!) > 150);
+      const command =
+        interrupted || far
+          ? undefined
+          : trip.control(
+              body,
+              weather.water > 0.2,
+              (q) =>
+                vehicles.some(
+                  (other) =>
+                    other !== v && distance(other.frame.position, q) < 2.15,
+                ) ||
+                life.drivers.some(
+                  (o) => o.enabled && distance(o, q) < o.half + 0.7,
+                ) ||
+                life.people.some(
+                  (o) => o.enabled && o.aboard < 0 && distance(o, q) < 1.32,
+                ) ||
+                (!current && distance(q, eye) < 1.35),
+            );
+      if (command) {
+        c.occupant?.update(dt);
+        orders.set(v, command);
+        continue;
+      }
+      c.occupant?.dispose();
+      c.occupant = undefined;
+      c.trip = undefined;
+      movingHomes.delete(c);
+      if (interrupted) continue;
+      if (far) {
+        c.condition = v.condition;
+        c.present = trip.inbound;
+        if (nearest === v) nearest = undefined;
+        vehicles.splice(vehicles.indexOf(v), 1);
+        removeExtra(v);
+        c.active = undefined;
+        c.row = [...c.initial];
+      } else {
+        v.door = 0.55;
+        orders.set(v, parked);
+      }
     }
   }
   const balance = new Balance(physics, root);
@@ -833,7 +959,13 @@ export function play(
       const owner=owners.get(b.id)
       if(!owner)continue
       const row:(typeof parking)[number]=[1+owner.seed%5,b.x,b.z,lotColors[(owner.seed>>>6)%lotColors.length]!,b.yaw,elevation(b.x,b.z)-.13]
-      lotCars.push({id:"WI-Y-"+b.id,row,initial:[...row],owner})
+      lotCars.push({
+        id: "WI-Y-" + b.id,
+        row,
+        initial: [...row],
+        owner,
+        bay: b,
+      });
     }
   }
   const localPolice=district?responseScene(exterior,canvas):undefined;
@@ -989,7 +1121,7 @@ export function play(
   const momentum = stride((name) => {
     if (!/^(Stop|Turn[LR]|Bank[LR])$/.test(name)) animation.react(name);
   }, true);
-  let soreUntil = 0;
+  let soreUntil = 0, injuredOnRise = false;
   const control = { x: 0, z: 0, gaze: 0, aim: 0, hurt: 0 };
   let steering = false;
   const terrain = (x: number, z: number, y: number) => {
@@ -999,7 +1131,6 @@ export function play(
   const travel = { x: 0, z: 0, terrain };
   function stopTravel() {
     momentum.reset();
-    soreUntil = 0;
     steering = false;
     control.x = control.z = control.gaze = 0;
     travel.x = travel.z = walkSpeed = 0;
@@ -1859,6 +1990,8 @@ export function play(
     fight.reset();
     gear.choose(-1);
     balance.reset();
+    soreUntil = 0;
+    injuredOnRise = false;
     animation.reset();
     physics.primary.suspend(false);
     yaw=heading;
@@ -2414,9 +2547,11 @@ export function play(
   let pinTurn = 0, cameraDip = 0, fenceLift = 0,
     cameraTurn = 0;
   const recoil = new T.Vector3();
-  function impactActor(hit: Strike) {
+  function impactActor(strike: Strike) {
     if (current || life.wallet.ride || lift.riding || custody.locked) return;
+    const { reaction: hit, serious } = playerImpact(strike);
     if (hit.strength >= 3.55) {
+      injuredOnRise = serious;
       if (!balance.active) root.position.copy(foot()).y -= characterFootOffset;
       life.props.drop(root, false, true);
       meeting.clear();
@@ -2426,7 +2561,7 @@ export function play(
       recoil.setScalar(0);
       physics.primary.suspend(true);
     } else if (!balance.active && hit.strength > 0.12) {
-      if (hit.strength >= 1.6) soreUntil = clock + 4.8;
+      if (serious) soreUntil = clock + recoverySeconds;
       if (hit.strength > 0.45)
         animation.react(hitReaction(hit,root.rotation.y));
       recoil.set(hit.x, 0, hit.z).multiplyScalar(hit.strength * 0.68);
@@ -2716,6 +2851,7 @@ export function play(
       } else if (fight.attention > 0) fight.reset();
       const grounded = climbing || physics.primary.isGrounded || clock - lastGround < 0.09;
       const command = { ...goal, jump: motion.jump };
+      limitInjuredStride(command, soreUntil - clock);
       const targeting = input.firstPerson || (gear.item && !gear.tool &&
         (gear.aim>.06 || keys.has("KeyZ") || keys.has("KeyJ") || gear.shot || gear.kick>.12));
       const fighting =
@@ -2740,8 +2876,8 @@ export function play(
         control.gaze = next.lead;
         // Keep the support foot engaged while the new heading is still far off.
         const pivot = Math.abs(next.lead) >= 0.22;
-        control.x = pivot ? 0 : goal.x;
-        control.z = pivot ? 0 : goal.z;
+        control.x = pivot ? 0 : command.x;
+        control.z = pivot ? 0 : command.z;
       } else {
         motion = momentum.advance(dt, command, grounded);
       }
@@ -2758,7 +2894,10 @@ export function play(
         yaw, input.pitch, walkSpeed,!!input.firstPerson,root.rotation.y,root);
     }
     const parkingAt=current?.motor.body.translation() ?? start;
-    if(!market)streamParking(parkingAt);
+    if (!market) {
+      streamParking(parkingAt);
+      driveHomes(dt, parkingAt);
+    }
     if(!market&&district)householdDemand?.(district.sim.state.time,life.drivers,pinnedCars);
     if(pilot)streamPilotVehicle(parkingAt);
     const guidance=physicalDrive?pilot?.guidance():undefined;
@@ -2849,7 +2988,8 @@ export function play(
       if (!balance.active) {
         physics.primary.suspend(false);
         animation.reset();
-        soreUntil = clock + 4.8;
+        if (injuredOnRise) soreUntil = clock + recoverySeconds;
+        injuredOnRise = false;
         const previousYaw = yaw;
         yaw = new T.Euler().setFromQuaternion(root.quaternion, "YXZ").y;
         cameraTurn = wrap(previousYaw - yaw);
@@ -2951,6 +3091,7 @@ export function play(
         )?.normal;
         impactActor({
           ...dir.normalize(),
+          contact: "fall",
           strength: landing(physics.primary.landingSpeed, normal?.y),
         });
       }
@@ -2968,7 +3109,8 @@ export function play(
         gait,
         dt,
         walkSpeed / (gait === "sprint" ? 4.35 : gait === "walk" ? 1.5 : 2.7),
-        strideRate(walkSpeed, root.userData.assetId === "CHR-REGGIE-001", root.userData.cadenceTake),
+        strideRate(walkSpeed, root.userData.assetId === "CHR-REGGIE-001", root.userData.cadenceTake) *
+          (root.userData.cadenceTake === "HurtWalk" ? Math.min(1, walkSpeed / 0.85) : 1),
       );
     } else feet.stop(walking && physics.primary.isGrounded && steering);
     for (const v of vehicles) {
@@ -3093,6 +3235,8 @@ export function play(
       fight.reset();
       greeting = undefined;
       balance.reset();
+      soreUntil = 0;
+      injuredOnRise = false;
       physics.primary.suspend(false);
       recoil.setScalar(0);
       cameraTurn = cameraDip = fenceLift = 0;
@@ -3390,7 +3534,7 @@ export function play(
       control.aim = gear.aim;
       // Visual recovery only. Combat, props and low poses have priority.
       control.hurt = gear.item || gear.low || life.props.held || input.firstPerson
-        ? 0 : T.MathUtils.smoothstep(soreUntil - clock, 0, 1.35);
+        ? 0 : recoveryWeight(soreUntil - clock);
       const exiting = vault.route && vault.route.time >= vault.route.duration * .80;
       const strideInput = exiting
         ? { ...travel, control: { x: travel.x, z: travel.z, gaze: 0, aim: 0 } }
@@ -4232,6 +4376,7 @@ export function play(
     rooms.dispose();
     compounds.dispose();
     canvas.removeEventListener("inspect-citizens",inspectResidents);
+    for (const c of movingHomes) c.occupant?.dispose();
     life.dispose();
     shuttle.clear();
     meeting.dispose();

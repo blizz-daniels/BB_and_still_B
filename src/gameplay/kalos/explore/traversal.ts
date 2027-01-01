@@ -29,6 +29,7 @@ export type Route = {
   peak: number;
   duration: number;
   runUp?:number;
+  drop?: boolean;
 };
 export class Traversal {
   reggie = false;
@@ -108,10 +109,11 @@ export class Traversal {
     const reach = T.MathUtils.clamp(1.04 + speed * 0.105, 1.04, 1.58);
     const feel = (h: number) => this.hit(at(0, h), dir, reach);
     // Open rails, bumper-height lips, solid walls and overhead beams.
-    const low = [feel(0.34), feel(0.64), feel(0.91), feel(1.06)]
+    // Sample the full band so a horizontal rail can be detected between posts.
+    const high = feel(1.48) ?? feel(1.87);
+    const low = Array.from({ length: high ? 20 : 25 }, (_, i) => feel(0.32 + i * 0.04))
         .filter((h) => h !== null)
-        .sort((a, b) => a.timeOfImpact - b.timeOfImpact)[0],
-      high = feel(1.48) ?? feel(1.87);
+        .sort((a, b) => a.timeOfImpact - b.timeOfImpact)[0];
     if (!low && !high && !roll) return;
     const landing = (d: number, ceiling: number) => {
       const v = at(d, ceiling),
@@ -157,16 +159,12 @@ export class Traversal {
     )
       return;
     const body = low.collider.parent();
-    const policy = body?.userData as
-      | Partial<import("../collision").StreetBox>
-      | undefined;
-    if (policy?.version === 1 && !policy.vaultable && !policy.climbable) return;
     if (body?.isDynamic() && new V().copy(body.linvel()).length() > 0.4) return;
     const d = low.timeOfImpact,
       edge = at(d + 0.018, 2.64),
-      cap = this.hit(edge, down, 2.36);
+      // Probe this obstacle, not the window header or a higher balcony.
+      cap = low.collider.castRayAndGetNormal(new R.Ray(edge, down), 2.36, true);
     if (
-      cap?.collider.handle !== low.collider.handle ||
       !cap ||
       cap.normal.y < 0.75 ||
       cap.timeOfImpact < 0.18
@@ -175,11 +173,6 @@ export class Traversal {
     edge.y -= cap.timeOfImpact;
     const height = edge.y - from.y + feet;
     if (height < 0.35 || height > 2.38 || this.stamina < height * 0.09) return;
-    if (
-      policy?.version === 1 &&
-      !(height > 1.23 ? policy.climbable : policy.vaultable)
-    )
-      return;
     let to: T.Vector3 | undefined;
     let additional = 0;
     for (let depth = 0.66; depth <= 2.75; depth += 0.19) {
@@ -191,14 +184,30 @@ export class Traversal {
         if (++additional >= 3) break;
       } else if (to) break;
     }
+    // A rail can overlook empty air. Finish just beyond it at takeoff
+    // elevation, then let the motor accumulate the full fall and landing speed.
+    let drop = false;
+    if (!to) {
+      const exit = at(d + 1.04, feet);
+      const below = this.hit(exit, down, 200);
+      if (below && below.timeOfImpact > feet + 1.1 &&
+          this.walkable(below) && below.normal.y >= 0.78 &&
+          this.physics.canPlaceCharacter(exit, this.motor)) {
+        drop = true;
+        to = exit;
+      }
+    }
     const onTop = !to;
     to ??= landing(d + 0.55, height + 0.28);
     if (!to || (onTop && Math.abs(to.y - from.y - height) > 0.15)) return;
     // Sample the raised capsule across the span, including both shoulders.
-    const peak = edge.y + feet + 0.095,
+    // A 1.75 m opening fits the 1.66 m capsule, with less lift than
+    // an exposed rail. Keep the entire swept volume clear of the lintel.
+    const overhead = this.hit(edge.clone().setY(edge.y + 0.02), new V(0, 1, 0), 1.8);
+    const peak = edge.y + feet + (overhead ? 0.04 : 0.095),
       span = Math.hypot(from.x - to.x, from.z - to.z);
     for (let i = 0; i <= Math.ceil(span / 0.19); i++) {
-      const p = at(Math.min(span, i * 0.19), height + feet + 0.095);
+      const p = at(Math.min(span, i * 0.19), peak - from.y + feet);
       if (!this.physics.canPlaceCharacter(p, this.motor)) return;
     }
     const kind =
@@ -217,6 +226,7 @@ export class Traversal {
       edge,
       peak,
       time: 0,
+      drop,
       runUp:smooth(speed,.5,3.75),
       duration: mixamoActive ? routeSeconds(kind) : Math.max(
         0.52,
@@ -253,6 +263,7 @@ export class Traversal {
       this.hint = next?.kind ?? "";
       if (
         !next ||
+        (next.drop && !jump) ||
         (!jump && !auto && !roll) ||
         (auto && next.peak - next.from.y > 1.96)
       )
@@ -306,7 +317,7 @@ export class Traversal {
           this.motor.body,
         )
       : !clear(q);
-    const support = this.hit(p.to, down, feet + 0.15);
+    const support = this.hit(p.to, down, p.drop ? 200 : feet + 0.15);
     if (
       blocked ||
       !clear(p.to) ||

@@ -1,3 +1,4 @@
+import { driveTraffic, tyreState } from "./trafficTyres";
 import { streetSpace } from "./socialSpace";
 import {commuterSlots} from "./householdTravel";
 import { mountPhone } from "./weapon-grip";
@@ -216,6 +217,7 @@ export function streets(
   // Only the immediate neighbourhood needs physics.
   const crowd = crowdPhysics(physics, cast);
   const social = streetSpace(physics);
+  const tyres = new WeakMap<Driver, ReturnType<typeof tyreState>>();
   const bodies = new Map<number, RAPIER.RigidBody>();
   const rotation = new T.Quaternion(),
     up = new T.Vector3(0, 1, 0);
@@ -283,11 +285,13 @@ export function streets(
     y: number,
     yaw: number,
     model: number,
+    wet: number,
   ) {
     let body = bodies.get(id);
     if (distance(p, focus) > 48) {
       if (body) {
         physics.world.removeRigidBody(body);
+        tyres.delete(p);
         bodies.delete(id);
       }
       return;
@@ -297,10 +301,10 @@ export function streets(
     if (!body) {
       body = physics.world.createRigidBody(
         RAPIER.RigidBodyDesc.dynamic()
-          .enabledTranslations(true,false,true)
-          .enabledRotations(false,true,false)
+          .enabledTranslations(true, false, true)
+          .enabledRotations(false, true, false)
           .setCcdEnabled(true)
-          .setLinvel(p.dx*p.speed,0,p.dz*p.speed)
+          .setLinvel(p.dx * p.speed, 0, p.dz * p.speed)
           .setTranslation(p.x, y, p.z)
           .setRotation(rotation),
       );
@@ -310,34 +314,45 @@ export function streets(
           m.width * 0.48,
           m.height * 0.4,
           m.length * 0.49,
-        ).setMass(fromExport(m.drive as VehicleSpec).mass)
-          .setFriction(.38).setRestitution(.12).setSolverGroups(0x0004fff7),
+        )
+          .setMass(fromExport(m.drive as VehicleSpec).mass)
+          .setFriction(0.38)
+          .setRestitution(0.12)
+          .setSolverGroups(0x0004fff7),
         body,
       );
       bodies.set(id, body);
+      tyres.set(p, { ...tyreState(), travel: p.travel });
     }
-    // Keep the road height, but let Rapier own horizontal motion and yaw.
-    // A bounded tyre force lets momentum survive the next driver update.
-    const at=body.translation(), velocity=body.linvel(), q=body.rotation();
-    const heading=2*Math.atan2(q.y,q.w);
-    const error=Math.atan2(Math.sin(yaw-heading),Math.cos(yaw-heading));
-    const dx=pos.x-at.x, dz=pos.z-at.z;
-    const along=dx*p.dx+dz*p.dz;
-    const route=motorRoutes[p.route]!;
-    // Advance the lane cursor when shunted, so a rear-ended driver
-    // doesn't reverse back into the vehicle behind it.
-    if(Math.abs(along)>.45 && Math.abs(error)<.65)
-      p.s=route.wrap(p.s-p.dir*along);
-    const lateral=T.MathUtils.clamp((dz*p.dx-dx*p.dz)*1.35,-2.6,2.6);
-    const change=new T.Vector2(p.dx*p.speed-p.dz*lateral-velocity.x,
-      p.dz*p.speed+p.dx*lateral-velocity.z).clampLength(0,dt*7.5);
-    const spin=body.angvel().y;
-    body.setTranslation({x:at.x,y,z:at.z},true);
-    body.setLinvel({x:velocity.x+change.x,y:0,z:velocity.z+change.y},true);
-    body.setAngvel({x:0,y:spin+T.MathUtils.clamp(error*4-spin,-dt*5,dt*5),z:0},true);
-    p.x=at.x;
-    p.z=at.z;
-    p.yaw=heading;
+    const at = body.translation(),
+      q = body.rotation(),
+      state = tyres.get(p)!;
+    const heading = 2 * Math.atan2(q.y, q.w);
+    const dx = pos.x - at.x,
+      dz = pos.z - at.z;
+    const along = dx * p.dx + dz * p.dz;
+    const route = motorRoutes[p.route]!;
+    // Keep the cursor near the actual car when delayed or struck.
+    if (!p.changingRoad && Math.abs(along) > 0.35)
+      p.s = route.wrap(p.s - p.dir * T.MathUtils.clamp(along, -2, 2));
+    const side = dx * p.dz - dz * p.dx;
+    const desired =
+      Math.atan2(p.dx, p.dz) + Math.atan2(side, 2.2 + 0.36 * p.speed);
+    const error = Math.atan2(
+      Math.sin(desired - heading),
+      Math.cos(desired - heading),
+    );
+    body.setTranslation({ x: at.x, y, z: at.z }, true);
+    driveTraffic(body, state, dt, heading, error, p.speed, p.half * 2, wet);
+    p.travel = state.travel;
+    p.steering = state.steer;
+    if (state.settle > 0) {
+      p.braking = true;
+      p.speed = 0;
+    }
+    p.x = at.x;
+    p.z = at.z;
+    p.yaw = heading;
   }
   const ground = (c: Driver) =>
     elevation(c.x, c.z) + (!c.route && c.s < 275 ? surface(c.s) : 0.03);
@@ -615,6 +630,7 @@ export function streets(
         density,
         !local && people.some((p) => p.route === index && p.walking),
         holds[index],
+        weather === "rain" ? 1 : 0,
       );
     }
     for (const c of fleet)
@@ -630,6 +646,7 @@ export function streets(
           ground(c) + platform(c.model).height * 0.54,
           c.yaw,
           c.model,
+          weather === "rain" ? 1 : 0,
         );
   }
   const view = new T.Frustum(),
@@ -705,11 +722,12 @@ export function streets(
         back = pose(c.s - 2 * c.dir, c.dir);
       const steer = Math.max(-0.64, Math.min(0.64, c.steering));
       root.rotation.set(
-        -Math.atan(
-          (elevation(front.x, front.z) - elevation(back.x, back.z)) / 4,
-        ),
+        (tyres.get(c)?.pitch ?? 0) -
+          Math.atan(
+            (elevation(front.x, front.z) - elevation(back.x, back.z)) / 4,
+          ),
         c.yaw,
-        -steer * Math.min(0.09, c.speed * 0.013),
+        tyres.get(c)?.roll ?? -steer * Math.min(0.09, c.speed * 0.013),
         "YXZ",
       );
       for (const w of wheels) {

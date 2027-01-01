@@ -1,3 +1,4 @@
+import { drivePath } from "./driveway";
 import { coreZ, hallZ, lobbyPath } from "./floorPlan";
 import {doorPath} from "./doorPath";
 import { places, address, type Venue, type Point } from "./places";
@@ -93,8 +94,8 @@ export function buildWeek() {
     (p) => p.code === fixture.court && p.kind === "court",
   )!;
   const walk = route(h.door, court.door, true);
-  const out = route(a, b),
-    back = route(b, a);
+  const out = drivePath(route(a, b), a, b),
+    back = drivePath(route(b, a), b, a);
   return {
     home,
     office,
