@@ -62,3 +62,13 @@ West-Island-Daily-Life.mp4 shows a pickup game, a rain interruption, Uche at the
 The full-size sedan used the Market Street Sedan physics profile on a flat Rapier surface using the actual home and office route coordinates. The first trial oscillated near a tight corner. Allowing the route clock to advance when its four-metre lookahead point comes within three metres solved the stall. The same chassis finished the outbound leg in 5,181 physics steps and the return in 5,567 at 60 Hz. Its centre stopped 0.55 m from the office bay target and 0.54 m from the home target. Both legs met the speed threshold. The test excludes physical buildings, grades, gates, other traffic and full bay alignment.
 
 A 120-second Grand circuit test ran actual traffic updates with three requests, two completed fares, one still open, no cancellations and no completed service delivery. A separate controlled state test completed pickup, drop-off and unloading, cancelled a missed call and rotated a bus driver after eight stops. That controlled check does not establish end-to-end passenger transport.
+
+## West Island social clearance • 1 January 2027
+
+The street controller checks short bypasses with a swept pedestrian capsule and preserves the original destination. It looks ahead for stationary groups, changes sides when blocked, and waits or turns back when it cannot find an opening. Existing crosswalk and emergency movement retain priority. Bus passengers can recover their queue position if it is free.
+
+Conversation checks use physics in the loaded neighbourhood. Street actors select a visible speaker and turn toward the live position. The current speaker turns toward a listener. An absent or obstructed partner ends the greeting. Neighbour, workplace, shore, household and venue actors use the same world-space visibility checks. The seated animation keeps its original seat anchor.
+
+For regression checks run tests/unit/west-social-space.test.ts with Vitest. Review the Beach Hotel parcel WI-975-4172 with a walker on each side of the front fence. They should pass the rail without greeting, then face each other at the opening. Send a walker through a blocked forecourt and verify they pass the obstacle without losing their original destination. Repeat with a stationary three-person group.
+
+The review film uses controlled starts, a temporary solid planter and the production street update and drawing code in an isolated scene. Traffic and the player are absent. The review fixture adds no permanent obstacle or scripted encounter to the district.

@@ -515,10 +515,27 @@ export function localStep(
               !p.visitor &&
               (p.contacts.some((c) => c.id === r.p.id) ||
                 Math.abs(r.p.seed - p.seed) % 3 === 0) &&
-              (!traffic.clear || traffic.clear(q, r.q)),
+              (!traffic.clear || traffic.clear(q, r.q)) &&
+              (!traffic.visible || traffic.visible(q, r.q)),
           );
     if (friend) meet(j, p.id, friend.p.id, t);
-    const greeting = (j.meetings[p.id]?.until ?? 0) > t;
+    const meeting = j.meetings[p.id];
+    const peer =
+      meeting && meeting.until > t
+        ? result.find((r) => r.p.id === meeting.other)?.q
+        : undefined;
+    const greeting =
+      peer &&
+      ["out", "back"].includes(peer.state) &&
+      Math.abs(peer.y - q.y) < 0.45 &&
+      Math.hypot(peer.x - q.x, peer.z - q.z) < 2.6 &&
+      (!traffic.visible || traffic.visible(q, peer)) &&
+      (!traffic.clear || traffic.clear(q, peer));
+    if (meeting && meeting.until > t && !greeting) {
+      meeting.until = t;
+      const other = j.meetings[meeting.other];
+      if (other?.other === p.id) other.until = t;
+    }
     let m = greeting
       ? { ...prev, lag: prev.lag + delta, rate: 0, reason: "Greeting" }
       : q.state === "Moving indoors"

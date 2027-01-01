@@ -3,7 +3,7 @@ import { sitAt, type SeatKind } from "./pose";
 import * as T from "three";
 import { createSkin, neighbourRecipe } from "../../kalagun/cast/model";
 import { neighbours } from "../../kalagun/neighbours";
-import { perform } from "../../kalagun/cast/performance";
+import { performResident as perform } from "../../kalagun/cast/performance";
 import { grandX, grandY, grandZ, guestY } from "./grand";
 import {
   atCounter,
@@ -262,9 +262,16 @@ function cast(spot: Spot, id: number) {
     get asking() {
       return !!spot.to && back && pause > 0 && spot.to.z !== spot.z;
     },
-    step(dt: number, focus: Point | undefined, player: Point) {
+    step(
+      dt: number,
+      focus: Point | undefined,
+      player: Point,
+      speakingTurn: boolean,
+      partner?: Point,
+      free?: (q: Point) => boolean,
+    ) {
       phase += dt;
-      let face = focus,
+      let face = focus ?? partner,
         speed = 0;
       const pos = root.position;
       if (spot.to && !focus) {
@@ -276,14 +283,17 @@ function cast(spot: Spot, id: number) {
           if (d < 0.035) {
             back = !back;
             // Finish the visit at the counter, then linger before the next errand.
-            pause = back ? 9 + (id % 9) : 45 + Math.floor((phase * 7 + id) % 71);
+            pause = back
+              ? 9 + (id % 9)
+              : 45 + Math.floor((phase * 7 + id) % 71);
           } else {
             const stride = Math.min(d, dt * (1.05 + (id % 4) * 0.085));
             const x = pos.x + ((goal.x - pos.x) * stride) / d,
               z = pos.z + ((goal.z - pos.z) * stride) / d;
             if (
-              range({ x, z }, player) > 0.78 ||
-              range({ x, z }, player) > range(pos, player)
+              (!free || free({ x, z })) &&
+              (range({ x, z }, player) > 0.78 ||
+                range({ x, z }, player) > range(pos, player))
             ) {
               pos.set(x, pos.y, z);
               speed = stride / Math.max(0.001, dt);
@@ -298,11 +308,12 @@ function cast(spot: Spot, id: number) {
       const delta = heading - root.rotation.y;
       root.rotation.y +=
         Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 9));
-      const speaking = !!focus || this.asking;
-      const handoff = this.asking && pause < 1.1 && !focus;
+      const speaking = !!focus || (!!partner && speakingTurn);
+      const handoff = !!partner && this.asking && pause < 1.1 && !focus;
       if (spot.seat) {
         root.userData.motion = "Sit";
-        sitAt(root,spot.kind!,seatAnchor,phase,speaking);
+        sitAt(root, spot.kind!, seatAnchor, phase, speaking);
+        anim.speech(dt, speaking);
         return;
       }
       anim.update(
@@ -310,13 +321,13 @@ function cast(spot: Spot, id: number) {
         speed,
         true,
         speed
-            ? "Stroll"
-            : handoff
-              ? "Reach"
-              : speaking
-                ? phase % 4 < 2
-                  ? "Talk"
-                  : "Nod"
+          ? "Stroll"
+          : handoff
+            ? "Reach"
+            : speaking
+              ? "Talk"
+              : partner && phase % 3 < 0.9
+                ? "Nod"
                 : front(spot.job)
                   ? phase % 9 < 1
                     ? "Reach"
@@ -338,7 +349,11 @@ function cast(spot: Spot, id: number) {
   };
 }
 
-export function venueLife(world: T.Scene, reservedDining?:string) {
+export function venueLife(
+  world: T.Scene,
+  reservedDining?: string,
+  visible?: (a: T.Vector3, b: T.Vector3, counter: boolean) => boolean,
+) {
   const group = new T.Group(),
     seen = new Set<string>();
   world.add(group);
@@ -470,15 +485,23 @@ export function venueLife(world: T.Scene, reservedDining?:string) {
           );
           group.rotation.y = v?.r ?? 0;
           people = occupants(room, minute)
-            .filter(spot=>!v||v.code!==reservedDining||spot.job!=="Diner"||spot.z>1)
-            .map((spot, i) =>
-            cast(spot, (v?.seed ?? 22) + i * 9),
-          );
+            .filter(
+              (spot) =>
+                !v ||
+                v.code !== reservedDining ||
+                spot.job !== "Diner" ||
+                spot.z > 1,
+            )
+            .map((spot, i) => cast(spot, (v?.seed ?? 22) + i * 9));
           group.add(...people.map((a) => a.root));
         }
       }
       if (!room) return;
       const local = group.worldToLocal(player.clone());
+      const point = (q: Point) =>
+        group.localToWorld(new T.Vector3(q.x, 0, q.z));
+      const sees = (a: Point, b: Point, counter = false) =>
+        !visible || visible(point(a), point(b), counter);
       const inReach = allowed && inside && Math.abs(local.y) < 2.5;
       const desk = v
         ? atCounter(v, player)
@@ -490,6 +513,7 @@ export function venueLife(world: T.Scene, reservedDining?:string) {
       if (
         chat &&
         (!inReach ||
+          !sees(chat.root.position, local, front(chat.spot.job)) ||
           range(chat.root.position, local) > (front(chat.spot.job) ? 4.9 : 3.1))
       )
         close();
@@ -497,10 +521,38 @@ export function venueLife(world: T.Scene, reservedDining?:string) {
       near = undefined;
       for (const a of people) {
         const pos = a.root.position;
-        const client = front(a.spot.job)
-          ? people.find((b) => b.asking && range(pos, b.root.position) < 3.5)
-          : undefined;
-        a.step(dt, chat === a ? local : client?.root.position, local);
+        const client = people.find(
+          (b) =>
+            a !== b &&
+            chat !== b &&
+            ((front(a.spot.job) && b.asking) ||
+              (a.asking && front(b.spot.job)) ||
+              (a.spot.job === "Diner" &&
+                b.spot.job === "Diner" &&
+                a.spot.x === b.spot.x &&
+                a.spot.yaw !== b.spot.yaw &&
+                Math.abs(
+                  a.spot.z - b.spot.z - (a.spot.yaw === 0 ? 1.84 : -1.84),
+                ) < 0.01)) &&
+            range(pos, b.root.position) < 3.5 &&
+            sees(pos, b.root.position, true),
+        );
+        a.step(
+          dt,
+          chat === a ? local : undefined,
+          local,
+          (a.spot.job === "Diner" ? a.spot.yaw === 0 : front(a.spot.job)) ===
+            (Math.floor(minute / 3.51) % 2 === 0),
+          client?.root.position,
+          (q) =>
+            !people.some(
+              (b) =>
+                b !== a &&
+                range(q, b.root.position) < 0.75 &&
+                range(q, b.root.position) < range(pos, b.root.position),
+            ),
+        );
+        if (!sees(pos, local, front(a.spot.job))) continue;
         if (!inReach || (room === "gallery" && local.z < -1.9)) continue;
         const d = range(pos, local),
           staff = front(a.spot.job);

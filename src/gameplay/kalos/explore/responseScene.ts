@@ -8,7 +8,7 @@ import { uniformed } from "./custody";
 import { handsUp, Restraint } from "./restraint";
 import { PoseLayer, reach } from "./pose";
 import { createSkin, neighbourRecipe } from "../../kalagun/cast/model";
-import { perform } from "../../kalagun/cast/performance";
+import { performResident as perform } from "../../kalagun/cast/performance";
 import { look } from "./identity";
 import { platform } from "../models/creator";
 import type { Place } from "./flow";

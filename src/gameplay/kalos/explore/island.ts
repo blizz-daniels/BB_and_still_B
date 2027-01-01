@@ -20,6 +20,7 @@ import {weatherFX} from "./weatherFX";
 import {rememberWitnesses,relationships,recall} from "./routines";
 import { DanfoRide } from "./danfo";
 import { Handset } from "./handset";
+import {canConverse} from "./socialSpace";
 import {beachFittings} from "./shoreProps";
 import { shoeContacts } from "./shoeContact";
 import {lodges,beachOrder,beachShelter} from "./beachPlan";
@@ -418,7 +419,7 @@ export function play(
   hotelBay(exterior,physics);
   expressStop(exterior, westStop, elevation(928, 4088), false);
   const rooms = interiors(exterior, physics);
-  const locals = venueLife(world,!weekOnly()?neighbourhoodSites.food:undefined);
+  const locals = venueLife(world,!weekOnly()?neighbourhoodSites.food:undefined, (a,b,counter)=>canConverse(physics,a,b,counter));
   let venue: Venue | undefined;
   let storey=0;
   function floorGuide(p:Venue) {
@@ -844,6 +845,7 @@ export function play(
   let refreshTraffic = 0;
   const solidsForPeople=bodySpace(physics.world,id=>id==="WI-PILOT-01"?pilotVehicle?.motor.body:undefined);
   const traffic: Traffic = {
+    visible:(a,b,counter)=>canConverse(physics,a,b,counter),
     sweep(id,from,to,vehicle){
       const eye=current?.motor.body.translation()??physics.probe.translation();
       return Math.hypot(from.x-eye.x,from.z-eye.z)>85||!!solidsForPeople?.sweep(id,from,to,vehicle);

@@ -1,3 +1,4 @@
+import type { StreetSpace } from "./socialSpace";
 import { routine } from "./routines";
 import { atErrand, chooseErrand, nextAisle } from "./grandWalk";
 import { mind, think } from "./minds";
@@ -119,7 +120,13 @@ export function resident(
     walking: false,
     pause: 0,
     talk: 0,
-    hello:0, socialCooldown:0,
+    hello: 0,
+    socialCooldown: 0,
+    partner: -1,
+    speaking: false,
+    socialTarget: undefined as Place | undefined,
+    regroup: undefined as Place | undefined,
+    stalled: 0,
     alarm: 0,
     attention: 0,
     temperament: ((id * 71 + 29) % 101) / 101,
@@ -363,7 +370,8 @@ export function population() {
   all.at(-1)!.line = "We’re catching up before heading down to the water.";
   for(const l of localLanes) {
     for(const side of [-1,1]){
-      const a=worldPoint({...l.anchor,r:l.r},side*4.05,14), b=worldPoint({...l.anchor,r:l.r},side*4.05,l.length-9);
+      const a = worldPoint({ ...l.anchor, r: l.r }, side * 3.73, 14),
+        b = worldPoint({ ...l.anchor, r: l.r }, side * 3.73, l.length - 9);
       add("walk",a,b,(all.length%7)/8,1);
       Object.assign(all.at(-1)!,{street:l.name,line:"I live down this lane."});
     }
@@ -380,14 +388,18 @@ export function population() {
   }
   return all;
 }
-export function closest(all: Resident[], foot: Place) {
+export function closest(
+  all: Resident[],
+  foot: Place,
+  visible?: (a: Place, b: Place) => boolean,
+) {
   let near: Resident | undefined,
     range = 2.35;
   for (const p of all) {
     if (!p.enabled || p.aboard >= 0 || p.role === "cross" || p.role === "sell")
       continue;
     const d = dist(foot, p);
-    if (d < range) {
+    if (d < range && (!visible || visible(foot, p))) {
       near = p;
       range = d;
     }
@@ -395,6 +407,8 @@ export function closest(all: Resident[], foot: Place) {
   return near;
 }
 export function greet(person: Resident) {
+  person.partner = -1;
+  person.hello = 0;
   person.talk = 2.5;
   if (person.wary > 0) {
     if (!person.brain.remaining) person.wary--;
@@ -424,10 +438,12 @@ export function advancePeople(
   weather: "day" | "rain" | "evening" = "day",
   held?: ReadonlySet<number>,
   minute = 780,
+  space?: StreetSpace,
 ) {
   const tier = density === "busy" ? 2 : density === "normal" ? 1 : 0;
   const step = dt;
   const local = all.filter((p) => p.aboard < 0 && dist(p, focus) < 57);
+  space?.prepare(local, dt, held, focus);
   for (const p of all) {
     const range = dist(p, focus);
     if (p.aboard >= 0 || held?.has(p.id)) continue;
@@ -441,9 +457,17 @@ export function advancePeople(
     p.anger = Math.max(0, p.anger - dt);
     if (first || range > 82) p.enabled = p.tier <= tier;
     if (!p.enabled) continue;
-    p.hello=Math.max(0,p.hello-dt);
-    p.socialCooldown=Math.max(0,p.socialCooldown-dt);
+    p.hello = Math.max(0, p.hello - dt);
+    p.socialCooldown = Math.max(0, p.socialCooldown - dt);
     p.talk = Math.max(0, p.talk - dt);
+    if (!p.talk) p.partner = -1;
+    if (
+      p.talk &&
+      p.partner === -1 &&
+      space &&
+      (!foot || dist(foot, p) > 3.9 || !space.sight(p, foot, p.role === "sell"))
+    )
+      p.talk = 0;
     p.pause = Math.max(0, p.pause - dt);
     p.attention = Math.max(0, p.attention - dt);
     p.alarm = Math.max(0, p.alarm - dt);
@@ -464,17 +488,59 @@ export function advancePeople(
     }
     // Only idle sidewalk walkers can accept an interruption. Keep the original
     // destination and yield immediately to alarms, the player and traffic.
-    if(reacting||p.alarm||(foot&&dist(foot,p)<1.6)){
-      if(p.hello)p.talk=0;
-      p.hello=0;
+    if (reacting || p.alarm || (foot && dist(foot, p) < 1.6)) {
+      if (p.hello) {
+        p.talk = 0;
+        const other = local.find((o) => o.id === p.partner);
+        if (other?.partner === p.id && other.hello)
+          other.talk = other.hello = 0;
+      }
+      p.hello = 0;
     }
-    if(!first&&range<42&&p.role==="walk"&&!p.socialCooldown&&!p.pause&&!p.talk&&!reacting&&!p.alarm&&(!foot||dist(foot,p)>2)){
-      const friend=local.find(q=>q.id>p.id&&q.enabled&&q.role==="walk"&&!held?.has(q.id)&&!q.alarm&&!q.brain.remaining&&!q.pause&&!q.talk&&!q.socialCooldown&&
-      (p.id*13+q.id+Math.floor(minute/15))%5===0&&dist(q,p)>1.04&&dist(q,p)<2&&
-      !cars.some(c=>dist(c,p)<c.radius+2.3||dist(c,q)<c.radius+2.3));
-      if(friend){
-        for(const who of [p,friend]){who.socialCooldown=85;who.talk=who.hello=2.4}
-        p.notice={x:friend.x,z:friend.z};friend.notice={x:p.x,z:p.z};
+    if (
+      !first &&
+      range < 42 &&
+      p.role === "walk" &&
+      !p.socialCooldown &&
+      !p.pause &&
+      !p.talk &&
+      !reacting &&
+      !p.alarm &&
+      (!foot || dist(foot, p) > 2)
+    ) {
+      const friend = local.find(
+        (q) =>
+          q.id > p.id &&
+          q.enabled &&
+          q.role === "walk" &&
+          !held?.has(q.id) &&
+          !q.alarm &&
+          !q.brain.remaining &&
+          !q.pause &&
+          !q.talk &&
+          !q.socialCooldown &&
+          (p.id * 13 + q.id + Math.floor(minute / 15)) % 5 === 0 &&
+          dist(q, p) > 1.04 &&
+          dist(q, p) < 2 &&
+          (!foot || dist(foot, q) > 2) &&
+          (!space ||
+            (space.canStop(p) &&
+              space.canStop(q) &&
+              space.sight(p, q) &&
+              space.clear(p, q))) &&
+          !cars.some(
+            (c) => dist(c, p) < c.radius + 2.3 || dist(c, q) < c.radius + 2.3,
+          ),
+      );
+      if (friend) {
+        for (const who of [p, friend]) {
+          who.socialCooldown = 85;
+          who.talk = who.hello = 2.4;
+        }
+        p.partner = friend.id;
+        friend.partner = p.id;
+        p.notice = { x: friend.x, z: friend.z };
+        friend.notice = { x: p.x, z: p.z };
       }
     }
     const crossing = p.role === "cross";
@@ -522,8 +588,18 @@ export function advancePeople(
         const seller = all.find(
           (o) => o.market === p.market && o.role === "sell",
         );
-        if (seller && range < 50) {
-          seller.talk = 2.1;
+        if (
+          seller &&
+          !seller.talk &&
+          seller.enabled &&
+          range < 50 &&
+          dist(seller, p) < 3.4 &&
+          (!space || space.sight(p, seller, true))
+        ) {
+          seller.partner = p.id;
+          p.partner = seller.id;
+          seller.notice = { x: p.x, z: p.z };
+          seller.talk = 2.4;
           p.talk = 2.4;
         }
       }
@@ -542,11 +618,61 @@ export function advancePeople(
             : 1.06 + (p.id % 5) * 0.11
         : 0;
     if (!crossing && b.tier === "citizen") speed *= p.duty.pace;
+    if (
+      (p.role === "chat" || p.role === "wait") &&
+      range < 54 &&
+      !reacting &&
+      !p.alarm &&
+      !p.talk &&
+      p.regroup
+    ) {
+      dest = p.regroup;
+      speed = 0.83;
+    }
+    const navigating =
+      space && range < 53 && speed > 0 && !crossing && !reacting;
+    if (navigating) dest = space.steer(p, dest);
+    const watchingPlayer =
+      foot &&
+      dist(foot, p) < 1.6 &&
+      !crossing &&
+      (!space || space.sight(p, foot));
     let face =
-      foot && (p.talk || (dist(foot, p) < 1.6 && !crossing)) ? foot : dest;
+      foot && ((p.talk && p.partner === -1) || watchingPlayer) ? foot : dest;
+    if (
+      p.role === "chat" &&
+      !p.talk &&
+      space &&
+      range < 54 &&
+      !watchingPlayer
+    ) {
+      if (speed) face = dest;
+      else if (p.socialTarget) face = p.socialTarget;
+      else face = { x: p.x - Math.sin(p.yaw), z: p.z - Math.cos(p.yaw) };
+    }
+    if (p.talk && p.partner >= 0 && (p.role === "sell" || p.role === "shop")) {
+      const other = local.find((o) => o.id === p.partner);
+      if (
+        other &&
+        other.partner === p.id &&
+        other.talk &&
+        dist(p, other) < 3.5 &&
+        (!space || space.sight(p, other, true))
+      ) {
+        face = other;
+      } else p.talk = 0;
+    }
+    if (p.role === "chat" && p.speaking && watchingPlayer) p.speaking = false;
     if (p.storefront && p.back && p.pause && !p.talk) face = p.storefront;
-    if (p.role === "shop" && p.pause && p.back) face = markets[p.market]!;
-    if (p.role === "wait" && minibus && dist(p, minibus) < 10 && !p.talk)
+    if (p.role === "shop" && !p.talk && p.pause && p.back)
+      face = markets[p.market]!;
+    if (
+      p.role === "wait" &&
+      !p.regroup &&
+      minibus &&
+      dist(p, minibus) < 10 &&
+      !p.talk
+    )
       face = minibus;
     if (weather === "rain" && moving && !crossing)
       speed *= 1.1 + 0.11 * p.temperament;
@@ -568,7 +694,11 @@ export function advancePeople(
           Math.hypot(vx, vz) > 2 &&
           Math.abs((p.x - car.x) * vz - (p.z - car.z) * vx) <
             Math.hypot(vx, vz) * 2;
-        if (d < reach || danger) {
+        if (
+          danger ||
+          (d < reach &&
+            !(navigating && Math.hypot(vx, vz) < 0.25 && car.halfLength))
+        ) {
           speed = 0;
           if (danger) {
             p.alarm = 0.68 + 0.38 * p.temperament;
@@ -585,7 +715,7 @@ export function advancePeople(
           other !== p &&
           other.enabled &&
           dist(p, other) < 0.85 &&
-          dist(other, dest) < here
+          dist(other, dest) < dist(p, dest)
         )
           speed = 0;
     }
@@ -600,7 +730,7 @@ export function advancePeople(
     if (p.alarm > 0) speed = 0;
     p.pace = speed;
     if (speed > 0) {
-      const t = Math.min(1, (speed * dt) / here);
+      const t = Math.min(1, (speed * dt) / Math.max(0.0001, dist(p, dest)));
       p.x += (dest.x - p.x) * t;
       p.z += (dest.z - p.z) * t;
     }

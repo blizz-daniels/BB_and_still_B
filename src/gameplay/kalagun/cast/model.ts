@@ -1,4 +1,5 @@
 import * as T from "three";
+import { mouths, type MouthPart } from "./speech";
 import type { Appearance, ProtagonistId } from "../../characters/wardrobe-schema";
 import type { Neighbour } from "../neighbours";
 import type { CitizenAppearance } from "../../kalagos/residents";
@@ -181,6 +182,7 @@ export function neighbourRecipe(n: Neighbour) {
 // Rotate the entire bind pose through pi about Y, preserving triangle winding and left/right.
 export function createSkin(p: Recipe, name: string, build: typeof Kala.build = Kala.build) {
   const model = build(p);
+  const mouth: MouthPart[] = [];
   const vertices: number[] = [],
     colors: number[] = [],
     indices: number[] = [],
@@ -189,6 +191,8 @@ export function createSkin(p: Recipe, name: string, build: typeof Kala.build = K
   const tint = new T.Color();
   for (const part of model.parts) {
     const base = vertices.length / 3;
+    if (/^(Lower lip|Mouth (seam|1|-1))$/.test(part.name))
+      mouth.push({ name: part.name, first: base, count: part.vs.length });
     tint.set(part.color);
     for (let i = 0; i < part.vs.length; i++) {
       const [x, y, z] = part.vs[i]!,
@@ -206,6 +210,7 @@ export function createSkin(p: Recipe, name: string, build: typeof Kala.build = K
   geometry.setAttribute("skinIndex", new T.Uint16BufferAttribute(ids, 4));
   geometry.setAttribute("skinWeight", new T.Float32BufferAttribute(weights, 4));
   geometry.setIndex(indices);
+  if (mouth.length) mouths.set(geometry, mouth);
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
   const body = new T.SkinnedMesh(

@@ -1,7 +1,7 @@
 import * as T from "three";
 import { createSkin, neighbourRecipe } from "../../kalagun/cast/model";
 import { neighbours } from "../../kalagun/neighbours";
-import { perform } from "../../kalagun/cast/performance";
+import { performResident as perform } from "../../kalagun/cast/performance";
 import { passengerCar, rider, type Cabin } from "./boarding";
 import { buildWeek, fixture } from "./weekPlan";
 import { week } from "./week";

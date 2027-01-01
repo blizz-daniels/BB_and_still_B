@@ -1,3 +1,4 @@
+import { streetSpace } from "./socialSpace";
 import {commuterSlots} from "./householdTravel";
 import { mountPhone } from "./weapon-grip";
 import {localTraffic} from "./local-traffic";
@@ -16,7 +17,7 @@ import * as T from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import type { PhysicsWorld } from "../../../engine/physics/physics-world";
 import { createSkin, neighbourRecipe } from "../../kalagun/cast/model";
-import { perform } from "../../kalagun/cast/performance";
+import { performResident as perform } from "../../kalagun/cast/performance";
 import {look} from "./identity";
 import { creatorRig, parked, platform } from "../models/creator";
 import { elevation } from "../roads";
@@ -214,6 +215,7 @@ export function streets(
     cast = new Map<number, ReturnType<typeof actor>>();
   // Only the immediate neighbourhood needs physics.
   const crowd = crowdPhysics(physics, cast);
+  const social = streetSpace(physics);
   const bodies = new Map<number, RAPIER.RigidBody>();
   const rotation = new T.Quaternion(),
     up = new T.Vector3(0, 1, 0);
@@ -509,12 +511,29 @@ export function streets(
       weather,
       crowd.held,
       minute,
+      social,
     );
     for(const {p,x,z} of before){
       const step=new T.Vector3(p.x-x,0,p.z-z),len=step.length();
       if(len<.0001||len>2)continue;
       const hit=physics.world.castShape({x,y:elevation(x,z)+1.04,z},new T.Quaternion(),step,new RAPIER.Capsule(.39,.29),0,1,false,RAPIER.QueryFilterFlags.EXCLUDE_SENSORS);
-      if(hit){p.x=x;p.z=z;p.pace=0;p.blocked+=dt}
+      if (hit) {
+        p.x = x;
+        p.z = z;
+        p.pace = 0;
+        // advancePeople resets its pedestrian timer on a proposed stride.
+        // Keep physical stalls separate so an impassable route can turn back.
+        p.stalled += dt;
+        if (
+          p.stalled > 2.6 &&
+          p.role !== "cross" &&
+          p.role !== "chat" &&
+          !p.alarm
+        ) {
+          p.back = !p.back;
+          p.stalled = 0;
+        }
+      } else p.stalled = 0;
     }
     const nearbyCars = [...obstacles, ...vehicles];
     const items = props.step(
@@ -837,7 +856,24 @@ export function streets(
       ) {
         const chat =
           p.role === "chat" &&
-          Math.floor((time + (p.a.x + p.b.x) * 0.19) / 2.6) % 2 === p.id % 2;
+          p.speaking &&
+          !p.pace &&
+          !p.alarm &&
+          !!p.socialTarget &&
+          (!camera || range < 54) &&
+          Math.cos(
+            p.yaw - Math.atan2(p.x - p.socialTarget.x, p.z - p.socialTarget.z),
+          ) > 0.65;
+        // Split an unscripted greeting between the two walkers. A listener
+        // keeps looking at the other actor and acknowledges the end of a line.
+        const paired = p.talk > 0 && p.partner >= 0;
+        const speaking =
+          chat ||
+          (p.talk > 0 && (!paired || p.id < p.partner === p.talk > 1.2));
+        const listening = !speaking && (paired || !!p.socialTarget) && !p.pace;
+        const nod =
+          listening &&
+          (paired ? p.talk < 0.84 : (time + p.id * 0.3) % 5.2 < 0.9);
         const cycle = (time + p.id * 3.73) % (18 + (p.id % 7));
         const callLength =
           weather === "evening" ? 8 : weather === "rain" ? 2 : 6.5;
@@ -870,9 +906,9 @@ export function streets(
           ? "Startled"
           : p.attention
             ? "Observe"
-            : p.talk && p.visits > 0 && p.talk > 1.35
+            : speaking && !paired && p.visits > 0 && p.talk > 1.35
               ? "Greet"
-              : p.talk || chat
+              : speaking
                 ? "Converse"
                 : phone
                   ? "Call"
@@ -911,13 +947,17 @@ export function streets(
           true,
           p.alarm
             ? undefined
-            : work || (p.role === "sell" && p.talk > 1.3)
+            : work || (p.role === "sell" && p.talk > 1.3 && !speaking)
               ? "Reach"
               : a.parcel?.visible
                 ? "Carry"
-                : p.role === "wait" && Math.floor(time + p.id) % 12 === 0
+                : nod ||
+                    (!speaking &&
+                      p.role === "wait" &&
+                      !p.pace &&
+                      Math.floor(time + p.id) % 12 === 0)
                   ? "Nod"
-                  : p.talk || chat
+                  : speaking
                     ? "Talk"
                     : p.pace > 0
                       ? p.role === "run"
@@ -925,7 +965,7 @@ export function streets(
                         : "Stroll"
                       : p.role === "door"
                         ? "Formal"
-                        : p.role === "wait"
+                        : p.role === "wait" && cycle < 10
                           ? "Fold"
                           : undefined,
           undefined,
@@ -937,6 +977,17 @@ export function streets(
           work && !p.alarm ? undefined : layer,
           phone ? cycle / callLength : undefined,
         );
+        if (p.socialTarget && !p.alarm && !p.pace && !p.talk && range < 22) {
+          const head = root.getObjectByName("head");
+          const turn =
+            Math.atan2(p.x - p.socialTarget.x, p.z - p.socialTarget.z) - p.yaw;
+          if (head)
+            head.rotation.y += T.MathUtils.clamp(
+              Math.atan2(Math.sin(turn), Math.cos(turn)) * 0.5,
+              -0.34,
+              0.34,
+            );
+        }
         a.elapsed = 0;
       }
       if(a.parcel?.visible && a.carry && range<18){
@@ -1034,7 +1085,7 @@ export function streets(
     occupied(p: Place) {
       return fleet.some((c) => c.enabled && distance(c, p) < c.half + 3);
     },
-    shuttle:(id:number)=>shuttles.get(id),
+    shuttle: (id: number) => shuttles.get(id),
     get people() {
       return people;
     },
@@ -1106,7 +1157,7 @@ export function streets(
       p.line = "Thanks for the lift, Charles!";
     },
     closest: (p: Place) => {
-      const candidate = closest(people, p);
+      const candidate = closest(people, p, social.sight);
       return candidate && crowd.held.has(candidate.id) ? undefined : candidate;
     },
     get wallet() {
@@ -1123,12 +1174,14 @@ export function streets(
         (m) =>
           !props.closed(m.id) &&
           distance(p, m.customer) < 1.95 &&
-          distance(p, m) > 1.1,
+          distance(p, m) > 1.1 &&
+          social.sight(p, m, true),
       ),
     buy: (m: (typeof markets)[number]) => {
       const seller = people.find(
         (p) => p.market === m.id && p.role === "sell",
       )!;
+      seller.partner = -1;
       seller.talk = 2.65;
       return wallet.buy(m);
     },

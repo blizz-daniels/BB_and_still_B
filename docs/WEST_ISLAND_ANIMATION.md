@@ -99,3 +99,11 @@ The fixture uses the running West Island free-roam controller, High graphics, Bu
 At most two private passengers can ride at a time. Only the passenger side opens for riders. Drop-off checks ground and available space but cannot guarantee a safe kerb or obstacle-free onward route. The approach uses a short direct path. Door sweep and wheel contact are approximations. Hand, clothing, glass and foot clipping remain possible. Bus entry remains simplified. There is no general object grasp, individual eye or finger tracking, full foot locking, or navigation over arbitrary stairs.
 
 Independent strafing, dedicated stair and kerb motion, refuelling, motorcycle interactions, far-side rear boarding, gear shifting, passenger-specific motion capture, hugs, cash handoffs, sweeping, photography and the wider activity list remain open. Weather and lighting presets do not provide a continuous clock or long-term NPC schedules. This work targets West Island free roam. It does not open other districts.
+
+## West Island NPC playback • 1 January 2027
+
+Street, neighbourhood, venue, patrol, response and weekly resident scenes opt into performResident. Forward walking uses Stroll or QuickWalk, jogging uses Walk and faster movement uses Run or StreetRun. The active recording supplies the stride clock at native speed. Lateral and reverse travel retain their existing directional blends. NPC behaviour and ground speed still come from simulation.
+
+The Talk body take and Converse overlay both reference source 190. When Talk is active the mixer alone owns that gesture. Speakers enter at different points in the capture. The Creator mouth seam and lower lip have a small procedural opening during dialogue, with no recorded phoneme data. Listeners can acknowledge a speaker without repeating the arm gesture. Seated venue actors keep their seat anchors.
+
+Run tests/unit/west-npc-performance.test.ts and tests/unit/west-social-space.test.ts to check gait selection, alternating steps, rest transitions, speech, personal space and detours. The 30 fps preview isolates four NPC rigs at fixed positions to show the clips. It uses the local base and Mixamo tables. Hosted player builds also load the private West action and root tracks.

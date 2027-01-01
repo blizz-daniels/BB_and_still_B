@@ -610,3 +610,11 @@ Ajara Restaurant and Tide Serviced Flats only. See WEST_ISLAND_INTERIORS.md for 
 ### 1 January 2027 • West Island interiors extended
 
 Applied the approved pilot across 690 addresses and updated Kalos Grand separately. Production web build passed along with 108 tests in 18 focused suites. The open-door clearance audit covers every registered ground floor. See WEST_ISLAND_INTERIORS.md for scope and limitations.
+
+### 1 January 2027 • West Island social clearance
+
+The local web build passed with a bundle size warning. All 120 tests across 24 focused suites passed. In a static scan of 878 general walker routes, straight route conflicts fell from 128 to two. Both remaining routes passed their trees using local steering and reached their endpoints. At the original fence, both greeting timers stayed zero and the blocked pedestrian was excluded from player selection. Reviewed a 24.2-second Beach Hotel test film. Awaiting director review before publication.
+
+### 1 January 2027 • NPC movement and conversation
+
+Reviewed four animated NPCs in WebGL. The web build and all new NPC checks passed. Across 35 targeted suites, 181 tests passed, two lead character tests reproduced existing failures and two required the private West table. See WEST_ISLAND_ANIMATION.md and KNOWN_ISSUES.md for scope.

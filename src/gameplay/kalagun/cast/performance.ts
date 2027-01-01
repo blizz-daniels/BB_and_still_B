@@ -1,3 +1,4 @@
+import { speech } from "./speech";
 import { acting } from "./acting";
 import { inertialPose } from "./transition";
 import { kalaMotion, cycles, runRoots } from "./kalos-rig";
@@ -119,7 +120,17 @@ export type Reaction =
   | "TurnR"
   | "BankL"
   | "BankR";
-export function perform(root: T.Group, start: number, seatFade = 0) {
+export function performResident(root: T.Group, start: number, seatFade = 0) {
+  return perform(root, start, seatFade, true);
+}
+export function perform(
+  root: T.Group,
+  start: number,
+  seatFade = 0,
+  westNPC = false,
+) {
+  const mouth = westNPC ? speech(root, start) : undefined;
+  let phrase = 0;
   const mixer = new T.AnimationMixer(root);
   let inertia: ReturnType<typeof inertialPose> | undefined;
   let overlay: ReturnType<typeof layers> | undefined;
@@ -136,17 +147,24 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     apex = root.position.y;
   const idle = start > 1 && lookup.has("Breathe") ? "Breathe" : "Idle";
   const reggie = root.userData.assetId === "CHR-REGGIE-001";
-  const actingLayer = acting(root,start,reggie);
-  const resident = start > 0 && !root.userData.assetId;
+  const actingLayer = acting(root, start, reggie);
+  const resident = westNPC || (start > 0 && !root.userData.assetId);
   const variant = Math.round(start * 100) % 3;
   const standing = resident && variant === 2 ? "Waiting" : idle;
-  const walk = reggie
-    ? "QuickWalk"
-    : resident
-      ? ["StreetWalk", "EasyWalk", "QuickWalk"][variant]!
-      : "Stroll";
-  const jog = resident && variant === 1 ? "StreetJog" : "Walk";
-  const run = reggie || resident ? "StreetRun" : "Run";
+  // Match the captured forward takes to their own contact clocks. Keep
+  // directional clips for side steps and reversing around an obstruction.
+  const walk = westNPC
+    ? variant === 1
+      ? "QuickWalk"
+      : "Stroll"
+    : reggie
+      ? "QuickWalk"
+      : resident
+        ? ["StreetWalk", "EasyWalk", "QuickWalk"][variant]!
+        : "Stroll";
+  const jog = !westNPC && resident && variant === 1 ? "StreetJog" : "Walk";
+  const run =
+    westNPC && variant === 0 ? "Run" : reggie || resident ? "StreetRun" : "Run";
   const tiers = { walk, jog, run };
   root.userData.animationSet = "kala-glb-v2";
   let launch = 0;
@@ -173,8 +191,9 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
   const goal = new Map<string, number>();
   // The contact clock seeds a new cycle. After entry every action,
   // including outgoing actions, has its own 1x clock.
-  const cyclic = (name: string) => cycles.has(name) ||
-    ["HurtWalk","HurtRun","Carry","Formal"].includes(name);
+  const cyclic = (name: string) =>
+    cycles.has(name) ||
+    ["HurtWalk", "HurtRun", "Carry", "Formal"].includes(name);
   function blend(
     dt: number,
     name: string,
@@ -254,9 +273,18 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         .setEffectiveWeight(0)
         .play();
       a.clampWhenFinished = once;
+      if (westNPC && key === "Talk") {
+        // Different phrases from the same capture, with room for a full turn.
+        a.time =
+          ((start * 0.73 + phrase++ * 0.381966) % 1) *
+          Math.max(0, a.getClip().duration - 2.7);
+      }
       if (key === standing) a.time = start % a.getClip().duration;
       if (cyclic(key)) {
-        a.time = T.MathUtils.euclideanModulo(phase * a.getClip().duration - dt, a.getClip().duration);
+        a.time = T.MathUtils.euclideanModulo(
+          phase * a.getClip().duration - dt,
+          a.getClip().duration,
+        );
       }
       playing.set(key, a);
     }
@@ -285,6 +313,9 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
     root.userData.takeSeconds = selected?.time;
   }
   return {
+    speech(dt: number, speaking: boolean) {
+      mouth?.update(dt, speaking);
+    },
     get recovering() {
       return groundedReaction();
     },
@@ -298,11 +329,16 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       progress?: number,
       mirror = false,
     ) {
+      // Talk already owns both arms and the chest (the same take as Converse).
+      if (westNPC && name === "Converse" && root.userData.motion === "Talk")
+        name = undefined;
       if (!overlay && name) overlay = layers(root, start);
       overlay?.update(dt, name, progress, mirror);
     },
     reset() {
       overlay?.reset();
+      mouth?.reset();
+      phrase = 0;
       root.userData.sourceRun = false;
       root.userData.cadenceTake = undefined;
       current = "Idle";
@@ -325,6 +361,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
       travel?: Travel | number,
       _run = false,
     ) {
+      if (westNPC && gesture === "Stroll") gesture = undefined;
       const velocity = typeof travel === "number" ? undefined : travel;
       const lateral = typeof travel === "number" ? travel : 0;
       overlay?.restore();
@@ -373,6 +410,7 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
           (transient === "Brace" && speed > 2 && remaining < 0.32))
       )
         transient = undefined;
+      if (westNPC && gesture === "Carry" && speed < 0.19) gesture = undefined;
       const accelerating = priorSpeed < 0.19 && speed >= 0.19;
       priorSpeed = speed;
       current = gaitFor(speed, ground);
@@ -388,11 +426,13 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
               ? "Stroll"
               : current;
       // Formal and Stroll are strides, even when played at zero speed.
-      if (speed < .19 && (gesture === "Formal" || gesture === "Stroll")) gesture = undefined;
+      if (speed < 0.19 && (gesture === "Formal" || gesture === "Stroll"))
+        gesture = undefined;
       const name =
         transient && groundedReaction()
           ? transient
           : (gesture ?? transient ?? locomotion);
+      mouth?.update(dt, name === "Talk");
       const gait =
         ground &&
         (!gesture || gesture === "Stroll") &&
@@ -406,6 +446,10 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         : backward
           ? 1
           : T.MathUtils.smoothstep(-localZ / Math.max(0.12, speed), 0.12, 0.98);
+      const forwardTake =
+        westNPC && gait && !backward && reverse < 0.12 && Math.abs(side) < 0.35
+          ? tiers[speedTier(speed)]
+          : undefined;
       launch =
         !gait || reverse > 0.25 || Math.abs(side) > 0.6
           ? 0
@@ -416,7 +460,8 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         if (contact !== undefined && contact >= 0) {
           if (contact + 0.5 < phase % 1) phase += 1;
           phase = (Math.floor(phase) + contact) % 3;
-        } else phase = (phase + dt * strideRate(speed, reggie)) % 3;
+        } else
+          phase = (phase + dt * strideRate(speed, reggie, forwardTake)) % 3;
       }
       // Legacy scenes supply a signed axis. Free roam supplies world velocity
       // and uses the continuous eight-way pose correction below.
@@ -428,20 +473,34 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
             : gait && backward && speed < 0.66
               ? "CarefulBackstep"
               : reverse > 0.5 && name === "Stroll"
-                  ? "Backstep"
-                  : name;
+                ? "Backstep"
+                : name;
       const active = velocity?.control && ground && !transient && !gesture;
-      const travelTake = active && gait ? tiers[speedTier(speed)] : undefined;
-      const hurt = active ? T.MathUtils.clamp(velocity.control?.hurt ?? 0, 0, 1) : 0;
-      const cadence = name === "Carry" || name === "Formal" ? name :
-        hurt > 0.5 && lookup.has("HurtWalk") ? (speed > 1.85 ? "HurtRun" : "HurtWalk") :
-        travelTake;
+      const travelTake =
+        forwardTake ?? (active && gait ? tiers[speedTier(speed)] : undefined);
+      const hurt = active
+        ? T.MathUtils.clamp(velocity.control?.hurt ?? 0, 0, 1)
+        : 0;
+      const cadence =
+        name === "Carry" || name === "Formal"
+          ? name
+          : hurt > 0.5 && lookup.has("HurtWalk")
+            ? speed > 1.85
+              ? "HurtRun"
+              : "HurtWalk"
+            : travelTake;
       root.userData.cadenceTake = cadence;
       blend(dt, take, gait, speed, reverse, false, side, hurt, travelTake);
       // The locomotion FBXs already contain the complete body pose. Keep the
       // mixer transition, then leave every sampled joint and root track alone.
-      const sourceRun = !!(travelTake && speed >= 1.05 && !hurt && runRoots[travelTake] &&
-        velocity?.control && Math.hypot(velocity.control.x, velocity.control.z) > .3);
+      const sourceRun = !!(
+        travelTake &&
+        speed >= 1.05 &&
+        !hurt &&
+        runRoots[travelTake] &&
+        velocity?.control &&
+        Math.hypot(velocity.control.x, velocity.control.z) > 0.3
+      );
       root.userData.sourceRun = sourceRun;
       if (sourceRun) {
         inertia?.reset();
@@ -473,7 +532,13 @@ export function perform(root: T.Group, start: number, seatFade = 0) {
         );
       } else if (name === "Sit") correction?.reset();
       else correction?.release(dt);
-      actingLayer.update(dt,speed,phase,ground && !gesture && (!transient || transient==="Stop"),velocity?.control?.gaze ?? 0);
+      actingLayer.update(
+        dt,
+        speed,
+        phase,
+        ground && !gesture && (!transient || transient === "Stop"),
+        velocity?.control?.gaze ?? 0,
+      );
     },
     dispose() {
       mixer.stopAllAction();

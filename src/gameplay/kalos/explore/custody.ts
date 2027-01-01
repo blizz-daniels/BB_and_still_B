@@ -10,7 +10,7 @@ import {
 } from "../../../engine/physics/physics-world";
 import { neighbours } from "../../kalagun/neighbours";
 import { createSkin, neighbourRecipe } from "../../kalagun/cast/model";
-import { perform } from "../../kalagun/cast/performance";
+import { performResident as perform } from "../../kalagun/cast/performance";
 import { type creatorRig } from "../models/creator";
 import {
   type createVehiclePhysics,

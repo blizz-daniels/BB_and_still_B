@@ -526,3 +526,11 @@ Use two address selectors for this experiment. Share the Tide landing origin acr
 ### 1 January 2027 • West Island rollout
 
 Use shared plans parameterised by venue use, width, depth and existing floor count. Keep indoor stairs and lift positions consistent across construction, physics and navigation. Preserve circulation space in narrow buildings by combining service functions. Keep Kalos Grand on its bespoke plan.
+
+### 1 January 2027 • West Island pedestrian conversations
+
+Keep the authored routes, population order and household schedules. Check live positions and collision geometry when pairing residents and while they interact. Street pairs require a free approach. Service desks use an upper sightline so ordinary counters can stay between the participants. Keep local detours transient and separate from the destination and save data. Move the shared lane walking line to 3.73 m from the centre to clear the 4.35 m lamp line.
+
+### 1 January 2027 • West Island NPC animation
+
+Opt into NPC-specific playback at the scene boundary. Preserve both leads' controllers, route speeds, private motion pins and native clip durations. Use one captured conversation gesture per speaker and animate only the relevant face vertices. Ship together with the approved street navigation and interaction changes.

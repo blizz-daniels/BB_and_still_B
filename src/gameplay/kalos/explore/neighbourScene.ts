@@ -11,7 +11,7 @@ import { activity } from "./community";
 import { passengerCar, rider } from "./boarding";
 import * as T from "three";
 import { createSkin, neighbourRecipe } from "../../kalagun/cast/model";
-import { perform } from "../../kalagun/cast/performance";
+import { performResident as perform } from "../../kalagun/cast/performance";
 
 import { neighbourhoodPlan } from "./neighbourPlan";
 import { district, liveLocate, vehiclesAt } from "./neighbour";
@@ -92,6 +92,21 @@ export function neighbourScene(
   const groups = new Map<string, ReturnType<typeof actor>>();
   let spots: Spot[] = [];
   let previous = -1;
+  let visible: Traffic["visible"];
+  function sees(
+    a: T.Vector3Like,
+    b: T.Vector3Like,
+    reach: number,
+    counter = false,
+  ) {
+    const d = Math.hypot(a.x - b.x, a.z - b.z);
+    return (
+      d > 0.42 &&
+      d < reach &&
+      Math.abs(a.y - b.y) < 0.6 &&
+      (!visible || visible(a, b, counter))
+    );
+  }
   let local: ReturnType<typeof localStep> = [];
 
   // Share one silent animated landscape across active TVs. Screens disappear
@@ -210,6 +225,7 @@ export function neighbourScene(
     directory,
     plan,
     sample(delta: number, eye: T.Vector3, traffic: Traffic, rain = false) {
+      visible = traffic.visible;
       const t = sim.state.time;
       if (t < previous || t - previous > 0.15) {
         const span = t - previous;
@@ -297,6 +313,8 @@ export function neighbourScene(
       const near = (p: { x: number; z: number }) =>
         Math.hypot(p.x - eye.x, p.z - eye.z);
       const trips = vehiclesAt(plan, s.time, s.motion);
+      const line = (a: string, b: string) =>
+        a < b === (Math.floor(s.time / 3.51) % 2 === 0);
       for (const car of trips) {
         const mesh = fleet.get(car.id)!.frame;
         mesh.visible = near(car.pose) < 115 || car.driver === focus;
@@ -325,7 +343,28 @@ export function neighbourScene(
           a.root.rotation.y = q.yaw;
           spawned = true;
         }
-        const turn = q.yaw - a.root.rotation.y;
+        const remote = q.task === "Interview call";
+        const talking = q.action === "Talk" || q.task === "Catching up";
+        const partner =
+          talking && !remote
+            ? spots.find(
+                (o) =>
+                  o !== q &&
+                  groups.has(o.id) &&
+                  o.task !== "Interview call" &&
+                  (o.action === "Talk" ||
+                    o.task === "Catching up" ||
+                    o.task === "Packing lunch") &&
+                  sees(q, o, 3.2, o.task !== q.task),
+              )
+            : undefined;
+        const speaking =
+          !!partner &&
+          (partner.task === "Packing lunch" || line(q.id, partner.id));
+        const turn =
+          (partner && q.action !== "Sit"
+            ? Math.atan2(q.x - partner.x, q.z - partner.z)
+            : q.yaw) - a.root.rotation.y;
         a.root.rotation.y +=
           Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-7 * dt));
         a.root.position.set(q.x, q.y, q.z);
@@ -337,23 +376,29 @@ export function neighbourScene(
           continue;
         }
         a.root.rotation.x = 0;
-        a.pose.update(dt, q.speed, true, q.action);
+        a.pose.update(
+          dt,
+          q.speed,
+          true,
+          q.action === "Talk" && !speaking && !remote ? "Formal" : q.action,
+        );
         if (q.action === "Sit")
           sitAt(
             a.root,
             "bench",
             new T.Vector3(q.x, q.y - 0.045, q.z),
             s.time,
-            q.task === "Catching up",
+            q.task === "Catching up" && speaking,
           );
         a.pose.layer(
           dt,
           q.task === "Interview call"
             ? "Call"
-            : q.action === "Talk"
+            : q.action === "Talk" && speaking
               ? "Converse"
               : undefined,
         );
+        if (q.action === "Sit") a.pose.speech(dt, speaking);
         a.carry(q.task === "Reviewing applications" ? "file" : undefined);
       }
       for (const p of plan.residents) {
@@ -385,23 +430,30 @@ export function neighbourScene(
         const walk = q.rate > 0.02 && (q.state === "back" || q.state === "out");
         const sport = q.state === "site" && p.site === "court";
         const resting = sport && s.round === 12 && s.time % 1440 < 835;
-        const partner = players[players.indexOf(p) === 0 ? 1 : 0]!.station;
+
         const watching =
           sport &&
           s.match === "playing" &&
           !s.life.sport.pair.includes(players.indexOf(p));
         const focusPlayer = players[s.shooter];
         const target = watching && focusPlayer ? position(focusPlayer) : hoop;
+        const duty = q.state === "site" ? activity(p, s) : undefined;
+        const peer =
+          duty?.pose === "Talk" || resting
+            ? plan.residents
+                .filter((o) => o !== p && o.site === p.site && actors.has(o.id))
+                .map(position)
+                .find((o) => o.state === "site" && sees(q, o, 3.6, true))
+            : undefined;
         const turn =
-          (resting
-            ? Math.atan2(q.x - partner.x, q.z - partner.z)
+          (peer
+            ? Math.atan2(q.x - peer.x, q.z - peer.z)
             : sport
               ? Math.atan2(q.x - target.x, q.z - target.z)
               : q.yaw + Math.PI) - a.root.rotation.y;
         a.root.rotation.y +=
           Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-10 * dt));
         a.root.position.set(q.x, q.y + 0.025, q.z);
-        const duty = q.state === "site" ? activity(p, s) : undefined;
         const call =
           p.id === "WI-N305" && s.life.hiring.until > s.time && !q.driving;
         const playing =
@@ -419,9 +471,18 @@ export function neighbourScene(
               ? undefined
               : reach
                 ? "Reach"
-                : (duty?.pose ?? "Formal"),
+                : duty?.pose === "Talk" && !peer
+                  ? "Formal"
+                  : (duty?.pose ?? "Formal"),
         );
-        a.pose.layer(dt, call ? "Call" : sport ? undefined : duty?.layer);
+        a.pose.layer(
+          dt,
+          call
+            ? "Call"
+            : sport || (!peer && duty?.pose === "Talk")
+              ? undefined
+              : duty?.layer,
+        );
         if (p.dining && duty?.pose === "Sit") {
           a.root.rotation.y = p.dining.yaw;
           sitAt(
@@ -455,7 +516,10 @@ export function neighbourScene(
           extras.set(p.id, a);
           scene.add(a.root);
         }
-        const greeting = m.reason === "Greeting" && friend;
+        const greeting =
+          m.reason === "Greeting" && friend && sees(q, friend, 2.6)
+            ? friend
+            : undefined;
         a.root.position.set(q.x, q.y + 0.02, q.z);
         if (q.state === "Sleeping") {
           a.pose.update(dt, 0, true, "Formal");
@@ -476,19 +540,27 @@ export function neighbourScene(
           m.rate > 0.01;
         const family =
           q.state === "Household chat" &&
-          local.some(
-            (other) =>
-              other.p.home === p.home &&
-              other.p.id !== p.id &&
-              other.q.state === q.state,
+          local.find(
+            (o) =>
+              o.p.home === p.home &&
+              o.p.id !== p.id &&
+              o.q.state === q.state &&
+              sees(q, o.q, 4, true),
           );
         const conversation =
           family ||
           (q.state === "Hall conversation" &&
-            local.some(
-              (other) =>
-                other.p.id === p.rooms?.partner && other.q.state === q.state,
+            local.find(
+              (o) =>
+                o.p.id === p.rooms?.partner &&
+                o.q.state === q.state &&
+                sees(q, o.q, 2.8),
             ));
+        if (conversation && !family)
+          a.root.rotation.y = Math.atan2(
+            q.x - conversation.q.x,
+            q.z - conversation.q.z,
+          );
         const seated =
           (p.slot === 1 &&
             !["Moving indoors", "out", "back"].includes(q.state)) ||
@@ -496,6 +568,9 @@ export function neighbourScene(
           ["Watching a film", "Lounging", "Eating", "Resting by bed"].includes(
             q.state,
           );
+        const speaking = greeting
+          ? line(p.id, greeting.id)
+          : !!conversation && line(p.id, conversation.p.id);
         const preparing = q.state === "Preparing food";
         a.pose.update(
           dt,
@@ -503,7 +578,7 @@ export function neighbourScene(
           true,
           move
             ? "Stroll"
-            : greeting || conversation
+            : speaking
               ? "Talk"
               : seated
                 ? "Sit"
@@ -545,10 +620,21 @@ export function neighbourScene(
             bed ? "bedside" : p.rooms.deep ? "deep" : "compact",
             base,
             s.time,
-            family,
+            !!family && speaking,
             settle,
             q.state === "Eating",
           );
+        }
+        if (family && seated) {
+          const look =
+            Math.atan2(q.x - family.q.x, q.z - family.q.z) - a.root.rotation.y;
+          const head = a.root.getObjectByName("head");
+          if (head)
+            head.rotation.y += T.MathUtils.clamp(
+              Math.atan2(Math.sin(look), Math.cos(look)),
+              -0.52,
+              0.52,
+            );
         }
         a.pose.layer(
           dt,

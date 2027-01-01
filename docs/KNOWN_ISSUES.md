@@ -353,3 +353,11 @@ The two-address film isolates the buildings. Live crowds, interacting with a mea
 ### 1 January 2027 • District coverage after rollout
 
 The pilot restriction is lifted. Static checks exclude moving crowds and closed doors. Physical walks sample selected buildings. Populated journeys, nighttime tint and chase camera behaviour on a phone still need review. Service equipment is scenery.
+
+### 1 January 2027 • Pedestrian review limits
+
+The static route audit uses streamed compound and street colliders. It excludes player interaction, traffic and live crowds. Local detours have a bounded search distance and do not guarantee a path around a sealed enclosure. The film shows three controlled encounters at one property. Crowded mobile sessions, moving obstructions across all schedules and the private player build still need validation.
+
+### 1 January 2027 • Local animation checks
+
+The local workspace has the v2 and Mixamo tables but lacks mixamo-west.local.bin. Charles sprint arm opposition and Reggie's 1.4 m/s footstep alternation failed with identical values on both the unchanged 943ba29 tree and the NPC revision. Two private-track gait tests skipped. The hosted build checks the pinned private table separately. The speech animation is procedural and has no voice synchronisation.

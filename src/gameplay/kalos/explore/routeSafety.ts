@@ -8,8 +8,14 @@ export type Barrier = Point & {
   vz?: number;
 };
 export type Traffic = {
-  sweep?:(id:string,from:Point&{yaw:number},to:Point,vehicle:boolean)=>boolean;
+  sweep?: (
+    id: string,
+    from: Point & { yaw: number },
+    to: Point,
+    vehicle: boolean,
+  ) => boolean;
   items: Barrier[];
+  visible?: (from: Point, to: Point, counter?: boolean) => boolean;
   clear?: (from: Point, to: Point) => boolean;
 };
 export type Motion = {
